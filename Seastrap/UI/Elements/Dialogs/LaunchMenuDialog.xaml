@@ -13,7 +13,7 @@
         Title="Tide"
         MinWidth="0"
         MinHeight="0"
-        Height="420"
+        Height="470"
         SizeToContent="Width"
         ResizeMode="NoResize"
         Background="{ui:ThemeResource ApplicationBackgroundBrush}"
@@ -35,7 +35,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Image x:Name="Logo" Grid.Row="0" MaxWidth="220" Margin="0 30" Source="pack://application:,,,/Resources/WordmarkDark.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                <Image x:Name="Logo" Grid.Row="0" MaxWidth="200" Margin="0 24" Source="pack://application:,,,/Resources/WordmarkDark.png" RenderOptions.BitmapScalingMode="HighQuality" />
 
                 <StackPanel Grid.Row="1" MaxWidth="360" Margin="0 0 0 32">
                     <ui:Card>
