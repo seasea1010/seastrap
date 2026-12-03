@@ -130,7 +130,7 @@
     <value>.ROBLOSECURITY cookie</value>
   </data>
   <data name="Dialog.AddAccount.Description" xml:space="preserve">
-    <value>Paste the .ROBLOSECURITY cookie of the account you want to add. It is encrypted with Windows DPAPI and stored only on this PC, and is only ever sent to Roblox's own sign-in endpoints.</value>
+    <value>Paste the .ROBLOSECURITY cookie of the account you want to add. It is protected with TPM-backed encryption and stored only on this PC, and is only ever sent to Roblox's own sign-in endpoints.</value>
   </data>
   <data name="Dialog.AddAccount.InvalidCookie" xml:space="preserve">
     <value>Could not sign in with that cookie. Make sure you copied the full .ROBLOSECURITY value.</value>
@@ -465,7 +465,7 @@ Would you like to upgrade your currently installed version?</value>
     <value>Add account</value>
   </data>
   <data name="Menu.Accounts.Description" xml:space="preserve">
-    <value>Manage the Roblox accounts that Tide can launch with. Login cookies are encrypted with Windows DPAPI and stored only on this PC.</value>
+    <value>Manage the Roblox accounts that Tide can launch with. Login cookies are protected with TPM-backed encryption and stored only on this PC.</value>
   </data>
   <data name="Menu.Accounts.Empty" xml:space="preserve">
     <value>No accounts have been added yet.</value>

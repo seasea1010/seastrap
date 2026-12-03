@@ -130,7 +130,7 @@
     <value>.ROBLOSECURITY Cookie</value>
   </data>
   <data name="Dialog.AddAccount.Description" xml:space="preserve">
-    <value>追加したいアカウントの .ROBLOSECURITY Cookie を貼り付けてください。Windows DPAPI で暗号化され、この PC にのみ保存されます。送信先は Roblox 公式のサインイン用エンドポイントのみです。</value>
+    <value>追加したいアカウントの .ROBLOSECURITY Cookie を貼り付けてください。TPM を使った暗号化で保護され、この PC にのみ保存されます。送信先は Roblox 公式のサインイン用エンドポイントのみです。</value>
   </data>
   <data name="Dialog.AddAccount.InvalidCookie" xml:space="preserve">
     <value>その Cookie ではサインインできませんでした。.ROBLOSECURITY の値全体をコピーできているか確認してください。</value>
@@ -465,7 +465,7 @@
     <value>アカウントを追加</value>
   </data>
   <data name="Menu.Accounts.Description" xml:space="preserve">
-    <value>Tide から起動できる Roblox アカウントを管理します。ログイン Cookie は Windows DPAPI で暗号化され、この PC にのみ保存されます。</value>
+    <value>Tide から起動できる Roblox アカウントを管理します。ログイン Cookie は TPM を使った暗号化で保護され、この PC にのみ保存されます。</value>
   </data>
   <data name="Menu.Accounts.Empty" xml:space="preserve">
     <value>アカウントはまだ追加されていません。</value>
