@@ -358,7 +358,7 @@ namespace Seastrap
                 
                 // v2.12.0 --- this is immensely dumb and i'm sorry
                 // the auto updater will expect the old version to already be present at the path
-                // but the old version is at Seastrap.exe and the new version will look for Tide.exe
+                // but the old version is at Bloxstrap.exe and the new version will look for Tide.exe
                 // so we need to trick it by coping the old version over
                 if (File.Exists(Paths.ApplicationOld) && !File.Exists(Paths.Application))
                     File.Copy(Paths.ApplicationOld, Paths.Application);
