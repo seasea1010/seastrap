@@ -22,12 +22,7 @@ namespace Seastrap.UI
             if (App.LaunchSettings.QuietFlag.Active)
                 return;
 
-            string info = String.Format(
-                Strings.Dialog_PlayerError_FailedLaunch,
-                $"https://corestrap.app/wiki/help/roblox-crashes-or-does-not-launch/"
-            );
-
-            ShowMessageBox(info, MessageBoxImage.Error);
+            ShowMessageBox(Strings.Dialog_PlayerError_FailedLaunch, MessageBoxImage.Error);
         }
 
         public static void ShowExceptionDialog(Exception exception)

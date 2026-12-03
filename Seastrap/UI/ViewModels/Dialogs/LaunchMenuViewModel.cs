@@ -58,8 +58,6 @@ namespace Seastrap.UI.ViewModels.Installer
 
         public ICommand LaunchGroupCommand => new RelayCommand(() => Utilities.ShellExecute(StaticContent.RobloxGroupURL));
 
-        public ICommand LaunchHelpCommand => new RelayCommand(() => Utilities.ShellExecute(StaticContent.HelpURL));
-
         public ICommand LaunchNewsCommand => new RelayCommand(() => Utilities.ShellExecute(StaticContent.NewsURL));
     }
 }
