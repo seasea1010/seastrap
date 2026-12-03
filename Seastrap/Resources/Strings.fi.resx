@@ -289,9 +289,9 @@ Klikkaa saadaksesi lisätietoja</value>
     <value>Poikkeus tapahtui</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Tätä ongelmaa voidaan käsitellä jo [Wiki]({0}) ssä.
+    <value>Tätä ongelmaa voidaan käsitellä jo Wiki ssä.
 
-Jos se ei ole, ilmoita tästä poikkeuksesta [GitHub issue]({1}) yhdessä lokitiedoston kanssa.</value>
+Jos se ei ole, ilmoita tästä poikkeuksesta [GitHub issue]({0}) yhdessä lokitiedoston kanssa.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide-poikkeus</value>
@@ -566,7 +566,7 @@ Haluatko varmasti jatkaa?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D:n [koko näytön tila]({0}) pikanäppäimellä Alt+Enter on päällä oletuksena.</value>
+    <value>Direct3D:n koko näytön tila pikanäppäimellä Alt+Enter on päällä oletuksena.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox vähentää renderöintilaatua riippuen siitä, miten näyttö on skaalattu Windowsissa.</value>
@@ -645,7 +645,7 @@ Vastaus 'Ei' ohittaa tämän varoituksen ja jatkaa asentamista.</value>
     <value>Konfiguroi ylimääräisiä toimintoja Robloxin rinnalle.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox sulkeutuu täysin, kun poistut pelistä sen sijaan, että palaisi takaisi sovellukseen. [Rikkoo joitakin asioita!]({0})</value>
+    <value>Roblox sulkeutuu täysin, kun poistut pelistä sen sijaan, että palaisi takaisi sovellukseen. Rikkoo joitakin asioita!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Älä poistu työpöytäsovellukseen</value>
@@ -657,10 +657,10 @@ Vastaus 'Ei' ohittaa tämän varoituksen ja jatkaa asentamista.</value>
     <value>Ota käyttöön toiminnan seuranta</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Tämä ominaisuus vaatii, että aktiivisuusseuranta on päällä ja että Discord-työpöytäsovellus on asennettu ja käynnissä. [Katso lisää]({0}).</value>
+    <value>Tämä ominaisuus vaatii, että aktiivisuusseuranta on päällä ja että Discord-työpöytäsovellus on asennettu ja käynnissä. Katso lisää.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Pelaamasi Roblox-peli tullaan näyttämään Discord-profiilillasi. [Eikö toimi?]({0})</value>
+    <value>Pelaamasi Roblox-peli tullaan näyttämään Discord-profiilillasi. Eikö toimi?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Näytä pelitoiminta</value>
@@ -784,7 +784,7 @@ Vastaus 'Ei' ohittaa tämän varoituksen ja jatkaa asentamista.</value>
     <value>Tide ei voi ladata Robloxia</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Robloxia ei voi ladata tällä hetkellä. Ole hyvä ja lue seuraava ohjesivu saadaksesi lisätietoja: {0}</value>
+    <value>Robloxia ei voi ladata tällä hetkellä. Ole hyvä ja lue seuraava ohjesivu saadaksesi lisätietoja</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -973,7 +973,7 @@ Oletko varma, että tahdot jatkaa?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Robloxin käynnistys epäonnistui.
 
-Tämä saattaa olla Tide-ongelma. Selvittääksesi, katso [tämä ohjesivu]({0}).</value>
+Tämä saattaa olla Tide-ongelma. Selvittääksesi, katso tämä ohjesivu.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Dataa ei voitu ladata verkkovirheen vuoksi.</value>
@@ -1051,7 +1051,7 @@ Ole hyvä ja poista Tide.exe manuaalisesti asennussijainnista tai käynnistä j�
     <value>Vie Roblox-kuvakkeet kansioon</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Antaa sinun käyttää Tidein Roblox-ikonien valikoimaa pikakuvakkeissasi. [Katso, miten.]({0})</value>
+    <value>Antaa sinun käyttää Tidein Roblox-ikonien valikoimaa pikakuvakkeissasi. Katso, miten.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide ei pysty kirjoittamaan Windowsin rekisteriin. Antivirusohjelma todennäköisesti häiritsee ja aiheuttaa ongelmia. Ole hyvä ja tarkista, ettei ole mitään, joka rajoittaisi Tidein toimintaa.</value>
@@ -1069,7 +1069,7 @@ Ole hyvä ja poista Tide.exe manuaalisesti asennussijainnista tai käynnistä j�
     <value>Ota analytiikan lähetys käyttöön</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Se on anonyymiä eikä mitään pahaa, lupaamme. Lisätietoja siitä, mitä me keräämme ja miksi löytyy [yksityisyyskäytännöstämme]({0}).</value>
+    <value>Se on anonyymiä eikä mitään pahaa, lupaamme. Lisätietoja siitä, mitä me keräämme ja miksi löytyy yksityisyyskäytännöstämme.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analytiikka</value>

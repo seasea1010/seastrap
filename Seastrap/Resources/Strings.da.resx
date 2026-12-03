@@ -289,9 +289,9 @@ Klik for mere information</value>
     <value>En undtagelse opstod</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Dette problem kan allerede være under håndtering i [WIki]({0}).
+    <value>Dette problem kan allerede være under håndtering i WIki.
 
-Venligst rapporter denne undtagelse gennem en [GitHub issue]({1}) sammen med log filen, hvis dette ikke er tilfældet.</value>
+Venligst rapporter denne undtagelse gennem en [GitHub issue]({0}) sammen med log filen, hvis dette ikke er tilfældet.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide Undtagelse</value>
@@ -566,7 +566,7 @@ Er du sikker på, at du vil fortsætte?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [eksklusiv fullscreen]({0}) ved brug af Alt+Enter er aktiveret som standard.</value>
+    <value>Direct3D eksklusiv fullscreen ved brug af Alt+Enter er aktiveret som standard.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox reducerer din renderingskvalitet afhængigt af, hvordan dit display skaleres i Windows.</value>
@@ -645,7 +645,7 @@ Hvis du vælger 'Nej', vil denne advarsel blive ignoreret, og installationen for
     <value>Konfigurer yderligere funktionalitet til at køre sammen med Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox vil lukke helt, når du forlader et spil i stedet for at gå tilbage til appen. [Vil ødelægge nogle ting!]({0})</value>
+    <value>Roblox vil lukke helt, når du forlader et spil i stedet for at gå tilbage til appen. Vil ødelægge nogle ting!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Afslut ikke til desktop app</value>
@@ -657,10 +657,10 @@ Hvis du vælger 'Nej', vil denne advarsel blive ignoreret, og installationen for
     <value>Aktiver aktivitetssporing</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Denne funktion kræver, at aktivitetssporing er aktiveret, og at Discord skrivebords-appen er installeret og kører. [Find ud af mere]({0}).</value>
+    <value>Denne funktion kræver, at aktivitetssporing er aktiveret, og at Discord skrivebords-appen er installeret og kører. Find ud af mere.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Det Roblox spil du spiller vil blive vist på din Discord profil. [Virker ikke?]({0})</value>
+    <value>Det Roblox spil du spiller vil blive vist på din Discord profil. Virker ikke?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Vis spilaktivitet</value>
@@ -784,7 +784,7 @@ Hvis du vælger 'Nej', vil denne advarsel blive ignoreret, og installationen for
     <value>Tide kunne ikke downloade Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox kan ikke downloades på nuværende tidspunkt. Læs venligst følgende hjælpeside for mere information: {0}</value>
+    <value>Roblox kan ikke downloades på nuværende tidspunkt. Læs venligst følgende hjælpeside for mere information</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -973,7 +973,7 @@ Er du sikker på, at du vil fortsætte?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox kunne ikke starte.
 
-Dette kan være et Tide problem. For at finde ud af om det er, se [denne hjælpe side]({0}).</value>
+Dette kan være et Tide problem. For at finde ud af om det er, se denne hjælpe side.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Kunne ikke indlæse data på grund af en netværksfejl.</value>
@@ -1051,7 +1051,7 @@ Slet venligst Tide.exe manuelt fra installationsplaceringen eller prøv at genst
     <value>Udpak Roblox ikoner til mappe</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Tillader dig at bruge Tides sortiment af Roblox-ikoner til dine genveje. [Se hvordan.]({0})</value>
+    <value>Tillader dig at bruge Tides sortiment af Roblox-ikoner til dine genveje. Se hvordan.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide er ude af stand til at skrive til registreringsdatabasen i Windows. En antivirus vil sandsynligvis forstyrre og forårsage problemer. Tjek venligst for at sikre, at der ikke er noget, der vil begrænse Tide's operation.</value>
@@ -1069,7 +1069,7 @@ Slet venligst Tide.exe manuelt fra installationsplaceringen eller prøv at genst
     <value>Aktiver afsendelse af analyser</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Det er anonymt, og der er intet ondt, vi lover. For indsigt i, hvad vi indsamler og hvorfor, se vores [privatlivspolitik]({0}).</value>
+    <value>Det er anonymt, og der er intet ondt, vi lover. For indsigt i, hvad vi indsamler og hvorfor, se vores privatlivspolitik.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analyse</value>

@@ -557,7 +557,7 @@ Jeste li sigurni da želite nastaviti?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [isključivi puni ekran]({0}) pomoću Alt+Enter je zadano omogućeno.</value>
+    <value>Direct3D isključivi puni ekran pomoću Alt+Enter je zadano omogućeno.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox smanjuje kvalitetu prikaza u zavisnosti od toga kako je vaš ekran skaliran u Windows-u.</value>
@@ -636,7 +636,7 @@ Odabirom 'Ne' će ignorisati ovo upozorenje i nastaviti instalaciju.</value>
     <value>Konfiguriši dodatne funkcionalnosti koje će raditi uz Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox će se potpuno zatvoriti kada napustite igru ​​umjesto da se vratite u aplikaciju. [Polomiće neke stvari!]({0})</value>
+    <value>Roblox će se potpuno zatvoriti kada napustite igru ​​umjesto da se vratite u aplikaciju. Polomiće neke stvari!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Ne izlazi u Desktop aplikaciju</value>
@@ -648,10 +648,10 @@ Odabirom 'Ne' će ignorisati ovo upozorenje i nastaviti instalaciju.</value>
     <value>Uključi praćenje aktivnosti</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Ova funkcija zahtijeva da bude omogućeno praćenje aktivnosti i da se instalira i pokrene Discord desktop aplikacija. [Saznajte više]({0}).</value>
+    <value>Ova funkcija zahtijeva da bude omogućeno praćenje aktivnosti i da se instalira i pokrene Discord desktop aplikacija. Saznajte više.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Roblox igra koju igraš će biti prikazana na tvojem Discord profilu. [Ne radi?]({0})</value>
+    <value>Roblox igra koju igraš će biti prikazana na tvojem Discord profilu. Ne radi?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Prikaži aktivnost u igri</value>
@@ -775,7 +775,7 @@ Odabirom 'Ne' će ignorisati ovo upozorenje i nastaviti instalaciju.</value>
     <value>Tide ne može preuzeti Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Trenutno nije moguće preuzeti Roblox. Molimo pročitajte sljedeću stranicu pomoći za više informacija: {0}</value>
+    <value>Trenutno nije moguće preuzeti Roblox. Molimo pročitajte sljedeću stranicu pomoći za više informacija</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -1019,7 +1019,7 @@ Molimo ručno izbrišite Tide.exe sa lokacije za instalaciju ili pokušajte pono
     <value>Izvucite Roblox ikone u fascikl</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Omogućava vam da koristite Tide asortiman Roblox ikona za svoje prečice. [Pogledajte kako.]({0})</value>
+    <value>Omogućava vam da koristite Tide asortiman Roblox ikona za svoje prečice. Pogledajte kako.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide ne može pisati u Windows Registry. Antivirus vjerovatno ometa i uzrokuje probleme. Molimo provjerite da ne postoji ništa što bi ograničilo rad Tidea.</value>
@@ -1037,7 +1037,7 @@ Molimo ručno izbrišite Tide.exe sa lokacije za instalaciju ili pokušajte pono
     <value>Omogućite slanje analitike</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Anonimno je i ništa loše, obećavam. Za uvid u to šta prikupljamo i zašto, pogledajte našu [politiku privatnosti]({0}).</value>
+    <value>Anonimno je i ništa loše, obećavam. Za uvid u to šta prikupljamo i zašto, pogledajte našu politiku privatnosti.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analitika</value>

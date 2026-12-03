@@ -290,9 +290,9 @@ Klikněte pro více informací</value>
     <value>Došlo k výjimce</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Tento problém už může být řešen ve [wiki]({0}).
+    <value>Tento problém už může být řešen ve wiki.
 
-Pokud ne, nahlaste prosím tuto výjimku přes [GitHub issue]({1}) spolu s logovacím souborem.</value>
+Pokud ne, nahlaste prosím tuto výjimku přes [GitHub issue]({0}) spolu s logovacím souborem.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide výjimka</value>
@@ -566,7 +566,7 @@ Jste si jisti, že chcete pokračovat?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [exkluzivní celá obrazovka]({0}) je automaticky nastavena ve výchozím nastavení zmáčknutím Alt+Enter.</value>
+    <value>Direct3D exkluzivní celá obrazovka je automaticky nastavena ve výchozím nastavení zmáčknutím Alt+Enter.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox snižuje vaší renderovací grafiku podle velikosti displeje Windows.</value>
@@ -645,7 +645,7 @@ Při výběru 'Ne' bude toto varování ignorováno a bude pokračovat v instala
     <value>Nakonfigurujte další funkcionality vedle Robloxu.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox se úplně zavře, když opustíte hru, namísto návratu do menu. [Rozbije některé věci!]({0})</value>
+    <value>Roblox se úplně zavře, když opustíte hru, namísto návratu do menu. Rozbije některé věci!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Neukončovat do menu</value>
@@ -657,10 +657,10 @@ Při výběru 'Ne' bude toto varování ignorováno a bude pokračovat v instala
     <value>Povolit trackování aktivity</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Tato funkce vyžaduje, aby bylo povoleno sledování aktivity a aby byla nainstalována a spuštěna desktopová aplikace Discord. [Další informace]({0}).</value>
+    <value>Tato funkce vyžaduje, aby bylo povoleno sledování aktivity a aby byla nainstalována a spuštěna desktopová aplikace Discord. Další informace.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Hru, kterou hraješ v Robloxu, se zobrazí na tvém Discord profilu. [Nefunguje?]({0})</value>
+    <value>Hru, kterou hraješ v Robloxu, se zobrazí na tvém Discord profilu. Nefunguje?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Ukázat herní aktivitu</value>
@@ -784,7 +784,7 @@ Při výběru 'Ne' bude toto varování ignorováno a bude pokračovat v instala
     <value>Tide nemůže stáhnout Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox nemůže být v tuto dobu nainstalovaný. Prosím přečtěte si tuto stránku pro pomoc a více informací: {0}</value>
+    <value>Roblox nemůže být v tuto dobu nainstalovaný. Prosím přečtěte si tuto stránku pro pomoc a více informací</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -973,7 +973,7 @@ Opravdu chcete pokračovat?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Robloxu se nepodařilo spustit.
 
-Může, ale nemusí se jednat o problém s Tideem. Pro zjištění navštivte [nápomocnou stránku]({0}).</value>
+Může, ale nemusí se jednat o problém s Tideem. Pro zjištění navštivte nápomocnou stránku.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Nepodařilo se načíst data kvůli chybám internetové sítě.</value>
@@ -1051,7 +1051,7 @@ Prosím manuálně smažte Tide.exe z instalačního místa nebo zkuste restarto
     <value>Extrahovat ikony Robloxu do složky</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Umožňuje používat rozsah Roblox ikon Tideu pro zástupce. [Podívej se jak na to.]({0})</value>
+    <value>Umožňuje používat rozsah Roblox ikon Tideu pro zástupce. Podívej se jak na to.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide není schopen zapisovat do registru Windows. Antivirus pravděpodobně zasahuje a způsobuje problémy. Prosím zkontrolujte, zda nemáte nic, co by omezilo funkci Tideu.</value>
@@ -1069,7 +1069,7 @@ Prosím manuálně smažte Tide.exe z instalačního místa nebo zkuste restarto
     <value>Povolit odesílání analytiky</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Je to anonymní a nic zlého, přísaháme. Pokud vás zajímá co sbíráme a proč, podívejte se na naše [zásady ochrany osobních údajů]({0}).</value>
+    <value>Je to anonymní a nic zlého, přísaháme. Pokud vás zajímá co sbíráme a proč, podívejte se na naše zásady ochrany osobních údajů.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analytika</value>

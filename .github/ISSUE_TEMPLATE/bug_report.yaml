@@ -8,7 +8,6 @@ body:
         > Tide is a personal fork of Corestrap, maintained in spare time. Responses may take a while. Sorry about that.
         > If your problem keeps happening, it can typically be fixed by reinstalling.
         ### **Instructions**
-        - Before you open this report, please [check the Corestrap Wiki first](https://corestrap.app/wiki/help/). Most common problems will be addressed there.
         - Make sure you are using the [latest version of Tide](https://github.com/seasea1010/seastrap/releases/latest). Your report won't be valid if you aren't.
         - If you're finding that some feature is missing, it's probably because of a recent update. Check the [latest version's release notes](https://github.com/seasea1010/seastrap/releases/latest).
         - Your report will be closed if it's lazily made and has too little detail.

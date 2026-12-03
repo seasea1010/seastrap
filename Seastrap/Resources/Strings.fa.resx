@@ -289,9 +289,9 @@
     <value>یک استثنا رخ داد</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>این مشکل ممکن است قبلاً داخل [ویکی]({0}) بررسی و حل شده باشد.
+    <value>این مشکل ممکن است قبلاً داخل ویکی بررسی و حل شده باشد.
 
-اگر نبود، لطفاً این استثنا را همراه با فایل لاگ از طریق یک [GitHub issue]({1}) گزارش کنید.</value>
+اگر نبود، لطفاً این استثنا را همراه با فایل لاگ از طریق یک [GitHub issue]({0}) گزارش کنید.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>استثنای بلاکسترپ</value>
@@ -565,7 +565,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [exclusive fullscreen]({0}) با استفاده از Alt+Enter به صورت پیش فرض فعال است.</value>
+    <value>Direct3D exclusive fullscreen با استفاده از Alt+Enter به صورت پیش فرض فعال است.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>روبلاکس کیفیت رندرینگ شما را بر اساس مقیاس نمایشگر در ویندوز کاهش می‌دهد.</value>
@@ -644,7 +644,7 @@
     <value>قابلیت های اضافی را برای همراهی با روبلاکس پیکربندی کنید.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>روبلاکس زمانی که از یک بازی خارج می‌شوید به‌طور کامل بسته خواهد شد به جای اینکه به اپلیکیشن برگردد. [ممکن است برخی چیزها خراب شوند!]({0})</value>
+    <value>روبلاکس زمانی که از یک بازی خارج می‌شوید به‌طور کامل بسته خواهد شد به جای اینکه به اپلیکیشن برگردد. ممکن است برخی چیزها خراب شوند!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>از دسکتاپ خارج نشوید</value>
@@ -656,10 +656,10 @@
     <value>فعال سازی ردیابی فعالیت</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>این قابلیت به ردیابی فعالیت نیازمند است و نسخه دسکتاپ دیسکورد باید نصب و باز باشد. [بیشتر بدانید]({0}).</value>
+    <value>این قابلیت به ردیابی فعالیت نیازمند است و نسخه دسکتاپ دیسکورد باید نصب و باز باشد. بیشتر بدانید.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>بازی روبلاکسی که شما درحال بازی کردن هستید را در پروفایل دیسکوردتان نمایش میدهد. [کارنمیکند؟]({0})</value>
+    <value>بازی روبلاکسی که شما درحال بازی کردن هستید را در پروفایل دیسکوردتان نمایش میدهد. کارنمیکند؟</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>نشان دادن فعالیت بازی</value>
@@ -783,7 +783,7 @@
     <value>بلاکسترپ نمیتواند روبلاکس را بارگیری کند</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>روبلاکس درحال حاضر نمیتواند بارگیری شود. لطفا با خواندن صفحه راهنما اطلاعات بیشتری درمورد این مشکل بدست بیاورید: {0}</value>
+    <value>روبلاکس درحال حاضر نمیتواند بارگیری شود. لطفا با خواندن صفحه راهنما اطلاعات بیشتری درمورد این مشکل بدست بیاورید</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -972,7 +972,7 @@
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>راه‌اندازی روبلاکس با موفقیت انجام نشد.
 
-این مشکل ممکن است مربوط به بلاکسترپ باشد یا نباشد. برای اطلاع بیشتر، لطفاً [این صفحه راهنما]({0}) را مشاهده کنید.</value>
+این مشکل ممکن است مربوط به بلاکسترپ باشد یا نباشد. برای اطلاع بیشتر، لطفاً این صفحه راهنما را مشاهده کنید.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>داده ها بخاطر یک مشکل در شبکه بارگیری نشدند.</value>
@@ -1050,7 +1050,7 @@
     <value>استخراج کردن ایکون های روبلاکس در فولدر</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>بلاکسترپ به شما اجازه میدهد که از تعدادی آیکون های روبلاکس برای میانبر های خود استفاده کنید. [ببینید چگونه.]({0})</value>
+    <value>بلاکسترپ به شما اجازه میدهد که از تعدادی آیکون های روبلاکس برای میانبر های خود استفاده کنید. ببینید چگونه.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>بلاکسترپ قادر به نوشتن در رجیستری ویندوز نیست. یک آنتی ویروس به احتمال زیاد درحال ایجاد تداخل است و درحال ایجاد مشکلات است. لطفاً بررسی کنید تا مطمئن شوید چیزی وجود ندارد که عملکرد بلاکسترپ را محدود کند.</value>
@@ -1068,7 +1068,7 @@
     <value>فعال سازی ارسال تجزیه و تحلیل ها</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>این کار ناشناس است و هیچ چیز بدی نیست، قول میدهیم. برای اطلاعات بیشتر در مورد آنچه که جمع‌آوری می کنیم و چرا، به [خط مشی رازداری]({0}) ما مراجعه کنید.</value>
+    <value>این کار ناشناس است و هیچ چیز بدی نیست، قول میدهیم. برای اطلاعات بیشتر در مورد آنچه که جمع‌آوری می کنیم و چرا، به خط مشی رازداری ما مراجعه کنید.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>تجزیه و تحلیل ها</value>

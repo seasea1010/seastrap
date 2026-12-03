@@ -289,9 +289,9 @@
     <value>حدث إستثناء</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>ربما تم حل هذه المشكلة بالفعل في [Wiki]({0}).
+    <value>ربما تم حل هذه المشكلة بالفعل في Wiki.
 
-إن لم يكن الأمر كذلك، يرجى الإبلاغ عن هذا الاستثناء عبر [مشكلة GitHub]({1}) بالإضافة إلى ملف السجل.</value>
+إن لم يكن الأمر كذلك، يرجى الإبلاغ عن هذا الاستثناء عبر [مشكلة GitHub]({0}) بالإضافة إلى ملف السجل.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>استثناء Tide</value>
@@ -564,7 +564,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [ملء الشاشة الحصري]({0}) باستخدام Alt+Enter بشكل تلقائي.</value>
+    <value>Direct3D ملء الشاشة الحصري باستخدام Alt+Enter بشكل تلقائي.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox تقلل من جودة العرض الخاص اعتمادا على كيفية تحجيم العرض الخاص بك في Windows.</value>
@@ -643,7 +643,7 @@
     <value>قم بتكوين وظائف إضافية لتتوافق مع Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox سوف تغلق كليا عندما تخرج من اللعبة بدلا من العودة للتطبيق [سوف تعطل بعض الأشياء!]({0})</value>
+    <value>Roblox سوف تغلق كليا عندما تخرج من اللعبة بدلا من العودة للتطبيق سوف تعطل بعض الأشياء!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>عدم الخروج إلى تطبيق Roblox</value>
@@ -655,10 +655,10 @@
     <value>تفعيل تتبع النشاط</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>تتطلب هذه الميزة تتبع النشاط ليتم تفعيله وتثبيت تطبيق Discord وتشغيله. [اعرف المزيد]({0}).</value>
+    <value>تتطلب هذه الميزة تتبع النشاط ليتم تفعيله وتثبيت تطبيق Discord وتشغيله. اعرف المزيد.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>سيتم عرض لعبة Roblox التي تلعبها في ملفك الشخصي على Discord. [لا يشتغل؟]({0})</value>
+    <value>سيتم عرض لعبة Roblox التي تلعبها في ملفك الشخصي على Discord. لا يشتغل؟</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>عرض معلومات اللعبة</value>
@@ -782,7 +782,7 @@
     <value>Tide غير قادر على تحميل Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>لا يمكن تنزيل Roblox في هذا الوقت. يرجى قراءة صفحة المساعدة التالية لمزيد من المعلومات: {0}</value>
+    <value>لا يمكن تنزيل Roblox في هذا الوقت. يرجى قراءة صفحة المساعدة التالية لمزيد من المعلومات</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -971,7 +971,7 @@
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>فشل Roblox في التشغيل.
 
-قد يكون هذا أو لا يكون مشكلة Tide. لمعرفة ذلك، انظر [صفحة المساعدة هذه]({0}).</value>
+قد يكون هذا أو لا يكون مشكلة Tide. لمعرفة ذلك، انظر صفحة المساعدة هذه.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>تعذر تحميل البيانات بسبب خطأ في الشبكة.</value>
@@ -1049,7 +1049,7 @@
     <value>استخراج أيقونات Roblox للمجلد</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>يسمح لك باستخدام مجموعة أيقونات Tide من Roblox للاختصارات الخاصة بك. [انظر كيف.]({0})</value>
+    <value>يسمح لك باستخدام مجموعة أيقونات Tide من Roblox للاختصارات الخاصة بك. انظر كيف.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide غير قادر على الكتابة إلى سجل ويندوز. من المحتمل أن تتدخل مكافحة الفيروسات وتسبب مشكلات. الرجاء التحقق للتأكد من عدم وجود أي شيء من شأنه أن يقيد عملية Tide.</value>
@@ -1067,7 +1067,7 @@
     <value>تمكين إرسال التحليلات</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>إنه مجهول وما فيه شر، أوعدكم! للحصول على نظرة ثاقبة حول ما نجمعه و لماذا, راجع [الPrivacy Policy]({0}).</value>
+    <value>إنه مجهول وما فيه شر، أوعدكم! للحصول على نظرة ثاقبة حول ما نجمعه و لماذا, راجع الPrivacy Policy.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>تحليلات</value>

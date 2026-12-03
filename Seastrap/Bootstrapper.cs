@@ -1565,7 +1565,7 @@ namespace Seastrap
 
                         Frontend.ShowConnectivityDialog(
                             Strings.Dialog_Connectivity_UnableToDownload,
-                            String.Format(Strings.Dialog_Connectivity_UnableToDownloadReason, "[https://corestrap.app/wiki/help/corestrap-cannot-download-roblox/](https://corestrap.app/wiki/help/corestrap-cannot-download-roblox/)"),
+                            Strings.Dialog_Connectivity_UnableToDownloadReason,
                             MessageBoxImage.Error,
                             ex
                         );

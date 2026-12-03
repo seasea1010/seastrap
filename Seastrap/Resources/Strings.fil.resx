@@ -289,9 +289,9 @@ Pindutin para sa marami pang impormasyon</value>
     <value>An exception occured</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Ang problemang ito ay maaaring na-address na sa [Wiki]({0}).
+    <value>Ang problemang ito ay maaaring na-address na sa Wiki.
 
-Kapag hindi, paki-report itong exception sa pamamagitan ng [GitHub issue]({1}) kasama ang log file.</value>
+Kapag hindi, paki-report itong exception sa pamamagitan ng [GitHub issue]({0}) kasama ang log file.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide Exception</value>
@@ -564,7 +564,7 @@ Sigurado ka bang gusto mo magtuloy?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [exclusive fullscreen]({0}) ang paggamit ng Alt+Enter ay naka enable na by default.</value>
+    <value>Direct3D exclusive fullscreen ang paggamit ng Alt+Enter ay naka enable na by default.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Ang Roblox ay binabawasan ang iyong rendering quality depende sa gaanong laki ang display sa Windows.</value>
@@ -643,7 +643,7 @@ Ang pagpili ng 'Hindi' ay hindi papansinin ang babalang ito at itutuloy ang pag-
     <value>I-configure ang mga karagdagang mga functionality na kasama sa Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Ang Roblox ay magsasarado kapag ikaw ay umalis sa laro sa halip ng pagbalik sa app. [Makakasira ng gamit!]({0})</value>
+    <value>Ang Roblox ay magsasarado kapag ikaw ay umalis sa laro sa halip ng pagbalik sa app. Makakasira ng gamit!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Huwag lumabas sa desktop app</value>
@@ -655,10 +655,10 @@ Ang pagpili ng 'Hindi' ay hindi papansinin ang babalang ito at itutuloy ang pag-
     <value>Paganahin ang activity tracking</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Itong feature ay kinakailangang naka-enable ang activity tracking at ang Discord desktop app na naka-install at naka-bukas. [Alamin pa]({0}).</value>
+    <value>Itong feature ay kinakailangang naka-enable ang activity tracking at ang Discord desktop app na naka-install at naka-bukas. Alamin pa.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Ang nilalaro mong Roblox game ay lalabas sa iyong Discord profile. [Di gumagana?]({0})</value>
+    <value>Ang nilalaro mong Roblox game ay lalabas sa iyong Discord profile. Di gumagana?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Ipakita ang game activity</value>
@@ -782,7 +782,7 @@ Ang pagpili ng 'Hindi' ay hindi papansinin ang babalang ito at itutuloy ang pag-
     <value>Hindi maka-download ng Roblox ang Tide</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Hindi ma-download ang Roblox ngayon oras na ito. Basahin ang following help page para sa idadag na impormasyon: {0}</value>
+    <value>Hindi ma-download ang Roblox ngayon oras na ito. Basahin ang following help page para sa idadag na impormasyon</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -971,7 +971,7 @@ Sigurado kang gusto mo bang ituloy?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Nag-fail ang pag-launch ng Roblox.
 
-Maaaring ito ay isang problema ng Tide. Upang malaman, tingnan [itong help page]({0}).</value>
+Maaaring ito ay isang problema ng Tide. Upang malaman, tingnan itong help page.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Hindi makapag load ng data dahil sa network error.</value>
@@ -1048,7 +1048,7 @@ Pakialisin mismo ang Tide.exe sa install location o subukan mong i-restart ang s
     <value>I-extract ang mga icon ng Roblox sa folder</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Binibigyang-daan kang gamitin yung Tide ang mga Roblox icons para sa iyong shortcuts. [Pakita kung paano.]({0})</value>
+    <value>Binibigyang-daan kang gamitin yung Tide ang mga Roblox icons para sa iyong shortcuts. Pakita kung paano.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Hindi makapagsulat sa Windows Registry ang Tide. Malamang ang antivirus ay nakialam at nagdudulot ng mga isyu. Pakitignan para sigurado na walang anumang bagay na pumipigil sa operasyon ng Tide.</value>
@@ -1066,7 +1066,7 @@ Pakialisin mismo ang Tide.exe sa install location o subukan mong i-restart ang s
     <value>I-enable ang pag-send ng analitiko</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Ito ay anonima lang at walang masama, promise. Para sa insight na anong kinokolekta namin at bakit, tignan mo ang aming [privacy policy]({0}).</value>
+    <value>Ito ay anonima lang at walang masama, promise. Para sa insight na anong kinokolekta namin at bakit, tignan mo ang aming privacy policy.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analitika</value>

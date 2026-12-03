@@ -289,9 +289,9 @@
     <value>Възникна грешка</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Този проблем може вече да е решен в [помощната ни страница]({0}).
+    <value>Този проблем може вече да е решен в помощната ни страница.
 
-Ако не е, моля, докладвайте за тази грешка чрез [GitHub]({1}) заедно с лог файла.</value>
+Ако не е, моля, докладвайте за тази грешка чрез [GitHub]({0}) заедно с лог файла.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Грешка в Tide</value>
@@ -565,7 +565,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [цял екран]({0}), се активирва с Alt+Enter по подразбиране.</value>
+    <value>Direct3D цял екран, се активирва с Alt+Enter по подразбиране.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox намалява качеството на графиките в зависимост от мащаба на дисплея.</value>
@@ -644,7 +644,7 @@
     <value>Конфигурирайте допълнителни функции.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Когато излезете от игра, Roblox ще се затвори напълно, вместо да се върнете към десктоп приложението. [Внимание! Това може да причини проблеми!]({0})</value>
+    <value>Когато излезете от игра, Roblox ще се затвори напълно, вместо да се върнете към десктоп приложението. Внимание! Това може да причини проблеми!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Не излизайте към десктоп приложението</value>
@@ -656,10 +656,10 @@
     <value>Проследяване на активността</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Тази функция изисква проследяване на активността да бъде включено и десктоп приложението Discord да бъде инсталирано и стартирано. [Научете повече]({0}).</value>
+    <value>Тази функция изисква проследяване на активността да бъде включено и десктоп приложението Discord да бъде инсталирано и стартирано. Научете повече.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Играта, която играете, ще бъде показана в профила ви в Discord. [Не работи?]({0})</value>
+    <value>Играта, която играете, ще бъде показана в профила ви в Discord. Не работи?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Показване на активността в играта</value>
@@ -783,7 +783,7 @@
     <value>Tide не може да изтегли Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>В момента Roblox не може да бъде изтеглен. Моля, посетете следната страница за повече информация: {0}</value>
+    <value>В момента Roblox не може да бъде изтеглен. Моля, посетете следната страница за повече информация</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -970,7 +970,7 @@ Tide е инсталиран в "{1}".</value>
 Сигурни ли сте, че искате да продължите?</value>
   </data>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
-    <value>Това може да е, а може и да не е проблем с Tide. За повече информация, вижте [тази страница]({0}).</value>
+    <value>Това може да е, а може и да не е проблем с Tide. За повече информация, вижте тази страница.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Данните не можаха да бъдат заредени поради мрежова грешка.</value>
@@ -1048,7 +1048,7 @@ Tide е инсталиран в "{1}".</value>
     <value>Извлечете иконите на Roblox в папка</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Позволява ви да използвате разнообразната колекция от икони на Tide за вашите преки пътища. [Вижте как.]({0})</value>
+    <value>Позволява ви да използвате разнообразната колекция от икони на Tide за вашите преки пътища. Вижте как.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide не може да редактира регистъра на Windows. Най вероятно антивирусна програма пречи и причинява проблеми. Моля, проверете дали няма нещо, което би ограничило правата на Tide.</value>
@@ -1066,7 +1066,7 @@ Tide е инсталиран в "{1}".</value>
     <value>Активирайте изпращането на аналитика</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Те са напълно анонимни. За информация върху какво събираме и защо. Вижте нашата [политика за поверителност]({0}).</value>
+    <value>Те са напълно анонимни. За информация върху какво събираме и защо. Вижте нашата политика за поверителност.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Анализи</value>
