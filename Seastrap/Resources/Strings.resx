@@ -1674,4 +1674,7 @@ Defaulting to {1}.</value>
   <data name="Menu.Bloxstrap.Newsfeed.Title" xml:space="preserve">
     <value>Show Newsfeed</value>
   </data>
+  <data name="Common.Launch" xml:space="preserve">
+    <value>Launch</value>
+  </data>
 </root>

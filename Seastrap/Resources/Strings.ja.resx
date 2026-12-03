@@ -1698,4 +1698,16 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   <data name="Enums.FlagPresets.InGameMenuVersion.V4Chrome" xml:space="preserve">
     <value>2023 (Ver. 4+新UI)</value>
   </data>
+  <data name="LaunchMenu.News.WhatsNew" xml:space="preserve">
+    <value>新着情報</value>
+  </data>
+  <data name="LaunchMenu.News.More" xml:space="preserve">
+    <value>もっと見る</value>
+  </data>
+  <data name="Common.Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Common.Launch" xml:space="preserve">
+    <value>起動</value>
+  </data>
 </root>

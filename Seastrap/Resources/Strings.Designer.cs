@@ -683,7 +683,16 @@ namespace Seastrap.Resources {
             }
         }
         
-        /// <summary>
+                /// <summary>
+        ///   Looks up a localized string similar to Launch.
+        /// </summary>
+        public static string Common_Launch {
+            get {
+                return ResourceManager.GetString("Common.Launch", resourceCulture);
+            }
+        }
+        
+/// <summary>
         ///   Looks up a localized string similar to Settings.
         /// </summary>
         public static string Common_Settings {

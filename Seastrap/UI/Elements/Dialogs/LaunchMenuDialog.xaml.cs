@@ -25,7 +25,7 @@ namespace Seastrap.UI.Elements.Dialogs
     {
         public NextAction CloseAction = NextAction.Terminate;
 
-        private LaunchMenuViewModel ViewModel = new(App.Settings.Prop.ShowNewsfeed);
+        private LaunchMenuViewModel ViewModel = new(false);
 
         public LaunchMenuDialog()
         {
@@ -34,9 +34,6 @@ namespace Seastrap.UI.Elements.Dialogs
                 CloseAction = closeAction;
                 Close();
             };
-
-            if (App.Settings.Prop.ShowNewsfeed)
-                LoadNews();
 
             DataContext = ViewModel;
 
@@ -50,26 +47,6 @@ namespace Seastrap.UI.Elements.Dialogs
             Logo.Source = new BitmapImage(new Uri($"pack://application:,,,/Resources/{logoFilename}"));
         }
 
-        public async void LoadNews()
-        {
-            try
-            {
-                var reader = new FeedReader();
-                var rssItems = await reader.RetrieveFeedAsync(StaticContent.NewsfeedURL);
-                var items = rssItems.Select(x => new NewsItem(x)).ToList();
-
-                if (items.Any())
-                    items[0].ThumbnailExpanded = true;
-
-                ViewModel.Newsfeed = items;
-                ViewModel.RaiseNewsLoaded();
-            }
-            catch (Exception ex)
-            {
-                App.Logger.WriteLine("LaunchMenuDialog::LoadNews", "Failed to fetch news");
-                App.Logger.WriteException("LaunchMenuDialog::LoadNews", ex);
-            }
-        }
     }
 }
 
