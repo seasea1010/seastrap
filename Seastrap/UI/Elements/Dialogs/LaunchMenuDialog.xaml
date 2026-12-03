@@ -70,6 +70,19 @@
                         <ui:Hyperlink Icon="History24" Content="{x:Static resources:Strings.LaunchMenu_Rejoin}" Command="{Binding RejoinServerCommand, Mode=OneTime}" HorizontalAlignment="Center" />
                         <TextBlock Text="{Binding LastServerDescription, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="{Binding LastServerDescriptionVisibility, Mode=OneWay}" />
                     </StackPanel>
+
+                    <StackPanel Margin="0,16,0,0" Visibility="{Binding FavoritesVisibility, Mode=OneWay}">
+                        <TextBlock Text="{x:Static resources:Strings.LaunchMenu_Favorites}" FontSize="14" FontWeight="Medium" HorizontalAlignment="Center" />
+                        <ScrollViewer MaxHeight="132" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Favorites, Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ui:Hyperlink Icon="Play24" Content="{Binding Name}" Command="{Binding DataContext.LaunchFavoriteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" HorizontalAlignment="Center" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
                 </StackPanel>
 
                 <Grid Grid.Row="2">

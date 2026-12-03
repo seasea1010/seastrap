@@ -1,0 +1,408 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Input;
+
+using CommunityToolkit.Mvvm.Input;
+
+using Seastrap.UI.Elements.Dialogs;
+
+namespace Seastrap.UI.ViewModels.Settings
+{
+    public class FavoriteGameEntryViewModel : NotifyPropertyChangedViewModel
+    {
+        public FavoriteGame Favorite { get; }
+
+        public string Name => Favorite.Name;
+
+        public long PlaceId => Favorite.PlaceId;
+
+        public string PlaceIdText => String.Format(Strings.Menu_Games_Favorites_PlaceId, Favorite.PlaceId);
+
+        public FavoriteGameEntryViewModel(FavoriteGame favorite)
+        {
+            Favorite = favorite;
+        }
+    }
+
+    public class InGameFriendEntryViewModel : NotifyPropertyChangedViewModel
+    {
+        public InGameFriend Friend { get; }
+
+        public string DisplayName => Friend.FriendDisplayName;
+
+        public string Username => Friend.Username;
+
+        public string GameName => Friend.GameName;
+
+        public InGameFriendEntryViewModel(InGameFriend friend)
+        {
+            Friend = friend;
+        }
+    }
+
+    public class GamesViewModel : NotifyPropertyChangedViewModel
+    {
+        public ObservableCollection<FavoriteGameEntryViewModel> Favorites { get; } = new();
+
+        public ObservableCollection<InGameFriendEntryViewModel> InGameFriends { get; } = new();
+
+        public Visibility FavoritesEmptyVisibility => Favorites.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public Visibility FriendsListVisibility { get; private set; } = Visibility.Collapsed;
+
+        public string FriendsStatusText { get; private set; } = string.Empty;
+
+        public Visibility FriendsStatusVisibility => String.IsNullOrEmpty(FriendsStatusText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public ICommand AddFavoriteCommand => new RelayCommand(AddFavorite);
+
+        public ICommand RemoveFavoriteCommand => new RelayCommand<FavoriteGameEntryViewModel>(RemoveFavorite);
+
+        public ICommand JoinFavoriteCommand => new RelayCommand<FavoriteGameEntryViewModel>(JoinFavorite);
+
+        public ICommand CreateShortcutCommand => new RelayCommand<FavoriteGameEntryViewModel>(CreateShortcut);
+
+        public ICommand RefreshFriendsCommand => new RelayCommand(RefreshFriends);
+
+        public ICommand JoinFriendCommand => new RelayCommand<InGameFriendEntryViewModel>(JoinFriend);
+
+        public ICommand FindPlayerCommand => new RelayCommand(FindPlayer);
+
+        public ICommand CancelFindPlayerCommand => new RelayCommand(CancelFindPlayer);
+
+        public ICommand JoinFoundPlayerCommand => new RelayCommand(JoinFoundPlayer);
+
+        private string _finderUsername = string.Empty;
+
+        public string FinderUsername
+        {
+            get => _finderUsername;
+            set
+            {
+                _finderUsername = value;
+                OnPropertyChanged(nameof(FinderUsername));
+            }
+        }
+
+        private string _finderGameInput = string.Empty;
+
+        public string FinderGameInput
+        {
+            get => _finderGameInput;
+            set
+            {
+                _finderGameInput = value;
+                OnPropertyChanged(nameof(FinderGameInput));
+            }
+        }
+
+        public bool FinderIsSearching { get; private set; }
+
+        public bool FinderInputsEnabled => !FinderIsSearching;
+
+        public Visibility FinderCancelVisibility => FinderIsSearching ? Visibility.Visible : Visibility.Collapsed;
+
+        public string FinderStatusText { get; private set; } = string.Empty;
+
+        public Visibility FinderStatusVisibility => String.IsNullOrEmpty(FinderStatusText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public string FinderResultText { get; private set; } = string.Empty;
+
+        public Visibility FinderResultVisibility { get; private set; } = Visibility.Collapsed;
+
+        private CancellationTokenSource? _finderCancellation;
+
+        private PlayerFinderResult? _finderResult;
+
+        public GamesViewModel()
+        {
+            RefreshFavorites();
+            RefreshFriends();
+        }
+
+        #region Favorites
+
+        private void RefreshFavorites()
+        {
+            Favorites.Clear();
+
+            foreach (var favorite in App.Favorites.Favorites)
+                Favorites.Add(new FavoriteGameEntryViewModel(favorite));
+
+            OnPropertyChanged(nameof(FavoritesEmptyVisibility));
+        }
+
+        private async void AddFavorite()
+        {
+            const string LOG_IDENT = "GamesViewModel::AddFavorite";
+
+            var dialog = new AddFavoriteDialog();
+            dialog.ShowDialog();
+
+            if (dialog.Result != MessageBoxResult.OK)
+                return;
+
+            if (!RobloxPlaceInfo.TryParsePlaceId(dialog.Input, out long placeId))
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_InvalidInput, MessageBoxImage.Error);
+                return;
+            }
+
+            if (App.Favorites.Contains(placeId))
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_AlreadyExists, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                var info = await RobloxPlaceInfo.ResolveAsync(placeId);
+
+                App.Favorites.Add(placeId, info.Name);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to fetch game details for place {placeId}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_AddFailed, MessageBoxImage.Error);
+                return;
+            }
+
+            RefreshFavorites();
+        }
+
+        private void RemoveFavorite(FavoriteGameEntryViewModel? entry)
+        {
+            if (entry is null)
+                return;
+
+            App.Favorites.Remove(entry.PlaceId);
+
+            RefreshFavorites();
+        }
+
+        private async void JoinFavorite(FavoriteGameEntryViewModel? entry)
+        {
+            if (entry is null)
+                return;
+
+            try
+            {
+                await GameLauncher.LaunchGameAsync(entry.PlaceId);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("GamesViewModel::JoinFavorite", $"Failed to launch place {entry.PlaceId}");
+                App.Logger.WriteException("GamesViewModel::JoinFavorite", ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_Games_JoinFailed, MessageBoxImage.Error);
+            }
+        }
+
+        private void CreateShortcut(FavoriteGameEntryViewModel? entry)
+        {
+            if (entry is null)
+                return;
+
+            try
+            {
+                GameLauncher.CreateDesktopShortcut(entry.Favorite);
+
+                Frontend.ShowMessageBox(String.Format(Strings.Menu_Games_Favorites_ShortcutCreated, entry.Name), MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("GamesViewModel::CreateShortcut", $"Failed to create a shortcut for place {entry.PlaceId}");
+                App.Logger.WriteException("GamesViewModel::CreateShortcut", ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_ShortcutFailed, MessageBoxImage.Error);
+            }
+        }
+
+        #endregion
+
+        #region Friends
+
+        private async void RefreshFriends()
+        {
+            FriendsStatusText = Strings.Menu_Games_Friends_Loading;
+            FriendsListVisibility = Visibility.Collapsed;
+            NotifyFriendsChanged();
+
+            var (status, friends) = await FriendsService.GetInGameFriendsAsync();
+
+            InGameFriends.Clear();
+
+            foreach (var friend in friends)
+                InGameFriends.Add(new InGameFriendEntryViewModel(friend));
+
+            FriendsStatusText = status switch
+            {
+                FriendsLoadStatus.NoAccount => Strings.Menu_Games_Friends_NoAccount,
+                FriendsLoadStatus.InvalidCookie => Strings.Menu_Games_Friends_InvalidCookie,
+                FriendsLoadStatus.Error => Strings.Menu_Games_Friends_LoadFailed,
+                _ => friends.Count == 0 ? Strings.Menu_Games_Friends_NoneInGame : string.Empty
+            };
+
+            FriendsListVisibility = friends.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            NotifyFriendsChanged();
+        }
+
+        private void NotifyFriendsChanged()
+        {
+            OnPropertyChanged(nameof(FriendsStatusText));
+            OnPropertyChanged(nameof(FriendsStatusVisibility));
+            OnPropertyChanged(nameof(FriendsListVisibility));
+        }
+
+        private async void JoinFriend(InGameFriendEntryViewModel? entry)
+        {
+            if (entry is null)
+                return;
+
+            try
+            {
+                // join the exact server the friend is on; when presence did
+                // not report an instance id this is a normal place join
+                await GameLauncher.LaunchGameAsync(entry.Friend.PlaceId, entry.Friend.GameInstanceId);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("GamesViewModel::JoinFriend", $"Failed to join friend {entry.Friend.UserId} in place {entry.Friend.PlaceId}");
+                App.Logger.WriteException("GamesViewModel::JoinFriend", ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_Games_JoinFailed, MessageBoxImage.Error);
+            }
+        }
+
+        #endregion
+
+        #region Player finder
+
+        private async void FindPlayer()
+        {
+            if (FinderIsSearching)
+                return;
+
+            string username = FinderUsername.Trim();
+
+            if (String.IsNullOrEmpty(username))
+            {
+                SetFinderStatus(Strings.Menu_Games_Finder_EnterUsername);
+                return;
+            }
+
+            if (!RobloxPlaceInfo.TryParsePlaceId(FinderGameInput, out long placeId))
+            {
+                SetFinderStatus(Strings.Menu_Games_Finder_InvalidGame);
+                return;
+            }
+
+            _finderResult = null;
+            FinderResultText = string.Empty;
+            FinderResultVisibility = Visibility.Collapsed;
+
+            _finderCancellation?.Cancel();
+            _finderCancellation = new CancellationTokenSource();
+
+            FinderIsSearching = true;
+            NotifyFinderChanged();
+
+            SetFinderStatus(String.Format(Strings.Menu_Games_Finder_Searching, 0));
+
+            var progress = new Progress<int>(checkedCount =>
+                SetFinderStatus(String.Format(Strings.Menu_Games_Finder_Searching, checkedCount)));
+
+            PlayerFinderResult result;
+
+            try
+            {
+                result = await PlayerFinderService.FindPlayerAsync(username, placeId, progress, _finderCancellation.Token);
+            }
+            finally
+            {
+                FinderIsSearching = false;
+                NotifyFinderChanged();
+            }
+
+            _finderResult = result;
+
+            switch (result.Status)
+            {
+                case PlayerFinderStatus.Found:
+                    FinderResultText = String.Format(Strings.Menu_Games_Finder_Found, result.Username, result.Playing, result.MaxPlayers);
+                    FinderResultVisibility = Visibility.Visible;
+                    SetFinderStatus(string.Empty);
+                    break;
+
+                case PlayerFinderStatus.UserNotFound:
+                    SetFinderStatus(String.Format(Strings.Menu_Games_Finder_UserNotFound, username));
+                    break;
+
+                case PlayerFinderStatus.NotFound:
+                    SetFinderStatus(Strings.Menu_Games_Finder_NotFound);
+                    break;
+
+                case PlayerFinderStatus.TooManyServers:
+                    SetFinderStatus(Strings.Menu_Games_Finder_TooManyServers);
+                    break;
+
+                case PlayerFinderStatus.Cancelled:
+                    SetFinderStatus(Strings.Menu_Games_Finder_Cancelled);
+                    break;
+
+                default:
+                    SetFinderStatus(Strings.Menu_Games_Finder_Failed);
+                    break;
+            }
+
+            NotifyFinderChanged();
+        }
+
+        private void CancelFindPlayer()
+        {
+            _finderCancellation?.Cancel();
+        }
+
+        private async void JoinFoundPlayer()
+        {
+            if (_finderResult is null || _finderResult.Status != PlayerFinderStatus.Found)
+                return;
+
+            try
+            {
+                // join the exact server the found player is on
+                await GameLauncher.LaunchGameAsync(_finderResult.PlaceId, _finderResult.GameInstanceId);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("GamesViewModel::JoinFoundPlayer", $"Failed to join the found server in place {_finderResult.PlaceId}");
+                App.Logger.WriteException("GamesViewModel::JoinFoundPlayer", ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_Games_JoinFailed, MessageBoxImage.Error);
+            }
+        }
+
+        private void SetFinderStatus(string text)
+        {
+            FinderStatusText = text;
+            OnPropertyChanged(nameof(FinderStatusText));
+            OnPropertyChanged(nameof(FinderStatusVisibility));
+        }
+
+        private void NotifyFinderChanged()
+        {
+            OnPropertyChanged(nameof(FinderIsSearching));
+            OnPropertyChanged(nameof(FinderInputsEnabled));
+            OnPropertyChanged(nameof(FinderCancelVisibility));
+            OnPropertyChanged(nameof(FinderResultText));
+            OnPropertyChanged(nameof(FinderResultVisibility));
+            OnPropertyChanged(nameof(FinderStatusText));
+            OnPropertyChanged(nameof(FinderStatusVisibility));
+        }
+
+        #endregion
+    }
+}

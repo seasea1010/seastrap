@@ -13,6 +13,20 @@
       Scrollable="True"
       Loaded="Page_Loaded">
     <StackPanel Margin="0,0,14,14">
+        <ui:Card Margin="0,0,0,16" Padding="16,12" Visibility="{Binding SuggestionVisibility, Mode=OneWay}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="{Binding SuggestionText, Mode=OneWay}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <ui:Button Grid.Column="1" Margin="12,0,0,0" Appearance="Primary" Content="{x:Static resources:Strings.Common_Apply}" Command="{Binding ApplySuggestionCommand}" />
+                <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Common_Close}" Command="{Binding DismissSuggestionCommand}" />
+            </Grid>
+        </ui:Card>
+
         <TextBlock Margin="0,0,0,16" Text="{x:Static resources:Strings.Menu_FastFlags_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
         <controls:OptionControl 
@@ -73,6 +87,26 @@
             Header="{x:Static resources:Strings.Menu_FastFlags_Presets_ResetDefaults_Title}"
             Description="{x:Static resources:Strings.Menu_FastFlags_Presets_ResetDefaults_Description}">
             <ui:Button MinWidth="100" Content="{x:Static resources:Strings.Common_Apply}" Command="{Binding ResetFlagPresetsCommand}" />
+        </controls:OptionControl>
+
+        <TextBlock Text="{x:Static resources:Strings.Menu_FastFlags_ImportExport_Title}" FontSize="16" FontWeight="Medium" Margin="0,24,0,0" />
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_FastFlags_ImportExport_ExportTitle}"
+            Description="{x:Static resources:Strings.Menu_FastFlags_ImportExport_ExportDescription}">
+            <StackPanel Orientation="Horizontal">
+                <ui:Button MinWidth="100" Content="{x:Static resources:Strings.Menu_FastFlags_ImportExport_SaveToFile}" Command="{Binding ExportFlagsCommand}" />
+                <ui:Button MinWidth="100" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_FastFlags_ImportExport_CopyToClipboard}" Command="{Binding CopyFlagsCommand}" />
+            </StackPanel>
+        </controls:OptionControl>
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_FastFlags_ImportExport_ImportTitle}"
+            Description="{x:Static resources:Strings.Menu_FastFlags_ImportExport_ImportDescription}">
+            <StackPanel Orientation="Horizontal">
+                <ui:Button MinWidth="100" Content="{x:Static resources:Strings.Menu_FastFlags_ImportExport_LoadFromFile}" Command="{Binding ImportFlagsCommand}" />
+                <ui:Button MinWidth="100" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_FastFlags_ImportExport_PasteFromClipboard}" Command="{Binding PasteFlagsCommand}" />
+            </StackPanel>
         </controls:OptionControl>
 
         <controls:OptionControl

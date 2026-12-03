@@ -138,6 +138,15 @@
   <data name="Dialog.AddAccount.Title" xml:space="preserve">
     <value>アカウントを追加</value>
   </data>
+  <data name="Dialog.AddFavorite.Description" xml:space="preserve">
+    <value>Roblox ゲームの URL（https://www.roblox.com/games/...）またはプレイス ID を入力してください。ゲーム名は Roblox から取得します。</value>
+  </data>
+  <data name="Dialog.AddFavorite.InputLabel" xml:space="preserve">
+    <value>ゲームの URL またはプレイス ID</value>
+  </data>
+  <data name="Dialog.AddFavorite.Title" xml:space="preserve">
+    <value>お気に入りゲームを追加</value>
+  </data>
   <data name="Dialog.Connectivity.RobloxDown" xml:space="preserve">
     <value>Robloxにサーバー障害が発生している可能性があります。{0}より詳細な情報を確認できます。</value>
   </data>
@@ -382,6 +391,9 @@
     <value>起動したTideのバージョンは、現在インストールされているバージョンと異なります。
 現在インストールされているバージョンを更新しますか？</value>
   </data>
+  <data name="LaunchMenu.Favorites" xml:space="preserve">
+    <value>お気に入り</value>
+  </data>
   <data name="LaunchMenu.Rejoin" xml:space="preserve">
     <value>前回のサーバーに再参加</value>
   </data>
@@ -542,6 +554,12 @@
   <data name="Menu.Behaviour.AutoUpdate.Title" xml:space="preserve">
     <value>Tideを自動的に更新する</value>
   </data>
+  <data name="Menu.Behaviour.BestServer.Description" xml:space="preserve">
+    <value>Tide からゲームに参加するとき（お気に入りやフレンドのサーバー）、FPS が高く空きのある公開サーバーを選んで参加します。見つからない場合は通常どおり参加します。</value>
+  </data>
+  <data name="Menu.Behaviour.BestServer.Title" xml:space="preserve">
+    <value>快適なサーバーを自動選択</value>
+  </data>
   <data name="Menu.Behaviour.ConfirmLaunches.Description" xml:space="preserve">
     <value>新しく別のゲームを起動した際に、既存のゲームが終了するのを防ぎます。</value>
   </data>
@@ -637,6 +655,42 @@
     <value>FastFlagを管理できます。この機能の使用は危険が伴います。</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
+  <data name="Menu.FastFlags.ImportExport.CopyToClipboard" xml:space="preserve">
+    <value>クリップボードにコピー</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.ExportDescription" xml:space="preserve">
+    <value>現在の FastFlag 設定を JSON ファイルに保存したり、クリップボードにコピーしたりできます。</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.ExportFailed" xml:space="preserve">
+    <value>FastFlag 設定ファイルの保存に失敗しました。</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.ExportTitle" xml:space="preserve">
+    <value>エクスポート</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.ImportDescription" xml:space="preserve">
+    <value>JSON ファイルやクリップボードから FastFlag 設定を読み込みます。真偽値・数値・文字列でない項目はスキップされます。</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.ImportInvalid" xml:space="preserve">
+    <value>有効な FastFlag 設定ファイルではありません。設定は変更されていません。</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.ImportResult" xml:space="preserve">
+    <value>{0} 件のフラグを適用しました（{1} 件スキップ）</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.ImportTitle" xml:space="preserve">
+    <value>インポート</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.LoadFromFile" xml:space="preserve">
+    <value>ファイルから読み込む</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.PasteFromClipboard" xml:space="preserve">
+    <value>クリップボードから貼り付け</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.SaveToFile" xml:space="preserve">
+    <value>ファイルに保存</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.Title" xml:space="preserve">
+    <value>インポート / エクスポート</value>
+  </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
     <value>Alt+EnterでDirect3Dの排他的フルスクリーンに変更できるようにする設定はデフォルトで有効です。</value>
   </data>
@@ -667,11 +721,131 @@
   <data name="Menu.FastFlags.Presets.ResetDefaults.Title" xml:space="preserve">
     <value>プリセットを標準に戻す</value>
   </data>
+  <data name="Menu.FastFlags.Suggestion.Text" xml:space="preserve">
+    <value>この PC 向けのおすすめ: {0} プリセット</value>
+  </data>
   <data name="Menu.FastFlags.Title" xml:space="preserve">
     <value>エンジン設定</value>
   </data>
   <data name="Menu.FontFiles" xml:space="preserve">
     <value>フォントファイル</value>
+  </data>
+  <data name="Menu.Games.Description" xml:space="preserve">
+    <value>お気に入りのゲームをすぐに起動したり、プレイ中のフレンドに参加したりできます。</value>
+  </data>
+  <data name="Menu.Games.Favorites.Add" xml:space="preserve">
+    <value>お気に入りを追加</value>
+  </data>
+  <data name="Menu.Games.Favorites.AddFailed" xml:space="preserve">
+    <value>Roblox からゲーム情報を取得できませんでした。URL・プレイス ID と接続を確認して、もう一度お試しください。</value>
+  </data>
+  <data name="Menu.Games.Favorites.AlreadyExists" xml:space="preserve">
+    <value>そのゲームは既にお気に入りに登録されています。</value>
+  </data>
+  <data name="Menu.Games.Favorites.CreateShortcut" xml:space="preserve">
+    <value>ショートカットを作成</value>
+  </data>
+  <data name="Menu.Games.Favorites.Empty" xml:space="preserve">
+    <value>お気に入りのゲームはまだ登録されていません。上のボタンから追加できます。</value>
+  </data>
+  <data name="Menu.Games.Favorites.InvalidInput" xml:space="preserve">
+    <value>入力からプレイス ID を読み取れませんでした。ゲームの URL か数字のプレイス ID を入力してください。</value>
+  </data>
+  <data name="Menu.Games.Favorites.Join" xml:space="preserve">
+    <value>参加</value>
+  </data>
+  <data name="Menu.Games.Favorites.PlaceId" xml:space="preserve">
+    <value>プレイス ID: {0}</value>
+  </data>
+  <data name="Menu.Games.Favorites.Remove" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Menu.Games.Favorites.ShortcutCreated" xml:space="preserve">
+    <value>{0} のショートカットをデスクトップに作成しました。</value>
+  </data>
+  <data name="Menu.Games.Favorites.ShortcutFailed" xml:space="preserve">
+    <value>ショートカットの作成に失敗しました。</value>
+  </data>
+  <data name="Menu.Games.Favorites.Title" xml:space="preserve">
+    <value>お気に入りゲーム</value>
+  </data>
+  <data name="Menu.Games.Finder.Title" xml:space="preserve">
+    <value>プレイヤーを探す</value>
+  </data>
+  <data name="Menu.Games.Finder.Description" xml:space="preserve">
+    <value>指定したプレイヤーが今いる公開サーバーを探して参加します。ゲームの公開サーバーを順に走査し、アバター画像でプレイヤーを照合します。</value>
+  </data>
+  <data name="Menu.Games.Finder.UsernameLabel" xml:space="preserve">
+    <value>ユーザー名</value>
+  </data>
+  <data name="Menu.Games.Finder.GameLabel" xml:space="preserve">
+    <value>ゲーム（Place ID または URL）</value>
+  </data>
+  <data name="Menu.Games.Finder.Search" xml:space="preserve">
+    <value>探す</value>
+  </data>
+  <data name="Menu.Games.Finder.Cancel" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+  <data name="Menu.Games.Finder.Searching" xml:space="preserve">
+    <value>サーバーを検索中… {0} 件確認済み</value>
+  </data>
+  <data name="Menu.Games.Finder.EnterUsername" xml:space="preserve">
+    <value>ユーザー名を入力してください。</value>
+  </data>
+  <data name="Menu.Games.Finder.InvalidGame" xml:space="preserve">
+    <value>有効なゲームの Place ID または URL を入力してください。</value>
+  </data>
+  <data name="Menu.Games.Finder.UserNotFound" xml:space="preserve">
+    <value>ユーザー「{0}」が見つかりませんでした。</value>
+  </data>
+  <data name="Menu.Games.Finder.NotFound" xml:space="preserve">
+    <value>見つかりませんでした（公開サーバーにいないか、ゲームに参加していません）</value>
+  </data>
+  <data name="Menu.Games.Finder.Found" xml:space="preserve">
+    <value>{0} はこのサーバーにいます（{1}/{2} 人）</value>
+  </data>
+  <data name="Menu.Games.Finder.TooManyServers" xml:space="preserve">
+    <value>サーバーの数が多すぎるため、検索を打ち切りました。サーバーの少ないゲームでお試しください。</value>
+  </data>
+  <data name="Menu.Games.Finder.Cancelled" xml:space="preserve">
+    <value>検索をキャンセルしました。</value>
+  </data>
+  <data name="Menu.Games.Finder.Failed" xml:space="preserve">
+    <value>検索に失敗しました。時間をおいて再度お試しください。</value>
+  </data>
+  <data name="Menu.Games.Friends.Description" xml:space="preserve">
+    <value>Tide のアクティブなアカウントのフレンドのうち、現在ゲーム中の人です。「参加」で同じサーバーに入れます。</value>
+  </data>
+  <data name="Menu.Games.Friends.InvalidCookie" xml:space="preserve">
+    <value>アクティブなアカウントのログインが切れています。アカウントページでアカウントを追加し直してください。</value>
+  </data>
+  <data name="Menu.Games.Friends.Join" xml:space="preserve">
+    <value>参加</value>
+  </data>
+  <data name="Menu.Games.Friends.LoadFailed" xml:space="preserve">
+    <value>フレンド一覧の取得に失敗しました。時間をおいて再度お試しください。</value>
+  </data>
+  <data name="Menu.Games.Friends.Loading" xml:space="preserve">
+    <value>読み込み中...</value>
+  </data>
+  <data name="Menu.Games.Friends.NoAccount" xml:space="preserve">
+    <value>Tide にアカウントが登録されていません。アカウントページでアカウントを追加すると、ゲーム中のフレンドが表示されます。</value>
+  </data>
+  <data name="Menu.Games.Friends.NoneInGame" xml:space="preserve">
+    <value>今ゲーム中のフレンドはいません。</value>
+  </data>
+  <data name="Menu.Games.Friends.Refresh" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Menu.Games.Friends.Title" xml:space="preserve">
+    <value>ゲーム中のフレンド</value>
+  </data>
+  <data name="Menu.Games.JoinFailed" xml:space="preserve">
+    <value>ゲームの起動に失敗しました。</value>
+  </data>
+  <data name="Menu.Games.Title" xml:space="preserve">
+    <value>ゲーム</value>
   </data>
   <data name="Menu.IconFiles" xml:space="preserve">
     <value>アイコンファイル</value>

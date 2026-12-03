@@ -1379,6 +1379,33 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Enter the URL of a Roblox game (https://www.roblox.com/games/...) or its place ID. The game name is fetched from Roblox..
+        /// </summary>
+        public static string Dialog_AddFavorite_Description {
+            get {
+                return ResourceManager.GetString("Dialog.AddFavorite.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game URL or place ID.
+        /// </summary>
+        public static string Dialog_AddFavorite_InputLabel {
+            get {
+                return ResourceManager.GetString("Dialog.AddFavorite.InputLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add favorite game.
+        /// </summary>
+        public static string Dialog_AddFavorite_Title {
+            get {
+                return ResourceManager.GetString("Dialog.AddFavorite.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Please wait for installation to finish..
         /// </summary>
         public static string Dialog_AlreadyRunning_Installer {
@@ -2104,6 +2131,15 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Favorites.
+        /// </summary>
+        public static string LaunchMenu_Favorites {
+            get {
+                return ResourceManager.GetString("LaunchMenu.Favorites", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Launch Roblox.
         /// </summary>
         public static string LaunchMenu_LaunchRoblox {
@@ -2707,6 +2743,24 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to When you join a game from Tide (favorites or a friend's server), Tide picks a public server with high FPS and free slots. If no suitable server is found, the game is joined normally..
+        /// </summary>
+        public static string Menu_Behaviour_BestServer_Description {
+            get {
+                return ResourceManager.GetString("Menu.Behaviour.BestServer.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Join the most comfortable server automatically.
+        /// </summary>
+        public static string Menu_Behaviour_BestServer_Title {
+            get {
+                return ResourceManager.GetString("Menu.Behaviour.BestServer.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Prevent against closures of your existing game from accidentally launching another one..
         /// </summary>
         public static string Menu_Behaviour_ConfirmLaunches_Description {
@@ -3066,6 +3120,114 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Copy to clipboard.
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_CopyToClipboard {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.CopyToClipboard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save the current FastFlag settings to a JSON file, or copy them to the clipboard..
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_ExportDescription {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.ExportDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to save the FastFlag settings file..
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_ExportFailed {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.ExportFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export.
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_ExportTitle {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.ExportTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load FastFlag settings from a JSON file or the clipboard. Entries whose values are not a bool, number or string are skipped..
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_ImportDescription {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.ImportDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That is not a valid FastFlag settings file. Nothing was changed..
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_ImportInvalid {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.ImportInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} flag(s) applied, {1} skipped..
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_ImportResult {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.ImportResult", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import.
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_ImportTitle {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.ImportTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load from file.
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_LoadFromFile {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.LoadFromFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste from clipboard.
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_PasteFromClipboard {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.PasteFromClipboard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save to file.
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_SaveToFile {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.SaveToFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import / Export.
+        /// </summary>
+        public static string Menu_FastFlags_ImportExport_Title {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ImportExport.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Disabling this will prevent anything configured here from being applied to Roblox..
         /// </summary>
         public static string Menu_FastFlags_ManagerEnabled_Description {
@@ -3210,6 +3372,15 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Recommended for this PC: the {0} preset.
+        /// </summary>
+        public static string Menu_FastFlags_Suggestion_Text {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Suggestion.Text", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Engine Settings.
         /// </summary>
         public static string Menu_FastFlags_Title {
@@ -3224,6 +3395,357 @@ namespace Seastrap.Resources {
         public static string Menu_FontFiles {
             get {
                 return ResourceManager.GetString("Menu.FontFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quick-launch your favorite games and join friends who are playing..
+        /// </summary>
+        public static string Menu_Games_Description {
+            get {
+                return ResourceManager.GetString("Menu.Games.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add favorite.
+        /// </summary>
+        public static string Menu_Games_Favorites_Add {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to get the game's information from Roblox. Check the URL or place ID and your connection, then try again..
+        /// </summary>
+        public static string Menu_Games_Favorites_AddFailed {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.AddFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That game is already in your favorites..
+        /// </summary>
+        public static string Menu_Games_Favorites_AlreadyExists {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.AlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create shortcut.
+        /// </summary>
+        public static string Menu_Games_Favorites_CreateShortcut {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.CreateShortcut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No favorite games yet. Add one with the button above..
+        /// </summary>
+        public static string Menu_Games_Favorites_Empty {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not find a place ID in the input. Enter a game URL or a numeric place ID..
+        /// </summary>
+        public static string Menu_Games_Favorites_InvalidInput {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.InvalidInput", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Join.
+        /// </summary>
+        public static string Menu_Games_Favorites_Join {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.Join", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Place ID: {0}.
+        /// </summary>
+        public static string Menu_Games_Favorites_PlaceId {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.PlaceId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove.
+        /// </summary>
+        public static string Menu_Games_Favorites_Remove {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.Remove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A shortcut for {0} was created on the desktop..
+        /// </summary>
+        public static string Menu_Games_Favorites_ShortcutCreated {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.ShortcutCreated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to create the shortcut..
+        /// </summary>
+        public static string Menu_Games_Favorites_ShortcutFailed {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.ShortcutFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Favorite games.
+        /// </summary>
+        public static string Menu_Games_Favorites_Title {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string Menu_Games_Finder_Cancel {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search cancelled..
+        /// </summary>
+        public static string Menu_Games_Finder_Cancelled {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Cancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find which public server a player is in, and join it. Tide scans the game's public servers one by one and matches players by their avatar headshot..
+        /// </summary>
+        public static string Menu_Games_Finder_Description {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a username..
+        /// </summary>
+        public static string Menu_Games_Finder_EnterUsername {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.EnterUsername", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The search failed. Please try again later..
+        /// </summary>
+        public static string Menu_Games_Finder_Failed {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is in this server ({1}/{2} players).
+        /// </summary>
+        public static string Menu_Games_Finder_Found {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Found", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game (place ID or URL).
+        /// </summary>
+        public static string Menu_Games_Finder_GameLabel {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.GameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid game place ID or URL..
+        /// </summary>
+        public static string Menu_Games_Finder_InvalidGame {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.InvalidGame", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not found. The player is not on a public server, or is not playing this game..
+        /// </summary>
+        public static string Menu_Games_Finder_NotFound {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search.
+        /// </summary>
+        public static string Menu_Games_Finder_Search {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Search", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Scanning servers... {0} checked.
+        /// </summary>
+        public static string Menu_Games_Finder_Searching {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Searching", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find a player.
+        /// </summary>
+        public static string Menu_Games_Finder_Title {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stopped because the game has too many servers to scan. Try a game with fewer servers..
+        /// </summary>
+        public static string Menu_Games_Finder_TooManyServers {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.TooManyServers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to User '{0}' was not found..
+        /// </summary>
+        public static string Menu_Games_Finder_UserNotFound {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.UserNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Username.
+        /// </summary>
+        public static string Menu_Games_Finder_UsernameLabel {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.UsernameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Friends of the active Tide account who are currently in a game. Joining takes you to the same server they are playing on..
+        /// </summary>
+        public static string Menu_Games_Friends_Description {
+            get {
+                return ResourceManager.GetString("Menu.Games.Friends.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The active account's login has expired. Add the account again on the Accounts page..
+        /// </summary>
+        public static string Menu_Games_Friends_InvalidCookie {
+            get {
+                return ResourceManager.GetString("Menu.Games.Friends.InvalidCookie", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Join.
+        /// </summary>
+        public static string Menu_Games_Friends_Join {
+            get {
+                return ResourceManager.GetString("Menu.Games.Friends.Join", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to load the friend list. Please try again later..
+        /// </summary>
+        public static string Menu_Games_Friends_LoadFailed {
+            get {
+                return ResourceManager.GetString("Menu.Games.Friends.LoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading....
+        /// </summary>
+        public static string Menu_Games_Friends_Loading {
+            get {
+                return ResourceManager.GetString("Menu.Games.Friends.Loading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No account is registered with Tide. Add an account on the Accounts page to see friends who are in a game..
+        /// </summary>
+        public static string Menu_Games_Friends_NoAccount {
+            get {
+                return ResourceManager.GetString("Menu.Games.Friends.NoAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No friends are in a game right now..
+        /// </summary>
+        public static string Menu_Games_Friends_NoneInGame {
+            get {
+                return ResourceManager.GetString("Menu.Games.Friends.NoneInGame", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string Menu_Games_Friends_Refresh {
+            get {
+                return ResourceManager.GetString("Menu.Games.Friends.Refresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Friends in game.
+        /// </summary>
+        public static string Menu_Games_Friends_Title {
+            get {
+                return ResourceManager.GetString("Menu.Games.Friends.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to launch the game..
+        /// </summary>
+        public static string Menu_Games_JoinFailed {
+            get {
+                return ResourceManager.GetString("Menu.Games.JoinFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Games.
+        /// </summary>
+        public static string Menu_Games_Title {
+            get {
+                return ResourceManager.GetString("Menu.Games.Title", resourceCulture);
             }
         }
         

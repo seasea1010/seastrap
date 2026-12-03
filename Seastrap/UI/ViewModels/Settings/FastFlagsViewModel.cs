@@ -1,6 +1,8 @@
 ﻿using System.Windows;
 using System.Windows.Input;
 
+using Microsoft.Win32;
+
 using CommunityToolkit.Mvvm.Input;
 
 using Seastrap.Enums.FlagPresets;
@@ -76,6 +78,189 @@ namespace Seastrap.UI.ViewModels.Settings
             // reload the page so the individual preset controls above reflect the new values
             RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
         }
+
+        #region Import / export
+
+        public ICommand ExportFlagsCommand => new RelayCommand(ExportFlags);
+
+        public ICommand ImportFlagsCommand => new RelayCommand(ImportFlags);
+
+        public ICommand CopyFlagsCommand => new RelayCommand(CopyFlags);
+
+        public ICommand PasteFlagsCommand => new RelayCommand(PasteFlags);
+
+        private static string SerializeFlags() => JsonSerializer.Serialize(App.FastFlags.Prop, new JsonSerializerOptions { WriteIndented = true });
+
+        private void ExportFlags()
+        {
+            const string LOG_IDENT = "FastFlagsViewModel::ExportFlags";
+
+            var dialog = new SaveFileDialog
+            {
+                FileName = "ClientAppSettings.json",
+                Filter = "JSON (*.json)|*.json|All files (*.*)|*.*",
+                DefaultExt = ".json"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                File.WriteAllText(dialog.FileName, SerializeFlags());
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to export FastFlags to a file");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_FastFlags_ImportExport_ExportFailed, MessageBoxImage.Error);
+            }
+        }
+
+        private void ImportFlags()
+        {
+            const string LOG_IDENT = "FastFlagsViewModel::ImportFlags";
+
+            var dialog = new OpenFileDialog
+            {
+                Filter = "JSON (*.json)|*.json|All files (*.*)|*.*",
+                DefaultExt = ".json"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            string json;
+
+            try
+            {
+                json = File.ReadAllText(dialog.FileName);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to read the FastFlag file to import");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_FastFlags_ImportExport_ImportInvalid, MessageBoxImage.Error);
+                return;
+            }
+
+            ImportFlagsFromJson(json);
+        }
+
+        private void CopyFlags()
+        {
+            Clipboard.SetText(SerializeFlags());
+
+            Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_JsonCopiedToClipboard, MessageBoxImage.Information);
+        }
+
+        private void PasteFlags()
+        {
+            if (!Clipboard.ContainsText())
+            {
+                Frontend.ShowMessageBox(Strings.Menu_FastFlags_ImportExport_ImportInvalid, MessageBoxImage.Error);
+                return;
+            }
+
+            ImportFlagsFromJson(Clipboard.GetText());
+        }
+
+        /// <summary>
+        /// Validate a FastFlag JSON document and apply it through the same
+        /// SetValue path the flag editor uses. The whole document is
+        /// validated before anything is applied, so an invalid file changes
+        /// nothing. Entries whose values are not a bool, number or string
+        /// are skipped and counted in the result message.
+        /// </summary>
+        private void ImportFlagsFromJson(string json)
+        {
+            const string LOG_IDENT = "FastFlagsViewModel::ImportFlagsFromJson";
+
+            var entries = new List<KeyValuePair<string, string>>();
+            int skipped = 0;
+
+            try
+            {
+                using var document = JsonDocument.Parse(json);
+
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                    throw new JsonException("Root element is not a JSON object");
+
+                foreach (var property in document.RootElement.EnumerateObject())
+                {
+                    string? value = property.Value.ValueKind switch
+                    {
+                        JsonValueKind.String => property.Value.GetString(),
+                        JsonValueKind.True => "True",
+                        JsonValueKind.False => "False",
+                        JsonValueKind.Number => property.Value.GetRawText(),
+                        _ => null
+                    };
+
+                    if (value is null)
+                    {
+                        skipped++;
+                        continue;
+                    }
+
+                    entries.Add(new KeyValuePair<string, string>(property.Name, value));
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to parse FastFlag JSON");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_FastFlags_ImportExport_ImportInvalid, MessageBoxImage.Error);
+                return;
+            }
+
+            foreach (var entry in entries)
+                App.FastFlags.SetValue(entry.Key, entry.Value);
+
+            Frontend.ShowMessageBox(
+                String.Format(Strings.Menu_FastFlags_ImportExport_ImportResult, entries.Count, skipped),
+                MessageBoxImage.Information);
+
+            RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
+        }
+
+        #endregion
+
+        #region Preset suggestion
+
+        private readonly PresetRecommendation _recommendation = MachineSpecs.GetFastFlagRecommendation();
+
+        public Visibility SuggestionVisibility =>
+            !App.Settings.Prop.FastFlagSuggestionDismissed && _recommendation != PresetRecommendation.None
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+        public string SuggestionText => String.Format(
+            Strings.Menu_FastFlags_Suggestion_Text,
+            _recommendation == PresetRecommendation.Performance
+                ? Strings.Menu_FastFlags_Presets_Performance_Title
+                : Strings.Menu_FastFlags_Presets_Quality_Title);
+
+        public ICommand ApplySuggestionCommand => new RelayCommand(ApplySuggestion);
+
+        public ICommand DismissSuggestionCommand => new RelayCommand(DismissSuggestion);
+
+        private void ApplySuggestion()
+        {
+            ApplyFlagPreset(_recommendation == PresetRecommendation.Performance ? "Performance" : "Quality");
+        }
+
+        private void DismissSuggestion()
+        {
+            App.Settings.Prop.FastFlagSuggestionDismissed = true;
+
+            OnPropertyChanged(nameof(SuggestionVisibility));
+        }
+
+        #endregion
 
         public bool ResetConfiguration
         {

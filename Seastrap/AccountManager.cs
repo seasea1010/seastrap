@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-
 namespace Seastrap
 {
     /// <summary>
@@ -14,7 +12,8 @@ namespace Seastrap
     /// browser launch.
     ///
     /// Security rules for this class:
-    /// - Cookies are only ever stored DPAPI-encrypted (CurrentUser scope).
+    /// - Cookies are only ever stored encrypted via CookieVault (TPM-bound
+    ///   envelope encryption where available; see CookieVault for the schemes).
     /// - Cookies and authentication tickets must never be written to the log,
     ///   included in exception messages, or shown in the UI.
     /// </summary>
@@ -52,14 +51,25 @@ namespace Seastrap
 
         private static string EncryptCookie(string cookie)
         {
-            byte[] encrypted = ProtectedData.Protect(Encoding.UTF8.GetBytes(cookie), null, DataProtectionScope.CurrentUser);
-            return Convert.ToBase64String(encrypted);
+            return CookieVault.Protect(cookie);
         }
 
-        private static string DecryptCookie(StoredAccount account)
+        private string DecryptCookie(StoredAccount account)
         {
-            byte[] decrypted = ProtectedData.Unprotect(Convert.FromBase64String(account.EncryptedCookie), null, DataProtectionScope.CurrentUser);
-            return Encoding.UTF8.GetString(decrypted);
+            string cookie = CookieVault.Unprotect(account.EncryptedCookie);
+
+            // transparent migration: if the stored value predates the
+            // strongest scheme this machine supports, re-encrypt it now and
+            // persist the store so the weaker value does not linger on disk
+            string? migrated = CookieVault.TryMigrate(account.EncryptedCookie, cookie);
+
+            if (migrated is not null)
+            {
+                account.EncryptedCookie = migrated;
+                Save();
+            }
+
+            return cookie;
         }
 
         /// <summary>

@@ -15,8 +15,10 @@ namespace Seastrap.Models.Persistable
         public bool CheckForUpdates { get; set; } = true;
         public bool ConfirmLaunches { get; set; } = false;
         public bool EnableMultiInstance { get; set; } = false;
+        public bool EnableBestServerSelection { get; set; } = false;
         public string Locale { get; set; } = "nil";
         public bool UseFastFlagManager { get; set; } = true;
+        public bool FastFlagSuggestionDismissed { get; set; } = false;
         public bool WPFSoftwareRender { get; set; } = false;
         public bool EnableAnalytics { get; set; } = true;
         public bool BackgroundUpdatesEnabled { get; set; } = false;

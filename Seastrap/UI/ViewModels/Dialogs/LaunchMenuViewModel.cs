@@ -1,4 +1,5 @@
-﻿using System.Windows.Input;
+﻿using System.Collections.ObjectModel;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 
 using Seastrap.UI.Elements.About;
@@ -36,9 +37,18 @@ namespace Seastrap.UI.ViewModels.Installer
 
         public ICommand RejoinServerCommand => new RelayCommand(RejoinServer);
 
+        public ObservableCollection<FavoriteGame> Favorites { get; } = new();
+
+        public Visibility FavoritesVisibility => Favorites.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+
+        public ICommand LaunchFavoriteCommand => new RelayCommand<FavoriteGame>(LaunchFavorite);
+
         public LaunchMenuViewModel(bool newsfeedVisible)
         {
             NewsPanelVisible = newsfeedVisible ? Visibility.Visible : Visibility.Collapsed;
+
+            foreach (var favorite in App.Favorites.Favorites)
+                Favorites.Add(favorite);
 
             var lastEntry = ActivityHistoryManager.GetEntries().FirstOrDefault();
 
@@ -82,6 +92,26 @@ namespace Seastrap.UI.ViewModels.Installer
             // same rejoin behaviour as the game history window: hand the invite
             // deeplink for the last server straight to the player
             _lastActivity.RejoinServerCommand.Execute(null);
+
+            CloseWindowRequest?.Invoke(this, NextAction.Terminate);
+        }
+
+        private async void LaunchFavorite(FavoriteGame? favorite)
+        {
+            if (favorite is null)
+                return;
+
+            try
+            {
+                await GameLauncher.LaunchGameAsync(favorite.PlaceId);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("LaunchMenuViewModel::LaunchFavorite", $"Failed to launch favorite place {favorite.PlaceId}");
+                App.Logger.WriteException("LaunchMenuViewModel::LaunchFavorite", ex);
+
+                return;
+            }
 
             CloseWindowRequest?.Invoke(this, NextAction.Terminate);
         }

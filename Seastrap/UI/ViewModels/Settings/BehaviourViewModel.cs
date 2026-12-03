@@ -14,6 +14,12 @@
             set => App.Settings.Prop.EnableMultiInstance = value;
         }
 
+        public bool BestServerSelection
+        {
+            get => App.Settings.Prop.EnableBestServerSelection;
+            set => App.Settings.Prop.EnableBestServerSelection = value;
+        }
+
         public bool BackgroundUpdates
         {
             get => App.Settings.Prop.BackgroundUpdatesEnabled;
