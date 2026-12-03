@@ -1363,7 +1363,16 @@ namespace Seastrap.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Could not sign in with that cookie. Make sure you copied the full .ROBLOSECURITY value..
         /// </summary>
-        public static string Dialog_AddAccount_InvalidCookie {
+                /// <summary>
+        ///   Looks up a localized string similar to How to get the cookie.
+        /// </summary>
+        public static string Dialog_AddAccount_HowTo {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.HowTo", resourceCulture);
+            }
+        }
+        
+public static string Dialog_AddAccount_InvalidCookie {
             get {
                 return ResourceManager.GetString("Dialog.AddAccount.InvalidCookie", resourceCulture);
             }

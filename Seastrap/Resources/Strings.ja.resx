@@ -1710,4 +1710,7 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   <data name="Common.Launch" xml:space="preserve">
     <value>起動</value>
   </data>
+  <data name="Dialog.AddAccount.HowTo" xml:space="preserve">
+    <value>Cookie の取り方： ①ブラウザで roblox.com にログイン ②F12 →「アプリケーション」タブ ③左の「Cookie」→ https://www.roblox.com ④「.ROBLOSECURITY」の値をコピーして下に貼り付け。この Cookie はパスワードと同じ力があるので、他の人やサイトには絶対に渡さないでください。</value>
+  </data>
 </root>

@@ -1677,4 +1677,7 @@ Defaulting to {1}.</value>
   <data name="Common.Launch" xml:space="preserve">
     <value>Launch</value>
   </data>
+  <data name="Dialog.AddAccount.HowTo" xml:space="preserve">
+    <value>How to get the cookie: 1) Sign in to roblox.com in your browser. 2) Press F12 and open the Application tab. 3) Under Cookies, select https://www.roblox.com. 4) Copy the value of .ROBLOSECURITY and paste it below. This cookie is as powerful as your password - never share it with anyone or any other site.</value>
+  </data>
 </root>
