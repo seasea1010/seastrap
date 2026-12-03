@@ -26,6 +26,23 @@ jobs:
     - name: Publish
       run: dotnet publish -p:PublishSingleFile=true -p:CommitHash=${{ github.sha }} -p:CommitRef=${{ github.ref_type }}/${{ github.ref_name }} -r win-x64 -c Release --self-contained false .\Seastrap\Seastrap.csproj
 
+    - name: Sign binary
+      env:
+        PFX_B64: ${{ secrets.TIDE_SIGN_PFX_BASE64 }}
+        PFX_PW: ${{ secrets.TIDE_SIGN_PASSWORD }}
+      if: env.PFX_B64 != ''
+      shell: pwsh
+      run: |
+        $pfx = Join-Path $env:RUNNER_TEMP 'tide-sign.pfx'
+        [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_B64))
+        try {
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          & $signtool sign /fd SHA256 /f $pfx /p $env:PFX_PW '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish\Tide.exe'
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
+        } finally {
+          Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+        }
+
     - name: Upload Artifact
       id: upload-artifact
       uses: actions/upload-artifact@v7
@@ -36,55 +53,32 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
 
     steps:
-      - name: Sign and download artifact
-        uses: signpath/github-action-submit-signing-request@v2.0
+      - uses: actions/checkout@v6
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(grep -oPm1 '(?<=<Version>)[^<]+' Seastrap/Seastrap.csproj)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download artifact
+        uses: actions/download-artifact@v7
         with:
-          api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
-          organization-id: '107b3de5-057b-42fc-a985-3546e4261775'
-          project-slug: 'bloxstrap'
-          signing-policy-slug: 'release-signing'
-          artifact-configuration-slug: 'github-ci'
-          github-artifact-id: '${{ needs.build.outputs.artifact-id }}'
-          wait-for-completion: true
-          output-artifact-directory: 'release'
+          name: Tide (Release) (${{ github.sha }})
+          path: release
 
-      - name: Rename binaries
-        run: mv release/Tide.exe Tide-${{ github.ref_name }}.exe
+      - name: Rename binary
+        run: mv release/Tide.exe Tide-v${{ steps.version.outputs.version }}.exe
 
-      - name: Create release
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
-          files: Tide-${{ github.ref_name }}.exe
-          name: Tide ${{ github.ref_name }}
-
-  release-test:
-    needs: build
-    runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/release-test')
-
-    steps:
-      - name: Sign and download artifact
-        uses: signpath/github-action-submit-signing-request@v2.0
-        with:
-          api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
-          organization-id: '107b3de5-057b-42fc-a985-3546e4261775'
-          project-slug: 'bloxstrap'
-          signing-policy-slug: 'release-signing'
-          artifact-configuration-slug: 'github-ci'
-          github-artifact-id: '${{ needs.build.outputs.artifact-id }}'
-          wait-for-completion: true
-          output-artifact-directory: 'release'
-
-      - name: Rename binaries
-        run: mv release/Tide.exe Tide-${{ github.ref_name }}.exe
-
-      - name: Create release
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          files: Tide-${{ github.ref_name }}.exe
-          name: Tide ${{ github.ref_name }}
+          tag_name: v${{ steps.version.outputs.version }}-build${{ github.run_number }}
+          name: Tide v${{ steps.version.outputs.version }} (build ${{ github.run_number }})
+          files: Tide-v${{ steps.version.outputs.version }}.exe
+          make_latest: true
