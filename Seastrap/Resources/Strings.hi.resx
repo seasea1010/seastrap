@@ -289,9 +289,9 @@ Adhik jaankaree ke liye click kare</value>
     <value>Ek exception aayi</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Yeh problem shayad pehle hi [Wiki]({0}) mein address ki ja chuki ho.
+    <value>Yeh problem shayad pehle hi Wiki mein address ki ja chuki ho.
 
-Agar aisa nahi hai, toh please is exception ko log file ke saath [GitHub issue]({1}) ke through report karein.</value>
+Agar aisa nahi hai, toh please is exception ko log file ke saath [GitHub issue]({0}) ke through report karein.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide apavaad</value>
@@ -566,7 +566,7 @@ Kya aap vaakee import karna chaahate hain?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [exclusive fullscreen]({0}) Alt+Enter ka upayog karake default roop se saksham hai.</value>
+    <value>Direct3D exclusive fullscreen Alt+Enter ka upayog karake default roop se saksham hai.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Windows mein aapake display ko kaise scale kiya jaata hai, isake aadhaar par Roblox aapakee rendering gunavatta ko kam kar deta hai.</value>
@@ -645,7 +645,7 @@ Kya aap sujhae gae sthaan mein parivartan karana chaahenge?
     <value>Roblox ke saath jaane ke lie atirikt kaaryakshamata configure karen.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox poori tarah band ho jayega jab aap ek game chhodenge, bajay iske ki app par wapas jayein. [Kuch cheezein kharab ho sakti hain!]({0})</value>
+    <value>Roblox poori tarah band ho jayega jab aap ek game chhodenge, bajay iske ki app par wapas jayein. Kuch cheezein kharab ho sakti hain!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Desktop app tak exit na kare</value>
@@ -657,10 +657,10 @@ Kya aap sujhae gae sthaan mein parivartan karana chaahenge?
     <value>Activity tracking upayog kare</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Ye feature use karne ke liye activity tracking enable honi chahiye aur Discord desktop app installed aur running honi chahiye. [Zyada jaaniye]({0}).</value>
+    <value>Ye feature use karne ke liye activity tracking enable honi chahiye aur Discord desktop app installed aur running honi chahiye. Zyada jaaniye.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Aap jo Roblox game khel rahe hain vah aapake discord profile par dikhaaya jaega. [Kaam nahin kar raha?]({0})</value>
+    <value>Aap jo Roblox game khel rahe hain vah aapake discord profile par dikhaaya jaega. Kaam nahin kar raha?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Game activity dikhaen</value>
@@ -784,7 +784,7 @@ Kya aap sujhae gae sthaan mein parivartan karana chaahenge?
     <value>Tide Roblox download karne mein asamarth hai</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox ko is samay download nahin kiya ja sakata. Adhik jaanakaaree ke lie kripaya yaha parhe: {0}</value>
+    <value>Roblox ko is samay download nahin kiya ja sakata. Adhik jaanakaaree ke lie kripaya yaha parhe</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -974,7 +974,7 @@ Kya aap sure hain ki aap continue karna chahte hain?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox launch nahi ho paya.
 
-Yeh Tide ka issue ho bhi sakta hai ya nahi bhi. Pata lagane ke liye [is help page]({0}) dekhein.</value>
+Yeh Tide ka issue ho bhi sakta hai ya nahi bhi. Pata lagane ke liye is help page dekhein.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Network error ke karan data load nahi kiya ja saka.</value>
@@ -1052,7 +1052,7 @@ Kripya Tide.exe ko manually install location se delete karein ya apne system ko 
     <value>Roblox icons ko folder mein extract karein</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Yeh aapko Tide ke Roblox icons ka istemal karne ki suvidha deta hai apne shortcuts ke liye. [Kaise karein dekhein.]({0})</value>
+    <value>Yeh aapko Tide ke Roblox icons ka istemal karne ki suvidha deta hai apne shortcuts ke liye. Kaise karein dekhein.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide Windows Registry ko edit nahi kar pa raha hai. Ek antivirus shayad interfere kar raha hai aur issues create kar raha hai. Kripya check karein ki koi aisi cheez na ho jo Tide ke use ko restrict kar rahi ho.</value>
@@ -1070,7 +1070,7 @@ Kripya Tide.exe ko manually install location se delete karein ya apne system ko 
     <value>Analytics bhejne ko enable karein</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Yeh process anonymous aur nuksan-free hai. Hum jo data collect karte hain aur uske peeche ke karan ke liye, kripya humari [privacy policy]({0}) dekhein.</value>
+    <value>Yeh process anonymous aur nuksan-free hai. Hum jo data collect karte hain aur uske peeche ke karan ke liye, kripya humari privacy policy dekhein.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analytics</value>

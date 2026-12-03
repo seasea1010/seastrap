@@ -289,9 +289,9 @@ Klik voor meer informatie</value>
     <value>Een uitzondering is opgetreden</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Dit probleem wordt mogelijk al aangepakt in de [Wiki]({0}).
+    <value>Dit probleem wordt mogelijk al aangepakt in de Wiki.
 
-Als dit niet het geval is, meld dan deze uitzondering via een [GitHub issue]({1}) samen met het logbestand.</value>
+Als dit niet het geval is, meld dan deze uitzondering via een [GitHub issue]({0}) samen met het logbestand.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide-Uitzondering</value>
@@ -566,7 +566,7 @@ Weet je zeker dat je door wilt gaan?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [Exclusief volledig scherm]({0}) Alt + Enter gebruiken is standaard ingeschakeld.</value>
+    <value>Direct3D Exclusief volledig scherm Alt + Enter gebruiken is standaard ingeschakeld.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox vermindert je rendering kwaliteit afhankelijk van hoe je scherm geschaald is in Windows.</value>
@@ -645,7 +645,7 @@ Als je 'Nee' selecteert, wordt deze waarschuwing genegeerd en wordt de installat
     <value>Voeg extra functionaliteit toe die naast Roblox werkt.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox wordt volledig afgesloten wanneer je een spel verlaat, in plaats van terug te gaan naar de app. [Dit kan enkele dingen breken!]({0})</value>
+    <value>Roblox wordt volledig afgesloten wanneer je een spel verlaat, in plaats van terug te gaan naar de app. Dit kan enkele dingen breken!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Niet afsluiten naar bureaublad-app</value>
@@ -657,10 +657,10 @@ Als je 'Nee' selecteert, wordt deze waarschuwing genegeerd en wordt de installat
     <value>Activiteitentracking inschakelen</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Deze functie vereist dat de activiteitstracker is ingeschakeld en dat je Discord applicatie geïnstalleerd en geopend is [Meer informatie]({0}).</value>
+    <value>Deze functie vereist dat de activiteitstracker is ingeschakeld en dat je Discord applicatie geïnstalleerd en geopend is Meer informatie.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Het Roblox-spel dat je speelt, zal worden weergegeven op je Discord-profiel. [Werkt niet?]({0})</value>
+    <value>Het Roblox-spel dat je speelt, zal worden weergegeven op je Discord-profiel. Werkt niet?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Toon spelactiviteit</value>
@@ -784,7 +784,7 @@ Als je 'Nee' selecteert, wordt deze waarschuwing genegeerd en wordt de installat
     <value>Tide kan Roblox niet downloaden</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Op dit moment kan Roblox niet worden gedownload. Lees alsjeblieft de volgende help-pagina voor meer informatie: {0}</value>
+    <value>Op dit moment kan Roblox niet worden gedownload. Lees alsjeblieft de volgende help-pagina voor meer informatie</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -972,7 +972,7 @@ Er kunnen problemen zijn, en uw instellingen kunnen veranderd worden. Het is aan
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox kon niet lanceren.
 
-Dit kan mogelijk een Tide probleem zijn. Zie [deze helppagina]({0}).</value>
+Dit kan mogelijk een Tide probleem zijn. Zie deze helppagina.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Kon gegevens niet laden door een netwerkfout.</value>
@@ -1050,7 +1050,7 @@ Verwijder handmatig Tide.EXE van de installatielocatie of probeer je systeem opn
     <value>Extract Roblox iconen naar folder</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Staat u toe om Tide's collectie van Roblox iconen te gebruiken voor snelkoppelingen. [Zie hoe.]({0})</value>
+    <value>Staat u toe om Tide's collectie van Roblox iconen te gebruiken voor snelkoppelingen. Zie hoe.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide kan niet naar het Windows-register schrijven. Een antivirus programma kan mogelijk storen en problemen veroorzaken. Controleer of er niet iets is dat de Tide werking zou beperken.</value>
@@ -1068,7 +1068,7 @@ Verwijder handmatig Tide.EXE van de installatielocatie of probeer je systeem opn
     <value>Het verzenden van analytics inschakelen</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Het is anoniem en niets slecht, beloofd. Voor inzicht in wat we verzamelen en waarom, zie ons ({0}).</value>
+    <value>Het is anoniem en niets slecht, beloofd. Voor inzicht in wat we verzamelen en waarom, zie ons privacybeleid.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Statistieken</value>

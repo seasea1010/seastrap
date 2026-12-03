@@ -289,9 +289,9 @@ Kliknite za više informacija</value>
     <value>Dogodila se iznimka</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>O ovom problemu možda već postoji zapis u [Wiki-ju]({0}).
+    <value>O ovom problemu možda već postoji zapis u Wiki-ju.
 
-Ako ne postoji, molimo da prijavite ovu iznimku preko [GitHub problema]({1}) zajedno sa log datotekom.</value>
+Ako ne postoji, molimo da prijavite ovu iznimku preko [GitHub problema]({0}) zajedno sa log datotekom.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide Izuzetak</value>
@@ -566,7 +566,7 @@ Jeste li sigurni da želite nastaviti?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [exclusive fullscreen]({0}) koristeći Alt+Enter je uključeno prema zadanim postavkama.</value>
+    <value>Direct3D exclusive fullscreen koristeći Alt+Enter je uključeno prema zadanim postavkama.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox smanjuje kvalitetu renderiranja oviseći o načinu na koji je vaš prikaz skaliran u Windows-u.</value>
@@ -643,7 +643,7 @@ Promjena na iduću lokaciju je preporučena: {0}
     <value>Konfigurirajte dodatne funkcionalnosti koje idu uz Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox će se potpuno ugasiti kada izađete iz igre umjesto da otiđe natrag u apliakciju. [Srušiti će neke stvari!]({0})</value>
+    <value>Roblox će se potpuno ugasiti kada izađete iz igre umjesto da otiđe natrag u apliakciju. Srušiti će neke stvari!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Ne izlazite iz Desktop aplikacije</value>
@@ -655,10 +655,10 @@ Promjena na iduću lokaciju je preporučena: {0}
     <value>Odobrite praćenje aktivnosti</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Ova značajka zahtjeva da praćenje aktivnosti bude uključeno i da je Discord desktop aplikacija instalirana i upaljena. [Saznajte više]({0}).</value>
+    <value>Ova značajka zahtjeva da praćenje aktivnosti bude uključeno i da je Discord desktop aplikacija instalirana i upaljena. Saznajte više.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Roblox igra koju igrate će biti prikazana na vašem Discord profilu. [Ne radi?]({0})</value>
+    <value>Roblox igra koju igrate će biti prikazana na vašem Discord profilu. Ne radi?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Prikažite aktivnost u igrici</value>
@@ -782,7 +782,7 @@ Promjena na iduću lokaciju je preporučena: {0}
     <value>Tide ne može preuzeti Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox se trenutno ne može preuzeti. Molimo pročitajte sljedeću stranicu za pomoć za više informacija: {0}</value>
+    <value>Roblox se trenutno ne može preuzeti. Molimo pročitajte sljedeću stranicu za pomoć za više informacija</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -971,7 +971,7 @@ Jeste li sigurni da želite nastaviti?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox se nije uspio pokrenuti.
 
-Ovo može, ali ne mora biti Tideov problem. Kako biste saznali, pogledajte [ovu stranicu za pomoć]({0}).</value>
+Ovo može, ali ne mora biti Tideov problem. Kako biste saznali, pogledajte ovu stranicu za pomoć.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Nije moguće učitati podatke zbog greške s mrežom.</value>
@@ -1049,7 +1049,7 @@ Molimo ručno izbrišite Tide.exe iz lokacije instalacije ili pokušajte ponovno
     <value>Izdvojite Roblox ikone u mapu</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Dopušta Vam da koristite Tideov raspon Roblox ikona za Vaše prečace. [Pogledajte kako.]({0})</value>
+    <value>Dopušta Vam da koristite Tideov raspon Roblox ikona za Vaše prečace. Pogledajte kako.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide ne može pisati u Windows Registar. Antivirus se vjerojatno miješa i proizvodi poteškoće. Molimo provjerite postoji li išta što bi moglo ograničiti Tideove operacije.</value>
@@ -1067,7 +1067,7 @@ Molimo ručno izbrišite Tide.exe iz lokacije instalacije ili pokušajte ponovno
     <value>Uključi slanje analitike</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Anonimno je i nije ništa zlo, obećajemo. Za uvid u ono što pokupljamo i zašto, pogledajte našu [politiku privatnosti]({0}).</value>
+    <value>Anonimno je i nije ništa zlo, obećajemo. Za uvid u ono što pokupljamo i zašto, pogledajte našu politiku privatnosti.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analitika</value>

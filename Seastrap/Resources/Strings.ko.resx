@@ -289,9 +289,9 @@
     <value>예외 오류가 발생했습니다</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>이 오류는 이미 [위키]({0})에 다뤄져 있을 수 있습니다.
+    <value>이 오류는 이미 위키에 다뤄져 있을 수 있습니다.
 
-만약 아니라면, [GitHub issue]({1})를 통해 이 예외 오류를 로그 파일과 함께 신고해주세요.</value>
+만약 아니라면, [GitHub issue]({0})를 통해 이 예외 오류를 로그 파일과 함께 신고해주세요.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide 예외 오류</value>
@@ -565,7 +565,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Alt+Enter를 눌러 Direct3D [전체 화면]({0})을 실행하는 Fast Flag 프리셋은 이미 기본적으로 활성화되어 있습니다.</value>
+    <value>Alt+Enter를 눌러 Direct3D 전체 화면을 실행하는 Fast Flag 프리셋은 이미 기본적으로 활성화되어 있습니다.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox는 Windows 디스플레이 해상도에 따라 렌더링 품질을 낮춥니다.</value>
@@ -645,7 +645,7 @@
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
     <value>게임을 떠날 때, 앱으로 돌아가는 대신 Roblox가 완전히 종료됩니다.
-[문제가 발생할 수 있습니다!]({0})</value>
+문제가 발생할 수 있습니다!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>데스크톱 앱으로 나가지 않기</value>
@@ -657,10 +657,10 @@
     <value>활동 추적 켜기</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>이 기능은 활동 추적 기능이 활성화되어 있고 Discord 데스크톱 앱이 켜져 있어야 합니다. [더 알아보기]({0}).</value>
+    <value>이 기능은 활동 추적 기능이 활성화되어 있고 Discord 데스크톱 앱이 켜져 있어야 합니다. 더 알아보기.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>현재 플레이 중인 Roblox 게임이 Discord 프로필 활동에 표시됩니다. [표시되지 않나요?]({0})</value>
+    <value>현재 플레이 중인 Roblox 게임이 Discord 프로필 활동에 표시됩니다. 표시되지 않나요?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>게임 활동 표시하기</value>
@@ -784,7 +784,7 @@
     <value>Tide이 Roblox를 다운로드할 수 없습니다</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>지금은 Roblox를 다운로드할 수 없습니다. 자세한 내용은 다음 페이지를 읽어보세요: {0}</value>
+    <value>지금은 Roblox를 다운로드할 수 없습니다. 자세한 내용은 다음 페이지를 읽어보세요</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -973,7 +973,7 @@ Tide은 "{1}"에 설치되어 있습니다.</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox가 실행에 실패했습니다.
 
-이는 Tide의 문제일 수도 있고, 아닐 수도 있습니다. 더 알아보려면, [이 도움말 페이지]({0})를 확인하세요.</value>
+이는 Tide의 문제일 수도 있고, 아닐 수도 있습니다. 더 알아보려면, 이 도움말 페이지를 확인하세요.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>네트워크 오류로 인해 데이터를 로드할 수 없습니다.</value>
@@ -1051,7 +1051,7 @@ Tide은 "{1}"에 설치되어 있습니다.</value>
     <value>Roblox 아이콘을 폴더로 추출하기</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Tide의 다양한 Roblox 아이콘을 바로 가기에 사용할 수 있습니다. [어떻게 할 수 있는지 알아보세요.]({0})</value>
+    <value>Tide의 다양한 Roblox 아이콘을 바로 가기에 사용할 수 있습니다. 어떻게 할 수 있는지 알아보세요.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide이 Windows 레지스트리 작성에 실패했습니다. 안티바이러스의 방해로 인해 문제가 발생할 가능성이 높습니다. Tide의 작동을 제한할 수 있는 요인이 있는지 확인해 주세요.</value>
@@ -1069,7 +1069,7 @@ Tide은 "{1}"에 설치되어 있습니다.</value>
     <value>사용 진단 정보 전송 활성화</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>전송되는 정보는 전부 익명이며 악의적인 목적이 아닙니다. 저희가 수집하는 항목과 이유에 대한 자세한 내용은 [개인정보 처리방침]({0})을 확인해 주세요.</value>
+    <value>전송되는 정보는 전부 익명이며 악의적인 목적이 아닙니다. 저희가 수집하는 항목과 이유에 대한 자세한 내용은 개인정보 처리방침을 확인해 주세요.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>사용 진단 정보</value>

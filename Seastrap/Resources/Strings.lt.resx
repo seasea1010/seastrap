@@ -289,9 +289,9 @@ Spustelėkite dėl daugiau informacijos.</value>
     <value>Įvyko išimtis</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Ši problema jau gali būti išspręsta [vikyje]({0}).
+    <value>Ši problema jau gali būti išspręsta vikyje.
 
-Jei ne, praneškite apie šią išimtį per [„GitHub“ problemą]({1}) kartu su žurnalo failu.</value>
+Jei ne, praneškite apie šią išimtį per [„GitHub“ problemą]({0}) kartu su žurnalo failu.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>„Tide“ išimtis</value>
@@ -566,7 +566,7 @@ Ar tikrai norite tęsti?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>„Direct3D“ [išskirtinis visas ekranas]({0}) naudojant Alt+Enter jau įjungtas pagal numatytuosius nustatymus.</value>
+    <value>„Direct3D“ išskirtinis visas ekranas naudojant Alt+Enter jau įjungtas pagal numatytuosius nustatymus.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>„Roblox“ sumažina atvaizdavimo kokybę, priklausomai nuo to, kaip „Windows“ ekrane yra keičiamas mastelis.</value>
@@ -645,7 +645,7 @@ Pasirinkus Ne, šis įspėjimas bus ignoruojamas ir diegimas bus tęsiamas.</val
     <value>Sukonfigūruokite papildomas funkcijas, kurios būtų naudojamos kartu su „Roblox“.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>„Roblox“ visiškai užvers, kai paliksite žaidimą, vietoj grįžti atgal į programą. [Sugadins kai kuriuos dalykus!]({0})</value>
+    <value>„Roblox“ visiškai užvers, kai paliksite žaidimą, vietoj grįžti atgal į programą. Sugadins kai kuriuos dalykus!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Neišeiti iki darbalaukio programos</value>
@@ -657,10 +657,10 @@ Pasirinkus Ne, šis įspėjimas bus ignoruojamas ir diegimas bus tęsiamas.</val
     <value>Įjungti veiklos sekimą</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Šiai funkcijai reikia, kad būtų įjungtas veiklos sekimas ir įdiegta bei paleista „Discord“ darbalaukio programėlė. [Sužinoti daugiau]({0}).</value>
+    <value>Šiai funkcijai reikia, kad būtų įjungtas veiklos sekimas ir įdiegta bei paleista „Discord“ darbalaukio programėlė. Sužinoti daugiau.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Jūsų „Discord“ profilyje bus rodomas „Roblox“ žaidimas, kurį žaidžiate. [Neveikia?]({0})</value>
+    <value>Jūsų „Discord“ profilyje bus rodomas „Roblox“ žaidimas, kurį žaidžiate. Neveikia?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Rodyti žaidimo veiklą</value>
@@ -784,7 +784,7 @@ Pasirinkus Ne, šis įspėjimas bus ignoruojamas ir diegimas bus tęsiamas.</val
     <value>„Tide“ nepavyksta atsisiųsti „Roblox“</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>„Roblox“ šiuo metu atsisiųsti negalima. Skaitykite toliau esantį pagalbos puslapį dėl papildomos informacijos: {0}</value>
+    <value>„Roblox“ šiuo metu atsisiųsti negalima. Skaitykite toliau esantį pagalbos puslapį dėl papildomos informacijos</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -973,7 +973,7 @@ Ar tikrai norite tęsti?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>„Roblox“ nepavyko paleisti.
 
-Tai gali būti arba nebūti „Tide“ problema. Kad sužinotumėte, žiūrėkite [šį pagalbos puslapį]({0}).</value>
+Tai gali būti arba nebūti „Tide“ problema. Kad sužinotumėte, žiūrėkite šį pagalbos puslapį.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Nepavyko įkelti duomenų dėl tinklo klaidos.</value>
@@ -1051,7 +1051,7 @@ Rankiniu būdu ištrinkite Tide.exe iš diegimo vietos arba bandykite iš naujo 
     <value>Išskleisti „Roblox“ piktogramas į aplanką</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Leidžia naudoti „Tide“ „Roblox“ piktogramų asortimentą savo nuorodoms. [Žiūrėti, kaip.]({0})</value>
+    <value>Leidžia naudoti „Tide“ „Roblox“ piktogramų asortimentą savo nuorodoms. Žiūrėti, kaip.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>„Tide“ negali įrašyti į „Windows“ registrą. Greičiausiai trukdo antivirusinė programa ir sukelia problemų. Patikrinkite, ar nėra nieko, kas ribotų „Tide“ veikimą.</value>
@@ -1069,7 +1069,7 @@ Rankiniu būdu ištrinkite Tide.exe iš diegimo vietos arba bandykite iš naujo 
     <value>Įjungti analitikos siuntimą</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Tai – anonimiška ir nieko blogo, pažadame. Apie tai, ką ir kodėl renkame, žiūrėkite mūsų [privatumo politiką]({0}).</value>
+    <value>Tai – anonimiška ir nieko blogo, pažadame. Apie tai, ką ir kodėl renkame, žiūrėkite mūsų privatumo politiką.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analitika</value>

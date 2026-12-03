@@ -289,9 +289,7 @@
     <value>例外が発生しました</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>このエラーは[Tide Wiki]({0})でよくある問題として解決策が見つかる可能性があります。
-
-解決策が見つからない場合は、作成されたログファイルとともに[GitHub issue]({1})またはDiscordで報告してください。</value>
+    <value>解決策が見つからない場合は、作成されたログファイルとともに[GitHub issue]({0})またはDiscordで報告してください。</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>例外エラー</value>
@@ -568,7 +566,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Alt+EnterでDirect3Dの[排他的フルスクリーン]({0})に変更できるようにする設定はデフォルトで有効です。</value>
+    <value>Alt+EnterでDirect3Dの排他的フルスクリーンに変更できるようにする設定はデフォルトで有効です。</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>RobloxはWindowsのスケール設定に基づき画面解像度を下げることがあります。</value>
@@ -647,7 +645,7 @@
     <value>Robloxと連携する機能を設定できます。</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>ゲーム退出時にデスクトップアプリを表示せず、完全に終了します。 [一部の機能が利用できなくなります。]({0})</value>
+    <value>ゲーム退出時にデスクトップアプリを表示せず、完全に終了します。 一部の機能が利用できなくなります。</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>デスクトップアプリを無効化</value>
@@ -659,10 +657,10 @@
     <value>プレイ中ゲームの追跡</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>この機能はプレイ中ゲームの追跡が必要です。またDiscordアプリがインストールされており、起動している場合にのみ有効です。[詳細はこちら]({0})</value>
+    <value>この機能はプレイ中ゲームの追跡が必要です。またDiscordアプリがインストールされており、起動している場合にのみ有効です。</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Robloxでプレイ中のゲームをDiscordプロファイルに表示します。(動作しないときは[こちら]({0}))</value>
+    <value>Robloxでプレイ中のゲームをDiscordプロファイルに表示します。</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>プレイ中ゲームの表示</value>
@@ -786,7 +784,7 @@
     <value>Robloxをダウンロードできませんでした</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>現時点ではRobloxをダウンロードできません。こちらのヘルプ記事から詳細を確認してください。{0}</value>
+    <value>現時点ではRobloxをダウンロードできません。</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -981,7 +979,7 @@ Tideのインストール場所: {1}</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Robloxの起動に失敗しました。
 
-Tideが原因である可能性があります。詳細は[ヘルプ]({0})を確認してください。</value>
+Tideが原因である可能性があります。</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>ネットワークエラーにより、データの読み込みに失敗しました。</value>
@@ -1058,7 +1056,7 @@ Tideが原因である可能性があります。詳細は[ヘルプ]({0})を確
     <value>Robloxアイコンをフォルダに抽出する</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Tideのショートカットアイコンとして使用できるようにします。[詳細はこちら]({0})</value>
+    <value>Tideのショートカットアイコンとして使用できるようにします。</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Windowsレジストリに書き込むことができません。ウイルス対策ソフトが干渉している可能性があります。 Tideの動作を制限するものがないか確認してください。</value>
@@ -1076,7 +1074,7 @@ Tideが原因である可能性があります。詳細は[ヘルプ]({0})を確
     <value>使用状況と診断情報を送信</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>匿名かつ悪意のない用途で使用されます。収集する内容とその理由は、[プライバシーポリシー]({0})を確認してください。</value>
+    <value>匿名かつ悪意のない用途で使用されます。収集する内容とその理由は、プライバシーポリシーを確認してください。</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>使用状況と診断情報</value>

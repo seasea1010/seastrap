@@ -558,7 +558,7 @@ Biztosan folytatja?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>A Direct3D [kizárólagos teljes képernyő]({0}) az Alt+Enter billentyűkombináció használatával alapértelmezés szerint engedélyezve van.</value>
+    <value>A Direct3D kizárólagos teljes képernyő az Alt+Enter billentyűkombináció használatával alapértelmezés szerint engedélyezve van.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>A Roblox csökkenti a renderelési minőséget attól függően, hogy a kijelző hogyan van méretezve a Windows-ban.</value>
@@ -637,7 +637,7 @@ A 'Nem' választása figyelmen kívül hagyja ezt a figyelmeztetést, és folyta
     <value>További funkciók konfigurálása a Roblox mellett.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>A Roblox teljesen bezáródik, amikor kilépsz a játékból, ahelyett, hogy visszatérnél az alkalmazásba. [Néhány dolgot el fog rontani!]({0})</value>
+    <value>A Roblox teljesen bezáródik, amikor kilépsz a játékból, ahelyett, hogy visszatérnél az alkalmazásba. Néhány dolgot el fog rontani!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Ne lépjen ki az asztali alkalmazásba</value>
@@ -649,10 +649,10 @@ A 'Nem' választása figyelmen kívül hagyja ezt a figyelmeztetést, és folyta
     <value>Aktivitáskövetés engedélyezése</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Ehhez a funkcióhoz engedélyezni kell az aktivitáskövetést, valamint telepíteni és futtatni kell a Discord asztali alkalmazást. [Tudjon meg többet]({0}).</value>
+    <value>Ehhez a funkcióhoz engedélyezni kell az aktivitáskövetést, valamint telepíteni és futtatni kell a Discord asztali alkalmazást. Tudjon meg többet.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Az ön által játszott Roblox játék megjelenik Discord profilján. [Nem működik?]({0})</value>
+    <value>Az ön által játszott Roblox játék megjelenik Discord profilján. Nem működik?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Játékaktivitás megjelenítése</value>
@@ -776,7 +776,7 @@ A 'Nem' választása figyelmen kívül hagyja ezt a figyelmeztetést, és folyta
     <value>A Tide nem tudja letölteni a Roblox-ot</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>A Roblox-ot nem lehet most letölteni. Kérjük, olvassa el a sugóoldalt további információért: {0}</value>
+    <value>A Roblox-ot nem lehet most letölteni. Kérjük, olvassa el a sugóoldalt további információért</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -949,7 +949,7 @@ Biztos, hogy folytatni szeretné?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>A Roblox-nak nem sikerült elindulnia.
 
-Ez lehetséges, hogy egy Tide probléma. Ennek kiderítéséhez, nézd meg [ezt a súgóoldalt]({0}).</value>
+Ez lehetséges, hogy egy Tide probléma. Ennek kiderítéséhez, nézd meg ezt a súgóoldalt.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Hálózati hiba miatt nem sikerült betölteni az adatokat.</value>
@@ -1027,7 +1027,7 @@ Kérjük, manuálisan törölje a Tide.exe fájlt a telepítési helyről, vagy 
     <value>Roblox ikonok átmásolása mappába</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Lehetővé teszi, hogy a Tide Roblox ikonok választékát használd a parancsikonokhoz. [Lásd hogyan.]({0})</value>
+    <value>Lehetővé teszi, hogy a Tide Roblox ikonok választékát használd a parancsikonokhoz. Lásd hogyan.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>A Tide nem tud írni a Windows Registry-be. Valószínűleg egy vírusirtó zavarja és problémákat okoz. Kérjük, ellenőrizze, hogy nincs-e valami, ami korlátozná a Tide működését.</value>
@@ -1045,7 +1045,7 @@ Kérjük, manuálisan törölje a Tide.exe fájlt a telepítési helyről, vagy 
     <value>Az analitika küldésének engedélyezése</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Névtelen és semmi rossz, ígérjük. Ha többet szeretne megtudni arról, hogy mit és miért gyűjtünk, olvassa el az [adatvédelmi szabályzatunkat]({0}).</value>
+    <value>Névtelen és semmi rossz, ígérjük. Ha többet szeretne megtudni arról, hogy mit és miért gyűjtünk, olvassa el az adatvédelmi szabályzatunkat.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analitika</value>

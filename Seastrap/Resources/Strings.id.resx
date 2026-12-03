@@ -289,9 +289,9 @@ Tekan untuk informasi lebih lanjut.</value>
     <value>Error terjadi</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Masalah ini mungkin sudah di jelaskan di dalam [Wiki]({0}).
+    <value>Masalah ini mungkin sudah di jelaskan di dalam Wiki.
 
-Jika tidak, maka laporkan error ini melalui [isu GitHub]({1}).</value>
+Jika tidak, maka laporkan error ini melalui [isu GitHub]({0}).</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Error Tide</value>
@@ -567,7 +567,7 @@ Apakah Anda yakin untuk melanjutkan?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [ekslusif fullscreen]({0}) menggunakan Alt+Enter sudah dinyalakan dari bawaan.</value>
+    <value>Direct3D ekslusif fullscreen menggunakan Alt+Enter sudah dinyalakan dari bawaan.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox mengurangi kualitas rendering anda tergantung pada skala display Windows anda.</value>
@@ -646,7 +646,7 @@ Memilih 'Tidak' akan mengabaikan peringatan ini dan melanjutkan instalasi.</valu
     <value>Konfigurasikan fungsi tambahan untuk berjalan bersama Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox akan sepenuhnya ditutup daripada kembali ke aplikasinya. [Akan merusak beberapa hal!]({0})</value>
+    <value>Roblox akan sepenuhnya ditutup daripada kembali ke aplikasinya. Akan merusak beberapa hal!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Jangan keluar ke aplikasi desktop</value>
@@ -658,10 +658,10 @@ Memilih 'Tidak' akan mengabaikan peringatan ini dan melanjutkan instalasi.</valu
     <value>Nyalakan pelacak aktifitas</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Fitur ini memerlukan pelacak aktifitas untuk diaktifkan dan aplikasi desktop Discord terpasang dan berjalan. [Lihat lebih lanjut]({0}).</value>
+    <value>Fitur ini memerlukan pelacak aktifitas untuk diaktifkan dan aplikasi desktop Discord terpasang dan berjalan. Lihat lebih lanjut.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Permainan Roblox yang Anda mainkan akan ditampilkan di profil Discord Anda. [Tidak bekerja?]({0})</value>
+    <value>Permainan Roblox yang Anda mainkan akan ditampilkan di profil Discord Anda. Tidak bekerja?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Tampilkan aktifitas permainan</value>
@@ -785,7 +785,7 @@ Memilih 'Tidak' akan mengabaikan peringatan ini dan melanjutkan instalasi.</valu
     <value>Tide gagal untuk mengunduh Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox tidak dapat diunduh pada saat ini. Tolong baca halaman bantuan berikut untuk informasi lebih lanjut: {0}</value>
+    <value>Roblox tidak dapat diunduh pada saat ini. Tolong baca halaman bantuan berikut untuk informasi lebih lanjut</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -974,7 +974,7 @@ Apakah Anda yakin untuk melanjutkan?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox gagal meluncur.
 
-Ini mungkin atau tidak mungkin adalah masalah Tide. Untuk mencari tahu, lihat di [help page ini]({0}).</value>
+Ini mungkin atau tidak mungkin adalah masalah Tide. Untuk mencari tahu, lihat di help page ini.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Tidak dapat memuat data karena suatu masalah koneksi.</value>
@@ -1051,7 +1051,7 @@ Tolong hapus Tide.exe secara manual dari lokasi pemasangan atau coba untuk menya
     <value>Ekstrak ikon Roblox ke folder</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Memungkinkan Anda untuk menggunakan jangkauan Tide dari simbol Roblox untuk pintasan Anda. [Lihat caranya.]({0})</value>
+    <value>Memungkinkan Anda untuk menggunakan jangkauan Tide dari simbol Roblox untuk pintasan Anda. Lihat caranya.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide gagal menulis ke Registry Windows. Kemungkinan ada antivirus yang menghalangi dan menyebabkan masalah. Coba periksa jika ada yang mengganggu operasi Tide.</value>
@@ -1069,7 +1069,7 @@ Tolong hapus Tide.exe secara manual dari lokasi pemasangan atau coba untuk menya
     <value>Aktifkan pengiriman analisa</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Ini anonim dan tidak digunakan untuk hal yang jahat, janji. Untuk wawasan tentang apa yang kami kumpulkan dan mengapa, lihat [kebijakan privasi]({0}).</value>
+    <value>Ini anonim dan tidak digunakan untuk hal yang jahat, janji. Untuk wawasan tentang apa yang kami kumpulkan dan mengapa, lihat kebijakan privasi.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analitik</value>

@@ -289,9 +289,9 @@ Clicca per maggiori informazioni</value>
     <value>Si è verificata un'eccezione</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Questo problema può già essere stato affrontato nella [Wiki]({0}).
+    <value>Questo problema può già essere stato affrontato nella Wiki.
 
-Se non lo è, si prega di segnalare questa eccezione attraverso un [problema GitHub]({1}) insieme al file di registro.</value>
+Se non lo è, si prega di segnalare questa eccezione attraverso un [problema GitHub]({0}) insieme al file di registro.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Errore di Tide</value>
@@ -566,7 +566,7 @@ Siete sicuri di volere continuare?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [schermo intero esclusivo]({0}) usando Alt+Invio è già attivo di base.</value>
+    <value>Direct3D schermo intero esclusivo usando Alt+Invio è già attivo di base.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox riduce la qualità del rendering in base al ridimensionamento di Windows del tuo display.</value>
@@ -645,7 +645,7 @@ Selezionando 'No' si ignorerà questo avvertimento procedendo con l'installazion
     <value>Configura funzionalità aggiuntive da fare andare con Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox si chiuderà completamente quando lasci una partita invece di tornare all'app. [Interromperà alcune cose!]({0})</value>
+    <value>Roblox si chiuderà completamente quando lasci una partita invece di tornare all'app. Interromperà alcune cose!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Non avviare l'applicazione del desktop alla chiusura</value>
@@ -657,10 +657,10 @@ Selezionando 'No' si ignorerà questo avvertimento procedendo con l'installazion
     <value>Abilita il tracciamento delle attività</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Questa funzionalità richiede che il tracciamento delle attività sia attivo e che l’app desktop di Discord sia installata e in esecuzione. [Trova di più al riguardo]({0}).</value>
+    <value>Questa funzionalità richiede che il tracciamento delle attività sia attivo e che l’app desktop di Discord sia installata e in esecuzione. Trova di più al riguardo.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Il gioco di Roblox a cui stai giocando sarà mostrato sul tuo profilo di Discord. [Non funziona?]({0})</value>
+    <value>Il gioco di Roblox a cui stai giocando sarà mostrato sul tuo profilo di Discord. Non funziona?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Mostra attività di gioco</value>
@@ -784,7 +784,7 @@ Selezionando 'No' si ignorerà questo avvertimento procedendo con l'installazion
     <value>Tide non può scaricare Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox non può essere scaricato al momento. Per favore leggi la seguente pagina di aiuto per più informazioni: {0}</value>
+    <value>Roblox non può essere scaricato al momento. Per favore leggi la seguente pagina di aiuto per più informazioni</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -973,7 +973,7 @@ Sei sicuro di voler continuare?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox non è riuscito ad avviare.
 
-Questo potrebbe non essere un problema Tide. Per scoprire, vedi [questa pagina di aiuto]({0}).</value>
+Questo potrebbe non essere un problema Tide. Per scoprire, vedi questa pagina di aiuto.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Impossibile caricare i dati a causa di un errore di rete.</value>
@@ -1051,7 +1051,7 @@ Per favore elimina manualmente Tide.exe dalla posizione d'installazione o prova 
     <value>Estrai le icone di Roblox nella cartella</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Permette di utilizzare la lista delle icone di Roblox di Tide per i collegamenti. [Vedi come]({0})</value>
+    <value>Permette di utilizzare la lista delle icone di Roblox di Tide per i collegamenti. Vedi come</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide non è in grado di scrivere nel Registro di Windows. Probabilmente un antivirus sta interferendo e causando problemi.
@@ -1070,7 +1070,7 @@ Assicurati che non ci sia nulla che possa limitare le operazioni di Tide.</value
     <value>Abilita l'invio delle statistiche</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>È anonimo e non è niente di male, promesso. Per informazioni su che cosa collezioniamo e perché, guarda la nostra [informativa sulla privacy]({0}).</value>
+    <value>È anonimo e non è niente di male, promesso. Per informazioni su che cosa collezioniamo e perché, guarda la nostra informativa sulla privacy.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Statistiche</value>

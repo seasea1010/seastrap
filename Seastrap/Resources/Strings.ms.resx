@@ -555,7 +555,7 @@ Maklumat lanjut:
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D untuk [skrin penuh eksklusif]({0}) menggunakan Alt+Enter telah diaktifkan secara lalai.</value>
+    <value>Direct3D untuk skrin penuh eksklusif menggunakan Alt+Enter telah diaktifkan secara lalai.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox akan mengurangkan kualiti "rendering" bergantung pada skala skrin anda dalam Windows.</value>
@@ -634,7 +634,7 @@ Memilih 'Tidak' akan mengabaikan amaran ini dan pemasangan akan diteruskan.</val
     <value>Konfigurasi fungsi tambahan yang akan digunakan bersama dengan Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox akan ditutup sepenuhnya selepas anda meninggalkan permainan, tanpa membawa anda semula ke aplikasi. [Ini mungkin akan menyebabkan beberapa masalah!]({0})</value>
+    <value>Roblox akan ditutup sepenuhnya selepas anda meninggalkan permainan, tanpa membawa anda semula ke aplikasi. Ini mungkin akan menyebabkan beberapa masalah!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Jangan kembalikan saya ke aplikasi desktop</value>
@@ -646,10 +646,10 @@ Memilih 'Tidak' akan mengabaikan amaran ini dan pemasangan akan diteruskan.</val
     <value>Membenarkan aktiviti penjejak</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Fungsi ini memerlukan penjejak aktiviti diaktifkan serta aplikasi Discord dipasang dan dijalankan.[ketahui lebih lanjut]({0}).</value>
+    <value>Fungsi ini memerlukan penjejak aktiviti diaktifkan serta aplikasi Discord dipasang dan dijalankan.ketahui lebih lanjut.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Permainan Roblox yang anda mainkan akan dipaparkan pada profil Discord anda. [Tidak berfungsi?]({0})</value>
+    <value>Permainan Roblox yang anda mainkan akan dipaparkan pada profil Discord anda. Tidak berfungsi?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Paparkan aktiviti permainan</value>
@@ -773,7 +773,7 @@ Memilih 'Tidak' akan mengabaikan amaran ini dan pemasangan akan diteruskan.</val
     <value>Tide tidak dapat memuat turun Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox tidak dapat dimuat turun buat masa ini. Sila baca halaman bantuan berikut untuk mendapatkan maklumat lebih lanjut: {0}</value>
+    <value>Roblox tidak dapat dimuat turun buat masa ini. Sila baca halaman bantuan berikut untuk mendapatkan maklumat lebih lanjut</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -1015,7 +1015,7 @@ Sila buang fail Tide.exe secara manual dari lokasi pemasangan atau cuba mulakan 
     <value>Ekstrak ikon Roblox ke fail</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Membenarkan anda menggunakan pelbagai ikon Roblox Tide untuk pintasan anda. [Lihat bagaimana ia berfungsi.]({0})</value>
+    <value>Membenarkan anda menggunakan pelbagai ikon Roblox Tide untuk pintasan anda. Lihat bagaimana ia berfungsi.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide tidak dapat menulis ke Windows Registry, berkemungkinan antivirus sedang mengganggu dan menyebabkan masalah. Sila semak dan pastikan tiada apa-apa yang menghalang operasi Tide.</value>
@@ -1033,7 +1033,7 @@ Sila buang fail Tide.exe secara manual dari lokasi pemasangan atau cuba mulakan 
     <value>Benarkan penghantaran analitik</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Untuk maklumat tentang apa yang kami kumpulkan dan sebabnya, rujuk dasar [privasi kami.]({0}). Ia adalah secara anonim dan tidak berniat jahat, kami janji.</value>
+    <value>Untuk maklumat tentang apa yang kami kumpulkan dan sebabnya, rujuk dasar privasi kami.. Ia adalah secara anonim dan tidak berniat jahat, kami janji.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analitik</value>

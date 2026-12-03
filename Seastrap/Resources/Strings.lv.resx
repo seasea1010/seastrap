@@ -289,9 +289,9 @@ Spiedied šeit priekš vairāk informācijas</value>
     <value>Notika izņēmums</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Šī problēma, iespējams, jau ir risināta [Wiki]({0}).
+    <value>Šī problēma, iespējams, jau ir risināta Wiki.
 
-Ja tā nav, tad lūdzu ziņojiet par šo izņēmumu caur [GitHub issue]({1}) kopā ar log failu.</value>
+Ja tā nav, tad lūdzu ziņojiet par šo izņēmumu caur [GitHub issue]({0}) kopā ar log failu.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide Izņēmums</value>
@@ -567,7 +567,7 @@ Vai jūs esat pārliecināts, ka vēlaties turpināt?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [ekskluzīvais pilnekrāns]({0}) izmantojot Alt+Enter ir iespējots pēc noklusējuma.</value>
+    <value>Direct3D ekskluzīvais pilnekrāns izmantojot Alt+Enter ir iespējots pēc noklusējuma.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox samazina jūsu renderēšanas kvalitāte atkarība no tā, kā jusu Windows displejs ir mērogots.</value>
@@ -646,7 +646,7 @@ Izvēloties 'Nē' šis brīdinājums tiks ignorēts un instalēšana tiks turpin
     <value>Konfigurē papildus funkcijas, kas iet kopā ar Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox pilnīgi aiztaisīsies, kad jūs pameteīsiet spēli, nevis ies atpakaļ uz aplikāciju. [Dažas lietas nestrādās!]({0})</value>
+    <value>Roblox pilnīgi aiztaisīsies, kad jūs pameteīsiet spēli, nevis ies atpakaļ uz aplikāciju. Dažas lietas nestrādās!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Neiziet uz darbavirsmas aplikāciju</value>
@@ -658,10 +658,10 @@ Izvēloties 'Nē' šis brīdinājums tiks ignorēts un instalēšana tiks turpin
     <value>Iespējot aktivitātes izsekošanu</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Lai izmantotu šo funkciju, aktivitātes izsekošanai vajag būt ieslēgtai un Discord darbavirsmas aplikācijai ieinstalētai un darboties. [Uzzināt vairāk]({0}).</value>
+    <value>Lai izmantotu šo funkciju, aktivitātes izsekošanai vajag būt ieslēgtai un Discord darbavirsmas aplikācijai ieinstalētai un darboties. Uzzināt vairāk.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Tā Roblox spēle, ko jūs spēlejat būs redzama jūsu Discord profilā. [Nestrādā?]({0})</value>
+    <value>Tā Roblox spēle, ko jūs spēlejat būs redzama jūsu Discord profilā. Nestrādā?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Rādīt spēļu aktivitāti</value>
@@ -785,7 +785,7 @@ Izvēloties 'Nē' šis brīdinājums tiks ignorēts un instalēšana tiks turpin
     <value>Tide nespēj lejupielādēt Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox šobrīd nevar tikt lejupielādēts. Lūdzu izlasiet sekojošo palīdzības lapu priekš vairāk informācijas: {0}</value>
+    <value>Roblox šobrīd nevar tikt lejupielādēts. Lūdzu izlasiet sekojošo palīdzības lapu priekš vairāk informācijas</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -975,7 +975,7 @@ Vai jūs esat drošs, ka vēlaties turpināt?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox nevarēja palaisties.
 
-Šī iespējams ir Tide problēma. Lai to uzzinātu, skatiet [šo palīdzības lapu]({0}).</value>
+Šī iespējams ir Tide problēma. Lai to uzzinātu, skatiet šo palīdzības lapu.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Nevarēja ielādet datus, dēļ tīkla kļūdas.</value>
@@ -1052,7 +1052,7 @@ Lūdzu manuāli dzēsiet Tide.exe no instalēšanas vietas, vai pamēģiniet res
     <value>Izvilkt Roblox ikonas uz mapi</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Ļauj jums izmantot Tide Roblox ikonas priekš jūsu īsceļiem. [Redzēt kā.]({0})</value>
+    <value>Ļauj jums izmantot Tide Roblox ikonas priekš jūsu īsceļiem. Redzēt kā.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide nespēj rakstīt iekš Windows Registry. Visticamāk, antivīruss iejaucas un rada problēmas. Lūdzu pārbaudiet, vai nav nekas, kas varētu traucēt Tide darbībām.</value>
@@ -1070,7 +1070,7 @@ Lūdzu manuāli dzēsiet Tide.exe no instalēšanas vietas, vai pamēģiniet res
     <value>Iespējo analītiku sūtīšanu</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Tas ir anonīmi un nav ļauni, apsolam. Priekš ieskata, ko mēs vācam un kāpēc, skatiet mūsu [privātuma politiku]({0}).</value>
+    <value>Tas ir anonīmi un nav ļauni, apsolam. Priekš ieskata, ko mēs vācam un kāpēc, skatiet mūsu privātuma politiku.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analītikas</value>
