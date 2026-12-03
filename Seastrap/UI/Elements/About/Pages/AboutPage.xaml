@@ -48,9 +48,7 @@
 
         <WrapPanel HorizontalAlignment="Center" Orientation="Horizontal">
             <ui:Anchor x:Name="GithubLink" Margin="0,0,8,8" Content="{x:Static resources:Strings.Menu_About_GithubRepository}" Icon="Code24" />
-            <ui:Anchor x:Name="WikiLink" Margin="0,0,8,8" Content="{x:Static resources:Strings.Menu_About_HelpInformation}" Icon="BookQuestionMark24" />
-            <ui:Anchor x:Name="IssuesLink" Margin="0,0,8,8" Content="{x:Static resources:Strings.Menu_About_ReportIssue}" Icon="BookExclamationMark24" />
-            <ui:Anchor x:Name="DiscordLink" Margin="0,0,0,8" Content="{x:Static resources:Strings.Menu_About_DiscordServer}" Icon="Chat48" />
+            <ui:Anchor x:Name="IssuesLink" Margin="0,0,0,8" Content="{x:Static resources:Strings.Menu_About_ReportIssue}" Icon="BookExclamationMark24" />
         </WrapPanel>
 
         <StackPanel Visibility="{Binding BuildInformationVisibility, Mode=OneTime}">
