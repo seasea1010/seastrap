@@ -289,9 +289,9 @@ Klicka för mer information</value>
     <value>Ett fel uppstod</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Detta problem kan ha redan tagits upp i [Wikin]({0}).
+    <value>Detta problem kan ha redan tagits upp i Wikin.
 
-Om det inte är fallet, vänligen rapportera detta fel genom en [GitHub-issue]({1}) tillsammans med loggfilen.</value>
+Om det inte är fallet, vänligen rapportera detta fel genom en [GitHub-issue]({0}) tillsammans med loggfilen.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tidesundantag</value>
@@ -566,7 +566,7 @@ Mer information:
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [exklusiv helskärm]({0}) med Alt+Enter är igång som standard.</value>
+    <value>Direct3D exklusiv helskärm med Alt+Enter är igång som standard.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox sänker din renderingskvalitet beroende på hur din skärm är skalad i Windows.</value>
@@ -645,7 +645,7 @@ Om du väljer "Nej" ignoreras denna varning och installationen fortsätter.</val
     <value>Ställ in ytterligare funktionalitet vid sidan av Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox kommer att stängas helt när du lämnar ett spel istället för att återvända till skrivbordsappen. [Kommer att orsaka vissa problem!]({0})</value>
+    <value>Roblox kommer att stängas helt när du lämnar ett spel istället för att återvända till skrivbordsappen. Kommer att orsaka vissa problem!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Avsluta inte till skrivbordsappen</value>
@@ -657,10 +657,10 @@ Om du väljer "Nej" ignoreras denna varning och installationen fortsätter.</val
     <value>Aktivera aktivitetsspårning</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Denna funktion kräver att aktivitetsspårning är igång och att Discordskrivbordsappen är installerad och körs. [Mer information]({0}).</value>
+    <value>Denna funktion kräver att aktivitetsspårning är igång och att Discordskrivbordsappen är installerad och körs. Mer information.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Roblox-spelet du spelar kommer visas på din Discord-profil. [Fungerar det inte?]({0})</value>
+    <value>Roblox-spelet du spelar kommer visas på din Discord-profil. Fungerar det inte?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Visa spelaktivitet</value>
@@ -784,7 +784,7 @@ Om du väljer "Nej" ignoreras denna varning och installationen fortsätter.</val
     <value>Tide kan inte ladda ner Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox kan inte laddas ner just nu. Läs denna hjälpartikel för mer information: {0}</value>
+    <value>Roblox kan inte laddas ner just nu. Läs denna hjälpartikel för mer information</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -973,7 +973,7 @@ Problem kan uppstå och dina inställningar kan ändras. En ominstallation rekom
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox kunde inte startas.
 
-Detta skulle kunna vara ett problem med Tide. För felsökningsinformation, se [denna hjälpsidan]({0}).</value>
+Detta skulle kunna vara ett problem med Tide. För felsökningsinformation, se denna hjälpsidan.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Kunde inte ladda data på grund av ett nätverksfel.</value>
@@ -1051,7 +1051,7 @@ Ta manuellt bort Tide.exe från installationsplatsen eller försök starta om di
     <value>Extrahera Roblox-ikoner till en mapp</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Låter dig använda Tides utbud av Roblox ikoner för dina genvägar. [Visa hur.]({0})</value>
+    <value>Låter dig använda Tides utbud av Roblox ikoner för dina genvägar. Visa hur.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide kan inte skriva till Windows-registret. Det beror förmodligen på ett antivirus som orsakar problem. Kontrollera att det inte finns något som skulle begränsa Tides funktion.</value>
@@ -1069,7 +1069,7 @@ Ta manuellt bort Tide.exe från installationsplatsen eller försök starta om di
     <value>Skicka telemetri</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Det är anonymt och inget ont. För att se vad vi samlar in och varför, se vår [integritetspolicy]({0}).</value>
+    <value>Det är anonymt och inget ont. För att se vad vi samlar in och varför, se vår integritetspolicy.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Telemetri</value>

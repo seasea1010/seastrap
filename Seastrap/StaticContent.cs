@@ -17,8 +17,6 @@ namespace Seastrap
 
         public const string DownloadURL = WebsiteBase;
 
-        public const string HelpURL = $"{WebsiteBase}/wiki/help/";
-
         public const string NewsfeedURL = $"{WebsiteBase}/newsletter/rss.xml";
 
         public const string NewsURL = $"{WebsiteBase}/newsletter/";

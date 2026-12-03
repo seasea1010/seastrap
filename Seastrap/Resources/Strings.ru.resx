@@ -289,9 +289,9 @@
     <value>Произошла ошибка</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Эта проблема возможно уже известна на [Вики]({0}).
+    <value>Эта проблема возможно уже известна на Вики.
 
-Если нет тогда, пожалуйста, сообщите об этой ошибке через [GitHub ошибки]({1}) приложив файл отладки.</value>
+Если нет тогда, пожалуйста, сообщите об этой ошибке через [GitHub ошибки]({0}) приложив файл отладки.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Ошибка Tide</value>
@@ -566,7 +566,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>[Полноэкранный режим]({0}) Direct3D с помощью Alt+Enter включен по умолчанию.</value>
+    <value>Полноэкранный режим Direct3D с помощью Alt+Enter включен по умолчанию.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox снижает качество прорисовки в зависимости от настроек масштабирования экрана в Windows.</value>
@@ -645,7 +645,7 @@
     <value>Настройте дополнительную функциональность, чтобы идти параллельно с Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox полностью закроется при выходе из игры вместо того, чтобы вернуться в приложение. [Может вызвать проблемы!]({0})</value>
+    <value>Roblox полностью закроется при выходе из игры вместо того, чтобы вернуться в приложение. Может вызвать проблемы!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Не выходить в приложение</value>
@@ -657,10 +657,10 @@
     <value>Включить отслеживание активности</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Для работы этой функции необходимо включить отслеживание активности и запустить настольное приложение Discord. [Узнать больше]({0}).</value>
+    <value>Для работы этой функции необходимо включить отслеживание активности и запустить настольное приложение Discord. Узнать больше.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>В вашем профиле Discord будет отображаться игра в которой вы находитесь. [Не работает? Нажмите сюда.]({0})</value>
+    <value>В вашем профиле Discord будет отображаться игра в которой вы находитесь. Не работает? Нажмите сюда.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Показывать игровую активность</value>
@@ -784,7 +784,7 @@
     <value>Tide не удаётся скачать Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>В данный момент не удаётся скачать Roblox. Пожалуйста, прочтите {0} для дополнительной информации</value>
+    <value>В данный момент не удаётся скачать Roblox. Пожалуйста, прочтите для дополнительной информации</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -971,7 +971,7 @@ Tide был установлен в "{1}".</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox не удалось запустить.
 
-Это может быть или не быть проблемой Tide. Чтобы узнать подробнее, смотрите [страницу помощи]({0}).</value>
+Это может быть или не быть проблемой Tide. Чтобы узнать подробнее, смотрите страницу помощи.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Не удалось загрузить данные из-за возникшей сетевой ошибки.</value>
@@ -1049,7 +1049,7 @@ Tide был установлен в "{1}".</value>
     <value>Извлечь значки Roblox в папку</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Позволяет использовать ряд иконок Roblox от Tide для ваших ярлыков. [Смотрите как.]({0})</value>
+    <value>Позволяет использовать ряд иконок Roblox от Tide для ваших ярлыков. Смотрите как.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide не может записать данные в реестр Windows. Вероятно, в работу программы вмешивается антивирус, и вызывает проблемы. Пожалуйста, убедитесь, что нет ничего, что могло бы ограничить работу Tide.</value>
@@ -1067,7 +1067,7 @@ Tide был установлен в "{1}".</value>
     <value>Включить отправку аналитики</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Это анонимно и ничего плохого, обещаем. О том, что мы собираем и зачем, читайте в нашей [политике конфиденциальности]({0}).</value>
+    <value>Это анонимно и ничего плохого, обещаем. О том, что мы собираем и зачем, читайте в нашей политике конфиденциальности.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Аналитика</value>

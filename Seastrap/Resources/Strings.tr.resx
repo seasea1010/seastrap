@@ -289,9 +289,9 @@ Daha fazla bilgi için tıklayınız</value>
     <value>Bir istisna oluştu</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Bu sorun [Wiki]({0})'de zaten ele alınmış olabilir.
+    <value>Bu sorun Wiki'de zaten ele alınmış olabilir.
 
-Eğer ele alınmamışsa, lütfen bu istisnayı [GitHub issue]({1}) aracılığıyla kayıt dosyasıyla birlikte bildirin.</value>
+Eğer ele alınmamışsa, lütfen bu istisnayı [GitHub issue]({0}) aracılığıyla kayıt dosyasıyla birlikte bildirin.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide Istisnası</value>
@@ -565,7 +565,7 @@ Devam etmek istediğinizden emin misiniz?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Alt+Enter kullanarak Direct3D [özel tam ekran]({0}) varsayılan olarak zaten etkindir.</value>
+    <value>Alt+Enter kullanarak Direct3D özel tam ekran varsayılan olarak zaten etkindir.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox, ekranınızın Windows'ta nasıl ölçeklendirildiğine bağlı olarak işleme kalitenizi azaltır.</value>
@@ -644,7 +644,7 @@ Aşağıdaki konuma değiştirilmesi önerilir:
     <value>Roblox'a eşlik edecek ek işlevleri ayarlayın.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Bir oyundan çıktığınızda uygulamaya geri dönmek yerine Roblox tamamen kapanacaktır. [Bazı şeyleri bozacaktır!]({0})</value>
+    <value>Bir oyundan çıktığınızda uygulamaya geri dönmek yerine Roblox tamamen kapanacaktır. Bazı şeyleri bozacaktır!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Masaüstü uygulamasına çıkma</value>
@@ -656,10 +656,10 @@ Aşağıdaki konuma değiştirilmesi önerilir:
     <value>Etkinlik takibini etkinleştirin</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Bu özellik etkinlik takibinin etkinleştirilmesini, Discord masaüstü uygulamasının kurulu ve çalışır durumda olmasını gerektirir. [Daha fazla bilgi edinin]({0}).</value>
+    <value>Bu özellik etkinlik takibinin etkinleştirilmesini, Discord masaüstü uygulamasının kurulu ve çalışır durumda olmasını gerektirir. Daha fazla bilgi edinin.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Oynadığınız Roblox oyunu Discord profilinizde gösterilecektir. [Çalışmıyor mu?]({0})</value>
+    <value>Oynadığınız Roblox oyunu Discord profilinizde gösterilecektir. Çalışmıyor mu?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Oyun etkinliğini göster</value>
@@ -783,7 +783,7 @@ Aşağıdaki konuma değiştirilmesi önerilir:
     <value>Tide Roblox'u indiremiyor</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox şu anda indirilemiyor. Daha fazla bilgi için lütfen yardım sayfasını okuyunuz: {0}</value>
+    <value>Roblox şu anda indirilemiyor. Daha fazla bilgi için lütfen yardım sayfasını okuyunuz</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -970,7 +970,7 @@ Tide “{1}” konumuna yüklenmiştir.</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox başlatılamadı.
 
-Bu, Tide ile ilgili bir sorun olabilir veya olmayabilir. Bunu öğrenmek için [bu yardım sayfasına]({0}) bakın.</value>
+Bu, Tide ile ilgili bir sorun olabilir veya olmayabilir. Bunu öğrenmek için bu yardım sayfasına bakın.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Bir bağlantı sorunu nedeniyle veri yüklenemedi.</value>
@@ -1048,7 +1048,7 @@ Lütfen manuel olarak yükleme yolundan Tide.exe'yi silin veya sisteminizi yenid
     <value>Roblox simgelerini klasöre çıkar</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Kısayollarınız için Tide'ın çeşitli Roblox simgelerini kullanmanızı sağlar. [Nasıl olduğunu görün.]({0})</value>
+    <value>Kısayollarınız için Tide'ın çeşitli Roblox simgelerini kullanmanızı sağlar. Nasıl olduğunu görün.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide Windows Kayıt Defterine yazamıyor. Bir antivirüs yazılımı muhtemelen müdahale ediyor ve sorunlara neden oluyor. Lütfen Tide'ın operasyonunu sınırlayan bir şeyin olmadığını kontrol edin.</value>
@@ -1066,7 +1066,7 @@ Lütfen manuel olarak yükleme yolundan Tide.exe'yi silin veya sisteminizi yenid
     <value>Analitikleri göndermeyi etkinleştir</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Hepsi anonim ve kötü bir şey değil, söz. Ne topladığımız ve neden topladığımız hakkında bilgi için [gizlilik politikamıza]({0}) bakın.</value>
+    <value>Hepsi anonim ve kötü bir şey değil, söz. Ne topladığımız ve neden topladığımız hakkında bilgi için gizlilik politikamıza bakın.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analitikler</value>

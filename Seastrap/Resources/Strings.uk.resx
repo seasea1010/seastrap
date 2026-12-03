@@ -555,7 +555,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [повноекранний режим]({0}) через Alt+Enter вже увімкнено за замовчуванням.</value>
+    <value>Direct3D повноекранний режим через Alt+Enter вже увімкнено за замовчуванням.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox знижує вам якість рендерингу залежного від вашого масштабування дисплея в Windows.</value>
@@ -634,7 +634,7 @@
     <value>Налаштуйте додатковий функціонал для Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox буде повністю закрито, коли ви вийдете з гри замість застосунку. [Може наробити бід!]({0})</value>
+    <value>Roblox буде повністю закрито, коли ви вийдете з гри замість застосунку. Може наробити бід!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Не виходити в десктопний додаток</value>
@@ -646,10 +646,10 @@
     <value>Увімкнути відстеження активності</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Ця функція вимагає, щоб відстеження активності було увімкнено, а настільний додаток Discord був встановлений і запущений. [Дізнатися більше]({0}).</value>
+    <value>Ця функція вимагає, щоб відстеження активності було увімкнено, а настільний додаток Discord був встановлений і запущений. Дізнатися більше.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Гра Roblox, в яку ви зараз граєте, буде відображена у вашому профілі Discord. [Не працює?]({0})</value>
+    <value>Гра Roblox, в яку ви зараз граєте, буде відображена у вашому профілі Discord. Не працює?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Показати ігрову активність</value>
@@ -773,7 +773,7 @@
     <value>Tide не може завантажити Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Зараз Roblox неможливо завантажити. Будь ласка, прочитайте ось цю сторінку для додаткової інформації: {0}</value>
+    <value>Зараз Roblox неможливо завантажити. Будь ласка, прочитайте ось цю сторінку для додаткової інформації</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -1019,7 +1019,7 @@ Roblox ще не встановлено; це станеться, коли ви 
     <value>Видобути значки Roblox до папки</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Дозволяє використовувати асортимент іконок Roblox від Tide для ваших ярликів. [Дізнайтеся як.]({0})</value>
+    <value>Дозволяє використовувати асортимент іконок Roblox від Tide для ваших ярликів. Дізнайтеся як.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide не може записати до реєстру Windows. Ймовірно, антивірус заважає і викликає проблеми. Будь ласка, перевірте, щоб переконатися, що немає нічого, що обмежує роботу Tide.</value>
@@ -1037,7 +1037,7 @@ Roblox ще не встановлено; це станеться, коли ви 
     <value>Увімкнути надсилання аналітики</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Це анонімно і нічого злого, обіцяємо. Щоб дізнатися, що ми збираємо і чому, ознайомтеся з нашою [політикою конфіденційності]({0}).</value>
+    <value>Це анонімно і нічого злого, обіцяємо. Щоб дізнатися, що ми збираємо і чому, ознайомтеся з нашою політикою конфіденційності.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Аналітика</value>

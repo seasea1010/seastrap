@@ -86,10 +86,6 @@
                             <Hyperlink Command="{Binding LaunchGroupCommand, Mode=OneTime}">
                                 <TextBlock Text="{x:Static resources:Strings.LaunchMenu_RobloxCommunity}" />
                             </Hyperlink>
-                            <Span xml:space="preserve">   </Span>
-                            <Hyperlink Command="{Binding LaunchHelpCommand, Mode=OneTime}">
-                                <TextBlock Text="{x:Static resources:Strings.Common_Help}" />
-                            </Hyperlink>
                         </TextBlock>
                     </StackPanel>
                 </Grid>

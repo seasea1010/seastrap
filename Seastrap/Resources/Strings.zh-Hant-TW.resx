@@ -289,9 +289,9 @@
     <value>發生例外狀況</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>[Tide Wiki]({0}) 中可能已有此問題的解決方案。
+    <value>Tide Wiki 中可能已有此問題的解決方案。
 
-若未找到，請透過 [GitHub Issue]({1}) 回報此例外狀況，並附上紀錄檔。</value>
+若未找到，請透過 [GitHub Issue]({0}) 回報此例外狀況，並附上紀錄檔。</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide 異常</value>
@@ -580,7 +580,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Alt + Enter鍵啟用為Direct3D [全螢幕獨佔模式]({0}) 已預設啟用。</value>
+    <value>Alt + Enter鍵啟用為Direct3D 全螢幕獨佔模式 已預設啟用。</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox 會根據顯示縮放來降低渲染品質；啟用此選項將禁用此功能。</value>
@@ -663,7 +663,7 @@
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
     <value>當你離開遊戲時，Roblox 將會完全關閉；而不是讓您退回到主界面。
-[將會讓某些功能無法正常運作！]({0})</value>
+將會讓某些功能無法正常運作！</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>不要在離開遊戲後返回主介面</value>
@@ -675,10 +675,10 @@
     <value>開啟活動追蹤</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>此功能要求開啟活動追蹤功能，並且安裝和運行 Discord 桌面應用程式。[了解更多]({0})。</value>
+    <value>此功能要求開啟活動追蹤功能，並且安裝和運行 Discord 桌面應用程式。了解更多。</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>您正在玩的Roblox遊戲會被顯示在您的Discord個人資料上。 [不起作用？]({0})</value>
+    <value>您正在玩的Roblox遊戲會被顯示在您的Discord個人資料上。 不起作用？</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>顯示 Roblox 遊戲狀態</value>
@@ -805,7 +805,7 @@
     <value>Tide 無法下載 Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>目前無法下載 Roblox。請閱讀此說明頁面以獲取更多資訊：{0}</value>
+    <value>目前無法下載 Roblox。請閱讀此說明頁面以獲取更多資訊</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -1006,7 +1006,7 @@ Tide 安裝位置為「{1}」。</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox 啟動失敗。
 
-這不一定是 Tide 造成的問題。若要釐清原因，請參閱 [此說明頁面]({0})。</value>
+這不一定是 Tide 造成的問題。若要釐清原因，請參閱 此說明頁面。</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>由於網絡錯誤，無法載入數據。</value>
@@ -1085,7 +1085,7 @@ Tide 安裝位置為「{1}」。</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
     <value>啟用此選項後將會在 Tide 安裝根目錄上創建一個名為 “Icons” 的資料夾。
-（此選項允許您獲取 Roblox 圖示文件以便快捷應用於捷徑）[如何使用？]({0})</value>
+（此選項允許您獲取 Roblox 圖示文件以便快捷應用於捷徑）如何使用？</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide 無法寫入 Windows 登錄檔。可能是防毒軟體干擾並導致問題。請檢查並確保沒有任何限制 Tide 操作的應用程式。</value>
@@ -1103,7 +1103,7 @@ Tide 安裝位置為「{1}」。</value>
     <value>允許 Tide 對數據進行分析</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>這是匿名的，絕對沒有像政府一樣幹走您的個人資料。我們收集的內容和其原因，請參考我們的[隱私政策]({0})。</value>
+    <value>這是匿名的，絕對沒有像政府一樣幹走您的個人資料。我們收集的內容和其原因，請參考我們的隱私政策。</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>數據分析</value>

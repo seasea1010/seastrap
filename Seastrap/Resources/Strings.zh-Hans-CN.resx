@@ -293,9 +293,9 @@
     <value>发生了一个异常</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>此问题可能已被记录在 [Wiki]({0}) 上。
+    <value>此问题可能已被记录在 Wiki 上。
 
-如果没有，请通过 [GitHub Issue]({1}) 报告这一异常并附带其日志文件。</value>
+如果没有，请通过 [GitHub Issue]({0}) 报告这一异常并附带其日志文件。</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide 出现异常</value>
@@ -586,7 +586,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>使用 “Alt+Enter” 快捷键以进入 Direct3D [全屏独占]({0}) 已默认启用。</value>
+    <value>使用 “Alt+Enter” 快捷键以进入 Direct3D 全屏独占 已默认启用。</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox 会根据 Windows 的显示缩放比例来调整渲染质量；启用此选项将禁用此功能。</value>
@@ -669,7 +669,7 @@
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
     <value>当你离开游戏时，Roblox 将会完全关闭；而不是让您退回到主界面。
-[将会损坏某些功能！]({0})</value>
+将会损坏某些功能！</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>禁止 Roblox 在离开游戏时退回到主界面</value>
@@ -681,10 +681,10 @@
     <value>启用游戏跟踪</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>此功能需要启用 “启用游戏跟踪” 选项；并且 Discord 桌面应用程序也需要安装到你的电脑上并运行。[了解更多]({0})</value>
+    <value>此功能需要启用 “启用游戏跟踪” 选项；并且 Discord 桌面应用程序也需要安装到你的电脑上并运行。了解更多</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>启用此选项将会使您正在游玩的 Roblox 游戏显示在您的 Discord 个人资料上。[不起作用？]({0})</value>
+    <value>启用此选项将会使您正在游玩的 Roblox 游戏显示在您的 Discord 个人资料上。不起作用？</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>显示游戏活动</value>
@@ -812,7 +812,7 @@
     <value>Tide 无法下载 Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox 目前无法下载，请阅读此页面以获取详细信息：{0}</value>
+    <value>Roblox 目前无法下载，请阅读此页面以获取详细信息</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -1019,7 +1019,7 @@ Tide 的安装根目录为「{1}」。</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox 启动失败。
 
-这可能是由 Tide 或其他原因导致的问题。如果需要，请参阅 [此帮助页面]({0})。</value>
+这可能是由 Tide 或其他原因导致的问题。如果需要，请参阅 此帮助页面。</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>由于网络错误，数据无法加载。</value>
@@ -1098,7 +1098,7 @@ Tide 的安装根目录为「{1}」。</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
     <value>启用此选项后将会在 Tide 安装根目录上创建一个名为 “已提取的图标” 的文件夹。
-（此选项允许您获取 Roblox 图标文件以便快捷应用于快捷方式）[如何应用？]({0})</value>
+（此选项允许您获取 Roblox 图标文件以便快捷应用于快捷方式）如何应用？</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide 目前无法写入 Windows 注册表；可能是杀毒软件的干扰导致了问题。
@@ -1118,7 +1118,7 @@ Tide 的安装根目录为「{1}」。</value>
     <value>允许发送分析数据</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Tide 承诺所有收集的数据都是匿名无害的。若要了解我们为什么而收集；请参阅我们的 [隐私政策]({0})。</value>
+    <value>Tide 承诺所有收集的数据都是匿名无害的。若要了解我们为什么而收集；请参阅我们的 隐私政策。</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>分析数据</value>

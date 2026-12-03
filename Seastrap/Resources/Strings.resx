@@ -289,9 +289,7 @@ Click for more information</value>
     <value>An exception occurred</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>This problem may already be addressed in the [Wiki]({0}).
-
-If it's not, then please report this exception through a [GitHub issue]({1}) along with the log file.</value>
+    <value>Please report this exception through a [GitHub issue]({0}) along with the log file.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Tide Exception</value>
@@ -566,7 +564,7 @@ Are you sure you want to continue?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [exclusive fullscreen]({0}) using Alt+Enter is enabled by default.</value>
+    <value>Direct3D exclusive fullscreen using Alt+Enter is enabled by default.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox reduces your rendering quality depending on how your display is scaled in Windows.</value>
@@ -645,7 +643,7 @@ Selecting 'No' will ignore this warning and continue installation.</value>
     <value>Configure additional functionality to go alongside Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox will fully close when you leave a game instead of going back to the app. [Will break some things!]({0})</value>
+    <value>Roblox will fully close when you leave a game instead of going back to the app. Will break some things!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Don't exit to desktop app</value>
@@ -657,10 +655,10 @@ Selecting 'No' will ignore this warning and continue installation.</value>
     <value>Enable activity tracking</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>This feature requires activity tracking to be enabled and the Discord desktop app to be installed and running. [Find out more]({0}).</value>
+    <value>This feature requires activity tracking to be enabled and the Discord desktop app to be installed and running.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>The Roblox game you're playing will be shown on your Discord profile. [Not working?]({0})</value>
+    <value>The Roblox game you're playing will be shown on your Discord profile.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Show game activity</value>
@@ -784,7 +782,7 @@ Selecting 'No' will ignore this warning and continue installation.</value>
     <value>Tide is unable to download Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox cannot be downloaded at this time. Please read the following help page for more information: {0}</value>
+    <value>Roblox cannot be downloaded at this time.</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -973,7 +971,7 @@ Are you sure you want to continue?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox failed to launch.
 
-This may or may not be a Tide issue. To find out, see [this help page]({0}).</value>
+This may or may not be a Tide issue.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Could not load data because of a network error.</value>
@@ -1044,7 +1042,7 @@ Please manually delete Tide.exe from the install location or try restarting your
     <value>Extract Roblox icons to folder</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Allows you to use Tide's range of Roblox icons for your shortcuts. [See how.]({0})</value>
+    <value>Allows you to use Tide's range of Roblox icons for your shortcuts.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide is unable to write to the Windows Registry. An antivirus is likely interfering and causing issues. Please check to make sure there isn't anything that would restrict Tide's operation.</value>
@@ -1056,7 +1054,7 @@ Please manually delete Tide.exe from the install location or try restarting your
     <value>Enable sending of analytics</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>It's anonymous and nothing evil, promise. For insight on what we collect and why, see our [privacy policy]({0}).</value>
+    <value>It's anonymous and nothing evil, promise. For insight on what we collect and why, see our privacy policy.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analytics</value>

@@ -289,9 +289,9 @@ Bấm để biết thêm thông tin</value>
     <value>Đã xảy ra lỗi</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Giải pháp cho vấn đề này có thể đã có sẵn trong [Wiki]({0}).
+    <value>Giải pháp cho vấn đề này có thể đã có sẵn trong Wiki.
 
-Nếu không, vui lòng báo cáo lỗi này qua [GitHub Issue]({1}) và đính kèm tệp log.</value>
+Nếu không, vui lòng báo cáo lỗi này qua [GitHub Issue]({0}) và đính kèm tệp log.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Lỗi ngoại lệ Tide</value>
@@ -566,7 +566,7 @@ Bạn có chắc chắn muốn tiếp tục không?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [toàn màn hình]({0}) bằng Alt+Enter đã được bật theo mặc định.</value>
+    <value>Direct3D toàn màn hình bằng Alt+Enter đã được bật theo mặc định.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox giảm chất lượng hiển thị của bạn tùy thuộc vào cách hiển thị được điều chỉnh trong Windows.</value>
@@ -645,7 +645,7 @@ Chọn 'Không' sẽ bỏ qua cảnh báo này và tiếp tục cài đặt.</va
     <value>Cấu hình chức năng bổ sung để đi kèm với Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox sẽ đóng hoàn toàn khi thoát game thay vì về màn hình chính. [Có thể sẽ xảy ra lỗi!]({0})</value>
+    <value>Roblox sẽ đóng hoàn toàn khi thoát game thay vì về màn hình chính. Có thể sẽ xảy ra lỗi!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Không thoát ra màn hình chính của Roblox</value>
@@ -658,10 +658,10 @@ Chọn 'Không' sẽ bỏ qua cảnh báo này và tiếp tục cài đặt.</va
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
     <value>Tính năng này yêu cầu phải bật theo dõi hoạt động và ứng dụng Discord đã được cài đặt và đang chạy.
-[Tìm hiểu thêm]({0}).</value>
+Tìm hiểu thêm.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Trò chơi Roblox mà bạn đang chơi sẽ hiện trên trang cá nhân Discord của bạn. [Không hoạt động?]({0})</value>
+    <value>Trò chơi Roblox mà bạn đang chơi sẽ hiện trên trang cá nhân Discord của bạn. Không hoạt động?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Hiển thị trò chơi đang chơi</value>
@@ -785,7 +785,7 @@ Chọn 'Không' sẽ bỏ qua cảnh báo này và tiếp tục cài đặt.</va
     <value>Tide không thể tải xuống Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Không thể tải xuống Roblox ngay bây giờ. Xin hãy đọc trang trợ giúp để biết thêm thông tin: {0}</value>
+    <value>Không thể tải xuống Roblox ngay bây giờ. Xin hãy đọc trang trợ giúp để biết thêm thông tin</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -975,7 +975,7 @@ Bạn có muốn tiếp tục không?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Khởi chạy Roblox thất bại.
 
-Đây có thể hoặc không phải lỗi của Tide. Để tìm hiểu thêm, xin hãy [xem trang hỗ trợ]({0}).</value>
+Đây có thể hoặc không phải lỗi của Tide. Để tìm hiểu thêm, xin hãy xem trang hỗ trợ.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Không thể tải dữ liệu vì lỗi mạng.</value>
@@ -1053,7 +1053,7 @@ Vui lòng xóa thủ công Tide.exe khỏi vị trí cài đặt hoặc thử kh
     <value>Trích xuất biểu tượng Roblox vào thư mục</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Cho phép bạn sử dụng các biểu tượng Roblox có sẵn trong Tide cho các phím tắt của bạn. [Xem cách.]({0})</value>
+    <value>Cho phép bạn sử dụng các biểu tượng Roblox có sẵn trong Tide cho các phím tắt của bạn. Xem cách.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide không thể ghi vào Registry của Windows. Có thể một phần mềm diệt virus đang can thiệp và gây ra vấn đề. Vui lòng kiểm tra để đảm bảo không có gì làm ảnh hưởng Tide.</value>
@@ -1071,7 +1071,7 @@ Vui lòng xóa thủ công Tide.exe khỏi vị trí cài đặt hoặc thử kh
     <value>Bật gửi dữ liệu phân tích</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Mọi thứ đều ẩn danh và không có gì xấu xa cả, thật đấy. Để biết chúng tôi thu thập những gì và lý do, hãy xem [chính sách quyền riêng tư]({0}) của chúng tôi.</value>
+    <value>Mọi thứ đều ẩn danh và không có gì xấu xa cả, thật đấy. Để biết chúng tôi thu thập những gì và lý do, hãy xem chính sách quyền riêng tư của chúng tôi.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Phân tích</value>

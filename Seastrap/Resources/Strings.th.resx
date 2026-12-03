@@ -289,9 +289,9 @@
     <value>เกิดข้อผิดพลาดขึ้น</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>ปัญหานี้อาจมีวิธีเเก้ใน[วิกิ]({0})
+    <value>ปัญหานี้อาจมีวิธีเเก้ในวิกิ
 
-ถ้าไม่มี เเจ้งปัญหานี้ผ่าน [ปัญหา GitHub]({1}) เเละไฟล์บันทึกเหตุการณ์</value>
+ถ้าไม่มี เเจ้งปัญหานี้ผ่าน [ปัญหา GitHub]({0}) เเละไฟล์บันทึกเหตุการณ์</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>ข้อยกเว้นสำหรับ Tide</value>
@@ -564,7 +564,7 @@
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [พิเศษสำหรับโหมดเต็มหน้าจอ]({0}) โดยใช้ Alt+Enter ถูกเปิดไว้เป็นค่าเริ่มต้น</value>
+    <value>Direct3D พิเศษสำหรับโหมดเต็มหน้าจอ โดยใช้ Alt+Enter ถูกเปิดไว้เป็นค่าเริ่มต้น</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox จะลดคุณภาพการเรนเดอร์ตามความละเอียดของการแสดงผลใน Windows</value>
@@ -643,7 +643,7 @@
     <value>ตั้งค่าฟังชั่นเพิ่มเติมที่ใช้พร้อมกับ Roblox</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox จะถูกปิดอย่างสมบูรณ์เมื่อคุณออกเกมแทนที่จะกลับเข้าสู้หน้าแอป [อาจพังบางสิ่ง!]({0})</value>
+    <value>Roblox จะถูกปิดอย่างสมบูรณ์เมื่อคุณออกเกมแทนที่จะกลับเข้าสู้หน้าแอป อาจพังบางสิ่ง!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>ไม่ออกไปที่เเอป desktop</value>
@@ -656,10 +656,10 @@
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
     <value>ฟีเจอร์นี้จำเป็นต้องเปิดการใช้งานการติดตามกิจกรรมเเละใช้งาน Discord บนเดสก์ทอป.
-[ดูข้อมูลเพิ่มเติม]({0}).</value>
+ดูข้อมูลเพิ่มเติม.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>เกมที่คุณกำลังเล่นใน Roblox จะถูกโชว์บนหน้าโปรไฟล์ Discord ของคุณ [ไม่ทำงาน?]({0})</value>
+    <value>เกมที่คุณกำลังเล่นใน Roblox จะถูกโชว์บนหน้าโปรไฟล์ Discord ของคุณ ไม่ทำงาน?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>โชว์กิจกรรมของเกม</value>
@@ -783,7 +783,7 @@
     <value>Tide ไม่สามารถดาวน์โหลด Roblox ได้</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>ไม่สามารถดาวน์โหลด Roblox ได้ในขณะนี้ โปรดอ่านข้อมูลเพิ่มเติมจากหน้าให้การช่วยเหลือ {0}</value>
+    <value>ไม่สามารถดาวน์โหลด Roblox ได้ในขณะนี้ โปรดอ่านข้อมูลเพิ่มเติมจากหน้าให้การช่วยเหลือ</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -968,7 +968,7 @@ Tide ถูกติดตั้งที่ "{1}"</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Roblox ไม่สามารถเริ่มได้
 
-นี่อาจเป็นหรือไม่เป็นปัญหาของ Tide เพื่อตรวจสอบดู โปรดดู[หน้าช่วยเหลือนี้]({0})</value>
+นี่อาจเป็นหรือไม่เป็นปัญหาของ Tide เพื่อตรวจสอบดู โปรดดูหน้าช่วยเหลือนี้</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>ไม่สามารถโหลดข้อมูลได้เนื่องจากข้อผิดผลาดทางเครือข่าย</value>
@@ -1045,7 +1045,7 @@ Tide ถูกติดตั้งที่ "{1}"</value>
     <value>แตกไฟล์ไอคอน Roblox ไปยังโฟลเดอร์</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>อนุญาตให้คุณใช้ไอคอน Roblox จาก Tide สำหรับการสร้างทางลัดของคุณ [ดูวิธีการ] ({0})</value>
+    <value>อนุญาตให้คุณใช้ไอคอน Roblox จาก Tide สำหรับการสร้างทางลัดของคุณ ดูวิธีการ</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide ไม่สามารถเขียนลงใน Windows Registry ได้ อาจมีซอฟต์เเวร์ป้องกันไวรัสที่เข้ามาขัดขวางเเละทำให้เกิดปัญหา กรุณาตรวจสอบเพื่อให้เเน่ใจว่าไม่มีอะไรที่จำกัดการทำงานของ Tide</value>
@@ -1063,7 +1063,7 @@ Tide ถูกติดตั้งที่ "{1}"</value>
     <value>เปิดใช้งานการส่งข้อมูลวิเคราะห์</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>มันเป็นข้อมูลที่ไม่ระบุชื่อและไม่มีอะไรที่ไม่ดีแน่นอน สําหรับข้อมูลเกี่ยวกับสิ่งที่เรารวบรวมและเหตุผล โปรดดูที่ [นโยบายความเป็นส่วนตัวของเรา]({0})</value>
+    <value>มันเป็นข้อมูลที่ไม่ระบุชื่อและไม่มีอะไรที่ไม่ดีแน่นอน สําหรับข้อมูลเกี่ยวกับสิ่งที่เรารวบรวมและเหตุผล โปรดดูที่ นโยบายความเป็นส่วนตัวของเรา</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>วิเคราะห์</value>

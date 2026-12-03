@@ -289,9 +289,9 @@ Apasă pentru mai multe informații</value>
     <value>A avut loc o excepție</value>
   </data>
   <data name="Dialog.Exception.Info.2" xml:space="preserve">
-    <value>Această problemă poate fi deja rezolvată în [Wiki]({0}).
+    <value>Această problemă poate fi deja rezolvată în Wiki.
 
-Dacă nu, atunci vă rugăm să raportați această excepție prin intermediul unei [probleme GitHub]({1}) împreună cu fișierul jurnal.</value>
+Dacă nu, atunci vă rugăm să raportați această excepție prin intermediul unei [probleme GitHub]({0}) împreună cu fișierul jurnal.</value>
   </data>
   <data name="Dialog.Exception.Title" xml:space="preserve">
     <value>Excepție Tide</value>
@@ -566,7 +566,7 @@ Ești sigur că vrei sa continui?</value>
     <comment>Title is Menu.FastFlagEditor.Title</comment>
   </data>
   <data name="Menu.FastFlags.Presets.D3DExclusiveFullscreenInfo" xml:space="preserve">
-    <value>Direct3D [fullscreen exclusiv]({0}) folosind Alt+Enter este activat în mod implicit.</value>
+    <value>Direct3D fullscreen exclusiv folosind Alt+Enter este activat în mod implicit.</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Description" xml:space="preserve">
     <value>Roblox reduce calitatea de randare după modul în care afișajul dvs. este dimensionat în Windows.</value>
@@ -645,7 +645,7 @@ Selectarea „Nu” va ignora acest avertisment și va continua instalarea.</val
     <value>Configurați funcționalități adiționale pentru a merge alături de Roblox.</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Description" xml:space="preserve">
-    <value>Roblox se va închide complet când ieși dintr-un joc în loc să te întorci în aplicație. [Va strica unele lucruri!]({0})</value>
+    <value>Roblox se va închide complet când ieși dintr-un joc în loc să te întorci în aplicație. Va strica unele lucruri!</value>
   </data>
   <data name="Menu.Integrations.DesktopApp.Title" xml:space="preserve">
     <value>Nu ieși în aplicația de desktop</value>
@@ -657,10 +657,10 @@ Selectarea „Nu” va ignora acest avertisment și va continua instalarea.</val
     <value>Activează urmărirea activității</value>
   </data>
   <data name="Menu.Integrations.RequiresActivityTracking" xml:space="preserve">
-    <value>Această opțiune necesită activarea urmăririi activității și ca aplicația Discord pentru desktop să fie instalată și să ruleze. [Descoperă mai multe]({0}).</value>
+    <value>Această opțiune necesită activarea urmăririi activității și ca aplicația Discord pentru desktop să fie instalată și să ruleze. Descoperă mai multe.</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Description" xml:space="preserve">
-    <value>Jocul Roblox pe care îl joci va fi afișat pe profilul tău de Discord. [Nu funcționează?]({0})</value>
+    <value>Jocul Roblox pe care îl joci va fi afișat pe profilul tău de Discord. Nu funcționează?</value>
   </data>
   <data name="Menu.Integrations.ShowGameActivity.Title" xml:space="preserve">
     <value>Afișează activitatea jocului</value>
@@ -784,7 +784,7 @@ Selectarea „Nu” va ignora acest avertisment și va continua instalarea.</val
     <value>Tide nu poate să descarce Roblox</value>
   </data>
   <data name="Dialog.Connectivity.UnableToDownloadReason" xml:space="preserve">
-    <value>Roblox nu poate fi descărcat în acest moment. Vă rugăm să citiți următoarea pagină de ajutor pentru mai multe informații: {0}</value>
+    <value>Roblox nu poate fi descărcat în acest moment. Vă rugăm să citiți următoarea pagină de ajutor pentru mai multe informații</value>
     <comment>{0} is a URL</comment>
   </data>
   <data name="Common.ImportFromFile" xml:space="preserve">
@@ -973,7 +973,7 @@ Sunteți sigur că doriți să continuați?</value>
   <data name="Dialog.PlayerError.FailedLaunch" xml:space="preserve">
     <value>Lansarea Roblox a eșuat.
 
-Aceasta poate fi sau nu o problemă cu Tide. Pentru a afla, vezi [această pagină de ajutor]({0}).</value>
+Aceasta poate fi sau nu o problemă cu Tide. Pentru a afla, vezi această pagină de ajutor.</value>
   </data>
   <data name="Common.NetworkError" xml:space="preserve">
     <value>Nu s-au putut încărca date din cauza unei erori de rețea.</value>
@@ -1051,7 +1051,7 @@ Vă rugăm să ștergeți manual Tide.exe din locația de instalare sau să înc
     <value>Extrage pictogramele Roblox în dosar</value>
   </data>
   <data name="Menu.Shortcuts.ExtractIcons.Description" xml:space="preserve">
-    <value>Vă permite să utilizați pictogramele Roblox din Tide pentru scurtăturile dvs. [Vezi cum.]({0})</value>
+    <value>Vă permite să utilizați pictogramele Roblox din Tide pentru scurtăturile dvs. Vezi cum.</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide nu poate scrie în Registrul Windows. Un antivirus probabil interferă și cauzează probleme. Vă rugăm să verificați pentru a vă asigura că nu există nimic care să restricționeze funcționarea Tide.</value>
@@ -1069,7 +1069,7 @@ Vă rugăm să ștergeți manual Tide.exe din locația de instalare sau să înc
     <value>Activează trimiterea de date analitice</value>
   </data>
   <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
-    <value>Este anonimă și fără intenții rele, vă promitem. Pentru a vedea ce colectăm și de ce, vedeți [politica noastră de confidențialitate]({0}).</value>
+    <value>Este anonimă și fără intenții rele, vă promitem. Pentru a vedea ce colectăm și de ce, vedeți politica noastră de confidențialitate.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
     <value>Analitice</value>

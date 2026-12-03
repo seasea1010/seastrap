@@ -42,7 +42,7 @@ namespace Seastrap.UI.Elements.Dialogs
                     issueUrl = $"{repoUrl}/issues/new?template=bug_report.yaml"; // bruh
             }
 
-            string helpMessage = String.Format(Strings.Dialog_Exception_Info_2, StaticContent.HelpURL, issueUrl);
+            string helpMessage = String.Format(Strings.Dialog_Exception_Info_2, issueUrl);
 
             //if (!App.IsActionBuild && !App.BuildMetadata.Machine.Contains("pizzaboxer", StringComparison.Ordinal))
                 //helpMessage = String.Format(Strings.Dialog_Exception_Info_2_Alt, wikiUrl);
