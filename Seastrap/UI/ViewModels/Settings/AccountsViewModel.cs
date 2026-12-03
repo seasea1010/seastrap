@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Net;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Input;
 
@@ -91,10 +93,27 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 await App.Accounts.AddAccountAsync(cookie);
             }
+            catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode status)
+            {
+                // say what Roblox actually answered; the cookie itself is never shown
+                string message = status switch
+                {
+                    HttpStatusCode.Unauthorized => Strings.Dialog_AddAccount_ErrorUnauthorized,
+                    HttpStatusCode.Forbidden => Strings.Dialog_AddAccount_ErrorForbidden,
+                    HttpStatusCode.TooManyRequests => Strings.Dialog_AddAccount_ErrorRateLimited,
+                    _ => Strings.Dialog_AddAccount_InvalidCookie + $" (HTTP {(int)status})",
+                };
+
+                Frontend.ShowMessageBox(message, MessageBoxImage.Error);
+                return;
+            }
+            catch (HttpRequestException)
+            {
+                Frontend.ShowMessageBox(Strings.Dialog_AddAccount_ErrorNetwork, MessageBoxImage.Error);
+                return;
+            }
             catch (Exception)
             {
-                // keep this generic: the failure may be an invalid/expired cookie
-                // or a network error, and error details must never include the cookie
                 Frontend.ShowMessageBox(Strings.Dialog_AddAccount_InvalidCookie, MessageBoxImage.Error);
                 return;
             }

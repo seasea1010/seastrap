@@ -120,7 +120,19 @@ namespace Seastrap
 
             using var response = await App.HttpClient.SendAsync(request);
 
-            response.EnsureSuccessStatusCode();
+            if (!response.IsSuccessStatusCode)
+            {
+                // the error body is Roblox's own JSON error payload; it never
+                // contains the cookie, so it is safe to log and surface
+                string errorBody = await response.Content.ReadAsStringAsync();
+
+                if (errorBody.Length > 300)
+                    errorBody = errorBody[..300];
+
+                App.Logger.WriteLine("AccountManager::FetchAuthenticatedUserAsync", $"Roblox returned {(int)response.StatusCode} ({response.StatusCode}): {errorBody}");
+
+                throw new HttpRequestException($"Roblox authenticated-user request failed with status {(int)response.StatusCode}", null, response.StatusCode);
+            }
 
             string json = await response.Content.ReadAsStringAsync();
 

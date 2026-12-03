@@ -1713,4 +1713,16 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   <data name="Dialog.AddAccount.HowTo" xml:space="preserve">
     <value>Cookie の取り方： ①ブラウザで roblox.com にログイン ②F12 →「アプリケーション」タブ ③左の「Cookie」→ https://www.roblox.com ④「.ROBLOSECURITY」の値をコピーして下に貼り付け。この Cookie はパスワードと同じ力があるので、他の人やサイトには絶対に渡さないでください。</value>
   </data>
+  <data name="Dialog.AddAccount.ErrorUnauthorized" xml:space="preserve">
+    <value>Roblox がこの Cookie を受け付けませんでした（401）。ブラウザで一度ログアウト→再ログインしてから、Cookie を取り直してください。</value>
+  </data>
+  <data name="Dialog.AddAccount.ErrorForbidden" xml:space="preserve">
+    <value>Roblox 側でブロックされました（403）。時間を置くか、ブラウザで roblox.com を開いて通常どおり表示できることを確認してから、もう一度試してください。</value>
+  </data>
+  <data name="Dialog.AddAccount.ErrorRateLimited" xml:space="preserve">
+    <value>Roblox 側のアクセス制限中です（429）。少し時間を置いてから試してください。</value>
+  </data>
+  <data name="Dialog.AddAccount.ErrorNetwork" xml:space="preserve">
+    <value>Roblox へ接続できませんでした。ネット接続を確認してから、もう一度試してください。</value>
+  </data>
 </root>

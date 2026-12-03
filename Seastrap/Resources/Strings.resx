@@ -1680,4 +1680,16 @@ Defaulting to {1}.</value>
   <data name="Dialog.AddAccount.HowTo" xml:space="preserve">
     <value>How to get the cookie: 1) Sign in to roblox.com in your browser. 2) Press F12 and open the Application tab. 3) Under Cookies, select https://www.roblox.com. 4) Copy the value of .ROBLOSECURITY and paste it below. This cookie is as powerful as your password - never share it with anyone or any other site.</value>
   </data>
+  <data name="Dialog.AddAccount.ErrorUnauthorized" xml:space="preserve">
+    <value>Roblox did not accept this cookie (401). Sign out and back in in your browser, then copy the cookie again.</value>
+  </data>
+  <data name="Dialog.AddAccount.ErrorForbidden" xml:space="preserve">
+    <value>Roblox blocked the request (403). Wait a while, make sure roblox.com loads normally in your browser, then try again.</value>
+  </data>
+  <data name="Dialog.AddAccount.ErrorRateLimited" xml:space="preserve">
+    <value>Roblox is rate limiting requests (429). Wait a while and try again.</value>
+  </data>
+  <data name="Dialog.AddAccount.ErrorNetwork" xml:space="preserve">
+    <value>Could not reach Roblox. Check your internet connection and try again.</value>
+  </data>
 </root>

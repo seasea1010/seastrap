@@ -1372,6 +1372,45 @@ namespace Seastrap.Resources {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to add-account error (ErrorUnauthorized).
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorUnauthorized {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorUnauthorized", resourceCulture);
+            }
+        }
+        
+
+        /// <summary>
+        ///   Looks up a localized string similar to add-account error (ErrorForbidden).
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorForbidden {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorForbidden", resourceCulture);
+            }
+        }
+        
+
+        /// <summary>
+        ///   Looks up a localized string similar to add-account error (ErrorRateLimited).
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorRateLimited {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorRateLimited", resourceCulture);
+            }
+        }
+        
+
+        /// <summary>
+        ///   Looks up a localized string similar to add-account error (ErrorNetwork).
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorNetwork {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorNetwork", resourceCulture);
+            }
+        }
+        
 public static string Dialog_AddAccount_InvalidCookie {
             get {
                 return ResourceManager.GetString("Dialog.AddAccount.InvalidCookie", resourceCulture);
