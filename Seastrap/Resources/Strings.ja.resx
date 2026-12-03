@@ -950,7 +950,7 @@
     <comment>Refers to "Install" as a verb</comment>
   </data>
   <data name="Installer.Completion.Title" xml:space="preserve">
-    <value>さいごに</value>
+    <value>最後に</value>
   </data>
   <data name="Common.Navigation.Back" xml:space="preserve">
     <value>戻る</value>
