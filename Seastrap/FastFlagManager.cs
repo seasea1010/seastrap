@@ -43,6 +43,75 @@ namespace Seastrap
             { TextureQuality.Level3, "3" },
         };
 
+        /// <summary>
+        /// One-click flag presets offered on the Fast Flags page. Every flag name used
+        /// here is one that is already referenced elsewhere in the codebase (the
+        /// rendering presets above and the graphics flags cleared in Installer), so
+        /// no flag name is speculative. A null value removes the flag, restoring the
+        /// Roblox default for it.
+        /// </summary>
+        public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>> FlagPresetDefinitions = new Dictionary<string, IReadOnlyDictionary<string, string?>>
+        {
+            {
+                "Performance", new Dictionary<string, string?>
+                {
+                    { "DFFlagTextureQualityOverrideEnabled", "True" },
+                    { "DFIntTextureQualityOverride", "0" },
+                    { "FIntDebugForceMSAASamples", "1" },
+                    { "FFlagDebugGraphicsPreferD3D11", "True" },
+                    { "FFlagDebugGraphicsPreferD3D11FL10", "False" },
+                }
+            },
+            {
+                "Quality", new Dictionary<string, string?>
+                {
+                    { "DFFlagTextureQualityOverrideEnabled", "True" },
+                    { "DFIntTextureQualityOverride", "3" },
+                    { "FIntDebugForceMSAASamples", "4" },
+                    { "FFlagDebugGraphicsPreferD3D11", null },
+                    { "FFlagDebugGraphicsPreferD3D11FL10", null },
+                }
+            },
+        };
+
+        /// <summary>
+        /// Every flag that the one-click presets above manage. Resetting the presets
+        /// removes all of these.
+        /// </summary>
+        public static IReadOnlyCollection<string> PresetManagedFlags = new[]
+        {
+            "DFFlagTextureQualityOverrideEnabled",
+            "DFIntTextureQualityOverride",
+            "FIntDebugForceMSAASamples",
+            "FFlagDebugGraphicsPreferD3D11",
+            "FFlagDebugGraphicsPreferD3D11FL10",
+        };
+
+        public void ApplyFlagPreset(string presetName)
+        {
+            const string LOG_IDENT = "FastFlagManager::ApplyFlagPreset";
+
+            if (!FlagPresetDefinitions.TryGetValue(presetName, out var flags))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Could not find flag preset {presetName}");
+                Debug.Assert(false, $"Could not find flag preset {presetName}");
+                return;
+            }
+
+            App.Logger.WriteLine(LOG_IDENT, $"Applying flag preset {presetName}");
+
+            foreach (var pair in flags)
+                SetValue(pair.Key, pair.Value);
+        }
+
+        public void ResetFlagPresets()
+        {
+            App.Logger.WriteLine("FastFlagManager::ResetFlagPresets", "Removing all preset-managed flags");
+
+            foreach (string flag in PresetManagedFlags)
+                SetValue(flag, null);
+        }
+
         // all fflags are stored as strings
         // to delete a flag, set the value as null
         public void SetValue(string key, object? value)

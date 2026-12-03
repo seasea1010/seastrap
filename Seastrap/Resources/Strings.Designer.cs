@@ -378,6 +378,15 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Apply.
+        /// </summary>
+        public static string Common_Apply {
+            get {
+                return ResourceManager.GetString("Common.Apply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Automatic.
         /// </summary>
         public static string Common_Automatic {
@@ -1325,6 +1334,42 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to .ROBLOSECURITY cookie.
+        /// </summary>
+        public static string Dialog_AddAccount_CookieLabel {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.CookieLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste the .ROBLOSECURITY cookie of the account you want to add. It is encrypted with Windows DPAPI and stored only on this PC, and is only ever sent to Roblox's own sign-in endpoints..
+        /// </summary>
+        public static string Dialog_AddAccount_Description {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not sign in with that cookie. Make sure you copied the full .ROBLOSECURITY value..
+        /// </summary>
+        public static string Dialog_AddAccount_InvalidCookie {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.InvalidCookie", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add account.
+        /// </summary>
+        public static string Dialog_AddAccount_Title {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add Fast Flag.
         /// </summary>
         public static string Dialog_AddFastFlag_Title {
@@ -2095,6 +2140,15 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Rejoin last server.
+        /// </summary>
+        public static string LaunchMenu_Rejoin {
+            get {
+                return ResourceManager.GetString("LaunchMenu.Rejoin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Roblox Community.
         /// </summary>
         public static string LaunchMenu_RobloxCommunity {
@@ -2109,6 +2163,51 @@ namespace Seastrap.Resources {
         public static string Logger_NoWriteMode {
             get {
                 return ResourceManager.GetString("Logger.NoWriteMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Build Information.
+        /// </summary>
+        public static string Menu_About_BuildInformation {
+            get {
+                return ResourceManager.GetString("Menu.About.BuildInformation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Machine.
+        /// </summary>
+        public static string Menu_About_BuildMachine {
+            get {
+                return ResourceManager.GetString("Menu.About.BuildMachine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Timestamp.
+        /// </summary>
+        public static string Menu_About_BuildTimestamp {
+            get {
+                return ResourceManager.GetString("Menu.About.BuildTimestamp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Commit Hash.
+        /// </summary>
+        public static string Menu_About_CommitHash {
+            get {
+                return ResourceManager.GetString("Menu.About.CommitHash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Commit Ref.
+        /// </summary>
+        public static string Menu_About_CommitRef {
+            get {
+                return ResourceManager.GetString("Menu.About.CommitRef", resourceCulture);
             }
         }
         
@@ -2253,6 +2352,105 @@ namespace Seastrap.Resources {
         public static string Menu_About_Version {
             get {
                 return ResourceManager.GetString("Menu.About.Version", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Active.
+        /// </summary>
+        public static string Menu_Accounts_Active {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Active", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add account.
+        /// </summary>
+        public static string Menu_Accounts_Add {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage the Roblox accounts that Tide can launch with. Login cookies are encrypted with Windows DPAPI and stored only on this PC..
+        /// </summary>
+        public static string Menu_Accounts_Description {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No accounts have been added yet..
+        /// </summary>
+        public static string Menu_Accounts_Empty {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Launch.
+        /// </summary>
+        public static string Menu_Accounts_Launch {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Launch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to launch with this account. The saved login cookie may have expired, or Roblox could not be reached..
+        /// </summary>
+        public static string Menu_Accounts_LaunchFailed {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.LaunchFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove.
+        /// </summary>
+        public static string Menu_Accounts_Remove {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Remove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove this account from Tide? The saved login cookie will also be deleted..
+        /// </summary>
+        public static string Menu_Accounts_RemoveConfirm {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.RemoveConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set as active.
+        /// </summary>
+        public static string Menu_Accounts_SetActive {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.SetActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts.
+        /// </summary>
+        public static string Menu_Accounts_Title {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unknown account.
+        /// </summary>
+        public static string Menu_Accounts_UnknownAccount {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.UnknownAccount", resourceCulture);
             }
         }
         
@@ -2550,6 +2748,24 @@ namespace Seastrap.Resources {
         public static string Menu_Behaviour_ForceRobloxReinstall_Title {
             get {
                 return ResourceManager.GetString("Menu.Behaviour.ForceRobloxReinstall.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow multiple instances of Roblox Player to run at the same time. Tide holds Roblox's singleton mutex before launching, so new instances are not turned away..
+        /// </summary>
+        public static string Menu_Behaviour_MultiInstance_Description {
+            get {
+                return ResourceManager.GetString("Menu.Behaviour.MultiInstance.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Multi-instance launching.
+        /// </summary>
+        public static string Menu_Behaviour_MultiInstance_Title {
+            get {
+                return ResourceManager.GetString("Menu.Behaviour.MultiInstance.Title", resourceCulture);
             }
         }
         
@@ -2904,11 +3120,74 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to One-click presets.
+        /// </summary>
+        public static string Menu_FastFlags_Presets_FlagPresets {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.FlagPresets", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Anti-aliasing quality (MSAA).
         /// </summary>
         public static string Menu_FastFlags_Presets_MSAA_Title {
             get {
                 return ResourceManager.GetString("Menu.FastFlags.Presets.MSAA.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lowers texture quality and anti-aliasing, and prefers Direct3D 11. Best for low-end PCs..
+        /// </summary>
+        public static string Menu_FastFlags_Presets_Performance_Description {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.Performance.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Performance.
+        /// </summary>
+        public static string Menu_FastFlags_Presets_Performance_Title {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.Performance.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Raises texture quality and anti-aliasing for the best visuals..
+        /// </summary>
+        public static string Menu_FastFlags_Presets_Quality_Description {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.Quality.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quality.
+        /// </summary>
+        public static string Menu_FastFlags_Presets_Quality_Title {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.Quality.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Removes every flag set by these presets, restoring Roblox defaults. This also resets the texture quality and MSAA options above..
+        /// </summary>
+        public static string Menu_FastFlags_Presets_ResetDefaults_Description {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.ResetDefaults.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset preset flags.
+        /// </summary>
+        public static string Menu_FastFlags_Presets_ResetDefaults_Title {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.ResetDefaults.Title", resourceCulture);
             }
         }
         
@@ -3491,6 +3770,96 @@ namespace Seastrap.Resources {
         public static string Menu_Shortcuts_General_Title {
             get {
                 return ResourceManager.GetString("Menu.Shortcuts.General.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Statistics based on your recorded game activity. Play history is only recorded while activity tracking is enabled, and is stored only on this PC..
+        /// </summary>
+        public static string Menu_Statistics_Description {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} h {1} m.
+        /// </summary>
+        public static string Menu_Statistics_DurationHoursMinutes {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.DurationHoursMinutes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} m.
+        /// </summary>
+        public static string Menu_Statistics_DurationMinutes {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.DurationMinutes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No play history has been recorded yet..
+        /// </summary>
+        public static string Menu_Statistics_Empty {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recent plays.
+        /// </summary>
+        public static string Menu_Statistics_RecentPlays {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.RecentPlays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} sessions.
+        /// </summary>
+        public static string Menu_Statistics_SessionCount {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.SessionCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Play statistics.
+        /// </summary>
+        public static string Menu_Statistics_Title {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Most played games.
+        /// </summary>
+        public static string Menu_Statistics_TopGames {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.TopGames", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Total play time.
+        /// </summary>
+        public static string Menu_Statistics_TotalPlayTime {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.TotalPlayTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sessions.
+        /// </summary>
+        public static string Menu_Statistics_TotalSessions {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.TotalSessions", resourceCulture);
             }
         }
         

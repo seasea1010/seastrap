@@ -123,6 +123,21 @@
   <data name="Bootstrapper.ConfirmLaunch" xml:space="preserve">
     <value>Robloxは現在実行中です。新しくゲームを起動する場合、もとのゲームは終了します。本当に起動しますか？</value>
   </data>
+  <data name="Common.Apply" xml:space="preserve">
+    <value>適用</value>
+  </data>
+  <data name="Dialog.AddAccount.CookieLabel" xml:space="preserve">
+    <value>.ROBLOSECURITY Cookie</value>
+  </data>
+  <data name="Dialog.AddAccount.Description" xml:space="preserve">
+    <value>追加したいアカウントの .ROBLOSECURITY Cookie を貼り付けてください。Windows DPAPI で暗号化され、この PC にのみ保存されます。送信先は Roblox 公式のサインイン用エンドポイントのみです。</value>
+  </data>
+  <data name="Dialog.AddAccount.InvalidCookie" xml:space="preserve">
+    <value>その Cookie ではサインインできませんでした。.ROBLOSECURITY の値全体をコピーできているか確認してください。</value>
+  </data>
+  <data name="Dialog.AddAccount.Title" xml:space="preserve">
+    <value>アカウントを追加</value>
+  </data>
   <data name="Dialog.Connectivity.RobloxDown" xml:space="preserve">
     <value>Robloxにサーバー障害が発生している可能性があります。{0}より詳細な情報を確認できます。</value>
   </data>
@@ -367,6 +382,24 @@
     <value>起動したTideのバージョンは、現在インストールされているバージョンと異なります。
 現在インストールされているバージョンを更新しますか？</value>
   </data>
+  <data name="LaunchMenu.Rejoin" xml:space="preserve">
+    <value>前回のサーバーに再参加</value>
+  </data>
+  <data name="Menu.About.BuildInformation" xml:space="preserve">
+    <value>ビルド情報</value>
+  </data>
+  <data name="Menu.About.BuildMachine" xml:space="preserve">
+    <value>ビルド環境</value>
+  </data>
+  <data name="Menu.About.BuildTimestamp" xml:space="preserve">
+    <value>ビルド日時</value>
+  </data>
+  <data name="Menu.About.CommitHash" xml:space="preserve">
+    <value>コミットハッシュ</value>
+  </data>
+  <data name="Menu.About.CommitRef" xml:space="preserve">
+    <value>コミット参照</value>
+  </data>
   <data name="Menu.About.Contributors" xml:space="preserve">
     <value>貢献者</value>
   </data>
@@ -412,6 +445,39 @@
   <data name="Menu.About.Version" xml:space="preserve">
     <value>Ver. {0}</value>
     <comment>{0} is replaced with the version, i.e. "Version 2.8.0"</comment>
+  </data>
+  <data name="Menu.Accounts.Active" xml:space="preserve">
+    <value>アクティブ</value>
+  </data>
+  <data name="Menu.Accounts.Add" xml:space="preserve">
+    <value>アカウントを追加</value>
+  </data>
+  <data name="Menu.Accounts.Description" xml:space="preserve">
+    <value>Tide から起動できる Roblox アカウントを管理します。ログイン Cookie は Windows DPAPI で暗号化され、この PC にのみ保存されます。</value>
+  </data>
+  <data name="Menu.Accounts.Empty" xml:space="preserve">
+    <value>アカウントはまだ追加されていません。</value>
+  </data>
+  <data name="Menu.Accounts.Launch" xml:space="preserve">
+    <value>起動</value>
+  </data>
+  <data name="Menu.Accounts.LaunchFailed" xml:space="preserve">
+    <value>このアカウントでの起動に失敗しました。保存されたログイン Cookie の有効期限が切れているか、Roblox に接続できなかった可能性があります。</value>
+  </data>
+  <data name="Menu.Accounts.Remove" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Menu.Accounts.RemoveConfirm" xml:space="preserve">
+    <value>このアカウントを Tide から削除しますか？保存されたログイン Cookie も削除されます。</value>
+  </data>
+  <data name="Menu.Accounts.SetActive" xml:space="preserve">
+    <value>アクティブにする</value>
+  </data>
+  <data name="Menu.Accounts.Title" xml:space="preserve">
+    <value>アカウント</value>
+  </data>
+  <data name="Menu.Accounts.UnknownAccount" xml:space="preserve">
+    <value>不明なアカウント</value>
   </data>
   <data name="Menu.AllFiles" xml:space="preserve">
     <value>すべてのファイル</value>
@@ -490,6 +556,12 @@
   </data>
   <data name="Menu.Behaviour.ForceRobloxReinstall.Title" xml:space="preserve">
     <value>Robloxの強制再インストール</value>
+  </data>
+  <data name="Menu.Behaviour.MultiInstance.Description" xml:space="preserve">
+    <value>Roblox Player を複数同時に起動できるようにします。起動前に Roblox の単一起動用ミューテックスを Tide が保持することで、新しいインスタンスが弾かれないようにします。</value>
+  </data>
+  <data name="Menu.Behaviour.MultiInstance.Title" xml:space="preserve">
+    <value>マルチ起動</value>
   </data>
   <data name="Menu.Behaviour.Title" xml:space="preserve">
     <value>カスタムランチャー</value>
@@ -573,6 +645,27 @@
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Title" xml:space="preserve">
     <value>ディスプレイのスケール設定時に解像度を維持する</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.FlagPresets" xml:space="preserve">
+    <value>ワンクリックプリセット</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Performance.Description" xml:space="preserve">
+    <value>テクスチャ品質とアンチエイリアスを下げ、Direct3D 11 を優先します。低スペック PC 向けです。</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Performance.Title" xml:space="preserve">
+    <value>軽量化</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Quality.Description" xml:space="preserve">
+    <value>テクスチャ品質とアンチエイリアスを上げ、見た目を優先します。</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Quality.Title" xml:space="preserve">
+    <value>画質優先</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.ResetDefaults.Description" xml:space="preserve">
+    <value>これらのプリセットが設定したフラグをすべて削除し、Roblox の標準状態に戻します。上のテクスチャ品質と MSAA の設定もリセットされます。</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.ResetDefaults.Title" xml:space="preserve">
+    <value>プリセットを標準に戻す</value>
   </data>
   <data name="Menu.FastFlags.Title" xml:space="preserve">
     <value>エンジン設定</value>
@@ -737,6 +830,36 @@
   </data>
   <data name="Menu.SettingsSaved.Title" xml:space="preserve">
     <value>設定が保存されました</value>
+  </data>
+  <data name="Menu.Statistics.Description" xml:space="preserve">
+    <value>記録されたゲームアクティビティに基づく統計です。プレイ履歴はアクティビティ追跡が有効な場合にのみ記録され、この PC にのみ保存されます。</value>
+  </data>
+  <data name="Menu.Statistics.DurationHoursMinutes" xml:space="preserve">
+    <value>{0} 時間 {1} 分</value>
+  </data>
+  <data name="Menu.Statistics.DurationMinutes" xml:space="preserve">
+    <value>{0} 分</value>
+  </data>
+  <data name="Menu.Statistics.Empty" xml:space="preserve">
+    <value>プレイ履歴はまだ記録されていません。</value>
+  </data>
+  <data name="Menu.Statistics.RecentPlays" xml:space="preserve">
+    <value>最近のプレイ</value>
+  </data>
+  <data name="Menu.Statistics.SessionCount" xml:space="preserve">
+    <value>{0} 回</value>
+  </data>
+  <data name="Menu.Statistics.Title" xml:space="preserve">
+    <value>プレイ統計</value>
+  </data>
+  <data name="Menu.Statistics.TopGames" xml:space="preserve">
+    <value>よく遊ぶゲーム</value>
+  </data>
+  <data name="Menu.Statistics.TotalPlayTime" xml:space="preserve">
+    <value>総プレイ時間</value>
+  </data>
+  <data name="Menu.Statistics.TotalSessions" xml:space="preserve">
+    <value>プレイ回数</value>
   </data>
   <data name="Menu.Title" xml:space="preserve">
     <value>Tide設定</value>

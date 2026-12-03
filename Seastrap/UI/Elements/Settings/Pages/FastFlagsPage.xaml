@@ -55,7 +55,27 @@
             </ComboBox>
         </controls:OptionControl>
 
-        <controls:OptionControl 
+        <TextBlock Text="{x:Static resources:Strings.Menu_FastFlags_Presets_FlagPresets}" FontSize="16" FontWeight="Medium" Margin="0,24,0,0" />
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_FastFlags_Presets_Performance_Title}"
+            Description="{x:Static resources:Strings.Menu_FastFlags_Presets_Performance_Description}">
+            <ui:Button MinWidth="100" Content="{x:Static resources:Strings.Common_Apply}" Command="{Binding ApplyPerformancePresetCommand}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_FastFlags_Presets_Quality_Title}"
+            Description="{x:Static resources:Strings.Menu_FastFlags_Presets_Quality_Description}">
+            <ui:Button MinWidth="100" Content="{x:Static resources:Strings.Common_Apply}" Command="{Binding ApplyQualityPresetCommand}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_FastFlags_Presets_ResetDefaults_Title}"
+            Description="{x:Static resources:Strings.Menu_FastFlags_Presets_ResetDefaults_Description}">
+            <ui:Button MinWidth="100" Content="{x:Static resources:Strings.Common_Apply}" Command="{Binding ResetFlagPresetsCommand}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl
             Margin="0,24,0,0"
             Header="{x:Static resources:Strings.Menu_FastFlags_Reset_Title}">
             <ui:ToggleSwitch IsChecked="{Binding ResetConfiguration, Mode=TwoWay}" />

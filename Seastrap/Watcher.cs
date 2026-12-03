@@ -54,6 +54,16 @@ namespace Seastrap
             {
                 ActivityWatcher = new(_watcherData.LogFile);
 
+                // persist finished sessions so play statistics and server
+                // rejoining keep working after this watcher process exits
+                ActivityWatcher.OnGameLeave += (_, _) =>
+                {
+                    var activity = ActivityWatcher.History.FirstOrDefault();
+
+                    if (activity is not null)
+                        ActivityHistoryManager.Record(activity);
+                };
+
                 if (App.Settings.Prop.UseDisableAppPatch)
                 {
                     ActivityWatcher.OnAppClose += delegate

@@ -59,6 +59,24 @@ namespace Seastrap.UI.ViewModels.Settings
                 }
             }
         }
+        public ICommand ApplyPerformancePresetCommand => new RelayCommand(() => ApplyFlagPreset("Performance"));
+
+        public ICommand ApplyQualityPresetCommand => new RelayCommand(() => ApplyFlagPreset("Quality"));
+
+        public ICommand ResetFlagPresetsCommand => new RelayCommand(() =>
+        {
+            App.FastFlags.ResetFlagPresets();
+            RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
+        });
+
+        private void ApplyFlagPreset(string presetName)
+        {
+            App.FastFlags.ApplyFlagPreset(presetName);
+
+            // reload the page so the individual preset controls above reflect the new values
+            RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
+        }
+
         public bool ResetConfiguration
         {
             get => _preResetFlags is not null;

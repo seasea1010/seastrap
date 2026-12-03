@@ -1,0 +1,52 @@
+namespace Seastrap.Models.Persistable
+{
+    /// <summary>
+    /// One finished game session, persisted to the activity history file so that
+    /// play statistics and server rejoining work across Tide restarts. Mirrors the
+    /// fields of <see cref="ActivityData"/> that matter after the session has ended.
+    /// </summary>
+    public class ActivityHistoryEntry
+    {
+        public long PlaceId { get; set; } = 0;
+
+        public long UniverseId { get; set; } = 0;
+
+        public string JobId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Only set if the server joined was a private server.
+        /// </summary>
+        public string AccessCode { get; set; } = string.Empty;
+
+        public ServerType ServerType { get; set; } = ServerType.Public;
+
+        public DateTime TimeJoined { get; set; }
+
+        public DateTime TimeLeft { get; set; }
+
+        [JsonIgnore]
+        public TimeSpan Duration => TimeLeft - TimeJoined;
+
+        public static ActivityHistoryEntry FromActivityData(ActivityData activity) => new()
+        {
+            PlaceId = activity.PlaceId,
+            UniverseId = activity.UniverseId,
+            JobId = activity.JobId,
+            AccessCode = activity.AccessCode,
+            ServerType = activity.ServerType,
+            TimeJoined = activity.TimeJoined,
+            TimeLeft = activity.TimeLeft ?? DateTime.Now
+        };
+
+        public ActivityData ToActivityData() => new()
+        {
+            PlaceId = PlaceId,
+            UniverseId = UniverseId,
+            JobId = JobId,
+            AccessCode = AccessCode,
+            ServerType = ServerType,
+            TimeJoined = TimeJoined,
+            TimeLeft = TimeLeft
+        };
+    }
+}

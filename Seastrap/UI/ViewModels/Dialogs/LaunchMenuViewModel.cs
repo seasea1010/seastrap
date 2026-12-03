@@ -26,9 +26,64 @@ namespace Seastrap.UI.ViewModels.Installer
             set => _newsfeed = value.Take(MaxNews).ToList();
         }
 
+        private readonly ActivityData? _lastActivity;
+
+        public Visibility RejoinVisibility => _lastActivity is null ? Visibility.Collapsed : Visibility.Visible;
+
+        public string LastServerDescription { get; private set; } = string.Empty;
+
+        public Visibility LastServerDescriptionVisibility => String.IsNullOrEmpty(LastServerDescription) ? Visibility.Collapsed : Visibility.Visible;
+
+        public ICommand RejoinServerCommand => new RelayCommand(RejoinServer);
+
         public LaunchMenuViewModel(bool newsfeedVisible)
         {
             NewsPanelVisible = newsfeedVisible ? Visibility.Visible : Visibility.Collapsed;
+
+            var lastEntry = ActivityHistoryManager.GetEntries().FirstOrDefault();
+
+            if (lastEntry is not null && lastEntry.PlaceId != 0 && !String.IsNullOrEmpty(lastEntry.JobId))
+            {
+                _lastActivity = lastEntry.ToActivityData();
+                _ = LoadLastServerDescriptionAsync();
+            }
+        }
+
+        private async Task LoadLastServerDescriptionAsync()
+        {
+            if (_lastActivity is null || _lastActivity.UniverseId == 0)
+                return;
+
+            try
+            {
+                await UniverseDetails.FetchSingle(_lastActivity.UniverseId);
+
+                var details = UniverseDetails.LoadFromCache(_lastActivity.UniverseId);
+
+                if (details?.Data?.Name is string name && !String.IsNullOrEmpty(name))
+                {
+                    LastServerDescription = name;
+                    OnPropertyChanged(nameof(LastServerDescription));
+                    OnPropertyChanged(nameof(LastServerDescriptionVisibility));
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("LaunchMenuViewModel::LoadLastServerDescriptionAsync", "Failed to fetch the last game's details");
+                App.Logger.WriteException("LaunchMenuViewModel::LoadLastServerDescriptionAsync", ex);
+            }
+        }
+
+        private void RejoinServer()
+        {
+            if (_lastActivity is null)
+                return;
+
+            // same rejoin behaviour as the game history window: hand the invite
+            // deeplink for the last server straight to the player
+            _lastActivity.RejoinServerCommand.Execute(null);
+
+            CloseWindowRequest?.Invoke(this, NextAction.Terminate);
         }
 
         public void RaiseNewsLoaded()

@@ -8,6 +8,12 @@
             set => App.Settings.Prop.ConfirmLaunches = value;
         }
 
+        public bool MultiInstance
+        {
+            get => App.Settings.Prop.EnableMultiInstance;
+            set => App.Settings.Prop.EnableMultiInstance = value;
+        }
+
         public bool BackgroundUpdates
         {
             get => App.Settings.Prop.BackgroundUpdatesEnabled;

@@ -123,6 +123,21 @@
   <data name="Bootstrapper.ConfirmLaunch" xml:space="preserve">
     <value>Roblox is currently running, and launching another instance will close it. Are you sure you want to continue launching?</value>
   </data>
+  <data name="Common.Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Dialog.AddAccount.CookieLabel" xml:space="preserve">
+    <value>.ROBLOSECURITY cookie</value>
+  </data>
+  <data name="Dialog.AddAccount.Description" xml:space="preserve">
+    <value>Paste the .ROBLOSECURITY cookie of the account you want to add. It is encrypted with Windows DPAPI and stored only on this PC, and is only ever sent to Roblox's own sign-in endpoints.</value>
+  </data>
+  <data name="Dialog.AddAccount.InvalidCookie" xml:space="preserve">
+    <value>Could not sign in with that cookie. Make sure you copied the full .ROBLOSECURITY value.</value>
+  </data>
+  <data name="Dialog.AddAccount.Title" xml:space="preserve">
+    <value>Add account</value>
+  </data>
   <data name="Dialog.Connectivity.RobloxDown" xml:space="preserve">
     <value>Roblox may be down right now. See {0} for more information.</value>
   </data>
@@ -367,6 +382,24 @@ Click for more information</value>
     <value>The version of Tide you've launched is different to the version you currently have installed.
 Would you like to upgrade your currently installed version?</value>
   </data>
+  <data name="LaunchMenu.Rejoin" xml:space="preserve">
+    <value>Rejoin last server</value>
+  </data>
+  <data name="Menu.About.BuildInformation" xml:space="preserve">
+    <value>Build Information</value>
+  </data>
+  <data name="Menu.About.BuildMachine" xml:space="preserve">
+    <value>Machine</value>
+  </data>
+  <data name="Menu.About.BuildTimestamp" xml:space="preserve">
+    <value>Timestamp</value>
+  </data>
+  <data name="Menu.About.CommitHash" xml:space="preserve">
+    <value>Commit Hash</value>
+  </data>
+  <data name="Menu.About.CommitRef" xml:space="preserve">
+    <value>Commit Ref</value>
+  </data>
   <data name="Menu.About.Contributors" xml:space="preserve">
     <value>Contributors</value>
   </data>
@@ -412,6 +445,39 @@ Would you like to upgrade your currently installed version?</value>
   <data name="Menu.About.Version" xml:space="preserve">
     <value>Version {0}</value>
     <comment>{0} is replaced with the version, i.e. "Version 2.8.0"</comment>
+  </data>
+  <data name="Menu.Accounts.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Menu.Accounts.Add" xml:space="preserve">
+    <value>Add account</value>
+  </data>
+  <data name="Menu.Accounts.Description" xml:space="preserve">
+    <value>Manage the Roblox accounts that Tide can launch with. Login cookies are encrypted with Windows DPAPI and stored only on this PC.</value>
+  </data>
+  <data name="Menu.Accounts.Empty" xml:space="preserve">
+    <value>No accounts have been added yet.</value>
+  </data>
+  <data name="Menu.Accounts.Launch" xml:space="preserve">
+    <value>Launch</value>
+  </data>
+  <data name="Menu.Accounts.LaunchFailed" xml:space="preserve">
+    <value>Failed to launch with this account. The saved login cookie may have expired, or Roblox could not be reached.</value>
+  </data>
+  <data name="Menu.Accounts.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Menu.Accounts.RemoveConfirm" xml:space="preserve">
+    <value>Remove this account from Tide? The saved login cookie will also be deleted.</value>
+  </data>
+  <data name="Menu.Accounts.SetActive" xml:space="preserve">
+    <value>Set as active</value>
+  </data>
+  <data name="Menu.Accounts.Title" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="Menu.Accounts.UnknownAccount" xml:space="preserve">
+    <value>Unknown account</value>
   </data>
   <data name="Menu.AllFiles" xml:space="preserve">
     <value>All files</value>
@@ -490,6 +556,12 @@ Would you like to upgrade your currently installed version?</value>
   </data>
   <data name="Menu.Behaviour.ForceRobloxReinstall.Title" xml:space="preserve">
     <value>Force Roblox reinstallation</value>
+  </data>
+  <data name="Menu.Behaviour.MultiInstance.Description" xml:space="preserve">
+    <value>Allow multiple instances of Roblox Player to run at the same time. Tide holds Roblox's singleton mutex before launching, so new instances are not turned away.</value>
+  </data>
+  <data name="Menu.Behaviour.MultiInstance.Title" xml:space="preserve">
+    <value>Multi-instance launching</value>
   </data>
   <data name="Menu.Behaviour.Title" xml:space="preserve">
     <value>Bootstrapper</value>
@@ -571,6 +643,27 @@ Are you sure you want to continue?</value>
   </data>
   <data name="Menu.FastFlags.Presets.FixDisplayScaling.Title" xml:space="preserve">
     <value>Preserve rendering quality with display scaling</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.FlagPresets" xml:space="preserve">
+    <value>One-click presets</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Performance.Description" xml:space="preserve">
+    <value>Lowers texture quality and anti-aliasing, and prefers Direct3D 11. Best for low-end PCs.</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Performance.Title" xml:space="preserve">
+    <value>Performance</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Quality.Description" xml:space="preserve">
+    <value>Raises texture quality and anti-aliasing for the best visuals.</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Quality.Title" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.ResetDefaults.Description" xml:space="preserve">
+    <value>Removes every flag set by these presets, restoring Roblox defaults. This also resets the texture quality and MSAA options above.</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.ResetDefaults.Title" xml:space="preserve">
+    <value>Reset preset flags</value>
   </data>
   <data name="Menu.FastFlags.Title" xml:space="preserve">
     <value>Engine Settings</value>
@@ -735,6 +828,36 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   </data>
   <data name="Menu.SettingsSaved.Title" xml:space="preserve">
     <value>Settings saved!</value>
+  </data>
+  <data name="Menu.Statistics.Description" xml:space="preserve">
+    <value>Statistics based on your recorded game activity. Play history is only recorded while activity tracking is enabled, and is stored only on this PC.</value>
+  </data>
+  <data name="Menu.Statistics.DurationHoursMinutes" xml:space="preserve">
+    <value>{0} h {1} m</value>
+  </data>
+  <data name="Menu.Statistics.DurationMinutes" xml:space="preserve">
+    <value>{0} m</value>
+  </data>
+  <data name="Menu.Statistics.Empty" xml:space="preserve">
+    <value>No play history has been recorded yet.</value>
+  </data>
+  <data name="Menu.Statistics.RecentPlays" xml:space="preserve">
+    <value>Recent plays</value>
+  </data>
+  <data name="Menu.Statistics.SessionCount" xml:space="preserve">
+    <value>{0} sessions</value>
+  </data>
+  <data name="Menu.Statistics.Title" xml:space="preserve">
+    <value>Play statistics</value>
+  </data>
+  <data name="Menu.Statistics.TopGames" xml:space="preserve">
+    <value>Most played games</value>
+  </data>
+  <data name="Menu.Statistics.TotalPlayTime" xml:space="preserve">
+    <value>Total play time</value>
+  </data>
+  <data name="Menu.Statistics.TotalSessions" xml:space="preserve">
+    <value>Sessions</value>
   </data>
   <data name="Menu.Title" xml:space="preserve">
     <value>Tide Settings</value>

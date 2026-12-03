@@ -65,6 +65,11 @@
                     </ui:Card>
 
                     <ui:Hyperlink Margin="0,16,0,0" Icon="Settings28" Content="{x:Static resources:Strings.Common_Settings}" Command="{Binding LaunchSettingsCommand, Mode=OneTime}" HorizontalAlignment="Center" />
+
+                    <StackPanel Margin="0,8,0,0" Visibility="{Binding RejoinVisibility, Mode=OneWay}">
+                        <ui:Hyperlink Icon="History24" Content="{x:Static resources:Strings.LaunchMenu_Rejoin}" Command="{Binding RejoinServerCommand, Mode=OneTime}" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding LastServerDescription, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="{Binding LastServerDescriptionVisibility, Mode=OneWay}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <Grid Grid.Row="2">
