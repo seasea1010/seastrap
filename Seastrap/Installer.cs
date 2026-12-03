@@ -622,10 +622,8 @@ namespace Seastrap
                         }
                     }
 
-                    // TODO: translation?
-                    Frontend.ShowMessageBox(
-                        $"As of November 28th 2026, Bloxstrap has been renamed to Corestrap. Read [the news]({StaticContent.WebsiteBase}/newsletter/2026-11-28-bloxstrap-is-now-corestrap) to learn more about the change.",
-                        MessageBoxImage.Information);
+                    // Tide: the upstream Bloxstrap -> Corestrap rename announcement
+                    // is not shown; the migration above runs silently.
                 }
 
                 App.Settings.Save();
