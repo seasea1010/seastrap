@@ -39,6 +39,7 @@
             <converters:StringFormatConverter x:Key="StringFormatConverter" />
             <converters:RangeConverter x:Key="RangeConverter" />
             <converters:EnumNameConverter x:Key="EnumNameConverter" />
+            <converters:FontFamilyNameConverter x:Key="FontFamilyNameConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -13,6 +13,8 @@ using CommunityToolkit.Mvvm.Input;
 using Seastrap.Models.SettingTasks;
 using Seastrap.AppData;
 
+using FontFamily = System.Windows.Media.FontFamily;
+
 namespace Seastrap.UI.ViewModels.Settings
 {
     public class ModsViewModel : NotifyPropertyChangedViewModel
@@ -109,6 +111,47 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
+        // the picker above resets its own selection back to null as soon as
+        // a family is applied, so the family to preview has to be kept in
+        // its own state here; it is updated from ApplyDownloadedGoogleFont,
+        // the one path both picking from the list and adding a new family
+        // go through
+        private string? _googleFontPreviewFamilyName;
+
+        /// <summary>
+        /// The resolved font family for the preview line, or null when no
+        /// family has been picked yet or it cannot be resolved (the preview
+        /// then renders in the normal UI font).
+        /// </summary>
+        public FontFamily? GoogleFontPreviewFamily => _googleFontPreviewFamilyName is null ? null : ResolvePreviewFontFamily(_googleFontPreviewFamilyName);
+
+        /// <summary>
+        /// The preview line stays hidden until a family has actually been
+        /// picked or added, so the card doesn't show a meaningless preview
+        /// in the default font before anything has been chosen.
+        /// </summary>
+        public Visibility GoogleFontPreviewVisibility => _googleFontPreviewFamilyName is null ? Visibility.Collapsed : Visibility.Visible;
+
+        /// <summary>
+        /// Resolve a family name to a font family for previewing.
+        /// Resolution failures fall back to null (the default font) instead
+        /// of crashing the settings page.
+        /// </summary>
+        private static FontFamily? ResolvePreviewFontFamily(string familyName)
+        {
+            try
+            {
+                return FontHelper.ResolveFontFamily(familyName);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ModsViewModel::ResolvePreviewFontFamily", $"Failed to resolve a preview font for '{familyName}'");
+                App.Logger.WriteException("ModsViewModel::ResolvePreviewFontFamily", ex);
+
+                return null;
+            }
+        }
+
         public ICommand AddGoogleFontCommand => new RelayCommand(AddGoogleFont);
 
         private void RefreshDownloadedGoogleFonts()
@@ -165,8 +208,12 @@ namespace Seastrap.UI.ViewModels.Settings
             // exactly like a file picked through the file dialog
             TextFontTask.NewState = filePath;
 
+            _googleFontPreviewFamilyName = familyName;
+
             OnPropertyChanged(nameof(ChooseCustomFontVisibility));
             OnPropertyChanged(nameof(DeleteCustomFontVisibility));
+            OnPropertyChanged(nameof(GoogleFontPreviewFamily));
+            OnPropertyChanged(nameof(GoogleFontPreviewVisibility));
         }
 
         #endregion

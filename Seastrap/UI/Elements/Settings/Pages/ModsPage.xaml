@@ -103,7 +103,15 @@
                     <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="Add28" Content="{x:Static resources:Strings.Menu_Mods_Misc_CustomFont_GoogleFonts_Add}" Command="{Binding AddGoogleFontCommand}" />
                 </Grid>
 
-                <ComboBox Margin="0,10,0,0" Padding="10,5,10,5" ItemsSource="{Binding DownloadedGoogleFonts, Mode=OneWay}" SelectedItem="{Binding SelectedGoogleFontName, Mode=TwoWay}" />
+                <ComboBox Margin="0,10,0,0" Padding="10,5,10,5" ItemsSource="{Binding DownloadedGoogleFonts, Mode=OneWay}" SelectedItem="{Binding SelectedGoogleFontName, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Path=.}" FontFamily="{Binding Path=., Converter={StaticResource FontFamilyNameConverter}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Margin="0,8,0,0" FontSize="16" TextWrapping="Wrap" Text="{x:Static resources:Strings.Menu_Bloxstrap_Font_PreviewText}" FontFamily="{Binding GoogleFontPreviewFamily, Mode=OneWay}" Visibility="{Binding GoogleFontPreviewVisibility, Mode=OneWay}" />
             </StackPanel>
         </ui:Card>
     </StackPanel>
