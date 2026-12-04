@@ -960,6 +960,21 @@
   <data name="Menu.Mods.Misc.CustomFont.Title" xml:space="preserve">
     <value>カスタムフォントを使う</value>
   </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Title" xml:space="preserve">
+    <value>Google Fonts から選ぶ</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Description" xml:space="preserve">
+    <value>ファミリー名を入力して追加すると、そのフォントをダウンロードしてカスタムフォントに設定します。ダウンロード済みのフォントは下の一覧から選べます。</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Placeholder" xml:space="preserve">
+    <value>例：Noto Sans JP</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Add" xml:space="preserve">
+    <value>追加</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Failed" xml:space="preserve">
+    <value>フォントのダウンロードに失敗しました。</value>
+  </data>
   <data name="Menu.Mods.OpenModsFolder.Description" xml:space="preserve">
     <value>RobloxのModを管理できます。</value>
   </data>
@@ -1464,21 +1479,6 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   </data>
   <data name="Menu.Bloxstrap.Font.PreviewText" xml:space="preserve">
     <value>あのイーハトーヴォのすきとおった風。Roblox AaBbCc 1234567890</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.Title" xml:space="preserve">
-    <value>Roblox クライアントのフォント</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.Description" xml:space="preserve">
-    <value>Roblox クライアントで使われるフォントを、選んだフォントに置き換えます。Roblox の起動時に適用され、Roblox のアップデート後も自動で適用し直されます。元のフォントはバージョン フォルダー内にバックアップされます。</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.Restore" xml:space="preserve">
-    <value>元のフォントに戻す</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.Restored" xml:space="preserve">
-    <value>Roblox のフォントを元に戻しました。</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.NothingToRestore" xml:space="preserve">
-    <value>戻せるフォントがありません。</value>
   </data>
   <data name="App.OSDeprecation.Win7_81" xml:space="preserve">
     <value>RobloxはWindows 7や8.1のサポートを終了しました。Robloxをプレイしたい場合は、Windows 10以降にアップグレードしてください。</value>

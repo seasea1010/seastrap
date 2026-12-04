@@ -100,7 +100,7 @@ namespace Seastrap.UI.ViewModels.Settings
         #region Fonts
 
         /// <summary>
-        /// Font families offered by both font pickers: a "default" entry,
+        /// Font families offered by the app font picker: a "default" entry,
         /// then every installed system font and downloaded Google Fonts
         /// family, sorted by name.
         /// </summary>
@@ -133,36 +133,6 @@ namespace Seastrap.UI.ViewModels.Settings
         /// the normal UI font).
         /// </summary>
         public FontFamily? AppFontPreviewFamily => ResolvePreviewFontFamily(AppFontFamilyName);
-
-        public bool ClientFontEnabled
-        {
-            get => App.Settings.Prop.ClientFontEnabled;
-            set => App.Settings.Prop.ClientFontEnabled = value;
-        }
-
-        public string ClientFontFamilyName
-        {
-            get => App.Settings.Prop.ClientFontFamilyName;
-            set
-            {
-                string newValue = value ?? String.Empty;
-
-                if (App.Settings.Prop.ClientFontFamilyName == newValue)
-                    return;
-
-                App.Settings.Prop.ClientFontFamilyName = newValue;
-
-                OnPropertyChanged(nameof(ClientFontFamilyName));
-                OnPropertyChanged(nameof(ClientFontPreviewFamily));
-            }
-        }
-
-        /// <summary>
-        /// The resolved font family for the client font preview line, or
-        /// null when the default font is selected (the preview then renders
-        /// in the normal UI font).
-        /// </summary>
-        public FontFamily? ClientFontPreviewFamily => ResolvePreviewFontFamily(ClientFontFamilyName);
 
         /// <summary>
         /// Resolve a picker selection to a font family for previewing.
@@ -198,8 +168,6 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand AddGoogleFontCommand => new RelayCommand(AddGoogleFont);
 
-        public ICommand RestoreClientFontCommand => new RelayCommand(RestoreClientFont);
-
         private void RefreshFontFamilies()
         {
             FontFamilies.Clear();
@@ -220,10 +188,9 @@ namespace Seastrap.UI.ViewModels.Settings
             foreach (string name in names)
                 FontFamilies.Add(new FontFamilyEntryViewModel(name, name));
 
-            // make the combo boxes re-read their selected values, in case a
+            // make the combo box re-read its selected value, in case the
             // selection only became available now (e.g. a fresh download)
             OnPropertyChanged(nameof(AppFontFamilyName));
-            OnPropertyChanged(nameof(ClientFontFamilyName));
         }
 
         private async void AddGoogleFont()
@@ -250,15 +217,6 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 Frontend.ShowMessageBox($"{Strings.Menu_Bloxstrap_AppFont_GoogleFonts_Failed}\n\n{ex.Message}", MessageBoxImage.Error);
             }
-        }
-
-        private void RestoreClientFont()
-        {
-            bool restored = ClientFontChanger.RestoreInstalled();
-
-            Frontend.ShowMessageBox(
-                restored ? Strings.Menu_Bloxstrap_ClientFont_Restored : Strings.Menu_Bloxstrap_ClientFont_NothingToRestore,
-                restored ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
 
         #endregion

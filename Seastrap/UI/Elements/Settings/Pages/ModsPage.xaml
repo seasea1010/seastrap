@@ -88,5 +88,23 @@
                 <ui:Button Icon="Delete16" Content="{x:Static resources:Strings.Menu_Mods_Misc_CustomFont_Remove}" Appearance="Danger" Command="{Binding ManageCustomFontCommand}" Visibility="{Binding DeleteCustomFontVisibility, Mode=OneWay}" />
             </StackPanel>
         </controls:OptionControl>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_Misc_CustomFont_GoogleFonts_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Mods_Misc_CustomFont_GoogleFonts_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Mods_Misc_CustomFont_GoogleFonts_Placeholder}" Text="{Binding GoogleFontFamilyInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="Add28" Content="{x:Static resources:Strings.Menu_Mods_Misc_CustomFont_GoogleFonts_Add}" Command="{Binding AddGoogleFontCommand}" />
+                </Grid>
+
+                <ComboBox Margin="0,10,0,0" Padding="10,5,10,5" ItemsSource="{Binding DownloadedGoogleFonts, Mode=OneWay}" SelectedItem="{Binding SelectedGoogleFontName, Mode=TwoWay}" />
+            </StackPanel>
+        </ui:Card>
     </StackPanel>
 </ui:UiPage>

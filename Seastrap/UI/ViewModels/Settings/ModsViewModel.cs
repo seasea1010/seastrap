@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Input;
 
 using Microsoft.Win32;
@@ -16,6 +17,11 @@ namespace Seastrap.UI.ViewModels.Settings
 {
     public class ModsViewModel : NotifyPropertyChangedViewModel
     {
+        public ModsViewModel()
+        {
+            RefreshDownloadedGoogleFonts();
+        }
+
         private void OpenModsFolder() => Process.Start("explorer.exe", Paths.Modifications);
 
         private readonly Dictionary<string, byte[]> FontHeaders = new()
@@ -64,6 +70,106 @@ namespace Seastrap.UI.ViewModels.Settings
         public Visibility DeleteCustomFontVisibility => !String.IsNullOrEmpty(TextFontTask.NewState) ? Visibility.Visible : Visibility.Collapsed;
 
         public ICommand ManageCustomFontCommand => new RelayCommand(ManageCustomFont);
+
+        #region Google Fonts
+
+        private string _googleFontFamilyInput = String.Empty;
+
+        public string GoogleFontFamilyInput
+        {
+            get => _googleFontFamilyInput;
+            set
+            {
+                _googleFontFamilyInput = value;
+                OnPropertyChanged(nameof(GoogleFontFamilyInput));
+            }
+        }
+
+        /// <summary>
+        /// Names of the Google Fonts families that have already been
+        /// downloaded, offered on the custom font card so one can be
+        /// re-applied without downloading it again.
+        /// </summary>
+        public ObservableCollection<string> DownloadedGoogleFonts { get; } = new();
+
+        /// <summary>
+        /// Acts purely as a picker: setting this applies the chosen
+        /// downloaded family as the custom font, and the value then reads
+        /// back as null so the same family can be picked again later.
+        /// </summary>
+        public string? SelectedGoogleFontName
+        {
+            get => null;
+            set
+            {
+                if (!String.IsNullOrEmpty(value))
+                    ApplyDownloadedGoogleFont(value);
+
+                OnPropertyChanged(nameof(SelectedGoogleFontName));
+            }
+        }
+
+        public ICommand AddGoogleFontCommand => new RelayCommand(AddGoogleFont);
+
+        private void RefreshDownloadedGoogleFonts()
+        {
+            DownloadedGoogleFonts.Clear();
+
+            foreach (string name in GoogleFontsService.DownloadedFamilies.Select(x => x.Name).OrderBy(x => x))
+                DownloadedGoogleFonts.Add(name);
+        }
+
+        private async void AddGoogleFont()
+        {
+            string familyName = GoogleFontFamilyInput.Trim();
+
+            if (String.IsNullOrEmpty(familyName))
+                return;
+
+            try
+            {
+                var family = await GoogleFontsService.DownloadFamilyAsync(familyName);
+
+                GoogleFontFamilyInput = String.Empty;
+
+                RefreshDownloadedGoogleFonts();
+
+                ApplyDownloadedGoogleFont(family.Name);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("ModsViewModel::AddGoogleFont", ex);
+
+                Frontend.ShowMessageBox($"{Strings.Menu_Mods_Misc_CustomFont_GoogleFonts_Failed}\n\n{ex.Message}", MessageBoxImage.Error);
+            }
+        }
+
+        private void ApplyDownloadedGoogleFont(string familyName)
+        {
+            var family = GoogleFontsService.FindFamily(familyName);
+
+            // the custom font mod only needs the regular (400) file; fall
+            // back to whatever file the family has if 400 is missing
+            string? filePath = family is null ? null
+                : GoogleFontsService.GetFontFilePath(family, 400) ?? GoogleFontsService.GetFirstFontFilePath(family);
+
+            if (filePath is null)
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Mods_Misc_CustomFont_GoogleFonts_Failed, MessageBoxImage.Error);
+                return;
+            }
+
+            // the built-in custom font mod just consumes a font file on
+            // disk: pointing the task's state at the downloaded file is
+            // all it takes for it to be applied when settings are saved,
+            // exactly like a file picked through the file dialog
+            TextFontTask.NewState = filePath;
+
+            OnPropertyChanged(nameof(ChooseCustomFontVisibility));
+            OnPropertyChanged(nameof(DeleteCustomFontVisibility));
+        }
+
+        #endregion
 
         public ICommand OpenCompatSettingsCommand => new RelayCommand(OpenCompatSettings);
 

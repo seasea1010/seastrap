@@ -1448,11 +1448,6 @@ namespace Seastrap
             }
 
             App.Logger.WriteLine(LOG_IDENT, $"Finished checking file mods");
-            // apply Tide's client font replacement, if enabled; it keeps its
-            // own backups inside the version folder, handles its own errors,
-            // and re-applies here on every launch (including after updates)
-            ClientFontChanger.Apply(_latestVersionDirectory);
-
 
             if (!success)
                 App.Logger.WriteLine(LOG_IDENT, "Failed to apply all modifications");

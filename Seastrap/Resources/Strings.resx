@@ -958,6 +958,21 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   <data name="Menu.Mods.Misc.CustomFont.Title" xml:space="preserve">
     <value>Use custom font</value>
   </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Title" xml:space="preserve">
+    <value>Choose from Google Fonts</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Description" xml:space="preserve">
+    <value>Add a family by name to download it and set it as the custom font. Fonts you have already downloaded can be picked from the list below.</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Placeholder" xml:space="preserve">
+    <value>e.g. Noto Sans JP</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Failed" xml:space="preserve">
+    <value>Failed to download the font.</value>
+  </data>
   <data name="Menu.Mods.OpenModsFolder.Description" xml:space="preserve">
     <value>Manage custom Roblox mods here.</value>
   </data>
@@ -1444,21 +1459,6 @@ Please close any applications that may be using Roblox's files, and relaunch.</v
   </data>
   <data name="Menu.Bloxstrap.Font.PreviewText" xml:space="preserve">
     <value>あのイーハトーヴォのすきとおった風。Roblox AaBbCc 1234567890</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.Title" xml:space="preserve">
-    <value>Roblox client font</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.Description" xml:space="preserve">
-    <value>Replaces the fonts used by the Roblox client with the selected font. Applied when Roblox launches, and re-applied automatically after Roblox updates. The original fonts are backed up inside the version folder.</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.Restore" xml:space="preserve">
-    <value>Restore original fonts</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.Restored" xml:space="preserve">
-    <value>The original Roblox fonts have been restored.</value>
-  </data>
-  <data name="Menu.Bloxstrap.ClientFont.NothingToRestore" xml:space="preserve">
-    <value>There are no replaced fonts to restore.</value>
   </data>
   <data name="App.OSDeprecation.Win7_81" xml:space="preserve">
     <value>Roblox no longer supports Windows 7 or 8.1. To continue playing Roblox, please upgrade to Windows 10 or newer.</value>

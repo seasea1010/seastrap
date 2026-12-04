@@ -2980,51 +2980,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Replaces the fonts used by the Roblox client with the selected font. Applied when Roblox launches, and re-applied automatically after Roblox updates. The original fonts are backed up inside the version folder..
-        /// </summary>
-        public static string Menu_Bloxstrap_ClientFont_Description {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to There are no replaced fonts to restore..
-        /// </summary>
-        public static string Menu_Bloxstrap_ClientFont_NothingToRestore {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.NothingToRestore", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Restore original fonts.
-        /// </summary>
-        public static string Menu_Bloxstrap_ClientFont_Restore {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.Restore", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The original Roblox fonts have been restored..
-        /// </summary>
-        public static string Menu_Bloxstrap_ClientFont_Restored {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.Restored", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Roblox client font.
-        /// </summary>
-        public static string Menu_Bloxstrap_ClientFont_Title {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Configure options related to Tide&apos;s behaviour itself..
         /// </summary>
         public static string Menu_Bloxstrap_Description {
@@ -4259,6 +4214,51 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Mods_Misc_CustomFont_Title {
             get {
                 return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add.
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Add {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add a family by name to download it and set it as the custom font. Fonts you have already downloaded can be picked from the list below..
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Description {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to download the font..
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Failed {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to e.g. Noto Sans JP.
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Placeholder {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Placeholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose from Google Fonts.
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Title {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Title", resourceCulture);
             }
         }
         
