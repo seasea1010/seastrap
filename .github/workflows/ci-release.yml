@@ -1,5 +1,15 @@
 name: CI (Release)
-on: [push, pull_request]
+# B3: signing and publishing must never run for pull requests. This workflow
+# runs only on pushes to main, version tags, and manual dispatch.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+# B4: default to read-only; only the release job below gets contents: write.
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -9,9 +19,33 @@ jobs:
       artifact-id: ${{ steps.upload-artifact.outputs.artifact-id }}
 
     steps:
-    - uses: actions/checkout@v6
+    # B4: actions pinned to full commit SHAs where verified (tag kept in a
+    # trailing comment). Actions whose SHA could not be verified still use
+    # their tag and are flagged in the audit fix report.
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       with:
         submodules: true
+        persist-credentials: false
+
+    # B6: fail loudly if secret material was accidentally committed/added.
+    - name: Secret scan
+      shell: pwsh
+      run: |
+        $patterns = @('*.pem', '*.key', '*.p12', '*.pfx', '*.snk', '*.b64', '.env', '.env.*')
+        $found = @()
+        foreach ($p in $patterns) {
+          $found += Get-ChildItem -Path . -Recurse -Force -File -Filter $p -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch '\\.git\\' }
+        }
+        $keyHeaders = Get-ChildItem -Path . -Recurse -Force -File -ErrorAction SilentlyContinue |
+          Where-Object { $_.FullName -notmatch '\\.git\\' -and $_.Length -lt 10MB } |
+          Select-String -List -Pattern 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' -ErrorAction SilentlyContinue
+        if ($found -or $keyHeaders) {
+          $found | ForEach-Object { Write-Host "Secret-like file in workspace: $($_.FullName)" }
+          $keyHeaders | ForEach-Object { Write-Host "Private key header found in: $($_.Path)" }
+          throw "Secret material found in the workspace; refusing to build. Remove it and store secrets outside the repository."
+        }
+        Write-Host "Secret scan clean."
 
     - uses: actions/setup-dotnet@v5
       with:
@@ -23,9 +57,64 @@ jobs:
     - name: Build
       run: dotnet build -c Release --no-restore
 
-    - name: Publish
-      run: dotnet publish -p:PublishSingleFile=true -p:CommitHash=${{ github.sha }} -p:CommitRef=${{ github.ref_type }}/${{ github.ref_name }} -r win-x64 -c Release --self-contained false .\Seastrap\Seastrap.csproj
+    # B2: a build that will be released must identify as a production build.
+    # App.IsProductionBuild checks BuildMetadata.CommitRef.StartsWith("tag"),
+    # so release runs (push to main / tag push) get a tag-style CommitRef of
+    # the form tag/v<Version>; any other run keeps the branch-style ref.
+    - name: Compute build metadata
+      id: meta
+      shell: pwsh
+      run: |
+        [xml]$proj = Get-Content .\Seastrap\Seastrap.csproj
+        $version = @($proj.Project.PropertyGroup.Version)[0]
+        if (-not $version) { throw "Could not read <Version> from Seastrap/Seastrap.csproj" }
+        "version=$version" >> $env:GITHUB_OUTPUT
+        $isReleaseRun = ('${{ github.event_name }}' -eq 'push') -and (('${{ github.ref }}' -eq 'refs/heads/main') -or ('${{ github.ref_type }}' -eq 'tag'))
+        if ($isReleaseRun) {
+          $commitRef = "tag/v$version"
+        } else {
+          $commitRef = "${{ github.ref_type }}/${{ github.ref_name }}"
+        }
+        "commit_ref=$commitRef" >> $env:GITHUB_OUTPUT
+        Write-Host "Version: $version"
+        Write-Host "CommitRef: $commitRef"
 
+    - name: Publish
+      run: dotnet publish -p:PublishSingleFile=true -p:CommitHash=${{ github.sha }} -p:CommitRef=${{ steps.meta.outputs.commit_ref }} -r win-x64 -c Release --self-contained false .\Seastrap\Seastrap.csproj
+
+    # B1: the Japanese satellite assembly must be bundled inside the
+    # single-file exe. If a loose ja/Tide.resources.dll sits next to it, the
+    # shipped exe would silently fall back to English — fail instead.
+    - name: Verify Japanese satellite is bundled
+      shell: pwsh
+      run: |
+        $publishDir = '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish'
+        Write-Host "Publish output:"
+        Get-ChildItem $publishDir -Recurse | ForEach-Object { Write-Host "  $($_.FullName)" }
+        $loose = Get-ChildItem $publishDir -Recurse -Filter 'Tide.resources.dll' -ErrorAction SilentlyContinue
+        if ($loose) {
+          $loose | ForEach-Object { Write-Host "Loose satellite assembly: $($_.FullName)" }
+          throw "Japanese satellite assembly (ja/Tide.resources.dll) was emitted next to the single-file Tide.exe instead of being bundled into it. The released exe would silently fall back to English. Fix the single-file satellite bundling (SatelliteResourceLanguages / single-file options) before shipping."
+        }
+        Write-Host "No loose satellite assemblies: satellite resources are bundled in the single file."
+
+    # B3: on a release run, missing signing secrets must fail the job loudly
+    # instead of silently shipping an unsigned binary under the same name.
+    - name: Require signing secrets for release runs
+      if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+      env:
+        PFX_B64: ${{ secrets.TIDE_SIGN_PFX_BASE64 }}
+        PFX_PW: ${{ secrets.TIDE_SIGN_PASSWORD }}
+      shell: pwsh
+      run: |
+        if ([string]::IsNullOrEmpty($env:PFX_B64) -or [string]::IsNullOrEmpty($env:PFX_PW)) {
+          throw "Signing secrets (TIDE_SIGN_PFX_BASE64 / TIDE_SIGN_PASSWORD) are not configured. Refusing to ship an unsigned release binary."
+        }
+        Write-Host "Signing secrets are present."
+
+    # B3: import the PFX into a temporary certificate store (password passed
+    # via environment variable, never on the signtool command line), sign by
+    # certificate thumbprint, and timestamp the signature.
     - name: Sign binary
       env:
         PFX_B64: ${{ secrets.TIDE_SIGN_PFX_BASE64 }}
@@ -35,11 +124,40 @@ jobs:
       run: |
         $pfx = Join-Path $env:RUNNER_TEMP 'tide-sign.pfx'
         [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_B64))
+        $cert = $null
         try {
+          $securePw = ConvertTo-SecureString $env:PFX_PW -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $securePw
           $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-          & $signtool sign /fd SHA256 /f $pfx /p $env:PFX_PW '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish\Tide.exe'
-          if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
+          & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /sha1 $cert.Thumbprint '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish\Tide.exe'
+          if ($LASTEXITCODE -ne 0) { throw "signtool sign failed with exit code $LASTEXITCODE" }
         } finally {
+          if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
+          Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+        }
+
+    # B3: signature verification gate — runs after signing and before any
+    # upload/publish/release step. The signing certificate is self-signed, so
+    # it is temporarily imported into the CurrentUser root store to let
+    # signtool verify /pa build the chain, and removed again right after.
+    - name: Verify signature
+      env:
+        PFX_B64: ${{ secrets.TIDE_SIGN_PFX_BASE64 }}
+        PFX_PW: ${{ secrets.TIDE_SIGN_PASSWORD }}
+      if: env.PFX_B64 != ''
+      shell: pwsh
+      run: |
+        $pfx = Join-Path $env:RUNNER_TEMP 'tide-sign.pfx'
+        [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_B64))
+        $cert = $null
+        try {
+          $securePw = ConvertTo-SecureString $env:PFX_PW -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\Root -Password $securePw
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          & $signtool verify /pa /v '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish\Tide.exe'
+          if ($LASTEXITCODE -ne 0) { throw "signtool verify failed with exit code $LASTEXITCODE" }
+        } finally {
+          if ($cert) { Remove-Item "Cert:\CurrentUser\Root\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
           Remove-Item $pfx -Force -ErrorAction SilentlyContinue
         }
 
@@ -58,7 +176,9 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Read version
         id: version
@@ -67,7 +187,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Download artifact
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: Tide (Release) (${{ github.sha }})
           path: release
@@ -75,10 +195,13 @@ jobs:
       - name: Rename binary
         run: mv release/Tide.exe Tide-v${{ steps.version.outputs.version }}.exe
 
+      # B2: the release tag must be the plain v<Version> so Tide's own update
+      # checker can parse it. The build/run number stays in the release NAME
+      # only, never in the tag.
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}-build${{ github.run_number }}
+          tag_name: v${{ steps.version.outputs.version }}
           name: Tide v${{ steps.version.outputs.version }} (build ${{ github.run_number }})
           files: Tide-v${{ steps.version.outputs.version }}.exe
           make_latest: true
