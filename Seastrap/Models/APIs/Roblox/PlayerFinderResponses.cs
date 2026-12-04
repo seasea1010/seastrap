@@ -39,6 +39,9 @@ namespace Seastrap.Models.APIs.Roblox
         [JsonPropertyName("requestId")]
         public string RequestId { get; set; } = string.Empty;
 
+        [JsonPropertyName("targetId")]
+        public long TargetId { get; set; } = 0;
+
         [JsonPropertyName("type")]
         public string Type { get; set; } = "AvatarHeadShot";
 
@@ -46,10 +49,10 @@ namespace Seastrap.Models.APIs.Roblox
         public string Token { get; set; } = string.Empty;
 
         [JsonPropertyName("size")]
-        public string Size { get; set; } = "48x48";
+        public string Size { get; set; } = "150x150";
 
         [JsonPropertyName("format")]
-        public string Format { get; set; } = "Png";
+        public string Format { get; set; } = "png";
 
         [JsonPropertyName("isCircular")]
         public bool IsCircular { get; set; } = false;

@@ -9,14 +9,26 @@
         /// <param name="url"></param>
         /// <exception cref="HttpRequestException"></exception>
         /// <exception cref="JsonException"></exception>
-        public static async Task<T> GetJson<T>(string url)
+        public static async Task<T> GetJson<T>(string url) => await GetJson<T>(url, CancellationToken.None);
+
+        /// <summary>
+        /// Gets and deserializes a JSON API response to the specified object,
+        /// honouring the given cancellation token
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="url"></param>
+        /// <param name="cancellationToken"></param>
+        /// <exception cref="HttpRequestException"></exception>
+        /// <exception cref="JsonException"></exception>
+        /// <exception cref="OperationCanceledException"></exception>
+        public static async Task<T> GetJson<T>(string url, CancellationToken cancellationToken)
         {
-            var request = await App.HttpClient.GetAsync(url);
+            var request = await App.HttpClient.GetAsync(url, cancellationToken);
 
             request.EnsureSuccessStatusCode();
 
-            string json = await request.Content.ReadAsStringAsync();
-            
+            string json = await request.Content.ReadAsStringAsync(cancellationToken);
+
             return JsonSerializer.Deserialize<T>(json)!;
         }
     }

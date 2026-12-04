@@ -81,21 +81,27 @@
 
                     if (!String.IsNullOrEmpty(message))
                         Frontend.ShowMessageBox($"{message}\n\n{ex.Message}", System.Windows.MessageBoxImage.Warning);
+                }
 
-                    try
-                    {
-                        // Create a backup of loaded file
+                // Always preserve the file that failed to load as a backup,
+                // regardless of alertFailure. The original file is left
+                // untouched and defaults are used in memory only: never
+                // overwrite the original with an empty object here, as the
+                // failure may just be a transient partial read while another
+                // process was writing, and the on-disk data may still be
+                // recoverable.
+                try
+                {
+                    if (File.Exists(FileLocation))
                         File.Copy(FileLocation, FileLocation + ".bak", true);
-                    }
-                    catch (Exception copyEx)
-                    {
-                        App.Logger.WriteLine(LOG_IDENT, $"Failed to create backup file: {FileLocation}.bak");
-                        App.Logger.WriteException(LOG_IDENT, copyEx);
-                    }
+                }
+                catch (Exception copyEx)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Failed to create backup file: {FileLocation}.bak");
+                    App.Logger.WriteException(LOG_IDENT, copyEx);
                 }
 
                 Loaded = true;
-                Save();
 
                 return false;
             }
@@ -107,13 +113,26 @@
             
             App.Logger.WriteLine(LOG_IDENT, $"Saving to {FileLocation}...");
 
-            Directory.CreateDirectory(Path.GetDirectoryName(FileLocation)!);
+            string directory = Path.GetDirectoryName(FileLocation)!;
+
+            Directory.CreateDirectory(directory);
+
+            // write to a temp file in the same directory first, then replace
+            // the target, so a reader in another process never observes a
+            // partially written file and a failed save never truncates the
+            // existing one
+            string tempFileLocation = Path.Combine(directory, $".{FileName}.{Guid.NewGuid():N}.tmp");
 
             try
             {
                 string contents = JsonSerializer.Serialize(Prop, new JsonSerializerOptions { WriteIndented = true });
 
-                File.WriteAllText(FileLocation, contents);
+                File.WriteAllText(tempFileLocation, contents);
+
+                if (File.Exists(FileLocation))
+                    File.Replace(tempFileLocation, FileLocation, null);
+                else
+                    File.Move(tempFileLocation, FileLocation);
 
                 LastFileHash = MD5Hash.FromString(contents);
             }
@@ -121,6 +140,16 @@
             {
                 App.Logger.WriteLine(LOG_IDENT, "Failed to save");
                 App.Logger.WriteException(LOG_IDENT, ex);
+
+                try
+                {
+                    if (File.Exists(tempFileLocation))
+                        File.Delete(tempFileLocation);
+                }
+                catch
+                {
+                    // best effort cleanup only
+                }
 
                 string errorMessage = string.Format(Resources.Strings.Bootstrapper_JsonManagerSaveFailed, ClassName, ex.Message);
                 Frontend.ShowMessageBox(errorMessage, System.Windows.MessageBoxImage.Warning);

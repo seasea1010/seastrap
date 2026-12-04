@@ -348,3 +348,12 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+
+# Tide secret material — signing keys and secrets must never be committed
+*.pem
+*.key
+*.p12
+*.snk
+.env
+.env.*
+*.b64

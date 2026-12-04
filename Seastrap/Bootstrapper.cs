@@ -560,14 +560,44 @@ namespace Seastrap
 
             SetStatus(Strings.Bootstrapper_Status_Starting);
 
+            // a launch URI comes from the browser/OS and is externally influenced.
+            // it is meant to be a single argument: reject anything that could break
+            // out of argument quoting (quotes, whitespace, control characters), and
+            // pass a valid URI through ArgumentList with no shell parsing involved.
+            // internally generated argument strings (e.g. studio local file launches)
+            // keep going through the plain Arguments string as before.
+            string launchArgs = _launchCommandLine.Trim();
+
+            bool isLaunchUri = launchArgs.StartsWith("roblox:", StringComparison.OrdinalIgnoreCase)
+                || launchArgs.StartsWith("roblox-player:", StringComparison.OrdinalIgnoreCase)
+                || launchArgs.StartsWith("roblox-studio:", StringComparison.OrdinalIgnoreCase)
+                || launchArgs.StartsWith("roblox-studio-auth:", StringComparison.OrdinalIgnoreCase);
+
+            if (isLaunchUri && launchArgs.Any(c => c == '"' || Char.IsWhiteSpace(c) || Char.IsControl(c)))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Launch URI contains invalid characters, aborting launch");
+                return;
+            }
+
+            bool runAsAdmin = _launchMode == LaunchMode.Player && ShouldRunAsAdmin();
+
             var startInfo = new ProcessStartInfo()
             {
                 FileName = AppData.ExecutablePath,
-                Arguments = _launchCommandLine,
                 WorkingDirectory = AppData.Directory
             };
 
-            if (_launchMode == LaunchMode.Player && ShouldRunAsAdmin())
+            if (isLaunchUri && !runAsAdmin)
+            {
+                startInfo.UseShellExecute = false;
+                startInfo.ArgumentList.Add(launchArgs);
+            }
+            else
+            {
+                startInfo.Arguments = _launchCommandLine;
+            }
+
+            if (runAsAdmin)
             {
                 startInfo.Verb = "runas";
                 startInfo.UseShellExecute = true;
@@ -782,10 +812,15 @@ namespace Seastrap
             if (releaseInfo is null)
                 return false;
 
-            var versionComparison = Utilities.CompareVersions(App.Version, releaseInfo.TagName);
+            // a version string we cannot parse must never start an update
+            if (!Utilities.TryCompareVersions(App.Version, releaseInfo.TagName, out var versionComparison))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Could not parse version information (current={App.Version}, latest={releaseInfo.TagName}), skipping update check");
+                return false;
+            }
 
             // check if we aren't using a deployed build, so we can update to one if a new version comes out
-            if (App.IsProductionBuild && versionComparison == VersionComparison.Equal || versionComparison == VersionComparison.GreaterThan)
+            if (App.IsProductionBuild && (versionComparison == VersionComparison.Equal || versionComparison == VersionComparison.GreaterThan))
             {
                 App.Logger.WriteLine(LOG_IDENT, "No updates found");
                 return false;
@@ -810,21 +845,48 @@ namespace Seastrap
 
                 File.Copy(Paths.Process, downloadLocation, true);
 #else
-                var asset = releaseInfo.Assets![0];
+                // pick the release asset deterministically: it must look like the app executable.
+                // never just take the first asset, and never trust a file that is already on disk.
+                var asset = releaseInfo.Assets?.FirstOrDefault(a =>
+                    a.Name.StartsWith("Tide", StringComparison.OrdinalIgnoreCase) &&
+                    a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
 
-                string downloadLocation = Path.Combine(Paths.TempUpdates, asset.Name);
+                if (asset is null)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "No release asset matching the app executable was found, aborting update");
+                    return false;
+                }
 
                 Directory.CreateDirectory(Paths.TempUpdates);
 
+                // always download to a fresh, unpredictable file name so nothing
+                // pre-placed in the updates folder can be picked up and run
+                string downloadLocation = Path.Combine(Paths.TempUpdates, $"{Guid.NewGuid():N}.exe");
+
                 App.Logger.WriteLine(LOG_IDENT, $"Downloading {releaseInfo.TagName}...");
-                
-                if (!File.Exists(downloadLocation))
+
                 {
                     var response = await App.HttpClient.GetAsync(asset.BrowserDownloadUrl);
 
-                    await using var fileStream = new FileStream(downloadLocation, FileMode.OpenOrCreate, FileAccess.Write);
+                    response.EnsureSuccessStatusCode();
+
+                    await using var fileStream = new FileStream(downloadLocation, FileMode.CreateNew, FileAccess.Write);
                     await response.Content.CopyToAsync(fileStream);
                 }
+
+                // the release asset model carries no SHA-256 digest, so the control here is
+                // Authenticode self-pinning: the downloaded executable must be signed by the
+                // same signer as the executable that is currently running, with an intact signature
+                if (!SignatureVerifier.IsSignedBySameSignerAs(downloadLocation, Paths.Process))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Downloaded update failed signature verification, deleting it and aborting the update");
+
+                    try { File.Delete(downloadLocation); } catch (Exception) { }
+
+                    return false;
+                }
+
+                App.Logger.WriteLine(LOG_IDENT, "Downloaded update passed signature verification");
 #endif
 
                 App.Logger.WriteLine(LOG_IDENT, $"Starting {version}...");
@@ -1277,13 +1339,19 @@ namespace Seastrap
 
             string modFontFamiliesFolder = Path.Combine(Paths.Modifications, "content\\fonts\\families");
 
-            if (File.Exists(Paths.CustomFont))
+            string? appliedFont = Paths.GetAppliedCustomFont();
+            string? appliedBoldFont = Paths.GetAppliedCustomFontBold();
+
+            if (appliedFont is not null)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Begin font check");
 
                 Directory.CreateDirectory(modFontFamiliesFolder);
 
-                const string path = "rbxasset://fonts/CustomFont.ttf";
+                // the asset references use the applied files' real names,
+                // so a .otf font is referenced as CustomFont.otf
+                string regularFontAsset = "rbxasset://fonts/" + Path.GetFileName(appliedFont);
+                string boldFontAsset = appliedBoldFont is null ? regularFontAsset : "rbxasset://fonts/" + Path.GetFileName(appliedBoldFont);
 
                 // lets make sure the content/fonts/families path exists in the version directory
                 string contentFolder = Path.Combine(_latestVersionDirectory, "content");
@@ -1295,41 +1363,130 @@ namespace Seastrap
                 string familiesFolder = Path.Combine(fontsFolder, "families");
                 Directory.CreateDirectory(familiesFolder);
 
-                foreach (string jsonFilePath in Directory.GetFiles(familiesFolder))
+                // one fixed set of writing options so the generated files
+                // are deterministic across runs and can be compared
+                // against what a previous run generated
+                var fontJsonWriteOptions = new JsonSerializerOptions { WriteIndented = true };
+
+                var sourceFamilyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (string jsonFilePath in Directory.GetFiles(familiesFolder, "*.json"))
                 {
                     string jsonFilename = Path.GetFileName(jsonFilePath);
                     string modFilepath = Path.Combine(modFontFamiliesFolder, jsonFilename);
 
-                    if (File.Exists(modFilepath))
-                        continue;
+                    sourceFamilyNames.Add(jsonFilename);
 
-                    App.Logger.WriteLine(LOG_IDENT, $"Setting font for {jsonFilename}");
-
-                    var fontFamilyData = JsonSerializer.Deserialize<FontFamily>(File.ReadAllText(jsonFilePath));
-
-                    if (fontFamilyData is null)
-                        continue;
-
-                    bool shouldWrite = false;
-
-                    foreach (var fontFace in fontFamilyData.Faces)
+                    // one bad family file must never abort the whole
+                    // modification pass, so every file is handled in its
+                    // own try/catch and logged by name
+                    try
                     {
-                        if (fontFace.AssetId != path)
+                        App.Logger.WriteLine(LOG_IDENT, $"Setting font for {jsonFilename}");
+
+                        // rewrite through JsonNode so that only each
+                        // face's assetId changes and every other field
+                        // and value of the source file is preserved
+                        // exactly as the client shipped it
+                        if (System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(jsonFilePath)) is not System.Text.Json.Nodes.JsonObject fontFamilyData)
                         {
-                            fontFace.AssetId = path;
-                            shouldWrite = true;
+                            App.Logger.WriteLine(LOG_IDENT, $"Skipping {jsonFilename}: its root is not a JSON object");
+                            continue;
+                        }
+
+                        if (fontFamilyData["faces"] is not System.Text.Json.Nodes.JsonArray fontFaces)
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, $"Skipping {jsonFilename}: it has no faces array");
+                            continue;
+                        }
+
+                        foreach (var fontFaceNode in fontFaces)
+                        {
+                            if (fontFaceNode is not System.Text.Json.Nodes.JsonObject fontFace)
+                                continue;
+
+                            // a missing weight counts as regular (400);
+                            // heavy faces use the bold file when the
+                            // applied font has one, and fall back to the
+                            // regular file otherwise
+                            int weight = 400;
+
+                            if (fontFace["weight"] is System.Text.Json.Nodes.JsonValue weightValue)
+                            {
+                                if (weightValue.TryGetValue<int>(out int parsedWeight))
+                                    weight = parsedWeight;
+                                else if (weightValue.TryGetValue<double>(out double parsedDoubleWeight))
+                                    weight = (int)parsedDoubleWeight;
+                            }
+
+                            fontFace["assetId"] = weight >= 600 ? boldFontAsset : regularFontAsset;
+                        }
+
+                        string transformed = fontFamilyData.ToJsonString(fontJsonWriteOptions);
+
+                        // regenerate only when the result actually
+                        // differs from the generated file (or it does not
+                        // exist yet); the transform is idempotent, so an
+                        // already-modded source yields identical output
+                        string? existing = File.Exists(modFilepath) ? File.ReadAllText(modFilepath) : null;
+
+                        if (existing != transformed)
+                            File.WriteAllText(modFilepath, transformed);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Failed to set font for {jsonFilename}");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
+
+                // remove generated files whose source family no longer
+                // exists in the version folder
+                if (Directory.Exists(modFontFamiliesFolder))
+                {
+                    foreach (string generatedFilePath in Directory.GetFiles(modFontFamiliesFolder, "*.json"))
+                    {
+                        if (sourceFamilyNames.Contains(Path.GetFileName(generatedFilePath)))
+                            continue;
+
+                        try
+                        {
+                            File.Delete(generatedFilePath);
+                        }
+                        catch (Exception ex)
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, $"Failed to delete stale font family file {Path.GetFileName(generatedFilePath)}");
+                            App.Logger.WriteException(LOG_IDENT, ex);
                         }
                     }
-
-                    if (shouldWrite)
-                        File.WriteAllText(modFilepath, JsonSerializer.Serialize(fontFamilyData, new JsonSerializerOptions { WriteIndented = true }));
                 }
 
                 App.Logger.WriteLine(LOG_IDENT, "End font check");
             }
-            else if (Directory.Exists(modFontFamiliesFolder))
+            else
             {
-                Directory.Delete(modFontFamiliesFolder, true);
+                if (Directory.Exists(modFontFamiliesFolder))
+                    Directory.Delete(modFontFamiliesFolder, true);
+
+                // no regular font is applied, so any applied-font file
+                // still lying around (e.g. a lone bold leftover) is stray
+                // and gets removed as well
+                foreach (string strayFontPath in Paths.AllCustomFontPaths)
+                {
+                    if (!File.Exists(strayFontPath))
+                        continue;
+
+                    try
+                    {
+                        Filesystem.AssertReadOnly(strayFontPath);
+                        File.Delete(strayFontPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Failed to delete stray font file {Path.GetFileName(strayFontPath)}");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
             }
 
             foreach (string file in Directory.GetFiles(Paths.Modifications, "*.*", SearchOption.AllDirectories))
@@ -1496,16 +1653,41 @@ namespace Seastrap
                 App.Logger.WriteLine(LOG_IDENT, $"Found existing copy at '{robloxPackageLocation}'! Copying to Downloads folder...");
                 File.Copy(robloxPackageLocation, package.DownloadPath);
 
-                _totalDownloadedBytes += package.PackedSize;
-                UpdateProgressBar();
+                // the copy gets the same MD5 verification as every other path:
+                // the file name being a known package hash proves nothing about the contents
+                string calculatedMD5 = MD5Hash.FromFile(package.DownloadPath);
 
-                return;
+                if (calculatedMD5 != package.Signature)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Package copied from the Roblox Downloads folder is corrupted ({calculatedMD5} != {package.Signature})! Deleting and falling back to download...");
+                    File.Delete(package.DownloadPath);
+                }
+                else
+                {
+                    _totalDownloadedBytes += package.PackedSize;
+                    UpdateProgressBar();
+
+                    return;
+                }
             }
 
             if (File.Exists(package.DownloadPath))
                 return;
 
             const int maxTries = 5;
+
+            // HTTPS mirrors, mirroring Deployment.BaseUrls. downloads are never
+            // retried over plain HTTP; a failed mirror fails over to another HTTPS one.
+            string[] packageMirrors = new string[]
+            {
+                "https://setup.rbxcdn.com",
+                "https://setup-aws.rbxcdn.com",
+                "https://setup-ak.rbxcdn.com",
+                "https://roblox-setup.cachefly.net",
+                "https://s3.amazonaws.com/setup.roblox.com"
+            };
+
+            var triedPackageUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { packageUrl };
 
             App.Logger.WriteLine(LOG_IDENT, "Downloading...");
 
@@ -1581,13 +1763,20 @@ namespace Seastrap
                     _totalDownloadedBytes -= totalBytesRead;
                     UpdateProgressBar();
 
-                    // attempt download over HTTP
-                    // this isn't actually that unsafe - signatures were fetched earlier over HTTPS
-                    // so we've already established that our signatures are legit, and that there's very likely no MITM anyway
-                    if (ex.GetType() == typeof(IOException) && !packageUrl.StartsWith("http://"))
+                    // never downgrade to HTTP: fail over to another HTTPS mirror instead
+                    if (ex is IOException)
                     {
-                        App.Logger.WriteLine(LOG_IDENT, "Retrying download over HTTP...");
-                        packageUrl = packageUrl.Replace("https://", "http://");
+                        string resource = $"/{_latestVersionGuid}-{package.Name}";
+
+                        string? nextUrl = packageMirrors
+                            .Select(mirror => mirror + "/channel/common" + resource)
+                            .FirstOrDefault(url => triedPackageUrls.Add(url));
+
+                        if (nextUrl is not null)
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, $"Retrying download over HTTPS mirror {nextUrl}...");
+                            packageUrl = nextUrl;
+                        }
                     }
                 }
             }
@@ -1596,6 +1785,15 @@ namespace Seastrap
         private void ExtractPackage(Package package, List<string>? files = null)
         {
             const string LOG_IDENT = "Bootstrapper::ExtractPackage";
+
+            // defence-in-depth on top of the extraction library: reject zip-slip
+            // entry names and zip-bomb sizes before anything is written to disk
+            if (!ZipSafety.ValidateArchive(package.DownloadPath, 20000, 8L * 1024 * 1024 * 1024, LOG_IDENT))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Package {package.Name} failed archive safety validation, aborting extraction");
+                _packageExtractionSuccess = false;
+                return;
+            }
 
             string? packageDir = AppData.PackageDirectoryMap.GetValueOrDefault(package.Name);
 

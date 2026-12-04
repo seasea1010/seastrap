@@ -226,8 +226,11 @@ namespace Seastrap
             if (launchMode == LaunchMode.Player && App.Settings.Prop.EnableMultiInstance)
             {
                 // hold the player's singleton mutex before it starts so that this
-                // launch isn't handed over to an already running instance
-                MultiInstanceHandler.HoldSingletonMutex();
+                // launch isn't handed over to an already running instance. this
+                // process is short-lived, so this only bridges the gap until the
+                // watcher process starts and takes over holding the mutex.
+                if (!MultiInstanceHandler.HoldSingletonMutex())
+                    App.Logger.WriteLine(LOG_IDENT, "Multi-instance mutex could not be acquired, this launch may be handed over to an already running instance");
             }
 
             if (App.Settings.Prop.ConfirmLaunches && !App.Settings.Prop.EnableMultiInstance && launchMode != LaunchMode.Studio && Mutex.TryOpenExisting(MultiInstanceHandler.SingletonMutexName, out var _))

@@ -197,8 +197,18 @@ namespace Seastrap.UI.Elements.Dialogs
 
         private void Import()
         {
+            const string LOG_IDENT = "AddCustomThemeDialog::Import";
+
             if (!ValidateImport())
                 return;
+
+            // validate the archive's entry names and sizes before anything is
+            // extracted, so a malicious or oversized theme zip never touches disk
+            if (!ZipSafety.ValidateArchive(_viewModel.FilePath, 500, 256 * 1024 * 1024, LOG_IDENT))
+            {
+                _viewModel.FileError = Strings.CustomTheme_Add_Errors_ZipInvalidData;
+                return;
+            }
 
             string fileName = Path.GetFileNameWithoutExtension(_viewModel.FilePath);
             string name = GetUniqueName(fileName);

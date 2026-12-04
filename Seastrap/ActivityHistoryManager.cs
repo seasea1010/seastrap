@@ -20,6 +20,15 @@ namespace Seastrap
         /// </summary>
         public static List<ActivityHistoryEntry> GetEntries()
         {
+            const string LOG_IDENT = "ActivityHistoryManager::GetEntries";
+
+            // take the same inter-process lock Record() uses, so a read can
+            // never race a write in another process and observe a torn file
+            using var ipl = new InterProcessLock("ActivityHistory", TimeSpan.FromSeconds(5));
+
+            if (!ipl.IsAcquired)
+                App.Logger.WriteLine(LOG_IDENT, "Could not acquire the activity history lock, reading anyway");
+
             var manager = new ActivityHistoryManager();
             manager.Load(false);
 
@@ -30,8 +39,12 @@ namespace Seastrap
         /// Record a finished session. Safe to call from any Tide process; writes
         /// are serialised with an inter-process lock, and duplicates of the same
         /// session (same server and join time) are ignored.
+        /// <paramref name="isTeleport"/> must say whether this session was
+        /// joined through an in-universe teleport (ActivityData.IsTeleport, as
+        /// determined by the watcher); only teleport continuations are merged
+        /// into the previous entry.
         /// </summary>
-        public static void Record(ActivityData activity)
+        public static void Record(ActivityData activity, bool isTeleport)
         {
             const string LOG_IDENT = "ActivityHistoryManager::Record";
 
@@ -59,12 +72,16 @@ namespace Seastrap
                 return;
 
             // teleports within a universe show up as a chain of activities. if
-            // this session continues the most recent one (same universe, starting
-            // right after it ended), merge them into one entry so play time is
-            // not double counted, keeping the newest server details for rejoining
+            // this session is an actual teleport continuation of the most
+            // recent one (same universe, starting right after it ended), merge
+            // them into one entry so play time is not double counted, keeping
+            // the newest server details for rejoining. a manual leave followed
+            // by a rejoin within the window is NOT a teleport and must start
+            // its own entry, so the time spent outside the game is not counted
             var last = manager.Prop.OrderBy(x => x.TimeJoined).LastOrDefault();
 
             if (last is not null
+                && isTeleport
                 && entry.UniverseId != 0
                 && last.UniverseId == entry.UniverseId
                 && (entry.TimeJoined - last.TimeLeft).TotalSeconds is >= -5 and <= 120)

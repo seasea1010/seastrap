@@ -130,7 +130,7 @@
     <value>.ROBLOSECURITY Cookie</value>
   </data>
   <data name="Dialog.AddAccount.Description" xml:space="preserve">
-    <value>追加したいアカウントの .ROBLOSECURITY Cookie を貼り付けてください。TPM を使った暗号化で保護され、この PC にのみ保存されます。送信先は Roblox 公式のサインイン用エンドポイントのみです。</value>
+    <value>追加したいアカウントの .ROBLOSECURITY Cookie を貼り付けてください。暗号化され、この PC にのみ保存されます（利用可能な場合は TPM を使った暗号化）。送信先は Roblox 公式のサインイン用エンドポイントのみです。</value>
   </data>
   <data name="Dialog.AddAccount.InvalidCookie" xml:space="preserve">
     <value>その Cookie ではサインインできませんでした。.ROBLOSECURITY の値全体をコピーできているか確認してください。</value>
@@ -465,7 +465,16 @@
     <value>アカウントを追加</value>
   </data>
   <data name="Menu.Accounts.Description" xml:space="preserve">
-    <value>Tide から起動できる Roblox アカウントを管理します。ログイン Cookie は TPM を使った暗号化で保護され、この PC にのみ保存されます。</value>
+    <value>Tide から起動できる Roblox アカウントを管理します。ログイン Cookie は暗号化され、この PC にのみ保存されます。利用可能な場合は主に TPM を使った暗号化で保護されます。</value>
+  </data>
+  <data name="Menu.Accounts.Protection.Tpm" xml:space="preserve">
+    <value>Cookie の保護状態：保存された Cookie はすべて TPM を使った暗号化で保護されています。復号キーはこの PC の TPM の外に出ないため、Accounts.json ファイルをコピーしても他のマシンでは復号できません。</value>
+  </data>
+  <data name="Menu.Accounts.Protection.Dpapi" xml:space="preserve">
+    <value>Cookie の保護状態：最も保護の弱い保存済み Cookie は、TPM 暗号化ではなく DPAPI フォールバックで保護されています。これは Accounts.json ファイル単体の盗難には有効ですが、同じ Windows アカウントで動くマルウェアや Windows プロファイル全体の盗難からは守れません。</value>
+  </data>
+  <data name="Menu.Accounts.Protection.Legacy" xml:space="preserve">
+    <value>Cookie の保護状態：最も保護の弱い保存済み Cookie は、最も弱い従来形式の DPAPI で保護されています。これは Accounts.json ファイル単体の盗難には有効ですが、同じ Windows アカウントで動くマルウェアや Windows プロファイル全体の盗難からは守れません。より強い方式が使える場合、Tide は保存済み Cookie を自動的に格上げします。</value>
   </data>
   <data name="Menu.Accounts.Empty" xml:space="preserve">
     <value>アカウントはまだ追加されていません。</value>
@@ -814,6 +823,9 @@
   <data name="Menu.Games.Finder.Failed" xml:space="preserve">
     <value>検索に失敗しました。時間をおいて再度お試しください。</value>
   </data>
+  <data name="Menu.Games.Finder.IncompleteScan" xml:space="preserve">
+    <value>見つかりませんでしたが、一部のサーバーを確認できず走査が不完全です。そのサーバーにいる可能性があるため、時間をおいてもう一度お試しください。</value>
+  </data>
   <data name="Menu.Games.Friends.Description" xml:space="preserve">
     <value>Tide のアクティブなアカウントのフレンドのうち、現在ゲーム中の人です。「参加」で同じサーバーに入れます。</value>
   </data>
@@ -843,6 +855,9 @@
   </data>
   <data name="Menu.Games.JoinFailed" xml:space="preserve">
     <value>ゲームの起動に失敗しました。</value>
+  </data>
+  <data name="Menu.Games.ShareLinkUnresolved" xml:space="preserve">
+    <value>そのリンクからはゲームを特定できませんでした。共有リンクが Roblox のゲームページにつながっているか確認するか、ゲームの URL かプレイス ID を直接入力してください。</value>
   </data>
   <data name="Menu.Games.Title" xml:space="preserve">
     <value>ゲーム</value>
@@ -977,6 +992,12 @@
   </data>
   <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Failed" xml:space="preserve">
     <value>フォントのダウンロードに失敗しました。</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.TtcNotSupported" xml:space="preserve">
+    <value>フォントコレクション（.ttc ファイル）は対応していません。単一フォントの .ttf または .otf ファイルを選んでください。</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.Limitations" xml:space="preserve">
+    <value>注意：クリエイター／クラウドフォントを使う体験や、一部の内蔵メニューではカスタムフォントが反映されない場合があります。</value>
   </data>
   <data name="Menu.Mods.OpenModsFolder.Description" xml:space="preserve">
     <value>RobloxのModを管理できます。</value>

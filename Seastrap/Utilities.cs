@@ -35,6 +35,12 @@ namespace Seastrap
             if (version.StartsWith('v'))
                 version = version[1..];
 
+            // strip any suffix from the first '-' onward, e.g. the release tag
+            // format "1.2.4-build124" is just version 1.2.4
+            int dashIdx = version.IndexOf('-');
+            if (dashIdx != -1)
+                version = version[..dashIdx];
+
             int idx = version.IndexOf('+'); // commit info
             if (idx != -1)
                 version = version[..idx];
@@ -55,12 +61,29 @@ namespace Seastrap
         /// </returns>
         public static VersionComparison CompareVersions(string versionStr1, string versionStr2)
         {
+            // never throws: an unparsable version is treated as Equal, which
+            // callers must not mistake for proof that an update exists. callers
+            // that need to tell a parse failure apart from a genuine Equal
+            // should use TryCompareVersions instead.
+            TryCompareVersions(versionStr1, versionStr2, out VersionComparison result);
+
+            return result;
+        }
+
+        /// <summary>
+        /// Compares two version strings like <see cref="CompareVersions"/>, but
+        /// returns false (with <paramref name="result"/> set to Equal) instead of
+        /// throwing when either string cannot be parsed.
+        /// </summary>
+        public static bool TryCompareVersions(string versionStr1, string versionStr2, out VersionComparison result)
+        {
             try
             {
                 var version1 = GetVersionFromString(versionStr1);
                 var version2 = GetVersionFromString(versionStr2);
 
-                return (VersionComparison)version1.CompareTo(version2);
+                result = (VersionComparison)version1.CompareTo(version2);
+                return true;
             }
             catch (Exception)
             {
@@ -71,7 +94,8 @@ namespace Seastrap
                 App.Logger.WriteLine("Utilities::CompareVersions", "An exception occurred when comparing versions");
                 App.Logger.WriteLine("Utilities::CompareVersions", $"versionStr1={versionStr1} versionStr2={versionStr2}");
 
-                throw;
+                result = VersionComparison.Equal;
+                return false;
             }
         }
 

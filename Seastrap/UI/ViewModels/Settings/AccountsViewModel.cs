@@ -51,6 +51,16 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility EmptyVisibility => Accounts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
+        /// <summary>
+        /// How the stored accounts' cookies are protected, summarized by the
+        /// weakest scheme in use across all accounts (see CookieVault for the
+        /// schemes and their threat model). Recomputed on every Refresh(),
+        /// i.e. whenever the page loads and after accounts change.
+        /// </summary>
+        public string ProtectionStatusText { get; private set; } = String.Empty;
+
+        public Visibility ProtectionStatusVisibility => Accounts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+
         public ICommand AddAccountCommand => new RelayCommand(AddAccount);
 
         public ICommand RemoveAccountCommand => new RelayCommand<AccountEntryViewModel>(RemoveAccount);
@@ -73,8 +83,42 @@ namespace Seastrap.UI.ViewModels.Settings
             foreach (var account in App.Accounts.RegisteredAccounts)
                 Accounts.Add(new AccountEntryViewModel(account, account.UserId == activeUserId));
 
+            ProtectionStatusText = ComputeProtectionStatusText();
+
             OnPropertyChanged(nameof(EmptyVisibility));
+            OnPropertyChanged(nameof(ProtectionStatusText));
+            OnPropertyChanged(nameof(ProtectionStatusVisibility));
         }
+
+        private string ComputeProtectionStatusText()
+        {
+            // worst case wins: one weakly protected cookie is enough for the
+            // summary to name that weaker scheme
+            string? worstScheme = null;
+
+            foreach (var entry in Accounts)
+            {
+                string scheme = CookieVault.GetProtectionScheme(entry.Account.EncryptedCookie);
+
+                if (worstScheme is null || ProtectionRank(scheme) < ProtectionRank(worstScheme))
+                    worstScheme = scheme;
+            }
+
+            return worstScheme switch
+            {
+                "TPM" => Strings.Menu_Accounts_Protection_Tpm,
+                "DPAPI" => Strings.Menu_Accounts_Protection_Dpapi,
+                "Legacy" => Strings.Menu_Accounts_Protection_Legacy,
+                _ => String.Empty
+            };
+        }
+
+        private static int ProtectionRank(string scheme) => scheme switch
+        {
+            "TPM" => 2,
+            "DPAPI" => 1,
+            _ => 0
+        };
 
         private async void AddAccount()
         {

@@ -130,7 +130,7 @@
     <value>.ROBLOSECURITY cookie</value>
   </data>
   <data name="Dialog.AddAccount.Description" xml:space="preserve">
-    <value>Paste the .ROBLOSECURITY cookie of the account you want to add. It is protected with TPM-backed encryption and stored only on this PC, and is only ever sent to Roblox's own sign-in endpoints.</value>
+    <value>Paste the .ROBLOSECURITY cookie of the account you want to add. It is encrypted and stored only on this PC — with TPM-backed encryption where available — and is only ever sent to Roblox's own sign-in endpoints.</value>
   </data>
   <data name="Dialog.AddAccount.InvalidCookie" xml:space="preserve">
     <value>Could not sign in with that cookie. Make sure you copied the full .ROBLOSECURITY value.</value>
@@ -465,7 +465,16 @@ Would you like to upgrade your currently installed version?</value>
     <value>Add account</value>
   </data>
   <data name="Menu.Accounts.Description" xml:space="preserve">
-    <value>Manage the Roblox accounts that Tide can launch with. Login cookies are protected with TPM-backed encryption and stored only on this PC.</value>
+    <value>Manage the Roblox accounts that Tide can launch with. Login cookies are encrypted and stored only on this PC, primarily with TPM-backed encryption where available.</value>
+  </data>
+  <data name="Menu.Accounts.Protection.Tpm" xml:space="preserve">
+    <value>Cookie protection: all stored cookies are protected with TPM-backed encryption. The decryption key never leaves this PC's TPM, so a copied Accounts.json file cannot be decrypted on another machine.</value>
+  </data>
+  <data name="Menu.Accounts.Protection.Dpapi" xml:space="preserve">
+    <value>Cookie protection: the least-protected stored cookie uses the DPAPI fallback instead of TPM encryption. This protects against theft of the Accounts.json file alone, but not against malware running under your Windows account or theft of your whole Windows profile.</value>
+  </data>
+  <data name="Menu.Accounts.Protection.Legacy" xml:space="preserve">
+    <value>Cookie protection: the least-protected stored cookie uses legacy plain DPAPI, the weakest scheme. This protects against theft of the Accounts.json file alone, but not against malware running under your Windows account or theft of your whole Windows profile. Tide upgrades stored cookies automatically when a stronger scheme is available.</value>
   </data>
   <data name="Menu.Accounts.Empty" xml:space="preserve">
     <value>No accounts have been added yet.</value>
@@ -812,6 +821,9 @@ Are you sure you want to continue?</value>
   <data name="Menu.Games.Finder.Failed" xml:space="preserve">
     <value>The search failed. Please try again later.</value>
   </data>
+  <data name="Menu.Games.Finder.IncompleteScan" xml:space="preserve">
+    <value>Not found, but the scan was incomplete: some servers could not be checked. The player may be on one of those servers, so try again later.</value>
+  </data>
   <data name="Menu.Games.Friends.Description" xml:space="preserve">
     <value>Friends of the active Tide account who are currently in a game. Joining takes you to the same server they are playing on.</value>
   </data>
@@ -841,6 +853,9 @@ Are you sure you want to continue?</value>
   </data>
   <data name="Menu.Games.JoinFailed" xml:space="preserve">
     <value>Failed to launch the game.</value>
+  </data>
+  <data name="Menu.Games.ShareLinkUnresolved" xml:space="preserve">
+    <value>That link could not be resolved to a game. Make sure the share link leads to a Roblox game page, or enter the game's URL or place ID directly.</value>
   </data>
   <data name="Menu.Games.Title" xml:space="preserve">
     <value>Games</value>
@@ -975,6 +990,12 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   </data>
   <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Failed" xml:space="preserve">
     <value>Failed to download the font.</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.TtcNotSupported" xml:space="preserve">
+    <value>Font collections (.ttc files) are not supported. Please choose a single-font .ttf or .otf file instead.</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.Limitations" xml:space="preserve">
+    <value>Note: experiences that use creator or cloud fonts, and some built-in menus, may not reflect the custom font.</value>
   </data>
   <data name="Menu.Mods.OpenModsFolder.Description" xml:space="preserve">
     <value>Manage custom Roblox mods here.</value>

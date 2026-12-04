@@ -128,20 +128,34 @@ namespace Seastrap
 
                 // resolve game names, one lookup per distinct place
                 // (best effort; a place id label is used if a name cannot
-                // be fetched)
+                // be fetched). the lookups honour the same timeout token as
+                // the rest of this load: if it fires partway, the remaining
+                // places keep the fallback label and the friends fetched so
+                // far are still returned, never discarded
+                bool nameResolutionAborted = false;
+
                 foreach (var placeGroup in inGame.GroupBy(x => x.PlaceId))
                 {
                     string name = $"Place {placeGroup.Key}";
 
-                    try
+                    if (!nameResolutionAborted)
                     {
-                        var info = await RobloxPlaceInfo.ResolveAsync(placeGroup.Key);
-                        name = info.Name;
-                    }
-                    catch (Exception ex)
-                    {
-                        App.Logger.WriteLine(LOG_IDENT, $"Failed to resolve the game name for place {placeGroup.Key}");
-                        App.Logger.WriteException(LOG_IDENT, ex);
+                        try
+                        {
+                            var info = await RobloxPlaceInfo.ResolveAsync(placeGroup.Key, timeout.Token);
+                            name = info.Name;
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            nameResolutionAborted = true;
+
+                            App.Logger.WriteLine(LOG_IDENT, "Game name resolution timed out, using fallback names for the remaining places");
+                        }
+                        catch (Exception ex)
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, $"Failed to resolve the game name for place {placeGroup.Key}");
+                            App.Logger.WriteException(LOG_IDENT, ex);
+                        }
                     }
 
                     foreach (var friend in placeGroup)

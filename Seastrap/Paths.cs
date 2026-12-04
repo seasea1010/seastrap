@@ -28,7 +28,74 @@
         public static string Application { get; private set; } = "";
         public static string ApplicationOld { get; private set; } = "";
 
-        public static string CustomFont => Path.Combine(Modifications, "content\\fonts\\CustomFont.ttf");
+        public static string CustomFontsFolder => Path.Combine(Modifications, "content\\fonts");
+
+        // the applied custom font keeps the source file's real format: a
+        // .ttf source is applied as CustomFont.ttf and a .otf source as
+        // CustomFont.otf (renaming one format to the other's extension
+        // makes the client silently reject it). exactly one regular file
+        // (and at most one bold file) exists at a time.
+        private static readonly string[] CustomFontExtensions = { ".ttf", ".otf" };
+
+        public static string GetCustomFontPath(string? extension, bool bold = false)
+        {
+            string ext = String.IsNullOrEmpty(extension) ? ".ttf" : extension.StartsWith(".") ? extension.ToLowerInvariant() : "." + extension.ToLowerInvariant();
+
+            if (!CustomFontExtensions.Contains(ext))
+                ext = ".ttf";
+
+            return Path.Combine(CustomFontsFolder, (bold ? "CustomFontBold" : "CustomFont") + ext);
+        }
+
+        /// <summary>
+        /// Every file an applied custom font can occupy (regular and bold,
+        /// both extensions), whether it currently exists or not.
+        /// </summary>
+        public static IEnumerable<string> AllCustomFontPaths
+        {
+            get
+            {
+                foreach (string ext in CustomFontExtensions)
+                {
+                    yield return GetCustomFontPath(ext);
+                    yield return GetCustomFontPath(ext, bold: true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The currently applied regular custom font file, or null when no
+        /// custom font is applied.
+        /// </summary>
+        public static string? GetAppliedCustomFont()
+        {
+            foreach (string ext in CustomFontExtensions)
+            {
+                string path = GetCustomFontPath(ext);
+
+                if (File.Exists(path))
+                    return path;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The currently applied bold custom font file, or null when the
+        /// applied font has no separate bold file.
+        /// </summary>
+        public static string? GetAppliedCustomFontBold()
+        {
+            foreach (string ext in CustomFontExtensions)
+            {
+                string path = GetCustomFontPath(ext, bold: true);
+
+                if (File.Exists(path))
+                    return path;
+            }
+
+            return null;
+        }
 
         public static bool Initialized => !String.IsNullOrEmpty(Base);
 

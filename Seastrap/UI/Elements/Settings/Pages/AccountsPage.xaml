@@ -15,6 +15,8 @@
     <StackPanel Margin="0,0,14,14">
         <TextBlock Margin="0,0,0,8" Text="{x:Static resources:Strings.Menu_Accounts_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
+        <TextBlock Margin="0,0,0,8" Text="{Binding ProtectionStatusText, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding ProtectionStatusVisibility, Mode=OneWay}" />
+
         <ui:Button Margin="0,8,0,0" Icon="Add28" Content="{x:Static resources:Strings.Menu_Accounts_Add}" Command="{Binding AddAccountCommand}" />
 
         <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Accounts_Empty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding EmptyVisibility, Mode=OneWay}" />

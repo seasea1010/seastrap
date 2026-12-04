@@ -5,8 +5,8 @@
         // formatting is done here instead of in xaml, it's just a bit easier
         public string MainText => String.Format(
             Strings.Installer_Welcome_MainText,
-            "[github.com/seasea1010/seastrap](https://github.com/seasea1010/seastrap)",
-            "[corestrap.app](https://corestrap.app)"
+            $"[github.com/seasea1010/seastrap]({StaticContent.DownloadURL})",
+            $"[github.com/seasea1010/seastrap/releases]({StaticContent.DownloadURL}/releases)"
         );
 
         public string VersionNotice { get; private set; } = "";

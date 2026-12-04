@@ -401,6 +401,23 @@ namespace Seastrap
                 if (result != MessageBoxResult.Yes)
                     return;
             }
+            else
+            {
+                // being launched from the temp/updates folder is not proof of legitimacy:
+                // a silent overwrite is only allowed when the running executable is signed
+                // by the same signer as the installed executable, with an intact signature
+                if (!SignatureVerifier.IsSignedBySameSignerAs(Paths.Process, Paths.Application))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Auto-upgrade aborted: the running executable is not signed by the same signer as the installed executable");
+
+                    Frontend.ShowMessageBox(
+                        string.Format(Strings.Bootstrapper_AutoUpdateFailed, currentVer),
+                        MessageBoxImage.Error
+                    );
+
+                    return;
+                }
+            }
 
             App.Logger.WriteLine(LOG_IDENT, "Doing upgrade");
 

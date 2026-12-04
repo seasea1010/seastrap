@@ -4,23 +4,35 @@ using System.Security.Cryptography;
 namespace Seastrap
 {
     /// <summary>
-    /// Encryption for stored login cookies (.ROBLOSECURITY), stronger than
-    /// plain DPAPI. Three schemes coexist, told apart by a prefix on the
-    /// stored base64 string:
+    /// Encryption for stored login cookies (.ROBLOSECURITY). Three schemes
+    /// coexist, told apart by a prefix on the stored base64 string:
     ///
-    /// - "TPM1:"   TPM-bound envelope encryption. A non-exportable RSA-2048
-    ///             key lives in the TPM (Microsoft Platform Crypto Provider).
-    ///             Each cookie is encrypted with a fresh random AES-256-GCM
-    ///             key, and that AES key is wrapped with the TPM key using
-    ///             RSA-OAEP-SHA256. The blob cannot be decrypted on any other
-    ///             machine, and the private key never leaves the TPM.
-    /// - "DPAPI1:" DPAPI (CurrentUser) with additional entropy. The 32-byte
-    ///             entropy is itself kept in the Windows Credential Manager,
-    ///             so a copy of Accounts.json alone is not enough to decrypt.
+    /// - "TPM1:"   TPM-bound envelope encryption — the primary mechanism.
+    ///             A non-exportable RSA-2048 key lives in the TPM (Microsoft
+    ///             Platform Crypto Provider). Each cookie is encrypted with
+    ///             a fresh random AES-256-GCM key, and that AES key is
+    ///             wrapped with the TPM key using RSA-OAEP-SHA256. The blob
+    ///             cannot be decrypted on any other machine, and the
+    ///             private key never leaves the TPM.
+    /// - "DPAPI1:" DPAPI (CurrentUser) with additional entropy — the
+    ///             fallback when no TPM is usable. The 32-byte entropy is
+    ///             itself kept in the Windows Credential Manager, so a copy
+    ///             of Accounts.json alone is not enough to decrypt.
     /// - no prefix Legacy plain DPAPI (CurrentUser, null entropy). Kept only
     ///             so values written by older Tide builds stay readable and
     ///             can be migrated; new values are never written this way
     ///             unless nothing stronger is available.
+    ///
+    /// Threat model, stated accurately: the DPAPI fallback (and the legacy
+    /// scheme) protects ONLY against theft of the Accounts.json file on its
+    /// own. It does NOT protect against malware running as the same Windows
+    /// user, or against theft of the whole user profile or machine: such an
+    /// attacker can also read the Credential Manager entropy and the user's
+    /// DPAPI master key, and — for the TPM scheme — can ask this user's TPM
+    /// key to unwrap a stolen blob, since the key has no per-use
+    /// authentication. What the TPM scheme does guarantee is that the key
+    /// itself cannot be exported or used on another machine. Protection
+    /// against a same-user attacker is out of scope for every scheme here.
     ///
     /// Plaintext cookies are never logged, included in exception messages,
     /// or written anywhere unencrypted.
@@ -32,6 +44,13 @@ namespace Seastrap
 
         private const string TpmKeyName = "Tide.AccountKey.v1";
         private const string EntropyTargetName = "Tide/CookieEntropy/v1";
+
+        // named inter-process mutex that serializes first-time entropy
+        // generation across all Tide processes of this user/session, so two
+        // processes starting together cannot generate competing entropies
+        private const string EntropyMutexName = "Tide.CookieEntropyGen";
+
+        private static readonly TimeSpan EntropyMutexTimeout = TimeSpan.FromSeconds(10);
 
         private const int AesKeySize = 32;
         private const int NonceSize = 12;
@@ -79,7 +98,37 @@ namespace Seastrap
         }
 
         /// <summary>
+        /// Short identifier of the scheme a stored value is protected with:
+        /// "TPM", "DPAPI" or "Legacy". Derived only from the stored prefix,
+        /// so it is safe to show in the UI and in logs. Used by the accounts
+        /// settings page to surface how stored cookies are protected.
+        /// </summary>
+        public static string GetProtectionScheme(string storedValue)
+        {
+            if (storedValue is null)
+                return "Legacy";
+
+            return SchemeName(GetScheme(storedValue));
+        }
+
+        private static string SchemeName(Scheme scheme) => scheme switch
+        {
+            Scheme.Tpm => "TPM",
+            Scheme.DpapiEntropy => "DPAPI",
+            _ => "Legacy"
+        };
+
+        /// <summary>
         /// Decrypt a stored cookie value in any supported scheme.
+        ///
+        /// Migration lives here, in the read path itself: on every successful
+        /// decrypt this attempts to upgrade a value stored with a weaker
+        /// scheme to the best scheme this machine supports, and persists the
+        /// upgraded value to the account store when the stored value belongs
+        /// to a registered account. Every consumer of this method — including
+        /// ones that call Unprotect directly, such as FriendsService — gets
+        /// the upgrade opportunistically; no consumer has to remember to call
+        /// TryMigrate itself. Migration failures never break the read.
         /// </summary>
         public static string Unprotect(string storedValue)
         {
@@ -116,14 +165,71 @@ namespace Seastrap
                         break;
                 }
 
+                string result;
+
                 try
                 {
-                    return Encoding.UTF8.GetString(plain);
+                    result = Encoding.UTF8.GetString(plain);
                 }
                 finally
                 {
                     Array.Clear(plain, 0, plain.Length);
                 }
+
+                // opportunistic upgrade of legacy/weaker values; this is the
+                // single migration trigger every consumer goes through
+                TryMigrateOnRead(storedValue, result);
+
+                return result;
+            }
+        }
+
+        /// <summary>
+        /// The migration attempt run by Unprotect after a successful decrypt:
+        /// re-encrypt with the best available scheme and, when the old value
+        /// belongs to a registered account, persist the upgraded value so the
+        /// weaker one does not linger on disk. Never throws.
+        /// </summary>
+        private static void TryMigrateOnRead(string storedValue, string plaintextCookie)
+        {
+            const string LOG_IDENT = "CookieVault::Unprotect";
+
+            try
+            {
+                string? migrated = TryMigrate(storedValue, plaintextCookie);
+
+                if (migrated is null)
+                    return;
+
+                bool persisted = false;
+
+                try
+                {
+                    foreach (var account in App.Accounts.RegisteredAccounts)
+                    {
+                        if (String.Equals(account.EncryptedCookie, storedValue, StringComparison.Ordinal))
+                        {
+                            account.EncryptedCookie = migrated;
+                            persisted = true;
+                        }
+                    }
+
+                    if (persisted)
+                        App.Accounts.Save();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Failed to persist a cookie migrated to scheme {SchemeName(GetScheme(migrated))}");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+
+                App.Logger.WriteLine(LOG_IDENT, persisted
+                    ? $"Migrated a stored cookie from scheme {SchemeName(GetScheme(storedValue))} to scheme {SchemeName(GetScheme(migrated))}"
+                    : $"Migrated a stored cookie from scheme {SchemeName(GetScheme(storedValue))} to scheme {SchemeName(GetScheme(migrated))} in memory only (no matching account entry to persist it to)");
+            }
+            catch
+            {
+                // migration must never break a read that already succeeded
             }
         }
 
@@ -133,15 +239,22 @@ namespace Seastrap
         /// the best scheme and return the new stored value. Returns null when
         /// no migration is needed or re-encryption fails; migration must never
         /// break a launch or downgrade a value to a weaker scheme.
+        ///
+        /// The whole decision — including the entropy-dependent best-scheme
+        /// probe — runs inside _lock, so it cannot race another thread that
+        /// is creating or adopting the shared entropy.
         /// </summary>
         public static string? TryMigrate(string storedValue, string plaintextCookie)
         {
             try
             {
-                if (GetScheme(storedValue) >= GetBestScheme())
-                    return null;
+                lock (_lock)
+                {
+                    if (GetScheme(storedValue) >= GetBestScheme())
+                        return null;
 
-                return Protect(plaintextCookie);
+                    return Protect(plaintextCookie);
+                }
             }
             catch
             {
@@ -177,16 +290,29 @@ namespace Seastrap
 
         private static string ProtectBytes(byte[] plain)
         {
-            if (IsTpmAvailable())
+            const string LOG_IDENT = "CookieVault::ProtectBytes";
+
+            bool tpmAvailable = IsTpmAvailable();
+
+            if (tpmAvailable)
             {
-                try
+                // no silent downgrade: a transient TPM failure is retried
+                // once before any weaker scheme is even considered
+                for (int attempt = 1; attempt <= 2; attempt++)
                 {
-                    return TpmPrefix + Convert.ToBase64String(TpmEncrypt(plain));
-                }
-                catch
-                {
-                    // TPM present but the operation failed; fall through to
-                    // the next scheme rather than failing the save entirely
+                    try
+                    {
+                        string tpmResult = TpmPrefix + Convert.ToBase64String(TpmEncrypt(plain));
+
+                        App.Logger.WriteLine(LOG_IDENT, $"Protected a cookie with scheme {SchemeName(Scheme.Tpm)}");
+
+                        return tpmResult;
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"TPM protection failed (attempt {attempt} of 2)");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
                 }
             }
 
@@ -195,8 +321,19 @@ namespace Seastrap
             if (entropy is not null)
             {
                 byte[] encrypted = ProtectedData.Protect(plain, entropy, DataProtectionScope.CurrentUser);
+
+                if (tpmAvailable)
+                    App.Logger.WriteLine(LOG_IDENT, $"WARNING: TPM protection failed after a retry; falling back to scheme {SchemeName(Scheme.DpapiEntropy)} (DPAPI with Credential Manager entropy) for this value");
+                else
+                    App.Logger.WriteLine(LOG_IDENT, $"Protected a cookie with scheme {SchemeName(Scheme.DpapiEntropy)}");
+
                 return DpapiPrefix + Convert.ToBase64String(encrypted);
             }
+
+            if (tpmAvailable)
+                App.Logger.WriteLine(LOG_IDENT, $"WARNING: TPM protection failed after a retry and the DPAPI entropy is unavailable; falling back to scheme {SchemeName(Scheme.Legacy)} (legacy plain DPAPI) for this value");
+            else
+                App.Logger.WriteLine(LOG_IDENT, $"Protected a cookie with scheme {SchemeName(Scheme.Legacy)}");
 
             return Convert.ToBase64String(ProtectedData.Protect(plain, null, DataProtectionScope.CurrentUser));
         }
@@ -582,39 +719,114 @@ namespace Seastrap
             }
         }
 
+        /// <summary>
+        /// Generate and store the entropy, serialized across processes with
+        /// a named mutex: without it, two Tide processes starting together
+        /// on a TPM-less machine could each generate their own entropy, the
+        /// later CredWrite would win, and every cookie encrypted with the
+        /// losing value would become permanently undecryptable. After
+        /// writing, the credential is read back and the STORED value is
+        /// adopted if it differs from what this process generated (another
+        /// process won the race despite the mutex, e.g. via an abandoned or
+        /// timed-out wait).
+        /// </summary>
         private static byte[]? CreateEntropy()
         {
-            byte[] entropy = new byte[EntropySize];
+            const string LOG_IDENT = "CookieVault::CreateEntropy";
 
-            using (var rng = RandomNumberGenerator.Create())
-            {
-                rng.GetBytes(entropy);
-            }
+            using var mutex = new Mutex(false, EntropyMutexName);
 
-            IntPtr blobPtr = Marshal.AllocHGlobal(EntropySize);
+            bool acquired = false;
 
             try
             {
-                Marshal.Copy(entropy, 0, blobPtr, EntropySize);
-
-                var credential = new CREDENTIAL
+                try
                 {
-                    Type = CredTypeGeneric,
-                    TargetName = EntropyTargetName,
-                    CredentialBlobSize = EntropySize,
-                    CredentialBlob = blobPtr,
-                    Persist = CredPersistLocalMachine,
-                    UserName = Environment.UserName
-                };
+                    acquired = mutex.WaitOne(EntropyMutexTimeout);
+                }
+                catch (AbandonedMutexException)
+                {
+                    // the previous owner died while holding it; we own it now
+                    acquired = true;
+                }
 
-                if (!CredWrite(ref credential, 0))
-                    return null;
+                if (!acquired)
+                {
+                    // another process is generating right now; never generate
+                    // a competing value — use whatever ends up stored
+                    return ReadEntropy();
+                }
+
+                // re-check under the mutex: another process may have created
+                // the entropy while we were waiting for it
+                byte[]? existing = ReadEntropy();
+
+                if (existing is not null)
+                    return existing;
+
+                byte[] entropy = new byte[EntropySize];
+
+                using (var rng = RandomNumberGenerator.Create())
+                {
+                    rng.GetBytes(entropy);
+                }
+
+                IntPtr blobPtr = Marshal.AllocHGlobal(EntropySize);
+
+                try
+                {
+                    Marshal.Copy(entropy, 0, blobPtr, EntropySize);
+
+                    var credential = new CREDENTIAL
+                    {
+                        Type = CredTypeGeneric,
+                        TargetName = EntropyTargetName,
+                        CredentialBlobSize = EntropySize,
+                        CredentialBlob = blobPtr,
+                        Persist = CredPersistLocalMachine,
+                        UserName = Environment.UserName
+                    };
+
+                    if (!CredWrite(ref credential, 0))
+                    {
+                        Array.Clear(entropy, 0, entropy.Length);
+                        return null;
+                    }
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(blobPtr);
+                }
+
+                // read back what is actually stored and adopt it if another
+                // process's value won; encrypting with our generated value
+                // while a different one is stored would orphan the cookie
+                byte[]? stored = ReadEntropy();
+
+                if (stored is not null)
+                {
+                    if (!stored.SequenceEqual(entropy))
+                        App.Logger.WriteLine(LOG_IDENT, "Adopted the cookie entropy already stored by another Tide process instead of the value generated here");
+
+                    Array.Clear(entropy, 0, entropy.Length);
+                    return stored;
+                }
 
                 return entropy;
             }
             finally
             {
-                Marshal.FreeHGlobal(blobPtr);
+                if (acquired)
+                {
+                    try
+                    {
+                        mutex.ReleaseMutex();
+                    }
+                    catch
+                    {
+                        // already released or abandoned; nothing to do
+                    }
+                }
             }
         }
 

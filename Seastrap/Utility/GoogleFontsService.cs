@@ -56,6 +56,21 @@ namespace Seastrap.Utility
 
         private static GoogleFontsIndex? _index;
 
+        // true only once the index has been loaded successfully from disk
+        // or confirmed to not exist yet. a failed load must never be
+        // cached as an authoritative empty index: the next save would
+        // silently drop every previously downloaded family.
+        private static bool _indexLoaded;
+
+        // per-file download cap for font files (32 MiB); anything larger
+        // is not a plausible single font face and aborts the download
+        private const long MaxFontFileBytes = 32L * 1024 * 1024;
+
+        private sealed class FontFileTooLargeException : InvalidOperationException
+        {
+            public FontFileTooLargeException(string message) : base(message) { }
+        }
+
         public static string FontsDirectory => Paths.Fonts;
 
         private static string IndexFilePath => Path.Combine(FontsDirectory, "index.json");
@@ -71,7 +86,7 @@ namespace Seastrap.Utility
                 {
                     EnsureIndexLoaded();
 
-                    return _index!.Families
+                    return (_index ?? new GoogleFontsIndex()).Families
                         .Where(x => Directory.Exists(GetFamilyDirectory(x)))
                         .ToList();
                 }
@@ -86,7 +101,58 @@ namespace Seastrap.Utility
             return DownloadedFamilies.FirstOrDefault(x => String.Equals(x.Name, familyName.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
-        public static string GetFamilyDirectory(GoogleFontFamily family) => Path.Combine(FontsDirectory, family.Folder);
+        /// <summary>
+        /// A name taken from the index or from a family name is only safe
+        /// to combine into a path when it is a single plain file or folder
+        /// name: no directory separators, no "..", not rooted, and not a
+        /// bare "." or "..".
+        /// </summary>
+        private static bool IsSafePathName(string? name)
+        {
+            if (String.IsNullOrWhiteSpace(name))
+                return false;
+
+            if (name == "." || name.Contains(".."))
+                return false;
+
+            if (name.IndexOfAny(new[] { '/', '\\', Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }) >= 0)
+                return false;
+
+            return !Path.IsPathRooted(name);
+        }
+
+        /// <summary>
+        /// Whether a full path stays under the Fonts root. The trailing
+        /// separator matters: without it a sibling folder whose name
+        /// merely starts with the same characters would pass the check.
+        /// </summary>
+        private static bool IsContainedUnderFontsRoot(string fullPath)
+        {
+            string root = Path.GetFullPath(FontsDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+            return Path.GetFullPath(fullPath).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsFamilySafe(GoogleFontFamily family)
+            => IsSafePathName(family.Folder)
+            && IsSafePathName(family.Name)
+            && family.Files.All(x => IsSafePathName(x.FileName));
+
+        public static string GetFamilyDirectory(GoogleFontFamily family)
+        {
+            string path = Path.Combine(FontsDirectory, family.Folder);
+
+            if (!IsContainedUnderFontsRoot(path))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Family folder '{family.Folder}' escapes the Fonts folder and was rejected");
+
+                // a path under the root that never exists, so callers
+                // checking existence simply see no such family
+                return Path.Combine(FontsDirectory, ".invalid");
+            }
+
+            return path;
+        }
 
         /// <summary>
         /// Full path of the downloaded file for a weight, or null if the
@@ -101,6 +167,9 @@ namespace Seastrap.Utility
 
             string path = Path.Combine(GetFamilyDirectory(family), file.FileName);
 
+            if (!IsContainedUnderFontsRoot(path))
+                return null;
+
             return File.Exists(path) ? path : null;
         }
 
@@ -112,6 +181,9 @@ namespace Seastrap.Utility
             foreach (var file in family.Files)
             {
                 string path = Path.Combine(GetFamilyDirectory(family), file.FileName);
+
+                if (!IsContainedUnderFontsRoot(path))
+                    continue;
 
                 if (File.Exists(path))
                     return path;
@@ -192,6 +264,8 @@ namespace Seastrap.Utility
                 Folder = folderName
             };
 
+            var writtenFilePaths = new List<string>();
+
             try
             {
                 Directory.CreateDirectory(familyDirectory);
@@ -201,7 +275,7 @@ namespace Seastrap.Utility
                     string fileName = $"{folderName}-{face.Weight}.ttf";
                     string filePath = Path.Combine(familyDirectory, fileName);
 
-                    byte[] data = await App.HttpClient.GetByteArrayAsync(face.Url);
+                    byte[] data = await DownloadFontFileAsync(face.Url, familyName, face.Weight);
 
                     // never save something that isn't actually a font file
                     // (e.g. a woff file under a .ttf name): the custom font
@@ -210,6 +284,8 @@ namespace Seastrap.Utility
                         throw new InvalidOperationException($"Google Fonts returned a file for '{familyName}' (weight {face.Weight}) that is not a TrueType/OpenType font.");
 
                     await File.WriteAllBytesAsync(filePath, data);
+
+                    writtenFilePaths.Add(filePath);
 
                     family.Files.Add(new GoogleFontFile
                     {
@@ -222,6 +298,22 @@ namespace Seastrap.Utility
             {
                 App.Logger.WriteException(LOG_IDENT, ex);
 
+                // leave no partial output of this failed download behind
+                foreach (string writtenFilePath in writtenFilePaths)
+                {
+                    try
+                    {
+                        File.Delete(writtenFilePath);
+                    }
+                    catch
+                    {
+                        // best effort only; the failure itself is reported below
+                    }
+                }
+
+                if (ex is FontFileTooLargeException)
+                    throw new InvalidOperationException(ex.Message, ex);
+
                 throw new InvalidOperationException("Failed to download the font files from Google Fonts. Check your internet connection.", ex);
             }
 
@@ -229,8 +321,10 @@ namespace Seastrap.Utility
             {
                 EnsureIndexLoaded();
 
-                _index!.Families.RemoveAll(x => String.Equals(x.Name, family.Name, StringComparison.OrdinalIgnoreCase));
-                _index.Families.Add(family);
+                var index = _index ??= new GoogleFontsIndex();
+
+                index.Families.RemoveAll(x => String.Equals(x.Name, family.Name, StringComparison.OrdinalIgnoreCase));
+                index.Families.Add(family);
 
                 SaveIndex();
             }
@@ -238,6 +332,37 @@ namespace Seastrap.Utility
             App.Logger.WriteLine(LOG_IDENT, $"Downloaded '{family.Name}' ({family.Files.Count} file(s)) to {familyDirectory}");
 
             return family;
+        }
+
+        /// <summary>
+        /// Download one font file with a streamed read that enforces the
+        /// per-file size cap, instead of an unbounded read into memory.
+        /// Exceeding the cap aborts the whole family's download.
+        /// </summary>
+        private static async Task<byte[]> DownloadFontFileAsync(string url, string familyName, int weight)
+        {
+            using var response = await App.HttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+
+            response.EnsureSuccessStatusCode();
+
+            if (response.Content.Headers.ContentLength is long contentLength && contentLength > MaxFontFileBytes)
+                throw new FontFileTooLargeException($"The font file for '{familyName}' (weight {weight}) is larger than the {MaxFontFileBytes / (1024 * 1024)} MB limit and was not downloaded.");
+
+            using var source = await response.Content.ReadAsStreamAsync();
+            using var buffer = new MemoryStream();
+
+            byte[] chunk = new byte[81920];
+            int read;
+
+            while ((read = await source.ReadAsync(chunk, 0, chunk.Length)) > 0)
+            {
+                if (buffer.Length + read > MaxFontFileBytes)
+                    throw new FontFileTooLargeException($"The font file for '{familyName}' (weight {weight}) is larger than the {MaxFontFileBytes / (1024 * 1024)} MB limit and was not downloaded.");
+
+                buffer.Write(chunk, 0, read);
+            }
+
+            return buffer.ToArray();
         }
 
         /// <summary>
@@ -293,35 +418,194 @@ namespace Seastrap.Utility
             foreach (char c in Path.GetInvalidFileNameChars())
                 name = name.Replace(c, '-');
 
-            return name.Trim();
+            // separators are invalid file name characters on Windows, but
+            // neutralize them explicitly so this stays safe anywhere
+            name = name.Replace('/', '-').Replace('\\', '-');
+
+            name = name.Trim();
+
+            // neutralize leading dots so the result can never be "." or
+            // ".." (or a hidden traversal segment) 
+            name = name.TrimStart('.').Trim();
+
+            if (String.IsNullOrEmpty(name) || name == "." || name.Contains(".."))
+                name = "font-family";
+
+            return name;
         }
 
-        private static void EnsureIndexLoaded()
+        /// <summary>
+        /// Drop index entries whose folder or file names are not plain
+        /// single names, so a tampered index cannot point font reads or
+        /// writes outside the Fonts folder. Returns how many were dropped.
+        /// </summary>
+        private static int RejectUnsafeEntries(GoogleFontsIndex index)
         {
-            if (_index is not null)
-                return;
+            int rejected = index.Families.RemoveAll(x => !IsFamilySafe(x));
 
-            _index = new GoogleFontsIndex();
+            if (rejected > 0)
+                App.Logger.WriteLine(LOG_IDENT, $"Rejected {rejected} Google Fonts index entr{(rejected == 1 ? "y" : "ies")} with unsafe path names");
+
+            return rejected;
+        }
+
+        private static bool EnsureIndexLoaded()
+        {
+            if (_indexLoaded)
+                return true;
 
             if (!Paths.Initialized || !File.Exists(IndexFilePath))
-                return;
+            {
+                // confirmed: there is no index on disk yet, so an empty
+                // index is authoritative
+                _index = new GoogleFontsIndex();
+                _indexLoaded = true;
+
+                return true;
+            }
+
+            string contents;
 
             try
             {
-                var index = JsonSerializer.Deserialize<GoogleFontsIndex>(File.ReadAllText(IndexFilePath));
-
-                if (index is not null)
-                    _index = index;
+                contents = File.ReadAllText(IndexFilePath);
             }
             catch (Exception ex)
             {
-                App.Logger.WriteLine(LOG_IDENT, "Failed to load the Google Fonts index");
+                // an IO failure (locked file etc.) says nothing about the
+                // index's contents: keep a temporary empty index for this
+                // call, but do not cache it as authoritative, and never
+                // let a later save overwrite the real file from it
+                App.Logger.WriteLine(LOG_IDENT, "Failed to read the Google Fonts index");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                _index ??= new GoogleFontsIndex();
+
+                return false;
+            }
+
+            try
+            {
+                var index = JsonSerializer.Deserialize<GoogleFontsIndex>(contents);
+
+                if (index is null)
+                    throw new JsonException("The Google Fonts index deserialized to null.");
+
+                RejectUnsafeEntries(index);
+
+                _index = index;
+                _indexLoaded = true;
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to parse the Google Fonts index; preserving it as a backup and starting from an empty index");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                // preserve the corrupt file instead of overwriting it, so
+                // nothing is silently lost; with it moved aside, the
+                // empty index is the confirmed on-disk state
+                try
+                {
+                    File.Move(IndexFilePath, IndexFilePath + ".bak", true);
+                }
+                catch (Exception backupEx)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to back up the corrupt Google Fonts index; saves are suspended until it can be read");
+                    App.Logger.WriteException(LOG_IDENT, backupEx);
+
+                    _index ??= new GoogleFontsIndex();
+
+                    return false;
+                }
+
+                _index = RecoverIndexFromDisk();
+                _indexLoaded = true;
+
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Rebuild an index from the family folders still present on
+        /// disk (used after a corrupt index had to be backed up, so
+        /// previously downloaded families do not silently disappear).
+        /// Downloaded files follow the "{folder}-{weight}.ttf" naming
+        /// the downloader itself writes, so the reconstruction only
+        /// trusts names in exactly that shape.
+        /// </summary>
+        private static GoogleFontsIndex RecoverIndexFromDisk()
+        {
+            var recovered = new GoogleFontsIndex();
+
+            try
+            {
+                if (!Directory.Exists(FontsDirectory))
+                    return recovered;
+
+                foreach (string directory in Directory.GetDirectories(FontsDirectory))
+                {
+                    string folderName = Path.GetFileName(directory);
+
+                    if (!IsSafePathName(folderName))
+                        continue;
+
+                    var family = new GoogleFontFamily
+                    {
+                        Name = folderName,
+                        Folder = folderName
+                    };
+
+                    foreach (string filePath in Directory.GetFiles(directory, "*.ttf"))
+                    {
+                        string fileName = Path.GetFileName(filePath);
+                        string prefix = folderName + "-";
+
+                        if (!fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                            || !Int32.TryParse(fileName.Substring(prefix.Length, fileName.Length - prefix.Length - ".ttf".Length), out int weight))
+                            continue;
+
+                        family.Files.Add(new GoogleFontFile
+                        {
+                            Weight = weight,
+                            FileName = fileName
+                        });
+                    }
+
+                    if (family.Files.Count > 0)
+                        recovered.Families.Add(family);
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to rebuild the Google Fonts index from disk");
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
+
+            if (recovered.Families.Count > 0)
+                App.Logger.WriteLine(LOG_IDENT, $"Recovered {recovered.Families.Count} downloaded Google Fonts famil{(recovered.Families.Count == 1 ? "y" : "ies")} from disk");
+
+            return recovered;
         }
 
         private static void SaveIndex()
         {
+            // if the on-disk index was never loaded successfully, retry
+            // the load first; saving from a placeholder empty index would
+            // silently drop every previously downloaded family
+            if (!_indexLoaded && !EnsureIndexLoaded())
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Not saving the Google Fonts index because the existing index could not be loaded");
+
+                return;
+            }
+
+            if (_index is null)
+                return;
+
+            RejectUnsafeEntries(_index);
+
             try
             {
                 Directory.CreateDirectory(FontsDirectory);

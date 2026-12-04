@@ -142,9 +142,15 @@ namespace Seastrap.UI.ViewModels.Settings
             if (dialog.Result != MessageBoxResult.OK)
                 return;
 
-            if (!RobloxPlaceInfo.TryParsePlaceId(dialog.Input, out long placeId))
+            var (parsed, placeId, parseFailure) = await RobloxPlaceInfo.ParsePlaceIdAsync(dialog.Input);
+
+            if (!parsed)
             {
-                Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_InvalidInput, MessageBoxImage.Error);
+                Frontend.ShowMessageBox(
+                    parseFailure == RobloxPlaceInfo.PlaceIdParseFailure.UnresolvableShareLink
+                        ? Strings.Menu_Games_ShareLinkUnresolved
+                        : Strings.Menu_Games_Favorites_InvalidInput,
+                    MessageBoxImage.Error);
                 return;
             }
 
@@ -294,9 +300,13 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            if (!RobloxPlaceInfo.TryParsePlaceId(FinderGameInput, out long placeId))
+            var (parsed, placeId, parseFailure) = await RobloxPlaceInfo.ParsePlaceIdAsync(FinderGameInput);
+
+            if (!parsed)
             {
-                SetFinderStatus(Strings.Menu_Games_Finder_InvalidGame);
+                SetFinderStatus(parseFailure == RobloxPlaceInfo.PlaceIdParseFailure.UnresolvableShareLink
+                    ? Strings.Menu_Games_ShareLinkUnresolved
+                    : Strings.Menu_Games_Finder_InvalidGame);
                 return;
             }
 
@@ -342,7 +352,9 @@ namespace Seastrap.UI.ViewModels.Settings
                     break;
 
                 case PlayerFinderStatus.NotFound:
-                    SetFinderStatus(Strings.Menu_Games_Finder_NotFound);
+                    SetFinderStatus(result.ScanIncomplete
+                        ? Strings.Menu_Games_Finder_IncompleteScan
+                        : Strings.Menu_Games_Finder_NotFound);
                     break;
 
                 case PlayerFinderStatus.TooManyServers:

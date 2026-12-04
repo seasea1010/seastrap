@@ -84,12 +84,20 @@ namespace Seastrap.Models.Entities
 
         public string GetInviteDeeplink(bool launchData = true)
         {
+            const string LOG_IDENT = "ActivityData::GetInviteDeeplink";
+
+            // PlaceId is a long, so it can only ever render as digits. every
+            // other value embedded here comes from Roblox API/log data and
+            // must be encoded, as a crafted value could otherwise smuggle in
+            // extra deeplink parameters
             string deeplink = $"roblox://experiences/start?placeId={PlaceId}";
 
             if (ServerType == ServerType.Private)
-                deeplink += "&accessCode=" + AccessCode;
+                deeplink += "&accessCode=" + Uri.EscapeDataString(AccessCode);
+            else if (Guid.TryParse(JobId, out _))
+                deeplink += "&gameInstanceId=" + Uri.EscapeDataString(JobId);
             else
-                deeplink += "&gameInstanceId=" + JobId;
+                App.Logger.WriteLine(LOG_IDENT, $"Skipping malformed game instance id for place {PlaceId} in invite deeplink");
 
             if (launchData && !string.IsNullOrEmpty(RPCLaunchData))
                 deeplink += "&launchData=" + HttpUtility.UrlEncode(RPCLaunchData);

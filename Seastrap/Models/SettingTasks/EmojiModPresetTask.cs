@@ -43,8 +43,25 @@ namespace Seastrap.Models.SettingTasks
 
                     Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
 
-                    await using var fileStream = new FileStream(_filePath, FileMode.Create);
-                    await response.Content.CopyToAsync(fileStream);
+                    await using (var fileStream = new FileStream(_filePath, FileMode.Create))
+                    {
+                        await response.Content.CopyToAsync(fileStream);
+                    }
+
+                    // verify the downloaded font against the expected MD5 for this
+                    // emoji type before keeping it; a mismatch means the download
+                    // cannot be trusted, so delete it and fail instead of installing
+                    string expectedHash = NewState.GetHash();
+                    string downloadedHash = MD5Hash.FromFile(_filePath);
+
+                    if (!String.Equals(downloadedHash, expectedHash, StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Delete(_filePath);
+
+                        throw new InvalidDataException($"Downloaded emoji font for {NewState} failed its integrity check (expected MD5 {expectedHash}, got {downloadedHash})");
+                    }
+
+                    App.Logger.WriteLine(LOG_IDENT, $"Downloaded emoji font for {NewState} passed its integrity check");
 
                     OriginalState = NewState;
                 }

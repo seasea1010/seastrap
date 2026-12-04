@@ -37,6 +37,7 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             if (!String.IsNullOrEmpty(TextFontTask.NewState))
             {
+                TextFontTask.BoldSourcePath = null;
                 TextFontTask.NewState = "";
             }
             else
@@ -49,15 +50,50 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (dialog.ShowDialog() != true)
                     return;
 
-                string type = dialog.FileName.Substring(dialog.FileName.Length-3, 3).ToLowerInvariant();
+                string type = Path.GetExtension(dialog.FileName).TrimStart('.').ToLowerInvariant();
 
-                if (!FontHeaders.ContainsKey(type) 
-                    || !FontHeaders.Any(x => File.ReadAllBytes(dialog.FileName).Take(4).SequenceEqual(x.Value)))
+                // font collections hold several fonts in one file and the
+                // client cannot use them as a single face, so reject them
+                // outright instead of silently applying a file that will
+                // never take effect
+                if (type == "ttc")
+                {
+                    Frontend.ShowMessageBox(Strings.Menu_Mods_Misc_CustomFont_TtcNotSupported, MessageBoxImage.Error);
+                    return;
+                }
+
+                // the header must match the file's own extension exactly,
+                // and only the first four bytes are read; an unreadable
+                // file gets the same invalid-font error instead of
+                // crashing this command handler
+                bool valid = false;
+
+                if (FontHeaders.TryGetValue(type, out byte[]? expectedHeader))
+                {
+                    try
+                    {
+                        using var stream = new FileStream(dialog.FileName, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+                        byte[] header = new byte[4];
+
+                        valid = stream.Read(header, 0, header.Length) == header.Length
+                            && header.SequenceEqual(expectedHeader);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine("ModsViewModel::ManageCustomFont", $"Could not read the header of '{dialog.FileName}'");
+                        App.Logger.WriteException("ModsViewModel::ManageCustomFont", ex);
+                    }
+                }
+
+                if (!valid)
                 {
                     Frontend.ShowMessageBox(Strings.Menu_Mods_Misc_CustomFont_Invalid, MessageBoxImage.Error);
                     return;
                 }
 
+                // a local file pick has no separate bold file
+                TextFontTask.BoldSourcePath = null;
                 TextFontTask.NewState = dialog.FileName;
             }
 
@@ -67,9 +103,10 @@ namespace Seastrap.UI.ViewModels.Settings
         }
 
         /// <summary>
-        /// Description text for the custom font card, naming the font that
-        /// is currently set to be applied. Null when no custom font is set,
-        /// which collapses the card's description area entirely.
+        /// Description text for the custom font card: the name of the font
+        /// that is currently set to be applied (when one is), plus the
+        /// note about where a custom font structurally cannot apply, so
+        /// the card never promises more than the mod can do.
         /// </summary>
         public string? AppliedCustomFontDescription
         {
@@ -77,7 +114,10 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 string? name = GetCustomFontFamilyName();
 
-                return name is null ? null : String.Format(Strings.Menu_Mods_Misc_CustomFont_AppliedFont, name);
+                if (name is null)
+                    return Strings.Menu_Mods_Misc_CustomFont_Limitations;
+
+                return String.Format(Strings.Menu_Mods_Misc_CustomFont_AppliedFont, name) + "\n" + Strings.Menu_Mods_Misc_CustomFont_Limitations;
             }
         }
 
@@ -85,11 +125,12 @@ namespace Seastrap.UI.ViewModels.Settings
         /// The family name of the font the custom font mod will apply,
         /// read from the font file itself so it stays truthful for
         /// file-dialog picks and across restarts. TextFontTask.NewState is
-        /// the file the mod copies to Paths.CustomFont when settings are
-        /// saved; right after this page loads it points at Paths.CustomFont
-        /// itself, so this reflects the applied font in every state the
-        /// card can be in. Falls back to the file name when the family
-        /// name cannot be read.
+        /// the file the mod copies into the Modifications fonts folder
+        /// when settings are saved; right after this page loads it points at the applied
+        /// font file itself (Paths.GetAppliedCustomFont()), so this
+        /// reflects the applied font in every state the card can be in.
+        /// Falls back to the file name when the family name cannot be
+        /// read.
         /// </summary>
         private string? GetCustomFontFamilyName()
         {
@@ -102,7 +143,17 @@ namespace Seastrap.UI.ViewModels.Settings
 
             try
             {
-                var glyphTypeface = new System.Windows.Media.GlyphTypeface(new Uri(path));
+                // build a proper file URI instead of passing the raw path
+                // to new Uri, which misparses legal file names containing
+                // '#' or '%'
+                var uriBuilder = new UriBuilder
+                {
+                    Scheme = Uri.UriSchemeFile,
+                    Host = String.Empty,
+                    Path = Path.GetFullPath(path)
+                };
+
+                var glyphTypeface = new System.Windows.Media.GlyphTypeface(uriBuilder.Uri);
 
                 if (glyphTypeface.FamilyNames.TryGetValue(CultureInfo.GetCultureInfo("en-US"), out string? englishName) && !String.IsNullOrEmpty(englishName))
                     return englishName;
@@ -258,10 +309,16 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
+            // the downloaded bold (700) file goes along as the task's
+            // bold source, so heavy faces can point at a real bold file
+            // instead of being flattened onto the regular one
+            string? boldFilePath = family is null ? null : GoogleFontsService.GetFontFilePath(family, 700);
+
             // the built-in custom font mod just consumes a font file on
             // disk: pointing the task's state at the downloaded file is
             // all it takes for it to be applied when settings are saved,
             // exactly like a file picked through the file dialog
+            TextFontTask.BoldSourcePath = boldFilePath;
             TextFontTask.NewState = filePath;
 
             _googleFontPreviewFamilyName = familyName;

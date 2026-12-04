@@ -26,10 +26,21 @@ namespace Seastrap
         /// </summary>
         public static string BuildJoinDeeplink(long placeId, string? gameInstanceId = null)
         {
+            const string LOG_IDENT = "GameLauncher::BuildJoinDeeplink";
+
+            // placeId is a long, so it can only ever render as digits
             string deeplink = $"roblox://experiences/start?placeId={placeId}";
 
             if (!String.IsNullOrEmpty(gameInstanceId))
-                deeplink += $"&gameInstanceId={gameInstanceId}";
+            {
+                // instance ids come from Roblox API responses and are GUIDs;
+                // never embed one raw, as a crafted value could smuggle in
+                // extra deeplink parameters
+                if (Guid.TryParse(gameInstanceId, out _))
+                    deeplink += $"&gameInstanceId={Uri.EscapeDataString(gameInstanceId)}";
+                else
+                    App.Logger.WriteLine(LOG_IDENT, $"Skipping malformed game instance id for place {placeId}");
+            }
 
             return deeplink;
         }
@@ -93,15 +104,23 @@ namespace Seastrap
             App.Logger.WriteLine(LOG_IDENT, $"Launched place {placeId}");
         }
 
+        // hard cap on server list pages considered in one best-server query
+        private const int MaxServerPages = 5;
+
         /// <summary>
         /// Pick the most comfortable public server for a place: the server
-        /// with the highest reported FPS among servers that are not full,
-        /// breaking ties by the lowest player fill ratio.
+        /// with the highest reported FPS among servers that can actually be
+        /// joined (not full), breaking ties in favour of the server with
+        /// MORE players, since a near-empty server at the same FPS is more
+        /// likely to be closing or dead than a populated one. Up to
+        /// MaxServerPages pages of the server list are considered before
+        /// ranking, so popular games are not judged on their first page
+        /// alone.
         ///
         /// Roblox's public API does not expose per-server ping or IP
-        /// addresses, so reported FPS and fullness are the best selection
-        /// criteria available. Returns null on any failure (API error,
-        /// timeout, no joinable servers); callers must treat that as
+        /// addresses, so reported FPS and player count are the best
+        /// selection criteria available. Returns null on any failure (API
+        /// error, timeout, no joinable servers); callers must treat that as
         /// "join normally".
         /// </summary>
         public static async Task<string?> ResolveBestServerInstanceAsync(long placeId)
@@ -110,22 +129,43 @@ namespace Seastrap
 
             try
             {
-                string url = $"https://games.roblox.com/v1/games/{placeId}/servers/Public?sortOrder=Asc&limit=100";
-
                 using var timeout = new CancellationTokenSource(ServerQueryTimeout);
 
-                using var response = await App.HttpClient.GetAsync(url, timeout.Token);
+                var candidates = new List<GameServerInstance>();
+                string? cursor = null;
 
-                response.EnsureSuccessStatusCode();
+                for (int page = 0; page < MaxServerPages; page++)
+                {
+                    string url = $"https://games.roblox.com/v1/games/{placeId}/servers/Public?sortOrder=Asc&limit=100";
 
-                string json = await response.Content.ReadAsStringAsync(timeout.Token);
+                    if (!String.IsNullOrEmpty(cursor))
+                        url += $"&cursor={HttpUtility.UrlEncode(cursor)}";
 
-                var serverList = JsonSerializer.Deserialize<GameServerListResponse>(json);
+                    using var response = await App.HttpClient.GetAsync(url, timeout.Token);
 
-                var best = serverList?.Data
+                    response.EnsureSuccessStatusCode();
+
+                    string json = await response.Content.ReadAsStringAsync(timeout.Token);
+
+                    var serverList = JsonSerializer.Deserialize<GameServerListResponse>(json);
+
+                    if (serverList is null)
+                        break;
+
+                    candidates.AddRange(serverList.Data);
+
+                    cursor = serverList.NextPageCursor;
+
+                    if (String.IsNullOrEmpty(cursor))
+                        break;
+                }
+
+                // servers that cannot be joined (full, or with no player
+                // slots at all) are never candidates
+                var best = candidates
                     .Where(x => x.MaxPlayers > 0 && x.Playing < x.MaxPlayers && !String.IsNullOrEmpty(x.Id))
                     .OrderByDescending(x => x.Fps)
-                    .ThenBy(x => (double)x.Playing / x.MaxPlayers)
+                    .ThenByDescending(x => x.Playing)
                     .FirstOrDefault();
 
                 if (best is null)

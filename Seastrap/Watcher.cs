@@ -50,6 +50,14 @@ namespace Seastrap
             if (_watcherData is null)
                 throw new Exception("Watcher data is invalid");
 
+            if (App.Settings.Prop.EnableMultiInstance)
+            {
+                // the watcher is the long-lived process in a launch, so it is the
+                // durable holder of the player's singleton mutex: acquire it here
+                // and keep it for the watcher's whole lifetime (released in Dispose)
+                MultiInstanceHandler.HoldSingletonMutex();
+            }
+
             if (App.Settings.Prop.EnableActivityTracking)
             {
                 ActivityWatcher = new(_watcherData.LogFile);
@@ -61,7 +69,7 @@ namespace Seastrap
                     var activity = ActivityWatcher.History.FirstOrDefault();
 
                     if (activity is not null)
-                        ActivityHistoryManager.Record(activity);
+                        ActivityHistoryManager.Record(activity, activity.IsTeleport);
                 };
 
                 if (App.Settings.Prop.UseDisableAppPatch)
@@ -134,6 +142,8 @@ namespace Seastrap
         public void Dispose()
         {
             App.Logger.WriteLine("Watcher::Dispose", "Disposing Watcher");
+
+            MultiInstanceHandler.ReleaseSingletonMutex();
 
             _notifyIcon?.Dispose();
             RichPresence?.Dispose();

@@ -2474,6 +2474,33 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Accounts.Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cookie protection: all stored cookies are protected with TPM-backed encryption. The decryption key never leaves this PC's TPM, so a copied Accounts.json file cannot be decrypted on another machine..
+        /// </summary>
+        public static string Menu_Accounts_Protection_Tpm {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Protection.Tpm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cookie protection: the least-protected stored cookie uses the DPAPI fallback instead of TPM encryption. This protects against theft of the Accounts.json file alone, but not against malware running under your Windows account or theft of your whole Windows profile..
+        /// </summary>
+        public static string Menu_Accounts_Protection_Dpapi {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Protection.Dpapi", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cookie protection: the least-protected stored cookie uses legacy plain DPAPI, the weakest scheme. This protects against theft of the Accounts.json file alone, but not against malware running under your Windows account or theft of your whole Windows profile. Tide upgrades stored cookies automatically when a stronger scheme is available..
+        /// </summary>
+        public static string Menu_Accounts_Protection_Legacy {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.Protection.Legacy", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to No accounts have been added yet..
@@ -3690,6 +3717,15 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Not found, but the scan was incomplete: some servers could not be checked. The player may be on one of those servers, so try again later..
+        /// </summary>
+        public static string Menu_Games_Finder_IncompleteScan {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.IncompleteScan", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} is in this server ({1}/{2} players).
         /// </summary>
         public static string Menu_Games_Finder_Found {
@@ -3866,6 +3902,15 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Games_JoinFailed {
             get {
                 return ResourceManager.GetString("Menu.Games.JoinFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That link could not be resolved to a game. Make sure the share link leads to a Roblox game page, or enter the game's URL or place ID directly..
+        /// </summary>
+        public static string Menu_Games_ShareLinkUnresolved {
+            get {
+                return ResourceManager.GetString("Menu.Games.ShareLinkUnresolved", resourceCulture);
             }
         }
         
@@ -4223,6 +4268,24 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Mods_Misc_CustomFont_AppliedFont {
             get {
                 return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.AppliedFont", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Font collections (.ttc files) are not supported. Please choose a single-font .ttf or .otf file instead..
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_TtcNotSupported {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.TtcNotSupported", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Note: experiences that use creator or cloud fonts, and some built-in menus, may not reflect the custom font..
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_Limitations {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.Limitations", resourceCulture);
             }
         }
         

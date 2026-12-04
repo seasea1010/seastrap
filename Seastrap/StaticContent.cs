@@ -15,7 +15,9 @@ namespace Seastrap
 
         public const string DiscordURL = "https://discord.gg/nKjV3mGq6R";
 
-        public const string DownloadURL = WebsiteBase;
+        // Tide is distributed from its own repository, not from the upstream
+        // website, so user-facing download links must point there
+        public const string DownloadURL = "https://github.com/seasea1010/seastrap";
 
         public const string NewsfeedURL = $"{WebsiteBase}/newsletter/rss.xml";
 
