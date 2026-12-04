@@ -7,7 +7,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <ApplicationIcon>App.ico</ApplicationIcon>
-    <Version>1.1.3</Version>
+    <Version>1.1.4</Version>
     <FileVersion>1.0.0.0</FileVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -31,6 +31,11 @@
     <Resource Include="Resources\RobloxStudio.png" />
     <Resource Include="Resources\WordmarkDark.png" />
     <Resource Include="Resources\AppIcon.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Tide ships Japanese only: exclude every other culture's satellite resources from the build -->
+    <EmbeddedResource Remove="Resources\Strings.*.resx" />
+    <EmbeddedResource Include="Resources\Strings.ja.resx" />
     <Resource Include="Resources\WordmarkLight.png" />
     <EmbeddedResource Include="UI\Style\Editor-Theme-Dark.xshd" />
     <EmbeddedResource Include="UI\Style\Editor-Theme-Light.xshd" />

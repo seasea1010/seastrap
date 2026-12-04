@@ -116,7 +116,7 @@ namespace Seastrap
         /// </summary>
         public async Task<AuthenticatedUserResponse> FetchAuthenticatedUserAsync(string cookie)
         {
-            using var request = CreateAuthenticatedRequest(HttpMethod.Get, "https://users.roblox.com/v1/authenticated-user", cookie);
+            using var request = CreateAuthenticatedRequest(HttpMethod.Get, "https://users.roblox.com/v1/users/authenticated", cookie);
 
             using var response = await App.HttpClient.SendAsync(request);
 

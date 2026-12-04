@@ -1,7 +1,7 @@
 namespace Seastrap.Models.APIs.Roblox
 {
     /// <summary>
-    /// Response of GET https://users.roblox.com/v1/authenticated-user
+    /// Response of GET https://users.roblox.com/v1/users/authenticated
     /// </summary>
     public class AuthenticatedUserResponse
     {

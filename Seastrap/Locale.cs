@@ -15,69 +15,7 @@ namespace Seastrap
             { "nil", Strings.Common_SystemDefault },
             { "en", "English" },
             { "en-US", "English (United States)" },
-#if QA_BUILD
-            { "sq", "Albanian" }, // Albanian (TODO: translate string)
-#endif
-            { "ar", "العربية" }, // Arabic
-            { "bg", "Български" }, // Bulgarian
-#if QA_BUILD
-            { "bn", "বাংলা" }, // Bengali
-            { "bs", "Bosanski" }, // Bosnian
-#endif
-            { "cs", "Čeština" }, // Czech
-            { "de", "Deutsch" }, // German
-            { "da", "Dansk" }, // Danish
-            { "es-ES", "Español" }, // Spanish
-#if QA_BUILD
-            { "el", "Ελληνικά" }, // Greek
-#endif
-            { "fa", "فارسی" }, // Persian
-            { "fi", "Suomi" }, // Finnish
-            { "fil", "Filipino" }, // Filipino
-            { "fr", "Français" }, // French
-#if QA_BUILD
-            { "he", "עברית‎" }, // Hebrew
-#endif
-            { "hi", "Hindi (Latin)" }, // Hindi
-            { "hr", "Hrvatski" }, // Croatian
-#if QA_BUILD
-            { "hu", "Magyar" }, // Hungarian
-            { "is", "Íslenska" }, // Icelandic
-#endif
-            { "id", "Bahasa Indonesia" }, // Indonesian
-            { "it", "Italiano" }, // Italian
             { "ja", "日本語" }, // Japanese
-            { "ko", "한국어" }, // Korean
-            { "lv", "Latviešu" }, // Latvian
-            { "lt", "Lietuvių" }, // Lithuanian
-#if QA_BUILD
-            { "ms", "Malay" }, // Malay
-#endif
-            { "nl", "Nederlands" }, // Dutch
-#if QA_BUILD
-            { "et", "Eesti Keel" }, // Estonian
-            { "no", "Bokmål" }, // Norwegian
-#endif
-            { "pl", "Polski" }, // Polish
-#if QA_BUILD
-            { "pt-PT", "Portugese (European)" }, // Portuguese (TODO: translate)
-#endif
-            { "pt-BR", "Português (Brasil)" }, // Portuguese, Brazilian
-            { "ro", "Română" }, // Romanian
-            { "ru", "Русский" }, // Russian
-#if QA_BUILD
-            { "sr-CS", "Serbian (Latin)" }, // Serbian (TODO: translate)
-#endif
-            { "sv-SE", "Svenska" }, // Swedish
-            { "th", "ภาษาไทย" }, // Thai
-            { "tr", "Türkçe" }, // Turkish
-#if QA_BUILD
-            { "uk", "Українська" }, // Ukrainian
-#endif
-            { "vi", "Tiếng Việt" }, // Vietnamese
-            { "zh-Hans-CN", "中文 (简体)" }, // Chinese Simplified
-            { "zh-Hant-HK", "中文 (香港)" }, // Chinese Traditional, Hong Kong
-            { "zh-Hant-TW", "中文 (繁體)" } // Chinese Traditional
         };
 
         public static string GetIdentifierFromName(string language) => SupportedLocales.FirstOrDefault(x => x.Value == language).Key ?? "nil";
