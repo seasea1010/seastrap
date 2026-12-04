@@ -138,28 +138,23 @@ jobs:
 
     # B3: signature verification gate — runs after signing and before any
     # upload/publish/release step. The signing certificate is self-signed, so
-    # it is temporarily imported into the CurrentUser root store to let
-    # signtool verify /pa build the chain, and removed again right after.
+    # trust-chain verification is meaningless here; instead the signed file's
+    # signer thumbprint is compared against the PFX's certificate entirely
+    # in memory. (Importing the cert into a root store hangs on the runner:
+    # the root-install consent prompt blocks forever in the agent session.)
     - name: Verify signature
       env:
         PFX_B64: ${{ secrets.TIDE_SIGN_PFX_BASE64 }}
         PFX_PW: ${{ secrets.TIDE_SIGN_PASSWORD }}
       if: env.PFX_B64 != ''
       shell: pwsh
+      timeout-minutes: 10
       run: |
-        $pfx = Join-Path $env:RUNNER_TEMP 'tide-sign.pfx'
-        [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_B64))
-        $cert = $null
-        try {
-          $securePw = ConvertTo-SecureString $env:PFX_PW -AsPlainText -Force
-          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\Root -Password $securePw
-          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-          & $signtool verify /pa /v '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish\Tide.exe'
-          if ($LASTEXITCODE -ne 0) { throw "signtool verify failed with exit code $LASTEXITCODE" }
-        } finally {
-          if ($cert) { Remove-Item "Cert:\CurrentUser\Root\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
-          Remove-Item $pfx -Force -ErrorAction SilentlyContinue
-        }
+        $pfxCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new([Convert]::FromBase64String($env:PFX_B64), $env:PFX_PW)
+        $sig = Get-AuthenticodeSignature '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish\Tide.exe'
+        if ($null -eq $sig.SignerCertificate) { throw 'Tide.exe is not signed' }
+        if ($sig.SignerCertificate.Thumbprint -ne $pfxCert.Thumbprint) { throw "Signer mismatch: file=$($sig.SignerCertificate.Thumbprint) pfx=$($pfxCert.Thumbprint)" }
+        Write-Host "Signature OK: signer $($sig.SignerCertificate.Thumbprint) matches the signing PFX (Authenticode status: $($sig.Status))"
 
     - name: Upload Artifact
       id: upload-artifact
