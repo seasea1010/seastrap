@@ -67,6 +67,10 @@ namespace Seastrap
                     if (window.ContextMenu is not null)
                         window.ContextMenu.FlowDirection = FlowDirection.RightToLeft;
                 }
+
+                // apply the user's chosen app font (Tide setting), if any;
+                // does nothing when no custom font is configured
+                FontHelper.ApplyToWindow(window);
 #if QA_BUILD
                 window.BorderBrush = System.Windows.Media.Brushes.Red;
                 window.BorderThickness = new Thickness(4);

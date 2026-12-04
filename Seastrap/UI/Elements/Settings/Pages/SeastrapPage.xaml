@@ -34,6 +34,47 @@
             <ui:ToggleSwitch IsChecked="{Binding NewsfeedEnabled, Mode=TwoWay}" />
         </controls:OptionControl>
 
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Bloxstrap_AppFont_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Bloxstrap_AppFont_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+
+                <ComboBox Margin="0,10,0,0" Padding="10,5,10,5" ItemsSource="{Binding FontFamilies, Mode=OneWay}" DisplayMemberPath="DisplayName" SelectedValuePath="Name" SelectedValue="{Binding AppFontFamilyName, Mode=TwoWay}" />
+
+                <TextBlock FontSize="14" Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Bloxstrap_AppFont_GoogleFonts_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Bloxstrap_AppFont_GoogleFonts_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Bloxstrap_AppFont_GoogleFonts_Placeholder}" Text="{Binding GoogleFontFamilyInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="Add28" Content="{x:Static resources:Strings.Menu_Bloxstrap_AppFont_GoogleFonts_Add}" Command="{Binding AddGoogleFontCommand}" />
+                </Grid>
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Bloxstrap_ClientFont_Title}" />
+                        <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Bloxstrap_ClientFont_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding ClientFontEnabled, Mode=TwoWay}" />
+                </Grid>
+
+                <ComboBox Margin="0,10,0,0" Padding="10,5,10,5" ItemsSource="{Binding FontFamilies, Mode=OneWay}" DisplayMemberPath="DisplayName" SelectedValuePath="Name" SelectedValue="{Binding ClientFontFamilyName, Mode=TwoWay}" IsEnabled="{Binding ClientFontEnabled, Mode=OneWay}" />
+
+                <ui:Button Margin="0,10,0,0" Content="{x:Static resources:Strings.Menu_Bloxstrap_ClientFont_Restore}" Command="{Binding RestoreClientFontCommand}" />
+            </StackPanel>
+        </ui:Card>
+
         <!-- This does not need i18n as this is locked behind "Developer Mode" -->
         <controls:OptionControl
             Visibility="{Binding Path=WebEnvironmentVisibility, Mode=OneTime}"

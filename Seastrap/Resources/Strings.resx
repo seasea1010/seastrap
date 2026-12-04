@@ -1418,6 +1418,42 @@ Please close any applications that may be using Roblox's files, and relaunch.</v
     <value>All Tide logs</value>
     <comment>Label that appears next to a checkbox</comment>
   </data>
+  <data name="Menu.Bloxstrap.AppFont.Title" xml:space="preserve">
+    <value>App font</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.Description" xml:space="preserve">
+    <value>The font used for Tide's own windows and text. Choose a font installed on this PC, or download one from Google Fonts below.</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Title" xml:space="preserve">
+    <value>Add a font from Google Fonts</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Description" xml:space="preserve">
+    <value>Downloads the regular (400) and bold (700) weights of the family. Downloaded fonts can be used for both Tide and the Roblox client.</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Placeholder" xml:space="preserve">
+    <value>e.g. Noto Sans JP</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Failed" xml:space="preserve">
+    <value>Failed to download the font.</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.Title" xml:space="preserve">
+    <value>Roblox client font</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.Description" xml:space="preserve">
+    <value>Replaces the fonts used by the Roblox client with the selected font. Applied when Roblox launches, and re-applied automatically after Roblox updates. The original fonts are backed up inside the version folder.</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.Restore" xml:space="preserve">
+    <value>Restore original fonts</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.Restored" xml:space="preserve">
+    <value>The original Roblox fonts have been restored.</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.NothingToRestore" xml:space="preserve">
+    <value>There are no replaced fonts to restore.</value>
+  </data>
   <data name="App.OSDeprecation.Win7_81" xml:space="preserve">
     <value>Roblox no longer supports Windows 7 or 8.1. To continue playing Roblox, please upgrade to Windows 10 or newer.</value>
   </data>

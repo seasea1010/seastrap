@@ -26,6 +26,9 @@ namespace Seastrap.Models.Persistable
         public string? SelectedCustomTheme { get; set; } = null;
         public WebEnvironment WebEnvironment { get; set; } = WebEnvironment.Production;
         public bool ShowNewsfeed { get; set; } = true;
+        public string AppFontFamilyName { get; set; } = "";
+        public bool ClientFontEnabled { get; set; } = false;
+        public string ClientFontFamilyName { get; set; } = "";
 
         // integration configuration
         public bool EnableActivityTracking { get; set; } = true;

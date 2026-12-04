@@ -2908,6 +2908,114 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The font used for Tide&apos;s own windows and text. Choose a font installed on this PC, or download one from Google Fonts below..
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_Description {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add.
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Add {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloads the regular (400) and bold (700) weights of the family. Downloaded fonts can be used for both Tide and the Roblox client..
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Description {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to download the font..
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Failed {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to e.g. Noto Sans JP.
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Placeholder {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Placeholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add a font from Google Fonts.
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Title {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to App font.
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_Title {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replaces the fonts used by the Roblox client with the selected font. Applied when Roblox launches, and re-applied automatically after Roblox updates. The original fonts are backed up inside the version folder..
+        /// </summary>
+        public static string Menu_Bloxstrap_ClientFont_Description {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no replaced fonts to restore..
+        /// </summary>
+        public static string Menu_Bloxstrap_ClientFont_NothingToRestore {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.NothingToRestore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore original fonts.
+        /// </summary>
+        public static string Menu_Bloxstrap_ClientFont_Restore {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.Restore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The original Roblox fonts have been restored..
+        /// </summary>
+        public static string Menu_Bloxstrap_ClientFont_Restored {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.Restored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox client font.
+        /// </summary>
+        public static string Menu_Bloxstrap_ClientFont_Title {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.ClientFont.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Configure options related to Tide&apos;s behaviour itself..
         /// </summary>
         public static string Menu_Bloxstrap_Description {

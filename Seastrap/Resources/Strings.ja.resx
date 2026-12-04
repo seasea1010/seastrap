@@ -1438,6 +1438,42 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
     <value>すべてのTideログ</value>
     <comment>Label that appears next to a checkbox</comment>
   </data>
+  <data name="Menu.Bloxstrap.AppFont.Title" xml:space="preserve">
+    <value>アプリのフォント</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.Description" xml:space="preserve">
+    <value>Tide の画面や文字に使うフォントです。この PC に入っているフォントから選ぶか、下から Google Fonts のフォントをダウンロードできます。</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Title" xml:space="preserve">
+    <value>Google Fonts からフォントを追加</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Description" xml:space="preserve">
+    <value>そのフォントの通常（400）と太字（700）をダウンロードします。ダウンロードしたフォントは Tide と Roblox クライアントの両方で使えます。</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Placeholder" xml:space="preserve">
+    <value>例：Noto Sans JP</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Add" xml:space="preserve">
+    <value>追加</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Failed" xml:space="preserve">
+    <value>フォントのダウンロードに失敗しました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.Title" xml:space="preserve">
+    <value>Roblox クライアントのフォント</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.Description" xml:space="preserve">
+    <value>Roblox クライアントで使われるフォントを、選んだフォントに置き換えます。Roblox の起動時に適用され、Roblox のアップデート後も自動で適用し直されます。元のフォントはバージョン フォルダー内にバックアップされます。</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.Restore" xml:space="preserve">
+    <value>元のフォントに戻す</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.Restored" xml:space="preserve">
+    <value>Roblox のフォントを元に戻しました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.ClientFont.NothingToRestore" xml:space="preserve">
+    <value>戻せるフォントがありません。</value>
+  </data>
   <data name="App.OSDeprecation.Win7_81" xml:space="preserve">
     <value>RobloxはWindows 7や8.1のサポートを終了しました。Robloxをプレイしたい場合は、Windows 10以降にアップグレードしてください。</value>
   </data>
