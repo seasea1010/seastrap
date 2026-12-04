@@ -4218,6 +4218,15 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Currently applied: {0}.
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_AppliedFont {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.AppliedFont", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add.
         /// </summary>
         public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Add {

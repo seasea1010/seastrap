@@ -960,6 +960,9 @@
   <data name="Menu.Mods.Misc.CustomFont.Title" xml:space="preserve">
     <value>カスタムフォントを使う</value>
   </data>
+  <data name="Menu.Mods.Misc.CustomFont.AppliedFont" xml:space="preserve">
+    <value>適用中：{0}</value>
+  </data>
   <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Title" xml:space="preserve">
     <value>Google Fonts から選ぶ</value>
   </data>

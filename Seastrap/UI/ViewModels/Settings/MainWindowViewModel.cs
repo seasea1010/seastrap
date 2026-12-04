@@ -17,7 +17,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
         /// <summary>
         /// Set by Save and Launch: once the settings window has closed, the
-        /// window's Closed handler starts Roblox instead of terminating.
+        /// window's Closed handler starts a fresh Tide process to launch
+        /// Roblox (instead of running the bootstrapper in this process)
+        /// and this process terminates as usual.
         /// </summary>
         public bool LaunchRobloxAfterClose { get; private set; }
 
@@ -50,9 +52,10 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             // run the exact same save path as the Save button; only if it
             // completes do we flag the launch and close the window. the
-            // launch itself happens in the window's Closed handler (the
-            // same place test mode launches from), so this process is
-            // already on its way out when the bootstrapper starts.
+            // launch itself happens in the window's Closed handler, which
+            // starts a fresh Tide process for it (see MainWindow.xaml.cs),
+            // so the bootstrapper never has to run inside this dying
+            // settings process.
             SaveSettings();
 
             LaunchRobloxAfterClose = true;

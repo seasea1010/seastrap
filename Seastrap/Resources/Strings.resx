@@ -958,6 +958,9 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   <data name="Menu.Mods.Misc.CustomFont.Title" xml:space="preserve">
     <value>Use custom font</value>
   </data>
+  <data name="Menu.Mods.Misc.CustomFont.AppliedFont" xml:space="preserve">
+    <value>Currently applied: {0}</value>
+  </data>
   <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Title" xml:space="preserve">
     <value>Choose from Google Fonts</value>
   </data>

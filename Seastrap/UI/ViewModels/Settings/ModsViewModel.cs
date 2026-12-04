@@ -63,6 +63,62 @@ namespace Seastrap.UI.ViewModels.Settings
 
             OnPropertyChanged(nameof(ChooseCustomFontVisibility));
             OnPropertyChanged(nameof(DeleteCustomFontVisibility));
+            OnPropertyChanged(nameof(AppliedCustomFontDescription));
+        }
+
+        /// <summary>
+        /// Description text for the custom font card, naming the font that
+        /// is currently set to be applied. Null when no custom font is set,
+        /// which collapses the card's description area entirely.
+        /// </summary>
+        public string? AppliedCustomFontDescription
+        {
+            get
+            {
+                string? name = GetCustomFontFamilyName();
+
+                return name is null ? null : String.Format(Strings.Menu_Mods_Misc_CustomFont_AppliedFont, name);
+            }
+        }
+
+        /// <summary>
+        /// The family name of the font the custom font mod will apply,
+        /// read from the font file itself so it stays truthful for
+        /// file-dialog picks and across restarts. TextFontTask.NewState is
+        /// the file the mod copies to Paths.CustomFont when settings are
+        /// saved; right after this page loads it points at Paths.CustomFont
+        /// itself, so this reflects the applied font in every state the
+        /// card can be in. Falls back to the file name when the family
+        /// name cannot be read.
+        /// </summary>
+        private string? GetCustomFontFamilyName()
+        {
+            const string LOG_IDENT = "ModsViewModel::GetCustomFontFamilyName";
+
+            string? path = TextFontTask.NewState;
+
+            if (String.IsNullOrEmpty(path) || !File.Exists(path))
+                return null;
+
+            try
+            {
+                var glyphTypeface = new System.Windows.Media.GlyphTypeface(new Uri(path));
+
+                if (glyphTypeface.FamilyNames.TryGetValue(CultureInfo.GetCultureInfo("en-US"), out string? englishName) && !String.IsNullOrEmpty(englishName))
+                    return englishName;
+
+                string? anyName = glyphTypeface.FamilyNames.Values.FirstOrDefault();
+
+                if (!String.IsNullOrEmpty(anyName))
+                    return anyName;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Could not read a family name from '{path}'");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+
+            return Path.GetFileName(path);
         }
 
         public ICommand OpenModsFolderCommand => new RelayCommand(OpenModsFolder);
@@ -212,6 +268,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
             OnPropertyChanged(nameof(ChooseCustomFontVisibility));
             OnPropertyChanged(nameof(DeleteCustomFontVisibility));
+            OnPropertyChanged(nameof(AppliedCustomFontDescription));
             OnPropertyChanged(nameof(GoogleFontPreviewFamily));
             OnPropertyChanged(nameof(GoogleFontPreviewVisibility));
         }

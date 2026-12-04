@@ -46,8 +46,11 @@ namespace Seastrap.Utility
         private const string LOG_IDENT = "GoogleFontsService";
 
         // a user agent old enough that the css2 API answers with plain
-        // truetype font files (one file per weight, no woff2 subsets)
-        private const string CssUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_5) AppleWebKit/600.8.9 (KHTML, like Gecko) Version/7.1.8 Safari/537.85.17";
+        // truetype font files (one file per weight, no subsets). this has
+        // to be a really old safari: safari 7 already gets woff files,
+        // which the parser below (and the roblox client) cannot use, and
+        // every download then fails with "no downloadable fonts"
+        private const string CssUserAgent = "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_4; en-us) AppleWebKit/533.18.1 (KHTML, like Gecko) Version/5.0.2 Safari/533.18.5";
 
         private static readonly object _indexLock = new();
 
@@ -200,6 +203,12 @@ namespace Seastrap.Utility
 
                     byte[] data = await App.HttpClient.GetByteArrayAsync(face.Url);
 
+                    // never save something that isn't actually a font file
+                    // (e.g. a woff file under a .ttf name): the custom font
+                    // mod would consume it silently and nothing would change
+                    if (!IsFontFile(data))
+                        throw new InvalidOperationException($"Google Fonts returned a file for '{familyName}' (weight {face.Weight}) that is not a TrueType/OpenType font.");
+
                     await File.WriteAllBytesAsync(filePath, data);
 
                     family.Files.Add(new GoogleFontFile
@@ -229,6 +238,24 @@ namespace Seastrap.Utility
             App.Logger.WriteLine(LOG_IDENT, $"Downloaded '{family.Name}' ({family.Files.Count} file(s)) to {familyDirectory}");
 
             return family;
+        }
+
+        /// <summary>
+        /// Check the magic bytes of a downloaded file against the font
+        /// formats the custom font mod can consume (TTF, OTF, and the
+        /// older TrueType variants). Same idea as the header check the
+        /// file-dialog custom font picker does.
+        /// </summary>
+        private static bool IsFontFile(byte[] data)
+        {
+            if (data.Length < 4)
+                return false;
+
+            // 0x00010000 (ttf), 'OTTO' (otf), 'true' / 'typ1' (older truetype)
+            return (data[0] == 0x00 && data[1] == 0x01 && data[2] == 0x00 && data[3] == 0x00)
+                || (data[0] == (byte)'O' && data[1] == (byte)'T' && data[2] == (byte)'T' && data[3] == (byte)'O')
+                || (data[0] == (byte)'t' && data[1] == (byte)'r' && data[2] == (byte)'u' && data[3] == (byte)'e')
+                || (data[0] == (byte)'t' && data[1] == (byte)'y' && data[2] == (byte)'p' && data[3] == (byte)'1');
         }
 
         private record FontFaceInfo(string Family, int Weight, string? Subset, string Url);

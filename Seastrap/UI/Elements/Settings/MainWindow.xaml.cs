@@ -101,7 +101,19 @@ namespace Seastrap.UI.Elements.Settings
         private void WpfUiWindow_Closed(object sender, EventArgs e)
         {
             if (DataContext is MainWindowViewModel viewModel && viewModel.LaunchRobloxAfterClose)
-                LaunchHandler.LaunchRoblox(LaunchMode.Player);
+            {
+                // Save and Launch: don't run the bootstrapper inside this
+                // settings process, which is already on its way out. Start
+                // a fresh Tide process with the normal player launch flag
+                // instead (which ProcessLaunchArgs routes to the exact same
+                // bootstrapper a plain player launch gets), then terminate
+                // as usual.
+                App.Logger.WriteLine("MainWindow", "Save and Launch: starting a new process to launch Roblox");
+
+                Process.Start(Paths.Process, "-player");
+
+                App.SoftTerminate();
+            }
             else if (App.LaunchSettings.TestModeFlag.Active)
                 LaunchHandler.LaunchRoblox(LaunchMode.Player);
             else
