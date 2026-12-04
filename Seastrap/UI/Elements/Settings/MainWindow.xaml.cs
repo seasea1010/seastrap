@@ -100,7 +100,9 @@ namespace Seastrap.UI.Elements.Settings
 
         private void WpfUiWindow_Closed(object sender, EventArgs e)
         {
-            if (App.LaunchSettings.TestModeFlag.Active)
+            if (DataContext is MainWindowViewModel viewModel && viewModel.LaunchRobloxAfterClose)
+                LaunchHandler.LaunchRoblox(LaunchMode.Player);
+            else if (App.LaunchSettings.TestModeFlag.Active)
                 LaunchHandler.LaunchRoblox(LaunchMode.Player);
             else
                 App.SoftTerminate();

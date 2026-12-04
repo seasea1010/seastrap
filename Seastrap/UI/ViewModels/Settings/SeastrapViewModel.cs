@@ -6,6 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Win32;
 
+using FontFamily = System.Windows.Media.FontFamily;
+
 namespace Seastrap.UI.ViewModels.Settings
 {
     public class FontFamilyEntryViewModel : NotifyPropertyChangedViewModel
@@ -17,6 +19,41 @@ namespace Seastrap.UI.ViewModels.Settings
         public string Name { get; }
 
         public string DisplayName { get; }
+
+        private FontFamily? _previewFontFamily;
+        private bool _previewFontFamilyResolved;
+
+        /// <summary>
+        /// The font family used to render this entry in the picker, resolved
+        /// lazily through FontHelper so downloaded Google Fonts families
+        /// (which are file-based) render too. Null for the "default" entry
+        /// and when the family cannot be resolved, which makes the entry
+        /// render in the normal UI font.
+        /// </summary>
+        public FontFamily? PreviewFontFamily
+        {
+            get
+            {
+                if (!_previewFontFamilyResolved)
+                {
+                    _previewFontFamilyResolved = true;
+
+                    try
+                    {
+                        _previewFontFamily = FontHelper.ResolveFontFamily(Name);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine("FontFamilyEntryViewModel::PreviewFontFamily", $"Failed to resolve a preview font for '{Name}'");
+                        App.Logger.WriteException("FontFamilyEntryViewModel::PreviewFontFamily", ex);
+
+                        _previewFontFamily = null;
+                    }
+                }
+
+                return _previewFontFamily;
+            }
+        }
 
         public FontFamilyEntryViewModel(string name, string displayName)
         {
@@ -82,12 +119,20 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Settings.Prop.AppFontFamilyName = newValue;
 
                 OnPropertyChanged(nameof(AppFontFamilyName));
+                OnPropertyChanged(nameof(AppFontPreviewFamily));
 
                 // apply to all open windows right away; windows opened later
                 // get it from the class handler registered in Locale
                 FontHelper.ApplyToAllWindows();
             }
         }
+
+        /// <summary>
+        /// The resolved font family for the app font preview line, or null
+        /// when the default font is selected (the preview then renders in
+        /// the normal UI font).
+        /// </summary>
+        public FontFamily? AppFontPreviewFamily => ResolvePreviewFontFamily(AppFontFamilyName);
 
         public bool ClientFontEnabled
         {
@@ -108,6 +153,34 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Settings.Prop.ClientFontFamilyName = newValue;
 
                 OnPropertyChanged(nameof(ClientFontFamilyName));
+                OnPropertyChanged(nameof(ClientFontPreviewFamily));
+            }
+        }
+
+        /// <summary>
+        /// The resolved font family for the client font preview line, or
+        /// null when the default font is selected (the preview then renders
+        /// in the normal UI font).
+        /// </summary>
+        public FontFamily? ClientFontPreviewFamily => ResolvePreviewFontFamily(ClientFontFamilyName);
+
+        /// <summary>
+        /// Resolve a picker selection to a font family for previewing.
+        /// Resolution failures fall back to null (the default font) instead
+        /// of crashing the settings page.
+        /// </summary>
+        private static FontFamily? ResolvePreviewFontFamily(string familyName)
+        {
+            try
+            {
+                return FontHelper.ResolveFontFamily(familyName);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("SeastrapViewModel::ResolvePreviewFontFamily", $"Failed to resolve a preview font for '{familyName}'");
+                App.Logger.WriteException("SeastrapViewModel::ResolvePreviewFontFamily", ex);
+
+                return null;
             }
         }
 

@@ -2971,6 +2971,15 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to あのイーハトーヴォのすきとおった風。Roblox AaBbCc 1234567890.
+        /// </summary>
+        public static string Menu_Bloxstrap_Font_PreviewText {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.Font.PreviewText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Replaces the fonts used by the Roblox client with the selected font. Applied when Roblox launches, and re-applied automatically after Roblox updates. The original fonts are backed up inside the version folder..
         /// </summary>
         public static string Menu_Bloxstrap_ClientFont_Description {
@@ -4376,6 +4385,15 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Save {
             get {
                 return ResourceManager.GetString("Menu.Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save and Launch.
+        /// </summary>
+        public static string Menu_SaveAndLaunch {
+            get {
+                return ResourceManager.GetString("Menu.SaveAndLaunch", resourceCulture);
             }
         }
         

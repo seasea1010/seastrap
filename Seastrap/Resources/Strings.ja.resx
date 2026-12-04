@@ -999,6 +999,9 @@
   <data name="Menu.Save" xml:space="preserve">
     <value>保存</value>
   </data>
+  <data name="Menu.SaveAndLaunch" xml:space="preserve">
+    <value>保存して起動</value>
+  </data>
   <data name="Menu.SettingsSaved.Message" xml:space="preserve">
     <value>Robloxの次回起動時に適用されます。</value>
   </data>
@@ -1458,6 +1461,9 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   </data>
   <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Failed" xml:space="preserve">
     <value>フォントのダウンロードに失敗しました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.Font.PreviewText" xml:space="preserve">
+    <value>あのイーハトーヴォのすきとおった風。Roblox AaBbCc 1234567890</value>
   </data>
   <data name="Menu.Bloxstrap.ClientFont.Title" xml:space="preserve">
     <value>Roblox クライアントのフォント</value>

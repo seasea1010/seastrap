@@ -11,7 +11,15 @@ namespace Seastrap.UI.ViewModels.Settings
         
         public ICommand SaveSettingsCommand => new RelayCommand(SaveSettings);
         
+        public ICommand SaveAndLaunchCommand => new RelayCommand(SaveAndLaunch);
+        
         public ICommand CloseWindowCommand => new RelayCommand(CloseWindow);
+
+        /// <summary>
+        /// Set by Save and Launch: once the settings window has closed, the
+        /// window's Closed handler starts Roblox instead of terminating.
+        /// </summary>
+        public bool LaunchRobloxAfterClose { get; private set; }
 
         public EventHandler? RequestSaveNoticeEvent;
         
@@ -37,6 +45,20 @@ namespace Seastrap.UI.ViewModels.Settings
         private void OpenAbout() => new MainWindow().ShowDialog();
 
         private void CloseWindow() => RequestCloseWindowEvent?.Invoke(this, EventArgs.Empty);
+
+        private void SaveAndLaunch()
+        {
+            // run the exact same save path as the Save button; only if it
+            // completes do we flag the launch and close the window. the
+            // launch itself happens in the window's Closed handler (the
+            // same place test mode launches from), so this process is
+            // already on its way out when the bootstrapper starts.
+            SaveSettings();
+
+            LaunchRobloxAfterClose = true;
+
+            RequestCloseWindowEvent?.Invoke(this, EventArgs.Empty);
+        }
 
         private void SaveSettings()
         {

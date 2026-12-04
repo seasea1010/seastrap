@@ -997,6 +997,9 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   <data name="Menu.Save" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="Menu.SaveAndLaunch" xml:space="preserve">
+    <value>Save and Launch</value>
+  </data>
   <data name="Menu.SettingsSaved.Message" xml:space="preserve">
     <value>Changes will take effect the next time you launch Roblox.</value>
   </data>
@@ -1438,6 +1441,9 @@ Please close any applications that may be using Roblox's files, and relaunch.</v
   </data>
   <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Failed" xml:space="preserve">
     <value>Failed to download the font.</value>
+  </data>
+  <data name="Menu.Bloxstrap.Font.PreviewText" xml:space="preserve">
+    <value>あのイーハトーヴォのすきとおった風。Roblox AaBbCc 1234567890</value>
   </data>
   <data name="Menu.Bloxstrap.ClientFont.Title" xml:space="preserve">
     <value>Roblox client font</value>
