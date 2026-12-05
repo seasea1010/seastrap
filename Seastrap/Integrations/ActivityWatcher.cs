@@ -88,11 +88,24 @@ namespace Seastrap.Integrations
 
                 while (true)
                 {
-                    logFileInfo = new DirectoryInfo(logDirectory)
+                    var candidate = new DirectoryInfo(logDirectory)
                         .GetFiles()
                         .Where(x => x.Name.Contains("Player", StringComparison.OrdinalIgnoreCase) && x.CreationTime <= DateTime.Now)
                         .OrderByDescending(x => x.CreationTime)
-                        .First();
+                        .FirstOrDefault();
+
+                    // no matching log file exists yet (e.g. the folder was
+                    // created ahead of the client): wait for one instead of
+                    // throwing out of this async void method, which would
+                    // take the whole watcher process down
+                    if (candidate is null)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "No Roblox log file exists yet, waiting...");
+                        await Task.Delay(1000);
+                        continue;
+                    }
+
+                    logFileInfo = candidate;
 
                     if (logFileInfo.CreationTime.AddSeconds(15) > DateTime.Now)
                         break;

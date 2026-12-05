@@ -56,20 +56,12 @@ namespace Seastrap
 
         private string DecryptCookie(StoredAccount account)
         {
-            string cookie = CookieVault.Unprotect(account.EncryptedCookie);
-
-            // transparent migration: if the stored value predates the
-            // strongest scheme this machine supports, re-encrypt it now and
-            // persist the store so the weaker value does not linger on disk
-            string? migrated = CookieVault.TryMigrate(account.EncryptedCookie, cookie);
-
-            if (migrated is not null)
-            {
-                account.EncryptedCookie = migrated;
-                Save();
-            }
-
-            return cookie;
+            // CookieVault.Unprotect already performs the transparent
+            // migration itself: it re-encrypts weaker values with the
+            // strongest scheme this machine supports and persists the
+            // upgraded value for registered accounts (TryMigrateOnRead).
+            // Migrating again here would only write the store twice.
+            return CookieVault.Unprotect(account.EncryptedCookie);
         }
 
         /// <summary>

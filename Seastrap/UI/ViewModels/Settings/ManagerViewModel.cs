@@ -160,6 +160,7 @@ namespace Seastrap.UI.ViewModels.Settings
     {
         private bool _isInstalled;
         private bool _isBusy;
+        private ImageSource? _posterIcon;
 
         public string Code { get; set; } = String.Empty;
 
@@ -189,6 +190,24 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 _isBusy = value;
                 OnPropertyChanged(nameof(IsBusy));
+                OnPropertyChanged(nameof(CanAct));
+            }
+        }
+
+        public bool CanAct => !IsBusy;
+
+        /// <summary>
+        /// Poster artwork for this client: the genuine era icon of the
+        /// client's own player executable (from the install-time cache or a
+        /// live extraction), otherwise the bundled genuine classic emblem.
+        /// </summary>
+        public ImageSource? PosterIcon
+        {
+            get => _posterIcon;
+            set
+            {
+                _posterIcon = value;
+                OnPropertyChanged(nameof(PosterIcon));
             }
         }
 
@@ -456,6 +475,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand InstallClassicCommand => new AsyncRelayCommand<ClassicClientEntryViewModel>(InstallClassicAsync);
 
+        public ICommand ClassicCardActionCommand => new AsyncRelayCommand<ClassicClientEntryViewModel>(SelectAndActClassicAsync);
+
         public ICommand LaunchClassicCommand => new AsyncRelayCommand(LaunchClassicAsync);
 
         public ICommand DeleteClassicCommand => new AsyncRelayCommand(DeleteClassicAsync);
@@ -596,7 +617,8 @@ namespace Seastrap.UI.ViewModels.Settings
                         Name = client.Name,
                         Description = client.Description,
                         SizeBytes = client.Size,
-                        IsInstalled = isInstalled
+                        IsInstalled = isInstalled,
+                        PosterIcon = GetClassicPosterIcon(client.Code, isInstalled)
                     });
                 }
 
@@ -661,7 +683,21 @@ namespace Seastrap.UI.ViewModels.Settings
         private void RefreshClassicEntry(ClassicClientEntryViewModel entry)
         {
             entry.IsInstalled = Seastrap.ClassicClients.IsClientInstalled(entry.Code);
+            entry.PosterIcon = GetClassicPosterIcon(entry.Code, entry.IsInstalled);
             entry.OnPropertyChanged(nameof(ClassicClientEntryViewModel.SizeText));
+        }
+
+        private async Task SelectAndActClassicAsync(ClassicClientEntryViewModel? entry)
+        {
+            if (entry is null || entry.IsBusy)
+                return;
+
+            SelectedClassic = entry;
+
+            if (entry.IsInstalled)
+                await LaunchClassicAsync();
+            else
+                await InstallClassicAsync(entry);
         }
 
         private async Task InstallClassicAsync(ClassicClientEntryViewModel? entry)
@@ -707,7 +743,17 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Failed to launch the classic client {entry.Code}");
                 App.Logger.WriteException(LOG_IDENT, ex);
-                Frontend.ShowMessageBox(String.Format(Strings.Menu_Manager_Classic_LaunchFailed, ex.Message), MessageBoxImage.Error);
+
+                string message = String.Format(Strings.Menu_Manager_Classic_LaunchFailed, ex.Message);
+
+                // ERROR_SXS_CANT_START (14001): the era client's Visual C++
+                // runtime could not be loaded. Name the reason category
+                // plainly instead of leaving only Windows' side-by-side
+                // wording.
+                if (ex is System.ComponentModel.Win32Exception { NativeErrorCode: 14001 })
+                    message += $"\n\n{Strings.Menu_Manager_Classic_SideBySideFailed}";
+
+                Frontend.ShowMessageBox(message, MessageBoxImage.Error);
             }
             finally
             {
@@ -876,6 +922,88 @@ namespace Seastrap.UI.ViewModels.Settings
             }
 
             return GetFallbackIcon(product);
+        }
+
+        private static BitmapSource? _classicFallbackIcon;
+
+        /// <summary>
+        /// The bundled classic emblem, used before a client is installed.
+        /// This is genuine Roblox artwork: the icon embedded in the era
+        /// clients' own executables (extracted from the archive's 2012
+        /// client), not a redrawn imitation.
+        /// </summary>
+        private static BitmapSource GetClassicFallbackIcon()
+        {
+            lock (_fallbackIconLock)
+            {
+                return _classicFallbackIcon ??= LoadBundledIcon("RobloxClassicIcon.png");
+            }
+        }
+
+        private static BitmapSource? LoadFileIcon(string path)
+        {
+            try
+            {
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.UriSource = new Uri(path);
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to load the cached icon at {path}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Poster artwork for a classic client, most genuine first: the
+        /// install-time icon cache (the client's own exe icon, extracted when
+        /// it was installed), then a live extraction for clients installed
+        /// before the cache existed (which also backfills the cache), then
+        /// the bundled genuine classic emblem.
+        /// </summary>
+        private static ImageSource GetClassicPosterIcon(string code, bool isInstalled)
+        {
+            try
+            {
+                string cachePath = Seastrap.ClassicClients.ClientIconCachePath(code);
+
+                if (File.Exists(cachePath))
+                {
+                    var cached = LoadFileIcon(cachePath);
+
+                    if (cached is not null)
+                        return cached;
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to read the icon cache of client {code}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+
+            if (isInstalled)
+            {
+                string? exePath = Seastrap.ClassicClients.GetClientPlayerExePath(code);
+
+                if (!String.IsNullOrEmpty(exePath))
+                {
+                    var extracted = IconExtractor.GetJumboIcon(exePath);
+
+                    if (extracted is not null)
+                    {
+                        Seastrap.ClassicClients.SaveClientIconCache(code, extracted);
+                        return extracted;
+                    }
+                }
+            }
+
+            return GetClassicFallbackIcon();
         }
 
         private static List<ManagerInstallEntryViewModel> BuildEntries()

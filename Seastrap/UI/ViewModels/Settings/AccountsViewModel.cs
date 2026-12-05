@@ -122,17 +122,35 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async void AddAccount()
         {
-            var dialog = new AddAccountDialog();
-            dialog.ShowDialog();
+            // async void: everything, including the dialog and the final
+            // Refresh(), stays inside a try/catch so a failure surfaces as
+            // an error dialog instead of crashing the app
+            try
+            {
+                var dialog = new AddAccountDialog();
+                dialog.ShowDialog();
 
-            if (dialog.Result != MessageBoxResult.OK)
-                return;
+                if (dialog.Result != MessageBoxResult.OK)
+                    return;
 
-            string cookie = dialog.Cookie;
+                string cookie = dialog.Cookie;
 
-            if (String.IsNullOrWhiteSpace(cookie))
-                return;
+                if (String.IsNullOrWhiteSpace(cookie))
+                    return;
 
+                await AddAccountWithCookie(cookie);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("AccountsViewModel::AddAccount", "Failed to add an account");
+                App.Logger.WriteException("AccountsViewModel::AddAccount", ex);
+
+                Frontend.ShowMessageBox(Strings.Dialog_AddAccount_InvalidCookie, MessageBoxImage.Error);
+            }
+        }
+
+        private async Task AddAccountWithCookie(string cookie)
+        {
             try
             {
                 await App.Accounts.AddAccountAsync(cookie);
@@ -190,10 +208,19 @@ namespace Seastrap.UI.ViewModels.Settings
             Refresh();
         }
 
+        private bool _launchInProgress;
+
         private async void LaunchAccount(AccountEntryViewModel? entry)
         {
             if (entry is null)
                 return;
+
+            // a double-click would otherwise fetch two one-time tickets and
+            // start two Tide processes for the same account
+            if (_launchInProgress)
+                return;
+
+            _launchInProgress = true;
 
             try
             {
@@ -205,6 +232,10 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException("AccountsViewModel::LaunchAccount", ex);
 
                 Frontend.ShowMessageBox(Strings.Menu_Accounts_LaunchFailed, MessageBoxImage.Error);
+            }
+            finally
+            {
+                _launchInProgress = false;
             }
         }
     }

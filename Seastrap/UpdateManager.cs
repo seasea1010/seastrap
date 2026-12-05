@@ -33,7 +33,10 @@ namespace Seastrap
 
         // dedicated client with a long timeout: the shared App.HttpClient has
         // a 30 second total timeout, which is far too short for exe downloads
-        private static readonly HttpClient _http = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromMinutes(15) };
+        // AllowAutoRedirect stays off: the password header must only ever
+        // go to the update server itself, and a redirect target is never
+        // re-validated, so redirects are treated as failures instead
+        private static readonly HttpClient _http = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(15) };
 
         private static Timer? _timer;
         private static bool _initialized = false;
@@ -285,9 +288,18 @@ namespace Seastrap
 
                             byte[] buffer = new byte[81920];
                             int read;
+                            long totalRead = 0;
 
                             while ((read = await contentStream.ReadAsync(buffer, downloadCts.Token)) > 0)
                             {
+                                totalRead += read;
+
+                                // enforce the advertised size while streaming,
+                                // not just after the fact, so a buggy or hostile
+                                // feed cannot fill the disk with an endless body
+                                if (feed.Size > 0 && totalRead > feed.Size)
+                                    throw new InvalidDataException("Downloaded update is larger than the size advertised by the feed");
+
                                 hash.AppendData(buffer, 0, read);
                                 await fileStream.WriteAsync(buffer.AsMemory(0, read), downloadCts.Token);
                             }
@@ -317,7 +329,8 @@ namespace Seastrap
 
                         if (downloadLocation is not null)
                         {
-                            try { File.Delete(downloadLocation); } catch (Exception) { }
+                            try { File.Delete(downloadLocation); }
+                            catch (Exception deleteEx) { App.Logger.WriteLine(LOG_IDENT, $"Could not delete the failed update download {downloadLocation}: {deleteEx.Message}"); }
                             downloadLocation = null;
                         }
 
@@ -332,7 +345,8 @@ namespace Seastrap
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Downloaded update failed signature verification, deleting it and aborting the update");
 
-                        try { File.Delete(downloadLocation); } catch (Exception) { }
+                        try { File.Delete(downloadLocation); }
+                        catch (Exception deleteEx) { App.Logger.WriteLine(LOG_IDENT, $"Could not delete the rejected update download {downloadLocation}: {deleteEx.Message}"); }
                         downloadLocation = null;
 
                         Frontend.ShowMessageBox(String.Format(Strings.Bootstrapper_AutoUpdateFailed, feed.Version), MessageBoxImage.Error);
@@ -375,7 +389,8 @@ namespace Seastrap
 
                 if (downloadLocation is not null)
                 {
-                    try { File.Delete(downloadLocation); } catch (Exception) { }
+                    try { File.Delete(downloadLocation); }
+                    catch (Exception deleteEx) { App.Logger.WriteLine(LOG_IDENT, $"Could not delete the update download {downloadLocation}: {deleteEx.Message}"); }
                 }
 
                 RegisterFailure();

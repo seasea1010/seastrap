@@ -269,12 +269,21 @@ namespace Seastrap.UI.ViewModels.Settings
                 DownloadedGoogleFonts.Add(name);
         }
 
+        private bool _addingGoogleFont;
+
         private async void AddGoogleFont()
         {
+            // a double-click must not start two downloads of the same
+            // family racing each other into the same folder
+            if (_addingGoogleFont)
+                return;
+
             string familyName = GoogleFontFamilyInput.Trim();
 
             if (String.IsNullOrEmpty(familyName))
                 return;
+
+            _addingGoogleFont = true;
 
             try
             {
@@ -291,6 +300,10 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException("ModsViewModel::AddGoogleFont", ex);
 
                 Frontend.ShowMessageBox($"{Strings.Menu_Mods_Misc_CustomFont_GoogleFonts_Failed}\n\n{ex.Message}", MessageBoxImage.Error);
+            }
+            finally
+            {
+                _addingGoogleFont = false;
             }
         }
 

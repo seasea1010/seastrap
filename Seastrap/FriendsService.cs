@@ -89,12 +89,18 @@ namespace Seastrap
 
                 foreach (var batch in friends.Chunk(PresenceBatchSize))
                 {
+                    // each batch gets its own timeout budget: sharing the
+                    // single token of the whole load makes a large friend
+                    // list predictably run out of time partway through and
+                    // fail the entire load
+                    using var batchTimeout = new CancellationTokenSource(RequestTimeout);
+
                     var presenceResponse = await SendAuthenticatedAsync<PresenceUsersResponse>(
                         HttpMethod.Post,
                         "https://presence.roblox.com/v1/presence/users",
                         cookie,
                         new PresenceUsersRequest { UserIds = batch.Select(x => x.Id).ToList() },
-                        timeout.Token);
+                        batchTimeout.Token);
 
                     presences.AddRange(presenceResponse.UserPresences);
                 }

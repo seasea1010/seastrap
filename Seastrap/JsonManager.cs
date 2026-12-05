@@ -17,6 +17,13 @@
 
         public bool Loaded { get; protected set; } = false;
 
+        /// <summary>
+        /// True when the last Load() found a file on disk but could not read
+        /// it, so the in-memory values are defaults rather than the user's
+        /// data. Save() takes extra care in that case (see below).
+        /// </summary>
+        public bool LoadFailed { get; private set; } = false;
+
         public virtual string ClassName { get; }
 
         public virtual string FileName => $"{ClassName}.json";
@@ -78,10 +85,14 @@
                         message = Strings.JsonManager_SettingsLoadFailed;
                     else if (ClassName == nameof(FastFlagManager))
                         message = Strings.JsonManager_FastFlagsLoadFailed;
+                    else if (ClassName == "Accounts")
+                        message = Strings.JsonManager_AccountsLoadFailed;
 
                     if (!String.IsNullOrEmpty(message))
                         Frontend.ShowMessageBox($"{message}\n\n{ex.Message}", System.Windows.MessageBoxImage.Warning);
                 }
+
+                LoadFailed = true;
 
                 // Always preserve the file that failed to load as a backup,
                 // regardless of alertFailure. The original file is left
@@ -116,6 +127,25 @@
             string directory = Path.GetDirectoryName(FileLocation)!;
 
             Directory.CreateDirectory(directory);
+
+            // When the on-disk file could not be loaded this session, the
+            // in-memory values are defaults, so saving would silently
+            // replace data we never managed to read. Refresh the backup of
+            // whatever is on disk right now before overwriting it, so the
+            // original stays recoverable from the .bak file.
+            if (LoadFailed && File.Exists(FileLocation))
+            {
+                try
+                {
+                    File.Copy(FileLocation, FileLocation + ".bak", true);
+                    App.Logger.WriteLine(LOG_IDENT, "The file on disk could not be loaded this session; refreshed its .bak backup before overwriting");
+                }
+                catch (Exception backupEx)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to refresh the backup before overwriting an unreadable file");
+                    App.Logger.WriteException(LOG_IDENT, backupEx);
+                }
+            }
 
             // write to a temp file in the same directory first, then replace
             // the target, so a reader in another process never observes a
@@ -155,6 +185,27 @@
                 Frontend.ShowMessageBox(errorMessage, System.Windows.MessageBoxImage.Warning);
 
                 return;
+            }
+            catch (Exception ex)
+            {
+                // Non-IO failures (serialization, File.Replace edge cases):
+                // the existing file is still intact thanks to the temp-file
+                // dance, but the temp file must not be left behind. Log and
+                // clean up, then let the caller see the failure.
+                App.Logger.WriteLine(LOG_IDENT, "Failed to save");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                try
+                {
+                    if (File.Exists(tempFileLocation))
+                        File.Delete(tempFileLocation);
+                }
+                catch
+                {
+                    // best effort cleanup only
+                }
+
+                throw;
             }
 
             App.Logger.WriteLine(LOG_IDENT, "Save complete!");

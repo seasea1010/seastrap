@@ -363,6 +363,28 @@ namespace Seastrap
             App.SendStat("installAction", "uninstall");
         }
 
+        /// <summary>
+        /// Hands over to the installed copy at the end of an upgrade flow.
+        /// A failure to start it (e.g. the file was quarantined in the
+        /// meantime) must not crash the upgrade itself: the update is
+        /// already complete at this point, so log it and let the caller
+        /// terminate as planned; the user can start Tide manually.
+        /// </summary>
+        private static void StartInstalledCopy(ProcessStartInfo startInfo)
+        {
+            const string LOG_IDENT = "Installer::StartInstalledCopy";
+
+            try
+            {
+                Process.Start(startInfo);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "The installed copy could not be started automatically; it can be started manually");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
         public static void HandleUpgrade()
         {
             const string LOG_IDENT = "Installer::HandleUpgrade";
@@ -412,6 +434,10 @@ namespace Seastrap
 
             Filesystem.AssertReadOnly(Paths.Application);
 
+            // the lock must cover the whole swap below (backup, copy,
+            // restore), not just the acquisition check: releasing it here
+            // would let two concurrent upgraders interleave their file
+            // operations and corrupt the installed executable
             using (var ipl = new InterProcessLock("AutoUpdater", TimeSpan.FromSeconds(5)))
             {
                 if (!ipl.IsAcquired)
@@ -419,7 +445,6 @@ namespace Seastrap
                     App.Logger.WriteLine(LOG_IDENT, "Failed to update! (Could not obtain singleton mutex)");
                     return;
                 }
-            }
 
             // safety backup of the installed executable, so a failed copy
             // can be rolled back instead of leaving a broken install behind
@@ -439,6 +464,14 @@ namespace Seastrap
             {
                 App.Logger.WriteLine(LOG_IDENT, "Failed to back up the installed executable");
                 App.Logger.WriteException(LOG_IDENT, ex);
+            }
+
+            // without a safety backup there is no way back from a failed
+            // copy: leave the installed executable untouched in that case
+            if (!backupCreated && File.Exists(Paths.Application))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Auto-upgrade aborted: the safety backup failed, leaving the installed executable untouched");
+                return;
             }
 
             if (!CopyExecutableIntoPlace())
@@ -461,6 +494,17 @@ namespace Seastrap
             }
 
             FinishUpgradeInstall(existingVer, currentVer, isAutoUpgrade);
+
+            // record the backup for the same stale-.bak cleanup the manual
+            // path gets, so an auto-upgrade backup does not linger forever.
+            // App.Version is stored (not the ProductVersion string) because
+            // the cleanup check compares against App.Version.
+            if (backupCreated)
+            {
+                App.State.Prop.PendingBakCleanupVersion = App.Version;
+                App.State.Save();
+            }
+            }
         }
 
         /// <summary>
@@ -521,17 +565,34 @@ namespace Seastrap
             using var runningCert = SignatureVerifier.GetSignerCertificate(Paths.Process);
             using var installedCert = SignatureVerifier.GetSignerCertificate(Paths.Application);
 
+            // a certificate that is present but whose signature no longer
+            // verifies means the file was changed after it was signed:
+            // treat it exactly like a different signer
+            bool runningSignatureIntact = runningCert is null || SignatureVerifier.VerifySignatureIntegrity(Paths.Process);
+
             bool signerMismatch = (runningCert is null) != (installedCert is null)
                 || (runningCert is not null && installedCert is not null
-                    && !String.Equals(runningCert.Thumbprint, installedCert.Thumbprint, StringComparison.OrdinalIgnoreCase));
+                    && !String.Equals(runningCert.Thumbprint, installedCert.Thumbprint, StringComparison.OrdinalIgnoreCase))
+                || !runningSignatureIntact;
 
             if (runningCert is null && installedCert is null)
                 App.Logger.WriteLine(LOG_IDENT, "Manual update: both executables are unsigned");
 
+            if (!runningSignatureIntact)
+                App.Logger.WriteLine(LOG_IDENT, "Manual update: the running executable's signature does not verify");
+
             // comparing installed against running: GreaterThan means the
             // installed version is the newer one (a downgrade), LessThan
             // means the running version is newer, Equal is the same version
-            Utilities.TryCompareVersions(installedVersion, runningVersion, out var versionComparison);
+            if (!Utilities.TryCompareVersions(installedVersion, runningVersion, out var versionComparison))
+            {
+                // unparseable versions must not silently become "Equal"
+                // (which would misclassify the update as a reinstall, or
+                // even as a same-version handover): fall back to the
+                // content comparison
+                App.Logger.WriteLine(LOG_IDENT, $"Manual update: could not parse versions (installed '{installedVersion}', running '{runningVersion}')");
+                versionComparison = md5Equal ? VersionComparison.Equal : VersionComparison.LessThan;
+            }
 
             var forwardedStartInfo = BuildForwardedStartInfo();
 
@@ -568,7 +629,7 @@ namespace Seastrap
                     MessageBoxImage.Information
                 );
 
-                Process.Start(forwardedStartInfo);
+                StartInstalledCopy(forwardedStartInfo);
                 App.Terminate();
                 return;
             }
@@ -658,14 +719,19 @@ namespace Seastrap
 
             FinishUpgradeInstall(existingVer, currentVer, false);
 
-            App.State.Prop.LastManualUpdateVersion = runningVersion;
-            App.State.Prop.PendingUpdateNoticeVersion = runningVersion;
-            App.State.Prop.PendingBakCleanupVersion = runningVersion;
+            // all three markers are compared against App.Version (or the
+            // update feed's version, which uses the same format), so store
+            // App.Version rather than the FileVersionInfo ProductVersion
+            // string, whose format can differ (e.g. a trailing ".0") and
+            // would leave every marker unmatched forever
+            App.State.Prop.LastManualUpdateVersion = App.Version;
+            App.State.Prop.PendingUpdateNoticeVersion = App.Version;
+            App.State.Prop.PendingBakCleanupVersion = App.Version;
             App.State.Save();
 
             App.Logger.WriteLine(LOG_IDENT, $"Manual update from v{installedVersion} to v{runningVersion} finished, launching the installed copy");
 
-            Process.Start(forwardedStartInfo);
+            StartInstalledCopy(forwardedStartInfo);
             App.Terminate();
         }
 
@@ -1011,7 +1077,7 @@ namespace Seastrap
                     );
 
                     if (result == MessageBoxResult.Yes)
-                        Process.Start(forwardedStartInfo);
+                        StartInstalledCopy(forwardedStartInfo);
 
                     App.Terminate();
                 }

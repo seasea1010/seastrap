@@ -99,7 +99,7 @@ namespace Seastrap
 
             startInfo.ArgumentList.Add(deeplink);
 
-            Process.Start(startInfo);
+            using var launchedProcess = Process.Start(startInfo);
 
             App.Logger.WriteLine(LOG_IDENT, $"Launched place {placeId}");
         }

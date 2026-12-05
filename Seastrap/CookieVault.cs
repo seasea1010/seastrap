@@ -56,6 +56,7 @@ namespace Seastrap
         private const int NonceSize = 12;
         private const int TagSize = 16;
         private const int EntropySize = 32;
+        private const int ErrorNotFound = 1168; // ERROR_NOT_FOUND
 
         private enum Scheme
         {
@@ -69,7 +70,7 @@ namespace Seastrap
         // availability probes are cached for the lifetime of the process
         private static bool? _tpmAvailable;
         private static byte[]? _entropy;
-        private static bool _entropyUnavailable;
+        private static DateTime _entropyRetryAfter = DateTime.MinValue;
 
         #region Public API
 
@@ -134,6 +135,12 @@ namespace Seastrap
         {
             if (storedValue is null)
                 throw new ArgumentNullException(nameof(storedValue));
+
+            // an empty stored value (hand-edited or partially migrated
+            // store) is corrupt data, not a legacy value: fail with a clear
+            // error instead of a raw DPAPI CryptographicException
+            if (storedValue.Length == 0)
+                throw new InvalidDataException("The stored cookie value is empty");
 
             lock (_lock)
             {
@@ -227,9 +234,12 @@ namespace Seastrap
                     ? $"Migrated a stored cookie from scheme {SchemeName(GetScheme(storedValue))} to scheme {SchemeName(GetScheme(migrated))}"
                     : $"Migrated a stored cookie from scheme {SchemeName(GetScheme(storedValue))} to scheme {SchemeName(GetScheme(migrated))} in memory only (no matching account entry to persist it to)");
             }
-            catch
+            catch (Exception ex)
             {
-                // migration must never break a read that already succeeded
+                // migration must never break a read that already succeeded,
+                // but a persistently failing migration must stay diagnosable
+                App.Logger.WriteLine(LOG_IDENT, "Cookie migration on read failed");
+                App.Logger.WriteException(LOG_IDENT, ex);
             }
         }
 
@@ -256,8 +266,10 @@ namespace Seastrap
                     return Protect(plaintextCookie);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                App.Logger.WriteLine("CookieVault::TryMigrate", "Cookie migration failed");
+                App.Logger.WriteException("CookieVault::TryMigrate", ex);
                 return null;
             }
         }
@@ -401,9 +413,11 @@ namespace Seastrap
             {
                 _tpmAvailable = NCryptOpenStorageProvider(out provider, PlatformCryptoProvider, 0) == 0;
             }
-            catch
+            catch (Exception ex)
             {
                 _tpmAvailable = false;
+                App.Logger.WriteLine("CookieVault::IsTpmAvailable", "The TPM provider probe threw; TPM cookie protection is treated as unavailable this session");
+                App.Logger.WriteException("CookieVault::IsTpmAvailable", ex);
             }
             finally
             {
@@ -676,23 +690,35 @@ namespace Seastrap
         /// </summary>
         private static byte[]? GetEntropy()
         {
+            const string LOG_IDENT = "CookieVault::GetEntropy";
+
             if (_entropy is not null)
                 return _entropy;
 
-            if (_entropyUnavailable)
+            if (DateTime.UtcNow < _entropyRetryAfter)
                 return null;
 
             try
             {
                 _entropy = ReadEntropy() ?? CreateEntropy();
             }
-            catch
+            catch (Exception ex)
             {
                 _entropy = null;
+                App.Logger.WriteLine(LOG_IDENT, "Failed to obtain the cookie entropy");
+                App.Logger.WriteException(LOG_IDENT, ex);
             }
 
             if (_entropy is null)
-                _entropyUnavailable = true;
+            {
+                // Do not latch the failure for the rest of the process: a
+                // transient Credential Manager error would otherwise
+                // downgrade every cookie written this session to legacy
+                // DPAPI and leave existing entropy-protected cookies
+                // unreadable until restart. Back off briefly, then retry
+                // on a later call.
+                _entropyRetryAfter = DateTime.UtcNow.AddMinutes(1);
+            }
 
             return _entropy;
         }
@@ -700,7 +726,18 @@ namespace Seastrap
         private static byte[]? ReadEntropy()
         {
             if (!CredRead(EntropyTargetName, CredTypeGeneric, 0, out IntPtr credentialPtr))
+            {
+                int error = Marshal.GetLastWin32Error();
+
+                // ERROR_NOT_FOUND is the normal first-run case and stays
+                // silent; anything else means the stored entropy may well
+                // exist but could not be read, which callers must not
+                // mistake for "missing".
+                if (error != ErrorNotFound)
+                    App.Logger.WriteLine("CookieVault::ReadEntropy", $"CredRead for the cookie entropy failed with Win32 error {error}");
+
                 return null;
+            }
 
             try
             {
@@ -717,6 +754,24 @@ namespace Seastrap
             {
                 CredFree(credentialPtr);
             }
+        }
+
+        /// <summary>
+        /// True only when Credential Manager definitively reports that the
+        /// entropy credential does not exist. Any other read failure
+        /// (service busy, access denied, ...) returns false: treating those
+        /// as "missing" would let CreateEntropy overwrite the stored
+        /// entropy and orphan every cookie protected with it.
+        /// </summary>
+        private static bool IsEntropyConfirmedMissing()
+        {
+            if (CredRead(EntropyTargetName, CredTypeGeneric, 0, out IntPtr credentialPtr))
+            {
+                CredFree(credentialPtr);
+                return false;
+            }
+
+            return Marshal.GetLastWin32Error() == ErrorNotFound;
         }
 
         /// <summary>
@@ -763,6 +818,17 @@ namespace Seastrap
 
                 if (existing is not null)
                     return existing;
+
+                // ReadEntropy also returns null when Credential Manager
+                // fails transiently. Generating a fresh entropy in that
+                // case would overwrite the stored one and orphan every
+                // cookie protected with it, so only generate when the
+                // credential is confirmed absent (ERROR_NOT_FOUND).
+                if (!IsEntropyConfirmedMissing())
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "The cookie entropy could not be read but is not confirmed missing; refusing to generate a replacement");
+                    return null;
+                }
 
                 byte[] entropy = new byte[EntropySize];
 

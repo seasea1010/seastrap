@@ -268,13 +268,15 @@ namespace Seastrap.Utility
 
             try
             {
-                Directory.CreateDirectory(familyDirectory);
+                // download and validate every file before writing any of
+                // them: the files land in the family's existing folder, so
+                // writing as we go would leave a re-download that failed
+                // halfway (network error, one bad file) with the working
+                // family that was there before destroyed behind it
+                var downloadedData = new List<byte[]>();
 
                 foreach (var face in chosenFaces)
                 {
-                    string fileName = $"{folderName}-{face.Weight}.ttf";
-                    string filePath = Path.Combine(familyDirectory, fileName);
-
                     byte[] data = await DownloadFontFileAsync(face.Url, familyName, face.Weight);
 
                     // never save something that isn't actually a font file
@@ -283,7 +285,18 @@ namespace Seastrap.Utility
                     if (!IsFontFile(data))
                         throw new InvalidOperationException($"Google Fonts returned a file for '{familyName}' (weight {face.Weight}) that is not a TrueType/OpenType font.");
 
-                    await File.WriteAllBytesAsync(filePath, data);
+                    downloadedData.Add(data);
+                }
+
+                Directory.CreateDirectory(familyDirectory);
+
+                for (int i = 0; i < chosenFaces.Count; i++)
+                {
+                    var face = chosenFaces[i];
+                    string fileName = $"{folderName}-{face.Weight}.ttf";
+                    string filePath = Path.Combine(familyDirectory, fileName);
+
+                    await File.WriteAllBytesAsync(filePath, downloadedData[i]);
 
                     writtenFilePaths.Add(filePath);
 
@@ -612,7 +625,16 @@ namespace Seastrap.Utility
 
                 string contents = JsonSerializer.Serialize(_index, new JsonSerializerOptions { WriteIndented = true });
 
-                File.WriteAllText(IndexFilePath, contents);
+                // write via a temp file + replace, like JsonManager, so a
+                // crash mid-save cannot corrupt the index
+                string tempIndexPath = IndexFilePath + ".tmp";
+
+                File.WriteAllText(tempIndexPath, contents);
+
+                if (File.Exists(IndexFilePath))
+                    File.Replace(tempIndexPath, IndexFilePath, null);
+                else
+                    File.Move(tempIndexPath, IndexFilePath);
             }
             catch (Exception ex)
             {

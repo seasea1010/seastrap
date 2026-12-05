@@ -233,7 +233,10 @@ namespace Seastrap
                     App.Logger.WriteLine(LOG_IDENT, "Multi-instance mutex could not be acquired, this launch may be handed over to an already running instance");
             }
 
-            if (App.Settings.Prop.ConfirmLaunches && !App.Settings.Prop.EnableMultiInstance && launchMode != LaunchMode.Studio && Mutex.TryOpenExisting(MultiInstanceHandler.SingletonMutexName, out var _))
+            bool singletonMutexExists = Mutex.TryOpenExisting(MultiInstanceHandler.SingletonMutexName, out var singletonMutex);
+            singletonMutex?.Dispose();
+
+            if (App.Settings.Prop.ConfirmLaunches && !App.Settings.Prop.EnableMultiInstance && launchMode != LaunchMode.Studio && singletonMutexExists)
             {
                 // this currently doesn't work very well since it relies on checking the existence of the singleton mutex
                 // which often hangs around for a few seconds after the window closes

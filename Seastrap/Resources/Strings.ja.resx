@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1212,6 +1212,9 @@
   <data name="Menu.Manager.Classic.LaunchFailed" xml:space="preserve">
     <value>クラシッククライアントを起動できませんでした：{0}</value>
   </data>
+  <data name="Menu.Manager.Classic.SideBySideFailed" xml:space="preserve">
+    <value>実行に必要な古い Visual C++ ランタイムを読み込めなかったため、起動できませんでした。クライアントを入れ直すと直る場合があります。</value>
+  </data>
   <data name="Menu.Manager.Classic.RuntimeMissing" xml:space="preserve">
     <value>ローカル復活サーバーには .NET 6（以降）の ASP.NET Core ランタイムが必要ですが、このPCでは見つかりませんでした。</value>
   </data>
@@ -1618,17 +1621,20 @@ Tideが原因である可能性があります。</value>
   <data name="Common.Loading" xml:space="preserve">
     <value>読み込み中です。しばらくお待ちください...</value>
   </data>
-  <data name="About.Supporters.Title" xml:space="preserve">
-    <value>支援</value>
-  </data>
-  <data name="About.Supporters.Description" xml:space="preserve">
-    <value>Ko-fiを通じてTideの開発を支援した方々です(寄付額順)。厚いご支援ありがとうございます！</value>
-  </data>
   <data name="JsonManager.SettingsLoadFailed" xml:space="preserve">
     <value>設定の読み込みに失敗しました。デフォルト設定にリセットされます。</value>
   </data>
   <data name="JsonManager.FastFlagsLoadFailed" xml:space="preserve">
     <value>FastFlagの読み込みに失敗しました。デフォルト設定にリセットされます。</value>
+  </data>
+  <data name="JsonManager.AccountsLoadFailed" xml:space="preserve">
+    <value>保存されたアカウントの読み込みに失敗しました。アカウントファイルのバックアップは作成されましたが、アカウントを読み取れませんでした。</value>
+  </data>
+  <data name="Common.RobloxPlayer" xml:space="preserve">
+    <value>Roblox Player</value>
+  </data>
+  <data name="Common.RobloxStudio" xml:space="preserve">
+    <value>Roblox Studio</value>
   </data>
   <data name="ContextMenu.GameHistory.Title" xml:space="preserve">
     <value>ゲーム履歴</value>
@@ -1717,12 +1723,6 @@ Tideが原因である可能性があります。</value>
   </data>
   <data name="Dialog.UpdateCheck.FailedNotice" xml:space="preserve">
     <value>Tideの更新確認が数回連続で失敗しました。バックグラウンドで再試行を続けます。</value>
-  </data>
-  <data name="About.Supporters.Monthly" xml:space="preserve">
-    <value>定期支援</value>
-  </data>
-  <data name="About.Supporters.OneOff" xml:space="preserve">
-    <value>一回払い</value>
   </data>
   <data name="Menu.Bloxstrap.Description" xml:space="preserve">
     <value>Tideの動作に関する設定を変更できます。</value>
@@ -2060,27 +2060,6 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   </data>
   <data name="LaunchMenu.LaunchRobloxStudio" xml:space="preserve">
     <value>Roblox Studioを起動</value>
-  </data>
-  <data name="Enums.FlagPresets.InGameMenuVersion.V1" xml:space="preserve">
-    <value>2015 (Ver. 1)</value>
-  </data>
-  <data name="Enums.FlagPresets.InGameMenuVersion.V2" xml:space="preserve">
-    <value>2020 (Ver. 2)</value>
-  </data>
-  <data name="Enums.FlagPresets.InGameMenuVersion.V4" xml:space="preserve">
-    <value>2023 (Ver. 4)</value>
-  </data>
-  <data name="Enums.FlagPresets.RenderingMode.D3D10" xml:space="preserve">
-    <value>Direct3D 10</value>
-  </data>
-  <data name="Enums.FlagPresets.RenderingMode.D3D11" xml:space="preserve">
-    <value>Direct3D 11</value>
-  </data>
-  <data name="Menu.FastFlags.Presets.RenderingMode.Title" xml:space="preserve">
-    <value>レンダラーの変更</value>
-  </data>
-  <data name="Enums.FlagPresets.InGameMenuVersion.V4Chrome" xml:space="preserve">
-    <value>2023 (Ver. 4+新UI)</value>
   </data>
   <data name="LaunchMenu.News.WhatsNew" xml:space="preserve">
     <value>新着情報</value>

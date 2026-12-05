@@ -123,24 +123,28 @@
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <Border CornerRadius="6" BorderThickness="2" Padding="0" Background="{DynamicResource ControlFillColorDefaultBrush}">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter Property="BorderBrush" Value="Transparent" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
-                                        <StackPanel>
-                                            <Border Height="120" CornerRadius="4,4,0,0" ClipToBounds="True">
+                                    <StackPanel>
+                                        <Border CornerRadius="6" BorderThickness="2" Padding="0">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Border Height="120" CornerRadius="4" ClipToBounds="True">
                                                 <Grid>
-                                                    <Grid Background="#2E6BE6" Style="{StaticResource PlayerArtStyle}" />
-                                                    <Grid Background="#141414" Style="{StaticResource StudioArtStyle}" />
-                                                    <Grid Background="#2E6BE6" Style="{StaticResource VngArtStyle}" />
-                                                    <Image Source="{Binding PosterIcon}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    <!-- Poster colours match the genuine icons' own baked
+                                                         backgrounds, so the fit-to-height icon blends into
+                                                         the poster seamlessly and its glyph stays fully
+                                                         visible (the Voidstrap card composition). -->
+                                                    <Grid Background="#335FFF" Style="{StaticResource PlayerArtStyle}" />
+                                                    <Grid Background="#000000" Style="{StaticResource StudioArtStyle}" />
+                                                    <Grid Background="#000000" Style="{StaticResource VngArtStyle}" />
+                                                    <Image Source="{Binding PosterIcon}" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
                                                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" CornerRadius="8" Background="#80000000" Padding="8,3" Visibility="{Binding UpdateBadgeVisibility, Mode=OneWay}">
                                                         <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontSize="11" />
                                                     </Border>
@@ -149,16 +153,16 @@
                                                     </Border>
                                                 </Grid>
                                             </Border>
-                                            <Grid Margin="10,8" Height="36">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding ProductName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Description}" />
-                                                <ui:Button Grid.Column="1" Icon="ArrowDownload24" VerticalAlignment="Center" Command="{Binding DataContext.SelectAndDeployCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanUsePrimaryAction, Mode=OneWay}" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </Border>
+                                        </Border>
+                                        <Grid Margin="2,8,2,0" Height="36">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding ProductName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Description}" />
+                                            <ui:Button Grid.Column="1" Icon="ArrowDownload24" VerticalAlignment="Center" Command="{Binding DataContext.SelectAndDeployCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanUsePrimaryAction, Mode=OneWay}" />
+                                        </Grid>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
@@ -199,33 +203,36 @@
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border CornerRadius="6" BorderThickness="2" Padding="0" Width="150" Background="{DynamicResource ControlFillColorDefaultBrush}">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="BorderBrush" Value="Transparent" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                    <StackPanel>
-                                        <Border Height="100" CornerRadius="4,4,0,0" Background="#26221F" ClipToBounds="True">
-                                            <Grid Width="92" Height="92" RenderTransformOrigin="0.5,0.5">
-                                                <Grid.RenderTransform>
-                                                    <RotateTransform Angle="-8" />
-                                                </Grid.RenderTransform>
-                                                <Ellipse Fill="#C4281C" />
-                                                <TextBlock Text="R" FontSize="48" FontWeight="Black" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Grid>
+                                <StackPanel Width="150">
+                                    <Border CornerRadius="6" BorderThickness="2" Padding="0">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="Transparent" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Border Height="100" CornerRadius="4" Background="#26221F" ClipToBounds="True">
+                                            <!-- Full-bleed genuine era art: the client's own exe
+                                                 icon (cached at install time), or the bundled
+                                                 genuine classic emblem before install. -->
+                                            <Image Source="{Binding PosterIcon}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                                         </Border>
-                                        <StackPanel Margin="10,8">
-                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                                            <TextBlock Text="{Binding StatusText, Mode=OneWay}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
+                                    </Border>
+                                    <Grid Margin="2,8,2,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" VerticalAlignment="Center" />
+                                        <ui:Button Grid.Column="1" Icon="ArrowDownload24" VerticalAlignment="Center" Style="{StaticResource ClassicInstallButtonStyle}" Command="{Binding DataContext.ClassicCardActionCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        <ui:Button Grid.Column="1" Icon="Play24" VerticalAlignment="Center" Style="{StaticResource ClassicInstalledButtonStyle}" Command="{Binding DataContext.ClassicCardActionCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding StatusText, Mode=OneWay}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="2,2,0,0" />
+                                </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
@@ -239,10 +246,18 @@
                     <StackPanel Visibility="{Binding DataContext.ProductDetailVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" DataContext="{Binding SelectedInstall}">
                         <Border Height="150" ClipToBounds="True">
                             <Grid>
-                                <Grid Background="#2E6BE6" Style="{StaticResource PlayerArtStyle}" />
-                                <Grid Background="#141414" Style="{StaticResource StudioArtStyle}" />
-                                <Grid Background="#2E6BE6" Style="{StaticResource VngArtStyle}" />
-                                <Image Source="{Binding PosterIcon}" Stretch="UniformToFill" Opacity="0.55" RenderOptions.BitmapScalingMode="HighQuality" />
+                                <Grid Background="#335FFF" Style="{StaticResource PlayerArtStyle}" />
+                                <Grid Background="#000000" Style="{StaticResource StudioArtStyle}" />
+                                <Grid Background="#000000" Style="{StaticResource VngArtStyle}" />
+                                <!-- Voidstrap banner composition: the genuine art,
+                                     enlarged and blurred, as an ambient backdrop
+                                     behind the crisp centred icon below. The blur
+                                     is applied to the Image element itself. -->
+                                <Image Source="{Binding PosterIcon}" Stretch="UniformToFill" Opacity="0.55" RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Image.Effect>
+                                        <BlurEffect Radius="24" KernelType="Gaussian" />
+                                    </Image.Effect>
+                                </Image>
                                 <Border>
                                     <Border.Background>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -348,13 +363,7 @@
                     <StackPanel Visibility="{Binding DataContext.ClassicDetailVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" DataContext="{Binding SelectedClassic}">
                         <Border Height="150" Background="#26221F" ClipToBounds="True">
                             <Grid>
-                                <Grid Width="96" Height="96" RenderTransformOrigin="0.5,0.5">
-                                    <Grid.RenderTransform>
-                                        <RotateTransform Angle="-8" />
-                                    </Grid.RenderTransform>
-                                    <Ellipse Fill="#C4281C" />
-                                    <TextBlock Text="R" FontSize="52" FontWeight="Black" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
+                                <Image Source="{Binding PosterIcon}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                                 <Border Background="#66000000" VerticalAlignment="Bottom" Padding="10,6">
                                     <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
                                 </Border>

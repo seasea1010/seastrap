@@ -230,30 +230,47 @@ namespace Seastrap.UI.ViewModels.Settings
 
         #region Friends
 
+        private bool _refreshingFriends;
+
         private async void RefreshFriends()
         {
-            FriendsStatusText = Strings.Menu_Games_Friends_Loading;
-            FriendsListVisibility = Visibility.Collapsed;
-            NotifyFriendsChanged();
+            // the constructor and the refresh command can both call this;
+            // concurrent runs would interleave the clear/add below and
+            // corrupt the displayed list and status
+            if (_refreshingFriends)
+                return;
 
-            var (status, friends) = await FriendsService.GetInGameFriendsAsync();
+            _refreshingFriends = true;
 
-            InGameFriends.Clear();
-
-            foreach (var friend in friends)
-                InGameFriends.Add(new InGameFriendEntryViewModel(friend));
-
-            FriendsStatusText = status switch
+            try
             {
-                FriendsLoadStatus.NoAccount => Strings.Menu_Games_Friends_NoAccount,
-                FriendsLoadStatus.InvalidCookie => Strings.Menu_Games_Friends_InvalidCookie,
-                FriendsLoadStatus.Error => Strings.Menu_Games_Friends_LoadFailed,
-                _ => friends.Count == 0 ? Strings.Menu_Games_Friends_NoneInGame : string.Empty
-            };
+                FriendsStatusText = Strings.Menu_Games_Friends_Loading;
+                FriendsListVisibility = Visibility.Collapsed;
+                NotifyFriendsChanged();
 
-            FriendsListVisibility = friends.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+                var (status, friends) = await FriendsService.GetInGameFriendsAsync();
 
-            NotifyFriendsChanged();
+                InGameFriends.Clear();
+
+                foreach (var friend in friends)
+                    InGameFriends.Add(new InGameFriendEntryViewModel(friend));
+
+                FriendsStatusText = status switch
+                {
+                    FriendsLoadStatus.NoAccount => Strings.Menu_Games_Friends_NoAccount,
+                    FriendsLoadStatus.InvalidCookie => Strings.Menu_Games_Friends_InvalidCookie,
+                    FriendsLoadStatus.Error => Strings.Menu_Games_Friends_LoadFailed,
+                    _ => friends.Count == 0 ? Strings.Menu_Games_Friends_NoneInGame : string.Empty
+                };
+
+                FriendsListVisibility = friends.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+                NotifyFriendsChanged();
+            }
+            finally
+            {
+                _refreshingFriends = false;
+            }
         }
 
         private void NotifyFriendsChanged()

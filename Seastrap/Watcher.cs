@@ -77,8 +77,19 @@ namespace Seastrap
                     ActivityWatcher.OnAppClose += delegate
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Received desktop app exit, closing Roblox");
-                        using var process = Process.GetProcessById(_watcherData.ProcessId);
-                        process.CloseMainWindow();
+
+                        try
+                        {
+                            using var process = Process.GetProcessById(_watcherData.ProcessId);
+                            process.CloseMainWindow();
+                        }
+                        catch (Exception ex)
+                        {
+                            // the player may already have exited; that must
+                            // not take the watcher down with it
+                            App.Logger.WriteLine(LOG_IDENT, "Could not close Roblox on desktop app exit");
+                            App.Logger.WriteException(LOG_IDENT, ex);
+                        }
                     };
                 }
 
@@ -126,8 +137,22 @@ namespace Seastrap
 
             ActivityWatcher?.Start();
 
-            while (Utilities.GetProcessesSafe().Any(x => x.Id == _watcherData.ProcessId))
+            // GetProcessesSafe returns fresh Process objects on every call;
+            // dispose each snapshot after checking it, otherwise this loop
+            // leaks a full process table's worth of handles every second
+            while (true)
+            {
+                var processes = Utilities.GetProcessesSafe();
+                bool playerRunning = processes.Any(x => x.Id == _watcherData.ProcessId);
+
+                foreach (var process in processes)
+                    process.Dispose();
+
+                if (!playerRunning)
+                    break;
+
                 await Task.Delay(1000);
+            }
 
             if (_watcherData.AutoclosePids is not null)
             {
@@ -147,6 +172,8 @@ namespace Seastrap
 
             _notifyIcon?.Dispose();
             RichPresence?.Dispose();
+            ActivityWatcher?.Dispose();
+            _lock.Dispose();
 
             GC.SuppressFinalize(this);
         }

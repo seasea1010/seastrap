@@ -25,7 +25,7 @@ namespace Seastrap.Models.Persistable
         public DateTime TimeLeft { get; set; }
 
         [JsonIgnore]
-        public TimeSpan Duration => TimeLeft - TimeJoined;
+        public TimeSpan Duration => TimeLeft >= TimeJoined ? TimeLeft - TimeJoined : TimeSpan.Zero;
 
         public static ActivityHistoryEntry FromActivityData(ActivityData activity) => new()
         {

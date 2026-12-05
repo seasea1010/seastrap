@@ -151,7 +151,7 @@ namespace Seastrap
             string message = Strings.Dialog_Connectivity_BadConnection;
 
             if (exception is AggregateException)
-                exception = exception.InnerException!;
+                exception = exception.InnerException ?? exception;
 
             // https://gist.github.com/pizzaboxer/4b58303589ee5b14cc64397460a8f386
             if (exception is HttpRequestException && exception.InnerException is null)
@@ -382,6 +382,29 @@ namespace Seastrap
         }
 
         /// <summary>
+        /// A version GUID taken from the launch arguments is used as a
+        /// directory name under the versions root, so it must be a plain
+        /// name: no separators, no traversal, nothing path-like. Roblox
+        /// version GUIDs look like "version-0123456789abcdef".
+        /// </summary>
+        private static bool IsUsableVersionGuid(string? value)
+        {
+            if (String.IsNullOrEmpty(value) || value.Length > 64)
+                return false;
+
+            if (value is "." or ".." || value.Contains("..", StringComparison.Ordinal))
+                return false;
+
+            foreach (char c in value)
+            {
+                if (!Char.IsLetterOrDigit(c) && c is not '-' and not '_' and not '.')
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Will throw whatever HttpClient can throw
         /// </summary>
         /// <returns></returns>
@@ -402,7 +425,12 @@ namespace Seastrap
             string? newVersionGuid = null;
             Version? newVersion = null;
 
-            if (!App.LaunchSettings.VersionFlag.Active || string.IsNullOrEmpty(App.LaunchSettings.VersionFlag.Data))
+            bool versionFlagUsable = App.LaunchSettings.VersionFlag.Active && IsUsableVersionGuid(App.LaunchSettings.VersionFlag.Data);
+
+            if (App.LaunchSettings.VersionFlag.Active && !versionFlagUsable)
+                App.Logger.WriteLine(LOG_IDENT, $"Ignoring the unusable version '{App.LaunchSettings.VersionFlag.Data}' from the launch arguments");
+
+            if (!versionFlagUsable)
             {
                 ClientVersion clientVersion;
 
@@ -642,10 +670,14 @@ namespace Seastrap
                 // 1223 = ERROR_CANCELLED, gets thrown if a UAC prompt is cancelled
                 return;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // attempt a reinstall on next launch
-                File.Delete(AppData.ExecutablePath);
+                // a failed Process.Start does not mean the executable is
+                // corrupt (antivirus interference, a transient lock, a UAC
+                // race): never delete a working install over it. The real
+                // error is logged and rethrown as-is.
+                App.Logger.WriteLine(LOG_IDENT, "Failed to start Roblox");
+                App.Logger.WriteException(LOG_IDENT, ex);
                 throw;
             }
 
@@ -836,6 +868,15 @@ namespace Seastrap
             {
                 keptGuids.Add(App.PlayerState.Prop.VersionGuid);
                 keptGuids.Add(App.StudioState.Prop.VersionGuid);
+            }
+
+            // if the state files could not be loaded, every recorded GUID
+            // is empty and every installed version would look stale: skip
+            // cleanup entirely rather than deleting a working install
+            if (keptGuids.All(x => String.IsNullOrEmpty(x)))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "No version GUIDs are recorded, skipping cleanup.");
+                return;
             }
 
             if (!Directory.Exists(versionsRoot))
@@ -1159,7 +1200,7 @@ namespace Seastrap
 
             AppData.DistributionState.Size = distributionSize;
 
-            int totalSize = App.PlayerState.Prop.Size + App.PlayerState.Prop.Size;
+            int totalSize = App.PlayerState.Prop.Size + App.StudioState.Prop.Size + App.VngState.Prop.Size;
 
             using (var uninstallKey = Registry.CurrentUser.CreateSubKey(App.UninstallKey))
             {

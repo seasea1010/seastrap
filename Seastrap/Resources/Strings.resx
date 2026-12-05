@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1210,6 +1210,9 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   <data name="Menu.Manager.Classic.LaunchFailed" xml:space="preserve">
     <value>The classic client could not be started: {0}</value>
   </data>
+  <data name="Menu.Manager.Classic.SideBySideFailed" xml:space="preserve">
+    <value>The client needs an old Visual C++ runtime to run, and that runtime could not be loaded. Reinstalling the client may fix this.</value>
+  </data>
   <data name="Menu.Manager.Classic.RuntimeMissing" xml:space="preserve">
     <value>The local revival server needs the .NET 6 (or newer) ASP.NET Core runtime, which was not found on this PC.</value>
   </data>
@@ -1615,6 +1618,9 @@ This may or may not be a Tide issue.</value>
   </data>
   <data name="JsonManager.FastFlagsLoadFailed" xml:space="preserve">
     <value>Your Fast Flags could not be loaded. They have been reset to the default configuration.</value>
+  </data>
+  <data name="JsonManager.AccountsLoadFailed" xml:space="preserve">
+    <value>Your saved accounts could not be loaded. The accounts file has been backed up, but no accounts could be read from it.</value>
   </data>
   <data name="ContextMenu.GameHistory.Title" xml:space="preserve">
     <value>Game history</value>

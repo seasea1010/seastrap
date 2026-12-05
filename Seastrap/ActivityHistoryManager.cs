@@ -27,7 +27,14 @@ namespace Seastrap
             using var ipl = new InterProcessLock("ActivityHistory", TimeSpan.FromSeconds(5));
 
             if (!ipl.IsAcquired)
-                App.Logger.WriteLine(LOG_IDENT, "Could not acquire the activity history lock, reading anyway");
+            {
+                // do NOT read anyway: an unlocked read can race a writer in
+                // another process, observe a torn file, and turn that into
+                // a spurious .bak backup plus an empty history. An empty
+                // result for this one call is the safer failure.
+                App.Logger.WriteLine(LOG_IDENT, "Could not acquire the activity history lock, returning an empty history for this read");
+                return new List<ActivityHistoryEntry>();
+            }
 
             var manager = new ActivityHistoryManager();
             manager.Load(false);
@@ -64,7 +71,7 @@ namespace Seastrap
             var manager = new ActivityHistoryManager();
             manager.Load(false);
 
-            bool duplicate = manager.Prop.Any(x =>
+            bool duplicate = !String.IsNullOrEmpty(entry.JobId) && manager.Prop.Any(x =>
                 x.JobId == entry.JobId &&
                 Math.Abs((x.TimeJoined - entry.TimeJoined).TotalSeconds) < 5);
 

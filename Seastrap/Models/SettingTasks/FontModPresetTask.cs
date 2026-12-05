@@ -45,10 +45,22 @@ namespace Seastrap.Models.SettingTasks
 
         public override void Execute()
         {
+            const string LOG_IDENT = "FontModPresetTask::Execute";
+
+            // a source that existed when the preset was chosen may be gone
+            // by the time it is applied (deleted download, unplugged
+            // drive): never let that delete the currently applied font or
+            // mark the task applied with a font that does not exist
+            if (!String.IsNullOrEmpty(NewState) && !File.Exists(NewState))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"The font file '{NewState}' no longer exists, leaving the applied font unchanged");
+                return;
+            }
+
             string? regularTarget = null;
             string? boldTarget = null;
 
-            if (!String.IsNullOrEmpty(NewState) && File.Exists(NewState))
+            if (!String.IsNullOrEmpty(NewState))
             {
                 // keep the source's real extension: a .otf font must be
                 // applied as CustomFont.otf, not renamed to .ttf
@@ -58,10 +70,40 @@ namespace Seastrap.Models.SettingTasks
                     boldTarget = Paths.GetCustomFontPath(Path.GetExtension(BoldSourcePath), bold: true);
             }
 
-            // clear out every previously applied font file first (regular
-            // and bold, both extensions) so exactly the new set remains;
-            // with an empty state this deletes all of them (restore). a
-            // target that is its own source (the task pointing at the
+            // stage the new files under temp names in the same folder
+            // first: if a copy fails midway, the currently applied font is
+            // still fully in place, which delete-first-then-copy would
+            // not leave behind
+            string? stagedRegular = null;
+            string? stagedBold = null;
+
+            try
+            {
+                Directory.CreateDirectory(Paths.CustomFontsFolder);
+
+                if (regularTarget is not null && !String.Equals(NewState, regularTarget, StringComparison.InvariantCultureIgnoreCase))
+                {
+                    stagedRegular = regularTarget + ".tmp";
+                    File.Copy(NewState, stagedRegular, true);
+                }
+
+                if (boldTarget is not null && !String.Equals(BoldSourcePath, boldTarget, StringComparison.InvariantCultureIgnoreCase))
+                {
+                    stagedBold = boldTarget + ".tmp";
+                    File.Copy(BoldSourcePath!, stagedBold, true);
+                }
+            }
+            catch
+            {
+                try { if (stagedRegular is not null) File.Delete(stagedRegular); } catch { }
+                try { if (stagedBold is not null) File.Delete(stagedBold); } catch { }
+                throw;
+            }
+
+            // clear out every previously applied font file (regular and
+            // bold, both extensions) so exactly the new set remains; with
+            // an empty state this deletes all of them (restore). a target
+            // that is its own source (the task pointing at the
             // already-applied file) is kept in place.
             foreach (string path in Paths.AllCustomFontPaths)
             {
@@ -75,21 +117,18 @@ namespace Seastrap.Models.SettingTasks
                 DeleteAppliedFontFile(path, keepPath);
             }
 
-            if (regularTarget is not null)
+            // move the staged files into place (same folder, so this is a
+            // rename, not another copy)
+            if (stagedRegular is not null)
             {
-                Directory.CreateDirectory(Paths.CustomFontsFolder);
+                Filesystem.AssertReadOnly(regularTarget!);
+                File.Move(stagedRegular, regularTarget!, true);
+            }
 
-                if (!String.Equals(NewState, regularTarget, StringComparison.InvariantCultureIgnoreCase))
-                {
-                    Filesystem.AssertReadOnly(regularTarget);
-                    File.Copy(NewState, regularTarget, true);
-                }
-
-                if (boldTarget is not null && !String.Equals(BoldSourcePath, boldTarget, StringComparison.InvariantCultureIgnoreCase))
-                {
-                    Filesystem.AssertReadOnly(boldTarget);
-                    File.Copy(BoldSourcePath!, boldTarget, true);
-                }
+            if (stagedBold is not null)
+            {
+                Filesystem.AssertReadOnly(boldTarget!);
+                File.Move(stagedBold, boldTarget!, true);
             }
 
             OriginalState = NewState;

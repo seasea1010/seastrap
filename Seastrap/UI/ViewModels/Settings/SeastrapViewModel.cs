@@ -6,6 +6,9 @@ using CommunityToolkit.Mvvm.Input;
 using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Win32;
 
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
 using Seastrap.UI.Elements.Dialogs;
 
 using FontFamily = System.Windows.Media.FontFamily;
@@ -268,12 +271,21 @@ namespace Seastrap.UI.ViewModels.Settings
             OnPropertyChanged(nameof(AppFontFamilyName));
         }
 
+        private bool _addingGoogleFont;
+
         private async void AddGoogleFont()
         {
+            // a double-click must not start two downloads of the same
+            // family racing each other into the same folder
+            if (_addingGoogleFont)
+                return;
+
             string familyName = GoogleFontFamilyInput.Trim();
 
             if (String.IsNullOrEmpty(familyName))
                 return;
+
+            _addingGoogleFont = true;
 
             try
             {
@@ -291,6 +303,10 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException("SeastrapViewModel::AddGoogleFont", ex);
 
                 Frontend.ShowMessageBox($"{Strings.Menu_Bloxstrap_AppFont_GoogleFonts_Failed}\n\n{ex.Message}", MessageBoxImage.Error);
+            }
+            finally
+            {
+                _addingGoogleFont = false;
             }
         }
 
@@ -315,37 +331,104 @@ namespace Seastrap.UI.ViewModels.Settings
             if (dialog.ShowDialog() != true)
                 return;
 
-            using var memStream = new MemoryStream();
-            using var zipStream = new ZipOutputStream(memStream);
+            string? sanitizedSettingsDir = null;
 
-            if (ShouldExportConfig)
+            try
             {
-                var files = new List<string>()
+                using var memStream = new MemoryStream();
+                using var zipStream = new ZipOutputStream(memStream);
+
+                if (ShouldExportConfig)
                 {
-                    App.Settings.FileLocation,
-                    App.State.FileLocation,
-                    App.FastFlags.FileLocation
-                };
+                    var files = new List<string>()
+                    {
+                        App.Settings.FileLocation,
+                        App.State.FileLocation,
+                        App.FastFlags.FileLocation
+                    };
 
-                AddFilesToZipStream(zipStream, files, "Config/");
+                    // an export is something the user may hand to someone
+                    // for support: never include the stored auto-update
+                    // password (even vault-protected, it is a credential
+                    // blob bound to this machine). Swap the settings file
+                    // for a sanitized copy, and leave the settings out
+                    // entirely if that copy cannot be made.
+                    string? sanitizedSettings = TryCreateSanitizedSettingsCopy();
+
+                    if (sanitizedSettings is null)
+                    {
+                        files.Remove(App.Settings.FileLocation);
+                    }
+                    else
+                    {
+                        sanitizedSettingsDir = Path.GetDirectoryName(sanitizedSettings);
+                        files[0] = sanitizedSettings;
+                    }
+
+                    AddFilesToZipStream(zipStream, files, "Config/");
+                }
+
+                if (ShouldExportLogs && Directory.Exists(Paths.Logs))
+                {
+                    var files = Directory.GetFiles(Paths.Logs)
+                        .Where(x => !x.Equals(App.Logger.FileLocation, StringComparison.OrdinalIgnoreCase));
+
+                    AddFilesToZipStream(zipStream, files, "Logs/");
+                }
+
+                zipStream.CloseEntry();
+                zipStream.Finish();
+                memStream.Position = 0;
+
+                // FileMode.Create, not File.OpenWrite: overwriting a
+                // larger existing export must not leave trailing old
+                // bytes behind and corrupt the zip
+                using var outputStream = new FileStream(dialog.FileName, FileMode.Create, FileAccess.Write);
+                memStream.CopyTo(outputStream);
             }
-
-            if (ShouldExportLogs && Directory.Exists(Paths.Logs))
+            catch (Exception ex)
             {
-                var files = Directory.GetFiles(Paths.Logs)
-                    .Where(x => !x.Equals(App.Logger.FileLocation, StringComparison.OrdinalIgnoreCase));
-
-                AddFilesToZipStream(zipStream, files, "Logs/");
+                App.Logger.WriteLine("SeastrapViewModel::ExportData", "Failed to export data");
+                App.Logger.WriteException("SeastrapViewModel::ExportData", ex);
+                return;
             }
-
-            zipStream.CloseEntry();
-            zipStream.Finish();
-            memStream.Position = 0;
-
-            using var outputStream = File.OpenWrite(dialog.FileName);
-            memStream.CopyTo(outputStream);
+            finally
+            {
+                if (sanitizedSettingsDir is not null)
+                {
+                    try { Directory.Delete(sanitizedSettingsDir, true); } catch { }
+                }
+            }
 
             Process.Start("explorer.exe", $"/select,\"{dialog.FileName}\"");
+        }
+
+        private string? TryCreateSanitizedSettingsCopy()
+        {
+            const string LOG_IDENT = "SeastrapViewModel::TryCreateSanitizedSettingsCopy";
+
+            try
+            {
+                var node = JsonNode.Parse(File.ReadAllText(App.Settings.FileLocation)) as JsonObject;
+
+                if (node is null)
+                    return null;
+
+                node.Remove("AutoUpdatePassword");
+
+                string directory = Path.Combine(Path.GetTempPath(), $"tide-export-{Guid.NewGuid():N}");
+                Directory.CreateDirectory(directory);
+
+                string tempPath = Path.Combine(directory, Path.GetFileName(App.Settings.FileLocation));
+                File.WriteAllText(tempPath, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+                return tempPath;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not create a sanitized settings copy; the settings file will be left out of the export");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return null;
+            }
         }
 
         private void AddFilesToZipStream(ZipOutputStream zipStream, IEnumerable<string> files, string directory)

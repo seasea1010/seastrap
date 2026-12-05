@@ -278,28 +278,40 @@ namespace Seastrap.UI.ViewModels.Settings
 
             string themeDir = Path.Combine(Paths.CustomThemes, SelectedCustomTheme);
 
-            using var memStream = new MemoryStream();
-            using var zipStream = new ZipOutputStream(memStream);
-
-            foreach (var filePath in Directory.EnumerateFiles(themeDir, "*.*", SearchOption.AllDirectories))
+            try
             {
-                string relativePath = filePath[(themeDir.Length + 1)..];
+                using var memStream = new MemoryStream();
+                using var zipStream = new ZipOutputStream(memStream);
 
-                var entry = new ZipEntry(relativePath);
-                entry.DateTime = DateTime.Now;
+                foreach (var filePath in Directory.EnumerateFiles(themeDir, "*.*", SearchOption.AllDirectories))
+                {
+                    string relativePath = filePath[(themeDir.Length + 1)..];
 
-                zipStream.PutNextEntry(entry);
+                    var entry = new ZipEntry(relativePath);
+                    entry.DateTime = DateTime.Now;
 
-                using var fileStream = File.OpenRead(filePath);
-                fileStream.CopyTo(zipStream);
+                    zipStream.PutNextEntry(entry);
+
+                    using var fileStream = File.OpenRead(filePath);
+                    fileStream.CopyTo(zipStream);
+                }
+
+                zipStream.CloseEntry();
+                zipStream.Finish();
+                memStream.Position = 0;
+
+                // FileMode.Create, not File.OpenWrite: overwriting a larger
+                // existing export must not leave trailing old bytes behind
+                // and corrupt the zip
+                using var outputStream = new FileStream(dialog.FileName, FileMode.Create, FileAccess.Write);
+                memStream.CopyTo(outputStream);
             }
-
-            zipStream.CloseEntry();
-            zipStream.Finish();
-            memStream.Position = 0;
-
-            using var outputStream = File.OpenWrite(dialog.FileName);
-            memStream.CopyTo(outputStream);
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("AppearanceViewModel::ExportCustomTheme", "Failed to export the custom theme");
+                App.Logger.WriteException("AppearanceViewModel::ExportCustomTheme", ex);
+                return;
+            }
 
             Process.Start("explorer.exe", $"/select,\"{dialog.FileName}\"");
         }

@@ -42,11 +42,25 @@
             {
                 long id = long.Parse(strId);
 
-                _cache.Add(new UniverseDetails
+                var data = gameDetailResponse.Data.Where(x => x.Id == id).FirstOrDefault();
+                var thumbnail = universeThumbnailResponse.Data.Where(x => x.TargetId == id).FirstOrDefault();
+
+                // one universe missing from either response must not
+                // abort the whole batch (and with it every name/icon)
+                if (data is null || thumbnail is null)
+                    continue;
+
+                // repeated fetches must not pile up duplicate entries:
+                // LoadFromCache returns the first match, so a duplicate
+                // would shadow the fresh data forever
+                if (LoadFromCache(id) is null)
                 {
-                    Data = gameDetailResponse.Data.Where(x => x.Id == id).First(),
-                    Thumbnail = universeThumbnailResponse.Data.Where(x => x.TargetId == id).First(),
-                });
+                    _cache.Add(new UniverseDetails
+                    {
+                        Data = data,
+                        Thumbnail = thumbnail,
+                    });
+                }
             }
         }
     }

@@ -11,7 +11,11 @@ namespace Seastrap.UI.ViewModels.Settings
 {
     public class FastFlagsViewModel : NotifyPropertyChangedViewModel
     {
-        private Dictionary<string, object>? _preResetFlags;
+        // static on purpose: resetting fires RequestPageReloadEvent, which
+        // makes the page throw this view model away and create a new one,
+        // so an instance field would lose the snapshot before the user
+        // could ever undo the reset
+        private static Dictionary<string, object>? _preResetFlags;
 
         public event EventHandler? RequestPageReloadEvent;
         
@@ -151,20 +155,45 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void CopyFlags()
         {
-            Clipboard.SetText(SerializeFlags());
+            try
+            {
+                Clipboard.SetText(SerializeFlags());
+            }
+            catch (Exception ex)
+            {
+                // the clipboard is a shared resource: another application
+                // holding it open makes SetText throw, which must not
+                // crash the command handler
+                App.Logger.WriteLine("FastFlagsViewModel::CopyFlags", "Failed to copy the flags to the clipboard");
+                App.Logger.WriteException("FastFlagsViewModel::CopyFlags", ex);
+                return;
+            }
 
             Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_JsonCopiedToClipboard, MessageBoxImage.Information);
         }
 
         private void PasteFlags()
         {
-            if (!Clipboard.ContainsText())
+            string clipboardText;
+
+            try
             {
-                Frontend.ShowMessageBox(Strings.Menu_FastFlags_ImportExport_ImportInvalid, MessageBoxImage.Error);
+                if (!Clipboard.ContainsText())
+                {
+                    Frontend.ShowMessageBox(Strings.Menu_FastFlags_ImportExport_ImportInvalid, MessageBoxImage.Error);
+                    return;
+                }
+
+                clipboardText = Clipboard.GetText();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("FastFlagsViewModel::PasteFlags", "Failed to read the flags from the clipboard");
+                App.Logger.WriteException("FastFlagsViewModel::PasteFlags", ex);
                 return;
             }
 
-            ImportFlagsFromJson(Clipboard.GetText());
+            ImportFlagsFromJson(clipboardText);
         }
 
         /// <summary>

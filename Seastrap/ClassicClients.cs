@@ -2,6 +2,7 @@ using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using System.Web;
+using System.Windows.Media.Imaging;
 
 using ICSharpCode.SharpZipLib.Zip;
 
@@ -155,6 +156,85 @@ namespace Seastrap
         public static string ClientsDirectory => Path.Combine(Paths.Classic, "data", "clients");
 
         public static string ClientDirectory(string code) => Path.Combine(ClientsDirectory, code);
+
+        public static string IconCacheDirectory => Path.Combine(Paths.Classic, "icons");
+
+        public static string ClientIconCachePath(string code) => Path.Combine(IconCacheDirectory, code + ".png");
+
+        /// <summary>
+        /// Resolves the installed client's own player executable (the file
+        /// whose embedded icon is the era's genuine artwork). Returns null
+        /// when the client is not installed or its configuration cannot be
+        /// read; never throws.
+        /// </summary>
+        public static string? GetClientPlayerExePath(string code)
+        {
+            try
+            {
+                var config = LoadClientConfig(code);
+
+                if (config is null)
+                    return null;
+
+                return ResolveExecutable(ClientDirectory(code), "Player", config.Player.ExecutableName);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to resolve the player executable of client {code}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Writes an extracted icon to the on-disk poster cache so the
+        /// Manager page can show the client's genuine era artwork without
+        /// re-extracting it on every load. Best effort: failures are logged
+        /// and never propagated.
+        /// </summary>
+        public static void SaveClientIconCache(string code, BitmapSource icon)
+        {
+            try
+            {
+                Directory.CreateDirectory(IconCacheDirectory);
+
+                using var stream = new FileStream(ClientIconCachePath(code), FileMode.Create, FileAccess.Write, FileShare.None);
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(icon));
+                encoder.Save(stream);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to cache the icon of client {code}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        /// <summary>
+        /// Extracts the installed client's own player icon into the poster
+        /// cache. Called after a successful install; best effort, never
+        /// throws.
+        /// </summary>
+        public static void CacheClientIcon(string code)
+        {
+            try
+            {
+                string? exePath = GetClientPlayerExePath(code);
+
+                if (exePath is null)
+                    return;
+
+                var icon = IconExtractor.GetJumboIcon(exePath);
+
+                if (icon is not null)
+                    SaveClientIconCache(code, icon);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to extract the icon of client {code}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
 
         #region Release catalog and integrity
 
@@ -540,6 +620,107 @@ namespace Seastrap
                 string assetFileName = Path.GetFileName(client.File.Replace('/', Path.DirectorySeparatorChar));
                 await InstallAssetAsync(assetFileName, status, ct);
             }
+
+            // Era clients need the Visual C++ 2005/2008 runtimes, which the
+            // archive packages do not ship and modern Windows does not have.
+            EnsureClassicRuntimes(code);
+
+            // The client's own exe icon is its genuine era artwork: cache it
+            // now so the Manager posters show the real thing from the start.
+            CacheClientIcon(code);
+        }
+
+        /// <summary>
+        /// Deploys the Visual C++ 2005/2008 runtime assemblies (Microsoft's
+        /// own binaries from the official VC++ redistributable packages,
+        /// bundled as the embedded ClassicVcRuntimes.zip) as private
+        /// side-by-side assemblies next to every executable of the client.
+        ///
+        /// Era clients were built against Microsoft.VC80.CRT/.MFC (2007) or
+        /// Microsoft.VC90.CRT/.MFC (2008-2013) and fail to start with
+        /// ERROR_SXS_CANT_START on a modern machine because neither the
+        /// archive packages nor Windows itself provides those assemblies.
+        /// As private assemblies they only bind when an executable's own
+        /// manifest actually requests them, so assemblies a client does not
+        /// need sit inert. Runs at install time and again before every
+        /// launch (clients installed by older Tide versions get them on
+        /// their next launch), and never throws: a deployment failure is
+        /// logged and the launch proceeds, surfacing the original error.
+        /// </summary>
+        private static void EnsureClassicRuntimes(string code)
+        {
+            try
+            {
+                string clientDir = ClientDirectory(code);
+
+                if (!Directory.Exists(clientDir))
+                    return;
+
+                // the folders that hold executables: the client root itself
+                // and its first-level subfolders (Player, Studio, ...)
+                var targets = new List<string>();
+
+                if (Directory.EnumerateFiles(clientDir, "*.exe").Any())
+                    targets.Add(clientDir);
+
+                foreach (string sub in Directory.EnumerateDirectories(clientDir))
+                {
+                    if (Directory.EnumerateFiles(sub, "*.exe").Any())
+                        targets.Add(sub);
+                }
+
+                if (targets.Count == 0)
+                    return;
+
+                using var stream = Resource.GetStream("ClassicVcRuntimes.zip");
+                using var zipFile = new ZipFile(stream);
+
+                var assemblyNames = new List<string>();
+
+                foreach (ZipEntry entry in zipFile)
+                {
+                    string top = entry.Name.Split('/')[0];
+
+                    if (!assemblyNames.Contains(top))
+                        assemblyNames.Add(top);
+                }
+
+                foreach (string target in targets)
+                {
+                    string targetFullPath = Path.GetFullPath(target).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+                    foreach (string assembly in assemblyNames)
+                    {
+                        // the manifest's presence marks a completed deploy
+                        if (File.Exists(Path.Combine(target, assembly, assembly + ".manifest")))
+                            continue;
+
+                        foreach (ZipEntry entry in zipFile)
+                        {
+                            if (entry.IsDirectory || !entry.Name.StartsWith(assembly + "/", StringComparison.Ordinal))
+                                continue;
+
+                            string destinationPath = Path.GetFullPath(Path.Combine(target, entry.Name.Replace('/', Path.DirectorySeparatorChar)));
+
+                            if (!destinationPath.StartsWith(targetFullPath, StringComparison.OrdinalIgnoreCase))
+                                throw new InvalidDataException($"The runtime entry '{entry.Name}' points outside the classic folder.");
+
+                            Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
+
+                            using var input = zipFile.GetInputStream(entry);
+                            using var output = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                            input.CopyTo(output);
+                        }
+
+                        App.Logger.WriteLine(LOG_IDENT, $"Deployed the {assembly} private assembly next to the classic executables in {target}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to deploy the classic Visual C++ runtimes");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
         }
 
         public static void DeleteClient(string code)
@@ -578,6 +759,19 @@ namespace Seastrap
 
             if (ledger.Remove(code + ".zip"))
                 SaveLedger(ledger);
+
+            try
+            {
+                string iconCachePath = ClientIconCachePath(code);
+
+                if (File.Exists(iconCachePath))
+                    File.Delete(iconCachePath);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to delete the cached icon of client {code}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
         }
 
         #endregion
@@ -942,6 +1136,10 @@ namespace Seastrap
             string clientDir = ClientDirectory(code);
             string hostExecutable = ResolveExecutable(clientDir, config.Server.Directory, config.Server.ExecutableName);
             string playerExecutable = ResolveExecutable(clientDir, "Player", config.Player.ExecutableName);
+
+            // clients installed before the runtime deployment existed get
+            // their Visual C++ assemblies here, on their next launch
+            EnsureClassicRuntimes(code);
 
             if (!HasAspNetCoreRuntime())
                 throw new InvalidOperationException(Strings.Menu_Manager_Classic_RuntimeMissing);

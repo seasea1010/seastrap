@@ -352,14 +352,25 @@ namespace Seastrap
                 // the auto updater will expect the old version to already be present at the path
                 // but the old version is at Bloxstrap.exe and the new version will look for Tide.exe
                 // so we need to trick it by coping the old version over
-                if (File.Exists(Paths.ApplicationOld) && !File.Exists(Paths.Application))
-                    File.Copy(Paths.ApplicationOld, Paths.Application);
-
-                // ensure executable is in the install directory
-                if (Paths.Process != Paths.Application && !File.Exists(Paths.Application))
+                try
                 {
-                    Logger.WriteLine(LOG_IDENT, "Copying to install directory");
-                    File.Copy(Paths.Process, Paths.Application);
+                    if (File.Exists(Paths.ApplicationOld) && !File.Exists(Paths.Application))
+                        File.Copy(Paths.ApplicationOld, Paths.Application);
+
+                    // ensure executable is in the install directory
+                    if (Paths.Process != Paths.Application && !File.Exists(Paths.Application))
+                    {
+                        Logger.WriteLine(LOG_IDENT, "Copying to install directory");
+                        File.Copy(Paths.Process, Paths.Application);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // a locked or unwritable install directory must not
+                    // abort startup before it has even begun: log it and
+                    // keep running from the current location
+                    Logger.WriteLine(LOG_IDENT, "Failed to copy the executable into the install directory");
+                    Logger.WriteException(LOG_IDENT, ex);
                 }
 
                 Logger.Initialize(LaunchSettings.UninstallFlag.Active);
