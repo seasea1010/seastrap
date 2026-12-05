@@ -7,7 +7,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <ApplicationIcon>App.ico</ApplicationIcon>
-    <Version>1.5.1</Version>
+    <Version>1.5.2</Version>
     <FileVersion>$(Version).0</FileVersion>
     <SatelliteResourceLanguages>ja</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -29,6 +29,9 @@
     <Resource Include="Resources\MessageBox\Warning.png" />
     <Resource Include="Resources\RobloxPlayer.png" />
     <Resource Include="Resources\RobloxStudio.png" />
+    <Resource Include="Resources\Manager\RobloxPlayerIcon.png" />
+    <Resource Include="Resources\Manager\RobloxStudioIcon.png" />
+    <Resource Include="Resources\Manager\RobloxVngIcon.png" />
     <Resource Include="Resources\WordmarkDark.png" />
     <Resource Include="Resources\AppIcon.png" />
   </ItemGroup>

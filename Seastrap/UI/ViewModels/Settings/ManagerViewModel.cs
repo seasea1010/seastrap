@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 using CommunityToolkit.Mvvm.Input;
 
@@ -50,6 +52,13 @@ namespace Seastrap.UI.ViewModels.Settings
         public long? SizeBytes { get; set; }
 
         public string? ImagePath { get; set; }
+
+        /// <summary>
+        /// Poster artwork for this entry: the genuine icon extracted from the
+        /// installed client exe when available, otherwise the bundled official
+        /// logo. Set once when the entry is built.
+        /// </summary>
+        public ImageSource? PosterIcon { get; set; }
 
         public string ProcessName { get; set; } = String.Empty;
 
@@ -817,6 +826,58 @@ namespace Seastrap.UI.ViewModels.Settings
             return scanned;
         }
 
+        private static BitmapSource? _playerFallbackIcon;
+        private static BitmapSource? _studioFallbackIcon;
+        private static BitmapSource? _vngFallbackIcon;
+        private static readonly object _fallbackIconLock = new();
+
+        /// <summary>
+        /// The bundled official logo used when a product is not installed (or
+        /// its icon cannot be extracted). These are genuine Roblox artworks
+        /// shipped with the app, not redrawn imitations.
+        /// </summary>
+        private static BitmapSource GetFallbackIcon(ManagerProduct product)
+        {
+            lock (_fallbackIconLock)
+            {
+                return product switch
+                {
+                    ManagerProduct.Studio => _studioFallbackIcon ??= LoadBundledIcon("RobloxStudioIcon.png"),
+                    ManagerProduct.Vng => _vngFallbackIcon ??= LoadBundledIcon("RobloxVngIcon.png"),
+                    _ => _playerFallbackIcon ??= LoadBundledIcon("RobloxPlayerIcon.png")
+                };
+            }
+        }
+
+        private static BitmapSource LoadBundledIcon(string fileName)
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.UriSource = new Uri($"pack://application:,,,/Resources/Manager/{fileName}");
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+
+        /// <summary>
+        /// Poster artwork for an entry: prefer the genuine 256px icon of the
+        /// installed client exe itself; fall back to the bundled official
+        /// logo when there is no exe or extraction fails.
+        /// </summary>
+        private static ImageSource GetPosterIcon(ManagerProduct product, string? exePath)
+        {
+            if (!String.IsNullOrEmpty(exePath) && File.Exists(exePath))
+            {
+                var extracted = IconExtractor.GetJumboIcon(exePath);
+
+                if (extracted is not null)
+                    return extracted;
+            }
+
+            return GetFallbackIcon(product);
+        }
+
         private static List<ManagerInstallEntryViewModel> BuildEntries()
         {
             string playerGuid = GetCurrentGuid(() => App.PlayerState.Prop.VersionGuid);
@@ -878,6 +939,7 @@ namespace Seastrap.UI.ViewModels.Settings
                         Status = isCurrent ? ManagerInstallStatus.Current : ManagerInstallStatus.Installed,
                         SizeText = Strings.Menu_Manager_CalculatingSize,
                         ImagePath = imagePath,
+                        PosterIcon = GetPosterIcon(product, exePath),
                         ProcessName = processName,
                         FileVersionText = GetFileVersionText(exePath)
                     });
@@ -898,6 +960,7 @@ namespace Seastrap.UI.ViewModels.Settings
                         Status = ManagerInstallStatus.NotInstalled,
                         SizeText = String.Empty,
                         ImagePath = imagePath,
+                        PosterIcon = GetFallbackIcon(product),
                         ProcessName = processName,
                         FileVersionText = String.Empty
                     });
