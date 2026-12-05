@@ -1,0 +1,196 @@
+<ui:UiPage x:Class="Seastrap.UI.Elements.Settings.Pages.ManagerPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:models="clr-namespace:Seastrap.UI.ViewModels.Settings"
+      xmlns:resources="clr-namespace:Seastrap.Resources"
+      d:DataContext="{d:DesignInstance Type=models:ManagerViewModel}"
+      mc:Ignorable="d"
+      d:DesignHeight="900" d:DesignWidth="800"
+      Title="ManagerPage"
+      Scrollable="False">
+
+    <Grid Margin="0,0,14,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ComboBox Grid.Column="0" Width="170" Padding="10,5" ItemsSource="{Binding FilterOptions}" DisplayMemberPath="Text" SelectedIndex="{Binding SelectedFilterIndex, Mode=TwoWay}" />
+            <ui:TextBox Grid.Column="1" Margin="12,0,0,0" Icon="Search24" PlaceholderText="{x:Static resources:Strings.Menu_Manager_SearchPlaceholder}" Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <ui:Button Grid.Column="2" Margin="12,0,0,0" Icon="FolderOpen24" Content="{x:Static resources:Strings.Menu_Manager_InstallFolder}" Command="{Binding OpenInstallFolderCommand, Mode=OneWay}" />
+            <ui:Button Grid.Column="3" Margin="8,0,0,0" Icon="ArrowClockwise24" ToolTip="{x:Static resources:Strings.Menu_Manager_Refresh}" Command="{Binding RefreshCommand, Mode=OneWay}" />
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="300" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="{x:Static resources:Strings.Menu_Manager_SectionRoblox}" FontSize="16" FontWeight="SemiBold" />
+
+                <Grid Grid.Row="1">
+                    <ListBox Margin="0,8,0,0" Background="Transparent" BorderThickness="0" ItemsSource="{Binding FilteredInstalls}" SelectedItem="{Binding SelectedInstall, Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,10,12" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="6" BorderThickness="2" Padding="0">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="Transparent" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <Border Height="140" CornerRadius="6,6,0,0" Background="{DynamicResource ControlFillColorDefaultBrush}">
+                                            <Grid>
+                                                <Image Source="{Binding ImagePath}" Width="76" Height="76" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ImageVisibility, Mode=OneWay}" />
+                                                <TextBlock Text="{Binding ProductShortText}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoImageVisibility, Mode=OneWay}" />
+                                                <ui:SymbolIcon Symbol="ArrowSyncCircle24" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Visibility="{Binding UpdateBadgeVisibility, Mode=OneWay}" />
+                                                <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="Green" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Visibility="{Binding InstalledBadgeVisibility, Mode=OneWay}" />
+                                            </Grid>
+                                        </Border>
+                                        <Grid Margin="10,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding ProductName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Description}" />
+                                            <ui:Button Grid.Column="1" Icon="ArrowDownload24" Command="{Binding DataContext.SelectAndDeployCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanUsePrimaryAction, Mode=OneWay}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Text="{x:Static resources:Strings.Menu_Manager_NoResults}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,16,0,0" Visibility="{Binding NoResultsVisibility, Mode=OneWay}" />
+                </Grid>
+            </Grid>
+
+            <ui:Card Grid.Column="1" Margin="12,0,0,0" Padding="0" VerticalAlignment="Top">
+                <Grid>
+                    <TextBlock Text="{x:Static resources:Strings.Menu_Manager_SelectPrompt}" Margin="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding EmptyDetailVisibility, Mode=OneWay}" />
+
+                    <StackPanel Visibility="{Binding DataContext.DetailVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" DataContext="{Binding SelectedInstall}">
+                        <Border Height="140" Background="{DynamicResource ControlFillColorDefaultBrush}">
+                            <Grid>
+                                <Image Source="{Binding ImagePath}" Width="76" Height="76" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ImageVisibility, Mode=OneWay}" />
+                                <TextBlock Text="{Binding ProductShortText}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoImageVisibility, Mode=OneWay}" />
+                                <Border Background="#80000000" Padding="10,6" VerticalAlignment="Bottom">
+                                    <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontWeight="SemiBold" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Margin="16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Grid.Column="0" Symbol="Games24" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding ProductName}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <TextBlock Text="{Binding Description}" Margin="0,6,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Static resources:Strings.Menu_Manager_SharedFolder}" Margin="0,6,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSharedFolder}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+
+                        <Grid Margin="16,4,16,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Manager_Version}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" CornerRadius="4" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="8,2" MaxWidth="170">
+                                <TextBlock Text="{Binding VersionText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding VersionGuid}" />
+                            </Border>
+                        </Grid>
+
+                        <Grid Margin="16,4,16,0" Visibility="{Binding SizeRowVisibility, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Manager_Size}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" CornerRadius="4" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="8,2" MaxWidth="170">
+                                <TextBlock Text="{Binding SizeText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                            </Border>
+                        </Grid>
+
+                        <Border Margin="16,12,16,0" CornerRadius="4" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="10,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Grid.Column="0" Symbol="FolderOpen24" Foreground="{DynamicResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding DirectoryPath}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding DirectoryPath}" />
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Margin="16,8,16,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding DataContext.ActionStatusText, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" Visibility="{Binding DataContext.ActionStatusVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+
+                        <Grid Margin="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="42" />
+                                <ColumnDefinition Width="42" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="42" />
+                            </Grid.ColumnDefinitions>
+                            <ui:Button Grid.Column="0" Icon="FolderOpen24" ToolTip="{x:Static resources:Strings.Menu_Manager_OpenFolder}" Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="Copy24" ToolTip="{x:Static resources:Strings.Menu_Manager_CopyPath}" Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+                            <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Primary" Icon="ArrowDownload24" Content="{Binding PrimaryActionText, Mode=OneWay}" Command="{Binding DataContext.PrimaryActionCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanUseSelectedPrimaryAction, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+                            <ui:Button Grid.Column="3" Margin="8,0,0,0" Appearance="Danger" Icon="Delete24" Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanDeleteSelected, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+        </Grid>
+    </Grid>
+</ui:UiPage>

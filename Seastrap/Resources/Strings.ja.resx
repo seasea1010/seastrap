@@ -956,6 +956,130 @@
   <data name="Menu.Integrations.Title" xml:space="preserve">
     <value>連携</value>
   </data>
+  <data name="Menu.Manager.Title" xml:space="preserve">
+    <value>マネージャー</value>
+  </data>
+  <data name="Menu.Manager.Description" xml:space="preserve">
+    <value>Tide が管理する Roblox クライアントのインストール、更新、再インストール、削除を行います。</value>
+  </data>
+  <data name="Menu.Manager.SearchPlaceholder" xml:space="preserve">
+    <value>インストールを検索</value>
+  </data>
+  <data name="Menu.Manager.FilterEverything" xml:space="preserve">
+    <value>すべて</value>
+  </data>
+  <data name="Menu.Manager.FilterInstalled" xml:space="preserve">
+    <value>インストール済み</value>
+  </data>
+  <data name="Menu.Manager.FilterNotInstalled" xml:space="preserve">
+    <value>未インストール</value>
+  </data>
+  <data name="Menu.Manager.InstallFolder" xml:space="preserve">
+    <value>インストールフォルダー</value>
+  </data>
+  <data name="Menu.Manager.Refresh" xml:space="preserve">
+    <value>再読み込み</value>
+  </data>
+  <data name="Menu.Manager.SectionRoblox" xml:space="preserve">
+    <value>Roblox</value>
+  </data>
+  <data name="Menu.Manager.ProductPlayer" xml:space="preserve">
+    <value>Roblox Player</value>
+  </data>
+  <data name="Menu.Manager.ProductStudio" xml:space="preserve">
+    <value>Roblox Studio</value>
+  </data>
+  <data name="Menu.Manager.ProductVng" xml:space="preserve">
+    <value>Roblox VNG</value>
+  </data>
+  <data name="Menu.Manager.ProductPlayerDescription" xml:space="preserve">
+    <value>Roblox のゲームをプレイするためのクライアントです。</value>
+  </data>
+  <data name="Menu.Manager.ProductStudioDescription" xml:space="preserve">
+    <value>Roblox のゲームを作成・編集するためのクライアントです。</value>
+  </data>
+  <data name="Menu.Manager.ProductVngDescription" xml:space="preserve">
+    <value>ベトナム向けの地域版 Roblox です。Tide ではこの版を配布・管理できません。</value>
+  </data>
+  <data name="Menu.Manager.StatusNotInstalled" xml:space="preserve">
+    <value>未インストール</value>
+  </data>
+  <data name="Menu.Manager.StatusInstalled" xml:space="preserve">
+    <value>インストール済み</value>
+  </data>
+  <data name="Menu.Manager.StatusCurrent" xml:space="preserve">
+    <value>現在のバージョン</value>
+  </data>
+  <data name="Menu.Manager.StatusUpToDate" xml:space="preserve">
+    <value>最新です</value>
+  </data>
+  <data name="Menu.Manager.StatusUpdateAvailable" xml:space="preserve">
+    <value>更新があります</value>
+  </data>
+  <data name="Menu.Manager.StatusChecking" xml:space="preserve">
+    <value>更新を確認中...</value>
+  </data>
+  <data name="Menu.Manager.StatusUnsupported" xml:space="preserve">
+    <value>Tide では未対応</value>
+  </data>
+  <data name="Menu.Manager.Version" xml:space="preserve">
+    <value>バージョン</value>
+  </data>
+  <data name="Menu.Manager.Size" xml:space="preserve">
+    <value>サイズ</value>
+  </data>
+  <data name="Menu.Manager.Install" xml:space="preserve">
+    <value>インストール</value>
+  </data>
+  <data name="Menu.Manager.Reinstall" xml:space="preserve">
+    <value>再インストール</value>
+  </data>
+  <data name="Menu.Manager.Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Menu.Manager.OpenFolder" xml:space="preserve">
+    <value>フォルダーを開く</value>
+  </data>
+  <data name="Menu.Manager.CopyPath" xml:space="preserve">
+    <value>パスをコピー</value>
+  </data>
+  <data name="Menu.Manager.PathCopied" xml:space="preserve">
+    <value>インストールパスをクリップボードにコピーしました。</value>
+  </data>
+  <data name="Menu.Manager.SelectPrompt" xml:space="preserve">
+    <value>インストールを選択すると詳細が表示されます。</value>
+  </data>
+  <data name="Menu.Manager.NoResults" xml:space="preserve">
+    <value>検索に一致するインストールはありません。</value>
+  </data>
+  <data name="Menu.Manager.CalculatingSize" xml:space="preserve">
+    <value>計算中...</value>
+  </data>
+  <data name="Menu.Manager.SharedFolder" xml:space="preserve">
+    <value>共有インストールフォルダー</value>
+  </data>
+  <data name="Menu.Manager.RunningWarning" xml:space="preserve">
+    <value>{0} が起動中です。終了してからもう一度お試しください。</value>
+  </data>
+  <data name="Menu.Manager.DeleteConfirm" xml:space="preserve">
+    <value>{0}（{1}）を削除しますか？インストールされたファイルが削除されます。いつでも再インストールできます。</value>
+  </data>
+  <data name="Menu.Manager.DeleteSharedWarning" xml:space="preserve">
+    <value>このフォルダーは別の製品と共有されているため、そちらも削除されます。</value>
+  </data>
+  <data name="Menu.Manager.DeleteFailed" xml:space="preserve">
+    <value>{0} を削除できませんでした。
+
+{1}</value>
+  </data>
+  <data name="Menu.Manager.ActionFailed" xml:space="preserve">
+    <value>操作を完了できませんでした。
+
+{0}</value>
+  </data>
+  <data name="Menu.Manager.DeploymentStarted" xml:space="preserve">
+    <value>別のウィンドウで配布を開始しました。完了後にこのページを再読み込みしてください。</value>
+  </data>
   <data name="Menu.Mods.Description" xml:space="preserve">
     <value>RobloxクライアントのModを管理･適用することができます。</value>
   </data>

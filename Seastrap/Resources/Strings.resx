@@ -954,6 +954,130 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   <data name="Menu.Integrations.Title" xml:space="preserve">
     <value>Integrations</value>
   </data>
+  <data name="Menu.Manager.Title" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="Menu.Manager.Description" xml:space="preserve">
+    <value>Install, update, reinstall or remove the Roblox clients that Tide manages.</value>
+  </data>
+  <data name="Menu.Manager.SearchPlaceholder" xml:space="preserve">
+    <value>Search installs</value>
+  </data>
+  <data name="Menu.Manager.FilterEverything" xml:space="preserve">
+    <value>Everything</value>
+  </data>
+  <data name="Menu.Manager.FilterInstalled" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="Menu.Manager.FilterNotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="Menu.Manager.InstallFolder" xml:space="preserve">
+    <value>Install folder</value>
+  </data>
+  <data name="Menu.Manager.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Menu.Manager.SectionRoblox" xml:space="preserve">
+    <value>Roblox</value>
+  </data>
+  <data name="Menu.Manager.ProductPlayer" xml:space="preserve">
+    <value>Roblox Player</value>
+  </data>
+  <data name="Menu.Manager.ProductStudio" xml:space="preserve">
+    <value>Roblox Studio</value>
+  </data>
+  <data name="Menu.Manager.ProductVng" xml:space="preserve">
+    <value>Roblox VNG</value>
+  </data>
+  <data name="Menu.Manager.ProductPlayerDescription" xml:space="preserve">
+    <value>The client used to play Roblox experiences.</value>
+  </data>
+  <data name="Menu.Manager.ProductStudioDescription" xml:space="preserve">
+    <value>The client used to create and edit Roblox experiences.</value>
+  </data>
+  <data name="Menu.Manager.ProductVngDescription" xml:space="preserve">
+    <value>The Vietnam regional edition of Roblox. Tide cannot deploy or manage this edition.</value>
+  </data>
+  <data name="Menu.Manager.StatusNotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="Menu.Manager.StatusInstalled" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="Menu.Manager.StatusCurrent" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="Menu.Manager.StatusUpToDate" xml:space="preserve">
+    <value>Up to date</value>
+  </data>
+  <data name="Menu.Manager.StatusUpdateAvailable" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="Menu.Manager.StatusChecking" xml:space="preserve">
+    <value>Checking for updates...</value>
+  </data>
+  <data name="Menu.Manager.StatusUnsupported" xml:space="preserve">
+    <value>Not supported by Tide</value>
+  </data>
+  <data name="Menu.Manager.Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Menu.Manager.Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Menu.Manager.Install" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="Menu.Manager.Reinstall" xml:space="preserve">
+    <value>Reinstall</value>
+  </data>
+  <data name="Menu.Manager.Update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Menu.Manager.OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Menu.Manager.CopyPath" xml:space="preserve">
+    <value>Copy path</value>
+  </data>
+  <data name="Menu.Manager.PathCopied" xml:space="preserve">
+    <value>The install path was copied to the clipboard.</value>
+  </data>
+  <data name="Menu.Manager.SelectPrompt" xml:space="preserve">
+    <value>Select an install to see its details.</value>
+  </data>
+  <data name="Menu.Manager.NoResults" xml:space="preserve">
+    <value>No installs match your search.</value>
+  </data>
+  <data name="Menu.Manager.CalculatingSize" xml:space="preserve">
+    <value>Calculating...</value>
+  </data>
+  <data name="Menu.Manager.SharedFolder" xml:space="preserve">
+    <value>Shared install folder</value>
+  </data>
+  <data name="Menu.Manager.RunningWarning" xml:space="preserve">
+    <value>{0} is running. Close it and try again.</value>
+  </data>
+  <data name="Menu.Manager.DeleteConfirm" xml:space="preserve">
+    <value>Delete {0} ({1})? The installed files will be removed. You can install it again at any time.</value>
+  </data>
+  <data name="Menu.Manager.DeleteSharedWarning" xml:space="preserve">
+    <value>This folder is shared with another product, which will be removed as well.</value>
+  </data>
+  <data name="Menu.Manager.DeleteFailed" xml:space="preserve">
+    <value>Could not delete {0}.
+
+{1}</value>
+  </data>
+  <data name="Menu.Manager.ActionFailed" xml:space="preserve">
+    <value>The operation could not be completed.
+
+{0}</value>
+  </data>
+  <data name="Menu.Manager.DeploymentStarted" xml:space="preserve">
+    <value>Deployment started in a separate window. Refresh this page after it finishes.</value>
+  </data>
   <data name="Menu.Mods.Description" xml:space="preserve">
     <value>Manage and apply file mods to the Roblox game client.</value>
   </data>

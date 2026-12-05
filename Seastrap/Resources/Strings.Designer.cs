@@ -4191,6 +4191,366 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Manager.
+        /// </summary>
+        public static string Menu_Manager_Title {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install, update, reinstall or remove the Roblox clients that Tide manages..
+        /// </summary>
+        public static string Menu_Manager_Description {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search installs.
+        /// </summary>
+        public static string Menu_Manager_SearchPlaceholder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.SearchPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Everything.
+        /// </summary>
+        public static string Menu_Manager_FilterEverything {
+            get {
+                return ResourceManager.GetString("Menu.Manager.FilterEverything", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installed.
+        /// </summary>
+        public static string Menu_Manager_FilterInstalled {
+            get {
+                return ResourceManager.GetString("Menu.Manager.FilterInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not installed.
+        /// </summary>
+        public static string Menu_Manager_FilterNotInstalled {
+            get {
+                return ResourceManager.GetString("Menu.Manager.FilterNotInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install folder.
+        /// </summary>
+        public static string Menu_Manager_InstallFolder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.InstallFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string Menu_Manager_Refresh {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Refresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox.
+        /// </summary>
+        public static string Menu_Manager_SectionRoblox {
+            get {
+                return ResourceManager.GetString("Menu.Manager.SectionRoblox", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox Player.
+        /// </summary>
+        public static string Menu_Manager_ProductPlayer {
+            get {
+                return ResourceManager.GetString("Menu.Manager.ProductPlayer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox Studio.
+        /// </summary>
+        public static string Menu_Manager_ProductStudio {
+            get {
+                return ResourceManager.GetString("Menu.Manager.ProductStudio", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox VNG.
+        /// </summary>
+        public static string Menu_Manager_ProductVng {
+            get {
+                return ResourceManager.GetString("Menu.Manager.ProductVng", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The client used to play Roblox experiences..
+        /// </summary>
+        public static string Menu_Manager_ProductPlayerDescription {
+            get {
+                return ResourceManager.GetString("Menu.Manager.ProductPlayerDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The client used to create and edit Roblox experiences..
+        /// </summary>
+        public static string Menu_Manager_ProductStudioDescription {
+            get {
+                return ResourceManager.GetString("Menu.Manager.ProductStudioDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Vietnam regional edition of Roblox. Tide cannot deploy or manage this edition..
+        /// </summary>
+        public static string Menu_Manager_ProductVngDescription {
+            get {
+                return ResourceManager.GetString("Menu.Manager.ProductVngDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not installed.
+        /// </summary>
+        public static string Menu_Manager_StatusNotInstalled {
+            get {
+                return ResourceManager.GetString("Menu.Manager.StatusNotInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installed.
+        /// </summary>
+        public static string Menu_Manager_StatusInstalled {
+            get {
+                return ResourceManager.GetString("Menu.Manager.StatusInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current.
+        /// </summary>
+        public static string Menu_Manager_StatusCurrent {
+            get {
+                return ResourceManager.GetString("Menu.Manager.StatusCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Up to date.
+        /// </summary>
+        public static string Menu_Manager_StatusUpToDate {
+            get {
+                return ResourceManager.GetString("Menu.Manager.StatusUpToDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update available.
+        /// </summary>
+        public static string Menu_Manager_StatusUpdateAvailable {
+            get {
+                return ResourceManager.GetString("Menu.Manager.StatusUpdateAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking for updates....
+        /// </summary>
+        public static string Menu_Manager_StatusChecking {
+            get {
+                return ResourceManager.GetString("Menu.Manager.StatusChecking", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not supported by Tide.
+        /// </summary>
+        public static string Menu_Manager_StatusUnsupported {
+            get {
+                return ResourceManager.GetString("Menu.Manager.StatusUnsupported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version.
+        /// </summary>
+        public static string Menu_Manager_Version {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Version", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Size.
+        /// </summary>
+        public static string Menu_Manager_Size {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Size", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install.
+        /// </summary>
+        public static string Menu_Manager_Install {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Install", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reinstall.
+        /// </summary>
+        public static string Menu_Manager_Reinstall {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Reinstall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update.
+        /// </summary>
+        public static string Menu_Manager_Update {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Update", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open folder.
+        /// </summary>
+        public static string Menu_Manager_OpenFolder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.OpenFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy path.
+        /// </summary>
+        public static string Menu_Manager_CopyPath {
+            get {
+                return ResourceManager.GetString("Menu.Manager.CopyPath", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The install path was copied to the clipboard..
+        /// </summary>
+        public static string Menu_Manager_PathCopied {
+            get {
+                return ResourceManager.GetString("Menu.Manager.PathCopied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select an install to see its details..
+        /// </summary>
+        public static string Menu_Manager_SelectPrompt {
+            get {
+                return ResourceManager.GetString("Menu.Manager.SelectPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No installs match your search..
+        /// </summary>
+        public static string Menu_Manager_NoResults {
+            get {
+                return ResourceManager.GetString("Menu.Manager.NoResults", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calculating....
+        /// </summary>
+        public static string Menu_Manager_CalculatingSize {
+            get {
+                return ResourceManager.GetString("Menu.Manager.CalculatingSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shared install folder.
+        /// </summary>
+        public static string Menu_Manager_SharedFolder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.SharedFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is running. Close it and try again..
+        /// </summary>
+        public static string Menu_Manager_RunningWarning {
+            get {
+                return ResourceManager.GetString("Menu.Manager.RunningWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete {0} ({1})? The installed files will be removed. You can install it again at any time..
+        /// </summary>
+        public static string Menu_Manager_DeleteConfirm {
+            get {
+                return ResourceManager.GetString("Menu.Manager.DeleteConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This folder is shared with another product, which will be removed as well..
+        /// </summary>
+        public static string Menu_Manager_DeleteSharedWarning {
+            get {
+                return ResourceManager.GetString("Menu.Manager.DeleteSharedWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not delete {0}.  {1}.
+        /// </summary>
+        public static string Menu_Manager_DeleteFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.DeleteFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The operation could not be completed.  {0}.
+        /// </summary>
+        public static string Menu_Manager_ActionFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.ActionFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deployment started in a separate window. Refresh this page after it finishes..
+        /// </summary>
+        public static string Menu_Manager_DeploymentStarted {
+            get {
+                return ResourceManager.GetString("Menu.Manager.DeploymentStarted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Manage and apply file mods to the Roblox game client..
         /// </summary>
         public static string Menu_Mods_Description {

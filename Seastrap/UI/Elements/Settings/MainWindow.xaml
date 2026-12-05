@@ -62,6 +62,7 @@
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Appearance_Title}" PageType="{x:Type pages:AppearancePage}" Icon="PaintBrush24" Tag="appearance" />
                     <ui:NavigationItem Content="{x:Static resources:Strings.Common_Shortcuts}" PageType="{x:Type pages:ShortcutsPage}" Icon="Apps28" Tag="shortcuts" />
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Statistics_Title}" PageType="{x:Type pages:StatisticsPage}" Icon="ChartMultiple24" Tag="statistics" />
+                    <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Manager_Title}" PageType="{x:Type pages:ManagerPage}" Icon="ArrowDownload24" Tag="manager" />
 
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_FastFlagEditor_Title}" PageType="{x:Type pages:FastFlagEditorPage}" Tag="fastflageditor" Visibility="Collapsed" />
                 </ui:NavigationFluent.Items>
