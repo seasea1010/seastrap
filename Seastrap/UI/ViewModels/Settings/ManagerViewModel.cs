@@ -22,8 +22,7 @@ namespace Seastrap.UI.ViewModels.Settings
         Current,
         Checking,
         UpToDate,
-        UpdateAvailable,
-        Unsupported
+        UpdateAvailable
     }
 
     public class ManagerInstallEntryViewModel : NotifyPropertyChangedViewModel
@@ -81,7 +80,6 @@ namespace Seastrap.UI.ViewModels.Settings
             ManagerInstallStatus.Checking => Strings.Menu_Manager_StatusChecking,
             ManagerInstallStatus.UpToDate => Strings.Menu_Manager_StatusUpToDate,
             ManagerInstallStatus.UpdateAvailable => Strings.Menu_Manager_StatusUpdateAvailable,
-            ManagerInstallStatus.Unsupported => Strings.Menu_Manager_StatusUnsupported,
             _ => String.Empty
         };
 
@@ -112,13 +110,16 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public string VersionText => IsInstalled ? VersionGuid : Strings.Menu_Manager_StatusNotInstalled;
 
+        public bool IsPlayerArt => Product == ManagerProduct.Player;
+
+        public bool IsStudioArt => Product == ManagerProduct.Studio;
+
+        public bool IsVngArt => Product == ManagerProduct.Vng;
+
         public string PrimaryActionText
         {
             get
             {
-                if (Product == ManagerProduct.Vng)
-                    return String.Empty;
-
                 if (!IsInstalled)
                     return Strings.Menu_Manager_Install;
 
@@ -141,9 +142,50 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        public bool CanUsePrimaryAction => Product != ManagerProduct.Vng && !IsBusy;
+        public bool CanUsePrimaryAction => !IsBusy;
 
         public bool CanDelete => IsInstalled && !IsBusy;
+    }
+
+    public class ClassicClientEntryViewModel : NotifyPropertyChangedViewModel
+    {
+        private bool _isInstalled;
+        private bool _isBusy;
+
+        public string Code { get; set; } = String.Empty;
+
+        public string Name { get; set; } = String.Empty;
+
+        public string Description { get; set; } = String.Empty;
+
+        public long SizeBytes { get; set; }
+
+        public string SizeText => ManagerViewModel.FormatSize(SizeBytes);
+
+        public bool IsInstalled
+        {
+            get => _isInstalled;
+            set
+            {
+                _isInstalled = value;
+                OnPropertyChanged(nameof(IsInstalled));
+                OnPropertyChanged(nameof(StatusText));
+            }
+        }
+
+        public bool IsBusy
+        {
+            get => _isBusy;
+            set
+            {
+                _isBusy = value;
+                OnPropertyChanged(nameof(IsBusy));
+            }
+        }
+
+        public string StatusText => IsInstalled
+            ? Strings.Menu_Manager_Classic_StatusInstalled
+            : Strings.Menu_Manager_Classic_StatusNotInstalled;
     }
 
     public class ManagerFilterOptionViewModel : NotifyPropertyChangedViewModel
@@ -172,10 +214,20 @@ namespace Seastrap.UI.ViewModels.Settings
         private string _searchText = String.Empty;
         private int _selectedFilterIndex;
         private ManagerInstallEntryViewModel? _selectedInstall;
+        private ClassicClientEntryViewModel? _selectedClassic;
+        private string? _selectedClassicMap;
         private string _actionStatusText = String.Empty;
+        private string _classicStatusText = String.Empty;
         private bool _isLoading;
+        private bool _classicCatalogLoaded;
+        private bool _isLoadingClassic;
+        private bool _switchingSelection;
 
         public ObservableCollection<ManagerInstallEntryViewModel> FilteredInstalls { get; } = new();
+
+        public ObservableCollection<ClassicClientEntryViewModel> ClassicClients { get; } = new();
+
+        public ObservableCollection<string> ClassicMaps { get; } = new();
 
         public List<ManagerFilterOptionViewModel> FilterOptions { get; } = new()
         {
@@ -215,24 +267,116 @@ namespace Seastrap.UI.ViewModels.Settings
             set
             {
                 _selectedInstall = value;
+
+                if (value is not null && !_switchingSelection)
+                {
+                    _switchingSelection = true;
+                    SelectedClassic = null;
+                    _switchingSelection = false;
+                }
+
                 OnPropertyChanged(nameof(SelectedInstall));
                 OnPropertyChanged(nameof(HasSelection));
+                OnPropertyChanged(nameof(HasProductSelection));
                 OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
                 OnPropertyChanged(nameof(CanDeleteSelected));
                 OnPropertyChanged(nameof(DetailVisibility));
                 OnPropertyChanged(nameof(EmptyDetailVisibility));
+                OnPropertyChanged(nameof(ProductDetailVisibility));
+                OnPropertyChanged(nameof(IsSelectedVng));
+                OnPropertyChanged(nameof(VngExtrasVisibility));
+            }
+        }
+
+        public ClassicClientEntryViewModel? SelectedClassic
+        {
+            get => _selectedClassic;
+            set
+            {
+                _selectedClassic = value;
+
+                if (value is not null && !_switchingSelection)
+                {
+                    _switchingSelection = true;
+                    SelectedInstall = null;
+                    _switchingSelection = false;
+                }
+
+                OnPropertyChanged(nameof(SelectedClassic));
+                OnPropertyChanged(nameof(HasClassicSelection));
+                OnPropertyChanged(nameof(DetailVisibility));
+                OnPropertyChanged(nameof(EmptyDetailVisibility));
+                OnPropertyChanged(nameof(ClassicDetailVisibility));
+
+                RefreshClassicMaps();
+            }
+        }
+
+        public string? SelectedClassicMap
+        {
+            get => _selectedClassicMap;
+            set
+            {
+                _selectedClassicMap = value;
+                OnPropertyChanged(nameof(SelectedClassicMap));
             }
         }
 
         public bool HasSelection => SelectedInstall is not null;
 
+        public bool HasProductSelection => SelectedInstall is not null;
+
+        public bool HasClassicSelection => SelectedClassic is not null;
+
         public bool CanUseSelectedPrimaryAction => SelectedInstall is not null && SelectedInstall.CanUsePrimaryAction;
 
         public bool CanDeleteSelected => SelectedInstall is not null && SelectedInstall.CanDelete;
 
-        public Visibility DetailVisibility => SelectedInstall is not null ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility DetailVisibility => SelectedInstall is not null || SelectedClassic is not null ? Visibility.Visible : Visibility.Collapsed;
 
-        public Visibility EmptyDetailVisibility => SelectedInstall is null ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility EmptyDetailVisibility => SelectedInstall is null && SelectedClassic is null ? Visibility.Visible : Visibility.Collapsed;
+
+        public Visibility ProductDetailVisibility => SelectedInstall is not null ? Visibility.Visible : Visibility.Collapsed;
+
+        public Visibility ClassicDetailVisibility => SelectedClassic is not null ? Visibility.Visible : Visibility.Collapsed;
+
+        public bool IsSelectedVng => SelectedInstall?.Product == ManagerProduct.Vng;
+
+        public Visibility VngExtrasVisibility => IsSelectedVng ? Visibility.Visible : Visibility.Collapsed;
+
+        public bool UseVngForPlayerLaunches
+        {
+            get => App.Settings.Prop.UseVng;
+            set
+            {
+                App.Settings.Prop.UseVng = value;
+                App.Settings.Save();
+                OnPropertyChanged(nameof(UseVngForPlayerLaunches));
+            }
+        }
+
+        public bool ClassicCatalogLoaded
+        {
+            get => _classicCatalogLoaded;
+            private set
+            {
+                _classicCatalogLoaded = value;
+                OnPropertyChanged(nameof(ClassicCatalogLoaded));
+            }
+        }
+
+        public string ClassicStatusText
+        {
+            get => _classicStatusText;
+            set
+            {
+                _classicStatusText = value;
+                OnPropertyChanged(nameof(ClassicStatusText));
+                OnPropertyChanged(nameof(ClassicStatusVisibility));
+            }
+        }
+
+        public Visibility ClassicStatusVisibility => String.IsNullOrEmpty(ClassicStatusText) ? Visibility.Collapsed : Visibility.Visible;
 
         public Visibility NoResultsVisibility => FilteredInstalls.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -273,6 +417,12 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand DeleteCommand => new AsyncRelayCommand(DeleteAsync);
 
+        public ICommand InstallClassicCommand => new AsyncRelayCommand<ClassicClientEntryViewModel>(InstallClassicAsync);
+
+        public ICommand LaunchClassicCommand => new AsyncRelayCommand(LaunchClassicAsync);
+
+        public ICommand DeleteClassicCommand => new AsyncRelayCommand(DeleteClassicAsync);
+
         public ManagerViewModel()
         {
             Load();
@@ -298,6 +448,175 @@ namespace Seastrap.UI.ViewModels.Settings
 
             _ = ComputeSizesAsync();
             _ = CheckUpdatesAsync();
+
+            ClassicHostRedirect.CleanupStale();
+            _ = LoadClassicAsync();
+        }
+
+        private async Task LoadClassicAsync()
+        {
+            if (_isLoadingClassic)
+                return;
+
+            _isLoadingClassic = true;
+
+            try
+            {
+                var catalog = await Seastrap.ClassicClients.FetchCatalogAsync();
+
+                ClassicStatusText = String.Empty;
+                ClassicClients.Clear();
+
+                foreach (var client in catalog.Clients.OrderBy(x => x.Code, StringComparer.OrdinalIgnoreCase))
+                {
+                    ClassicClients.Add(new ClassicClientEntryViewModel
+                    {
+                        Code = client.Code,
+                        Name = client.Name,
+                        Description = client.Description,
+                        SizeBytes = client.Size,
+                        IsInstalled = Seastrap.ClassicClients.IsClientInstalled(client.Code)
+                    });
+                }
+
+                ClassicCatalogLoaded = true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to load the classic client catalog");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                ClassicStatusText = Strings.Menu_Manager_Classic_LoadFailed;
+            }
+            finally
+            {
+                _isLoadingClassic = false;
+            }
+        }
+
+        private void RefreshClassicMaps()
+        {
+            ClassicMaps.Clear();
+
+            if (SelectedClassic is not null)
+            {
+                foreach (string map in Seastrap.ClassicClients.AvailableMaps(SelectedClassic.Code))
+                    ClassicMaps.Add(map);
+            }
+
+            SelectedClassicMap = ClassicMaps.Count > 0 ? ClassicMaps[0] : null;
+        }
+
+        private void RefreshClassicEntry(ClassicClientEntryViewModel entry)
+        {
+            entry.IsInstalled = Seastrap.ClassicClients.IsClientInstalled(entry.Code);
+            entry.OnPropertyChanged(nameof(ClassicClientEntryViewModel.SizeText));
+        }
+
+        private async Task InstallClassicAsync(ClassicClientEntryViewModel? entry)
+        {
+            if (entry is null || entry.IsBusy)
+                return;
+
+            entry.IsBusy = true;
+
+            try
+            {
+                var progress = new Progress<string>(text => ActionStatusText = text);
+                await Seastrap.ClassicClients.InstallClientAsync(entry.Code, progress);
+                ActionStatusText = String.Empty;
+                RefreshClassicEntry(entry);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to install the classic client {entry.Code}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                ShowActionFailed(ex);
+            }
+            finally
+            {
+                entry.IsBusy = false;
+            }
+        }
+
+        private async Task LaunchClassicAsync()
+        {
+            var entry = SelectedClassic;
+
+            if (entry is null || entry.IsBusy)
+                return;
+
+            entry.IsBusy = true;
+
+            try
+            {
+                await LaunchClassicCoreAsync(entry, allowElevationRetry: true);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to launch the classic client {entry.Code}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                Frontend.ShowMessageBox(String.Format(Strings.Menu_Manager_Classic_LaunchFailed, ex.Message), MessageBoxImage.Error);
+            }
+            finally
+            {
+                entry.IsBusy = false;
+            }
+        }
+
+        private async Task LaunchClassicCoreAsync(ClassicClientEntryViewModel entry, bool allowElevationRetry)
+        {
+            try
+            {
+                await Seastrap.ClassicClients.LaunchAsync(entry.Code, SelectedClassicMap);
+            }
+            catch (ClassicAdminRequiredException) when (allowElevationRetry)
+            {
+                if (Frontend.ShowMessageBox(Strings.Menu_Manager_Classic_AdminPrompt, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                    return;
+
+                var setup = Process.Start(new ProcessStartInfo(Paths.Process, "-classic-setup")
+                {
+                    Verb = "runas",
+                    UseShellExecute = true
+                });
+
+                if (setup is not null)
+                    await setup.WaitForExitAsync();
+
+                await LaunchClassicCoreAsync(entry, allowElevationRetry: false);
+            }
+        }
+
+        private async Task DeleteClassicAsync()
+        {
+            var entry = SelectedClassic;
+
+            if (entry is null || !entry.IsInstalled || entry.IsBusy)
+                return;
+
+            string message = String.Format(Strings.Menu_Manager_Classic_DeleteConfirm, entry.Name, entry.SizeText);
+
+            if (Frontend.ShowMessageBox(message, MessageBoxImage.Warning, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            entry.IsBusy = true;
+
+            try
+            {
+                await Task.Run(() => Seastrap.ClassicClients.DeleteClient(entry.Code));
+                RefreshClassicEntry(entry);
+                RefreshClassicMaps();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to delete the classic client {entry.Code}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                ShowActionFailed(ex);
+            }
+            finally
+            {
+                entry.IsBusy = false;
+            }
         }
 
         private static string GetCurrentGuid(Func<string> getter)
@@ -326,18 +645,15 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        private static List<ManagerInstallEntryViewModel> BuildEntries()
+        private static List<(string Name, string Path, bool HasPlayer, bool HasStudio)> ScanVersionsRoot(string root)
         {
-            string playerGuid = GetCurrentGuid(() => App.PlayerState.Prop.VersionGuid);
-            string studioGuid = GetCurrentGuid(() => App.StudioState.Prop.VersionGuid);
-
             var scanned = new List<(string Name, string Path, bool HasPlayer, bool HasStudio)>();
 
             try
             {
-                if (Directory.Exists(Paths.Versions))
+                if (Directory.Exists(root))
                 {
-                    foreach (string dir in Directory.GetDirectories(Paths.Versions))
+                    foreach (string dir in Directory.GetDirectories(root))
                     {
                         bool hasPlayer = File.Exists(Path.Combine(dir, "RobloxPlayerBeta.exe"));
                         bool hasStudio = File.Exists(Path.Combine(dir, "RobloxStudioBeta.exe"));
@@ -351,17 +667,50 @@ namespace Seastrap.UI.ViewModels.Settings
             }
             catch (Exception ex)
             {
-                App.Logger.WriteLine(LOG_IDENT, "Failed to scan the versions folder");
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to scan the versions folder at {root}");
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
 
+            return scanned;
+        }
+
+        private static List<ManagerInstallEntryViewModel> BuildEntries()
+        {
+            string playerGuid = GetCurrentGuid(() => App.PlayerState.Prop.VersionGuid);
+            string studioGuid = GetCurrentGuid(() => App.StudioState.Prop.VersionGuid);
+            string vngGuid = GetCurrentGuid(() => App.VngState.Prop.VersionGuid);
+
+            var scanned = ScanVersionsRoot(Paths.Versions);
+            var scannedVng = ScanVersionsRoot(Paths.VersionsVng);
+
             var entries = new List<ManagerInstallEntryViewModel>();
 
-            void AddProductEntries(ManagerProduct product, string currentGuid, bool usePlayerExe)
+            void AddProductEntries(ManagerProduct product, string currentGuid, bool usePlayerExe,
+                List<(string Name, string Path, bool HasPlayer, bool HasStudio)> source, string rootPath)
             {
+                string productName = product switch
+                {
+                    ManagerProduct.Player => Strings.Menu_Manager_ProductPlayer,
+                    ManagerProduct.Studio => Strings.Menu_Manager_ProductStudio,
+                    _ => Strings.Menu_Manager_ProductVng
+                };
+
+                string description = product switch
+                {
+                    ManagerProduct.Player => Strings.Menu_Manager_ProductPlayerDescription,
+                    ManagerProduct.Studio => Strings.Menu_Manager_ProductStudioDescription,
+                    _ => Strings.Menu_Manager_ProductVngDescription
+                };
+
+                string imagePath = product == ManagerProduct.Studio
+                    ? "pack://application:,,,/Resources/RobloxStudio.png"
+                    : "pack://application:,,,/Resources/RobloxPlayer.png";
+
+                string processName = product == ManagerProduct.Studio ? "RobloxStudioBeta" : "RobloxPlayerBeta";
+
                 bool any = false;
 
-                foreach (var dir in scanned)
+                foreach (var dir in source)
                 {
                     bool hasExe = usePlayerExe ? dir.HasPlayer : dir.HasStudio;
 
@@ -370,14 +719,14 @@ namespace Seastrap.UI.ViewModels.Settings
 
                     any = true;
                     bool isCurrent = !String.IsNullOrEmpty(currentGuid) && String.Equals(dir.Name, currentGuid, StringComparison.OrdinalIgnoreCase);
-                    bool shared = dir.HasPlayer && dir.HasStudio;
+                    bool shared = product != ManagerProduct.Vng && dir.HasPlayer && dir.HasStudio;
                     string exePath = Path.Combine(dir.Path, usePlayerExe ? "RobloxPlayerBeta.exe" : "RobloxStudioBeta.exe");
 
                     entries.Add(new ManagerInstallEntryViewModel
                     {
                         Product = product,
-                        ProductName = product == ManagerProduct.Player ? Strings.Menu_Manager_ProductPlayer : Strings.Menu_Manager_ProductStudio,
-                        Description = product == ManagerProduct.Player ? Strings.Menu_Manager_ProductPlayerDescription : Strings.Menu_Manager_ProductStudioDescription,
+                        ProductName = productName,
+                        Description = description,
                         VersionGuid = dir.Name,
                         DirectoryPath = dir.Path,
                         IsInstalled = true,
@@ -385,10 +734,8 @@ namespace Seastrap.UI.ViewModels.Settings
                         IsSharedFolder = shared,
                         Status = isCurrent ? ManagerInstallStatus.Current : ManagerInstallStatus.Installed,
                         SizeText = Strings.Menu_Manager_CalculatingSize,
-                        ImagePath = product == ManagerProduct.Player
-                            ? "pack://application:,,,/Resources/RobloxPlayer.png"
-                            : "pack://application:,,,/Resources/RobloxStudio.png",
-                        ProcessName = product == ManagerProduct.Player ? "RobloxPlayerBeta" : "RobloxStudioBeta",
+                        ImagePath = imagePath,
+                        ProcessName = processName,
                         FileVersionText = GetFileVersionText(exePath)
                     });
                 }
@@ -398,43 +745,25 @@ namespace Seastrap.UI.ViewModels.Settings
                     entries.Add(new ManagerInstallEntryViewModel
                     {
                         Product = product,
-                        ProductName = product == ManagerProduct.Player ? Strings.Menu_Manager_ProductPlayer : Strings.Menu_Manager_ProductStudio,
-                        Description = product == ManagerProduct.Player ? Strings.Menu_Manager_ProductPlayerDescription : Strings.Menu_Manager_ProductStudioDescription,
+                        ProductName = productName,
+                        Description = description,
                         VersionGuid = String.Empty,
-                        DirectoryPath = Paths.Versions,
+                        DirectoryPath = rootPath,
                         IsInstalled = false,
                         IsCurrent = false,
                         IsSharedFolder = false,
                         Status = ManagerInstallStatus.NotInstalled,
                         SizeText = String.Empty,
-                        ImagePath = product == ManagerProduct.Player
-                            ? "pack://application:,,,/Resources/RobloxPlayer.png"
-                            : "pack://application:,,,/Resources/RobloxStudio.png",
-                        ProcessName = product == ManagerProduct.Player ? "RobloxPlayerBeta" : "RobloxStudioBeta",
+                        ImagePath = imagePath,
+                        ProcessName = processName,
                         FileVersionText = String.Empty
                     });
                 }
             }
 
-            AddProductEntries(ManagerProduct.Player, playerGuid, true);
-            AddProductEntries(ManagerProduct.Studio, studioGuid, false);
-
-            entries.Add(new ManagerInstallEntryViewModel
-            {
-                Product = ManagerProduct.Vng,
-                ProductName = Strings.Menu_Manager_ProductVng,
-                Description = Strings.Menu_Manager_ProductVngDescription,
-                VersionGuid = String.Empty,
-                DirectoryPath = Path.Combine(Paths.Versions, "VNG"),
-                IsInstalled = false,
-                IsCurrent = false,
-                IsSharedFolder = false,
-                Status = ManagerInstallStatus.Unsupported,
-                SizeText = String.Empty,
-                ImagePath = null,
-                ProcessName = String.Empty,
-                FileVersionText = String.Empty
-            });
+            AddProductEntries(ManagerProduct.Player, playerGuid, true, scanned, Paths.Versions);
+            AddProductEntries(ManagerProduct.Studio, studioGuid, false, scanned, Paths.Versions);
+            AddProductEntries(ManagerProduct.Vng, vngGuid, true, scannedVng, Paths.VersionsVng);
 
             return entries
                 .OrderBy(x => x.Product)
@@ -574,7 +903,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task CheckUpdatesAsync()
         {
-            foreach (var entry in _allInstalls.Where(x => x.IsInstalled && x.IsCurrent && x.Product != ManagerProduct.Vng).ToList())
+            foreach (var entry in _allInstalls.Where(x => x.IsInstalled && x.IsCurrent).ToList())
             {
                 entry.Status = ManagerInstallStatus.Checking;
 
@@ -604,20 +933,25 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private static async Task<string> FetchLatestGuidAsync(ManagerProduct product)
         {
-            string binaryType = product == ManagerProduct.Player ? "WindowsPlayer" : "WindowsStudio64";
+            string binaryType = product == ManagerProduct.Studio ? "WindowsStudio64" : "WindowsPlayer";
             string registryName = product == ManagerProduct.Player ? "RobloxPlayer" : "RobloxStudio";
             string channel = "production";
 
-            try
+            // VNG always tracks the production channel of the regular player
+            // endpoint, and its channel is never read from the registry
+            if (product != ManagerProduct.Vng)
             {
-                using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\ROBLOX Corporation\Environments\" + registryName + @"\Channel");
+                try
+                {
+                    using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\ROBLOX Corporation\Environments\" + registryName + @"\Channel");
 
-                if (key?.GetValue("www.roblox.com") is string value && !String.IsNullOrEmpty(value))
-                    channel = value;
-            }
-            catch
-            {
-                // fall back to the production channel
+                    if (key?.GetValue("www.roblox.com") is string value && !String.IsNullOrEmpty(value))
+                        channel = value;
+                }
+                catch
+                {
+                    // fall back to the production channel
+                }
             }
 
             string path = $"/v2/client-version/{binaryType}";
@@ -679,7 +1013,8 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 string path = SelectedInstall.DirectoryPath;
 
-                if (String.Equals(path, Paths.Versions, StringComparison.OrdinalIgnoreCase))
+                if (String.Equals(path, Paths.Versions, StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(path, Paths.VersionsVng, StringComparison.OrdinalIgnoreCase))
                     Directory.CreateDirectory(path);
 
                 if (!Directory.Exists(path))
@@ -722,7 +1057,7 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             var entry = SelectedInstall;
 
-            if (entry is null || entry.Product == ManagerProduct.Vng)
+            if (entry is null)
                 return;
 
             try
@@ -733,24 +1068,25 @@ namespace Seastrap.UI.ViewModels.Settings
                     return;
                 }
 
-                bool isPlayer = entry.Product == ManagerProduct.Player;
+                bool isPlayer = entry.Product != ManagerProduct.Studio;
                 string flag = isPlayer ? "-player" : "-studio";
+                string prefix = entry.Product == ManagerProduct.Vng ? "-vng " : String.Empty;
                 string args;
 
                 if (!entry.IsInstalled)
                 {
-                    args = $"{flag} -nolaunch";
+                    args = $"{prefix}{flag} -nolaunch";
                 }
                 else if (entry.Status == ManagerInstallStatus.UpdateAvailable)
                 {
-                    args = $"{flag} -force -nolaunch";
+                    args = $"{prefix}{flag} -force -nolaunch";
                 }
                 else
                 {
                     if (!Regex.IsMatch(entry.VersionGuid ?? String.Empty, @"^version-[0-9a-zA-Z-]+$"))
                         throw new InvalidOperationException(entry.VersionGuid);
 
-                    args = $"{flag} -version {entry.VersionGuid} -force -nolaunch";
+                    args = $"{prefix}{flag} -version {entry.VersionGuid} -force -nolaunch";
                 }
 
                 Process.Start(Paths.Process, args);
@@ -829,6 +1165,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
             ClearStateForGuid(() => App.PlayerState, folderName);
             ClearStateForGuid(() => App.StudioState, folderName);
+            ClearStateForGuid(() => App.VngState, folderName);
 
             Load();
         }

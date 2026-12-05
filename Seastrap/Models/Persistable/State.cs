@@ -6,6 +6,12 @@
 
         public bool ForceReinstall { get; set; } = false;
 
+        public string PendingUpdateNoticeVersion { get; set; } = "";
+
+        public string LastManualUpdateVersion { get; set; } = "";
+
+        public string PendingBakCleanupVersion { get; set; } = "";
+
         public WindowState SettingsWindow { get; set; } = new();
     }
 }

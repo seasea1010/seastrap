@@ -17,7 +17,6 @@ global using Seastrap.Enums;
 global using Seastrap.Exceptions;
 global using Seastrap.Extensions;
 global using Seastrap.Models;
-global using Seastrap.Models.APIs.GitHub;
 global using Seastrap.Models.APIs.Roblox;
 global using Seastrap.Models.Attributes;
 global using Seastrap.Models.BloxstrapRPC;

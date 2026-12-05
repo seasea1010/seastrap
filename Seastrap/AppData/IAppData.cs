@@ -12,6 +12,8 @@
 
         string ExecutableName { get; }
 
+        string VersionsRoot { get; }
+
         string Directory { get; }
 
         string ExecutablePath { get; }

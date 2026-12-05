@@ -12,6 +12,49 @@
       Title="ManagerPage"
       Scrollable="False">
 
+    <ui:UiPage.Resources>
+        <Style x:Key="PlayerArtStyle" TargetType="Grid">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPlayerArt}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StudioArtStyle" TargetType="Grid">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsStudioArt}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="VngArtStyle" TargetType="Grid">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsVngArt}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ClassicInstallButtonStyle" TargetType="ui:Button">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsInstalled}" Value="False">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ClassicInstalledButtonStyle" TargetType="ui:Button">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </ui:UiPage.Resources>
+
     <Grid Margin="0,0,14,14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -38,33 +81,134 @@
                 <ColumnDefinition Width="300" />
             </Grid.ColumnDefinitions>
 
-            <Grid Grid.Column="0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static resources:Strings.Menu_Manager_SectionRoblox}" FontSize="16" FontWeight="SemiBold" />
 
-                <TextBlock Grid.Row="0" Text="{x:Static resources:Strings.Menu_Manager_SectionRoblox}" FontSize="16" FontWeight="SemiBold" />
+                    <Grid>
+                        <ListBox Margin="0,8,0,0" Background="Transparent" BorderThickness="0" ItemsSource="{Binding FilteredInstalls}" SelectedItem="{Binding SelectedInstall, Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="3" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="Margin" Value="0,0,10,12" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="BorderThickness" Value="0" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="6" BorderThickness="2" Padding="0">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="Transparent" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <Border Height="120" CornerRadius="6,6,0,0" ClipToBounds="True">
+                                                <Grid>
+                                                    <Grid Background="#2E6BE6" Style="{StaticResource PlayerArtStyle}">
+                                                        <Grid Width="64" Height="64" RenderTransformOrigin="0.5,0.5">
+                                                            <Grid.RenderTransform>
+                                                                <RotateTransform Angle="-12" />
+                                                            </Grid.RenderTransform>
+                                                            <Rectangle Fill="White" />
+                                                            <Rectangle Width="26" Height="26" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </Grid>
+                                                    <Grid Background="#141414" Style="{StaticResource StudioArtStyle}">
+                                                        <Grid Width="64" Height="64" RenderTransformOrigin="0.5,0.5">
+                                                            <Grid.RenderTransform>
+                                                                <RotateTransform Angle="10" />
+                                                            </Grid.RenderTransform>
+                                                            <Border BorderBrush="White" BorderThickness="10" Background="Transparent" />
+                                                            <Rectangle Width="16" Height="16" Fill="White" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                                        </Grid>
+                                                    </Grid>
+                                                    <Grid Background="#2E6BE6" Style="{StaticResource VngArtStyle}">
+                                                        <Grid Width="64" Height="64" RenderTransformOrigin="0.5,0.5">
+                                                            <Grid.RenderTransform>
+                                                                <RotateTransform Angle="-12" />
+                                                            </Grid.RenderTransform>
+                                                            <Rectangle Fill="White" />
+                                                            <Rectangle Width="26" Height="26" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                        <TextBlock Text="VNG" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,8" />
+                                                    </Grid>
+                                                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" CornerRadius="8" Background="#80000000" Padding="8,3">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontSize="11" />
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                            <Grid Margin="10,8" Height="36">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding ProductName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Description}" />
+                                                <ui:Button Grid.Column="1" Icon="ArrowDownload24" VerticalAlignment="Center" Command="{Binding DataContext.SelectAndDeployCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanUsePrimaryAction, Mode=OneWay}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
 
-                <Grid Grid.Row="1">
-                    <ListBox Margin="0,8,0,0" Background="Transparent" BorderThickness="0" ItemsSource="{Binding FilteredInstalls}" SelectedItem="{Binding SelectedInstall, Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <TextBlock Text="{x:Static resources:Strings.Menu_Manager_NoResults}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,16,0,0" Visibility="{Binding NoResultsVisibility, Mode=OneWay}" />
+                    </Grid>
+
+                    <Grid Margin="0,20,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Manager_Classic_Title}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{x:Static resources:Strings.Menu_Manager_Classic_Map}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox Grid.Column="2" Width="200" ItemsSource="{Binding ClassicMaps}" SelectedItem="{Binding SelectedClassicMap, Mode=TwoWay}" />
+                    </Grid>
+
+                    <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Manager_Classic_LocalOnlyNotice}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                    <TextBlock Margin="0,8,0,0" Text="{Binding ClassicStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding ClassicStatusVisibility, Mode=OneWay}" />
+
+                    <ListBox Margin="0,8,0,0" Background="Transparent" BorderThickness="0" ItemsSource="{Binding ClassicClients}" SelectedItem="{Binding SelectedClassic, Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <UniformGrid Columns="2" />
+                                <WrapPanel />
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="Padding" Value="0" />
                                 <Setter Property="Margin" Value="0,0,10,12" />
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="Background" Value="Transparent" />
                                 <Setter Property="BorderThickness" Value="0" />
                             </Style>
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border CornerRadius="6" BorderThickness="2" Padding="0">
+                                <Border CornerRadius="6" BorderThickness="2" Padding="0" Width="150">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="BorderBrush" Value="Transparent" />
@@ -76,43 +220,90 @@
                                         </Style>
                                     </Border.Style>
                                     <StackPanel>
-                                        <Border Height="140" CornerRadius="6,6,0,0" Background="{DynamicResource ControlFillColorDefaultBrush}">
-                                            <Grid>
-                                                <Image Source="{Binding ImagePath}" Width="76" Height="76" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ImageVisibility, Mode=OneWay}" />
-                                                <TextBlock Text="{Binding ProductShortText}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoImageVisibility, Mode=OneWay}" />
-                                                <ui:SymbolIcon Symbol="ArrowSyncCircle24" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Visibility="{Binding UpdateBadgeVisibility, Mode=OneWay}" />
-                                                <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="Green" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Visibility="{Binding InstalledBadgeVisibility, Mode=OneWay}" />
+                                        <Border Height="100" CornerRadius="6,6,0,0" Background="#26221F" ClipToBounds="True">
+                                            <Grid Width="84" Height="84" RenderTransformOrigin="0.5,0.5">
+                                                <Grid.RenderTransform>
+                                                    <RotateTransform Angle="-8" />
+                                                </Grid.RenderTransform>
+                                                <Ellipse Fill="#C4281C" />
+                                                <TextBlock Text="R" FontSize="44" FontWeight="Black" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
-                                        <Grid Margin="10,8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding ProductName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Description}" />
-                                            <ui:Button Grid.Column="1" Icon="ArrowDownload24" Command="{Binding DataContext.SelectAndDeployCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanUsePrimaryAction, Mode=OneWay}" />
-                                        </Grid>
+                                        <StackPanel Margin="10,8">
+                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                            <TextBlock Text="{Binding StatusText, Mode=OneWay}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-
-                    <TextBlock Text="{x:Static resources:Strings.Menu_Manager_NoResults}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,16,0,0" Visibility="{Binding NoResultsVisibility, Mode=OneWay}" />
-                </Grid>
-            </Grid>
+                </StackPanel>
+            </ScrollViewer>
 
             <ui:Card Grid.Column="1" Margin="12,0,0,0" Padding="0" VerticalAlignment="Top">
                 <Grid>
                     <TextBlock Text="{x:Static resources:Strings.Menu_Manager_SelectPrompt}" Margin="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding EmptyDetailVisibility, Mode=OneWay}" />
 
-                    <StackPanel Visibility="{Binding DataContext.DetailVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" DataContext="{Binding SelectedInstall}">
-                        <Border Height="140" Background="{DynamicResource ControlFillColorDefaultBrush}">
+                    <StackPanel Visibility="{Binding DataContext.ProductDetailVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" DataContext="{Binding SelectedInstall}">
+                        <Border Height="150" ClipToBounds="True">
                             <Grid>
-                                <Image Source="{Binding ImagePath}" Width="76" Height="76" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ImageVisibility, Mode=OneWay}" />
-                                <TextBlock Text="{Binding ProductShortText}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoImageVisibility, Mode=OneWay}" />
-                                <Border Background="#80000000" Padding="10,6" VerticalAlignment="Bottom">
-                                    <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontWeight="SemiBold" />
+                                <Grid Opacity="0.9">
+                                    <Grid.Effect>
+                                        <BlurEffect Radius="16" />
+                                    </Grid.Effect>
+                                    <Grid Background="#2E6BE6" Style="{StaticResource PlayerArtStyle}">
+                                        <Grid Width="150" Height="150" RenderTransformOrigin="0.5,0.5">
+                                            <Grid.RenderTransform>
+                                                <RotateTransform Angle="-12" />
+                                            </Grid.RenderTransform>
+                                            <Rectangle Fill="White" />
+                                            <Rectangle Width="62" Height="62" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Grid>
+                                    <Grid Background="#141414" Style="{StaticResource StudioArtStyle}">
+                                        <Grid Width="150" Height="150" RenderTransformOrigin="0.5,0.5">
+                                            <Grid.RenderTransform>
+                                                <RotateTransform Angle="10" />
+                                            </Grid.RenderTransform>
+                                            <Border BorderBrush="White" BorderThickness="22" Background="Transparent" />
+                                            <Rectangle Width="36" Height="36" Fill="White" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                        </Grid>
+                                    </Grid>
+                                    <Grid Background="#2E6BE6" Style="{StaticResource VngArtStyle}">
+                                        <Grid Width="150" Height="150" RenderTransformOrigin="0.5,0.5">
+                                            <Grid.RenderTransform>
+                                                <RotateTransform Angle="-12" />
+                                            </Grid.RenderTransform>
+                                            <Rectangle Fill="White" />
+                                            <Rectangle Width="62" Height="62" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Grid>
+                                </Grid>
+                                <Border Background="#000000" Opacity="0.25" />
+                                <Grid Width="72" Height="72" RenderTransformOrigin="0.5,0.5" Style="{StaticResource PlayerArtStyle}">
+                                    <Grid.RenderTransform>
+                                        <RotateTransform Angle="-12" />
+                                    </Grid.RenderTransform>
+                                    <Rectangle Fill="White" />
+                                    <Rectangle Width="30" Height="30" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid Width="72" Height="72" RenderTransformOrigin="0.5,0.5" Style="{StaticResource StudioArtStyle}">
+                                    <Grid.RenderTransform>
+                                        <RotateTransform Angle="10" />
+                                    </Grid.RenderTransform>
+                                    <Border BorderBrush="White" BorderThickness="11" Background="Transparent" />
+                                    <Rectangle Width="18" Height="18" Fill="White" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                </Grid>
+                                <Grid Width="72" Height="72" RenderTransformOrigin="0.5,0.5" Style="{StaticResource VngArtStyle}">
+                                    <Grid.RenderTransform>
+                                        <RotateTransform Angle="-12" />
+                                    </Grid.RenderTransform>
+                                    <Rectangle Fill="White" />
+                                    <Rectangle Width="30" Height="30" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                                <Border Background="#66000000" VerticalAlignment="Bottom" Padding="10,6">
+                                    <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -124,7 +315,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon Grid.Column="0" Symbol="Games24" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding ProductName}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding ProductName}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                             </Grid>
                             <TextBlock Text="{Binding Description}" Margin="0,6,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                             <TextBlock Text="{x:Static resources:Strings.Menu_Manager_SharedFolder}" Margin="0,6,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
@@ -174,6 +365,20 @@
                             </Grid>
                         </Border>
 
+                        <StackPanel Margin="16,12,16,0" Visibility="{Binding DataContext.VngExtrasVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Manager_VngUseForLaunches}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <ui:ToggleSwitch Grid.Column="1" Margin="8,0,0,0" IsChecked="{Binding DataContext.UseVngForPlayerLaunches, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=TwoWay}" />
+                            </Grid>
+                            <Border Margin="0,10,0,0" CornerRadius="6" Background="#40FFC107" Padding="10">
+                                <TextBlock Text="{x:Static resources:Strings.Menu_Manager_VngMigrationWarning}" Foreground="#FFD54F" TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+
                         <TextBlock Margin="16,8,16,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding DataContext.ActionStatusText, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" Visibility="{Binding DataContext.ActionStatusVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
 
                         <Grid Margin="16">
@@ -188,6 +393,48 @@
                             <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Primary" Icon="ArrowDownload24" Content="{Binding PrimaryActionText, Mode=OneWay}" Command="{Binding DataContext.PrimaryActionCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanUseSelectedPrimaryAction, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
                             <ui:Button Grid.Column="3" Margin="8,0,0,0" Appearance="Danger" Icon="Delete24" Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanDeleteSelected, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
                         </Grid>
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding DataContext.ClassicDetailVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" DataContext="{Binding SelectedClassic}">
+                        <Border Height="150" Background="#26221F" ClipToBounds="True">
+                            <Grid>
+                                <Grid Width="96" Height="96" RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform>
+                                        <RotateTransform Angle="-8" />
+                                    </Grid.RenderTransform>
+                                    <Ellipse Fill="#C4281C" />
+                                    <TextBlock Text="R" FontSize="52" FontWeight="Black" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                                <Border Background="#66000000" VerticalAlignment="Bottom" Padding="10,6">
+                                    <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Margin="16">
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Description}" Margin="0,6,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Manager_Size}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" CornerRadius="4" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="8,2" MaxWidth="170">
+                                    <TextBlock Text="{Binding SizeText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                </Border>
+                            </Grid>
+
+                            <TextBlock Margin="0,12,0,0" Text="{Binding StatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Manager_Classic_LocalOnlyNotice}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding DataContext.ActionStatusText, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" Visibility="{Binding DataContext.ActionStatusVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+
+                            <ui:Button Margin="0,12,0,0" HorizontalAlignment="Stretch" Appearance="Primary" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Manager_Classic_Install}" Style="{StaticResource ClassicInstallButtonStyle}" Command="{Binding DataContext.InstallClassicCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" CommandParameter="{Binding}" />
+                            <ui:Button Margin="0,12,0,0" HorizontalAlignment="Stretch" Appearance="Primary" Icon="Play24" Content="{x:Static resources:Strings.Menu_Manager_Classic_Launch}" Style="{StaticResource ClassicInstalledButtonStyle}" Command="{Binding DataContext.LaunchClassicCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" />
+                            <ui:Button Margin="0,8,0,0" HorizontalAlignment="Stretch" Appearance="Danger" Icon="Delete24" Content="{x:Static resources:Strings.Menu_Manager_Delete}" Style="{StaticResource ClassicInstalledButtonStyle}" Command="{Binding DataContext.DeleteClassicCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" />
+                        </StackPanel>
                     </StackPanel>
                 </Grid>
             </ui:Card>

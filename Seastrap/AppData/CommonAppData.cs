@@ -43,7 +43,9 @@ namespace Seastrap.AppData
 
         public virtual string ExecutableName { get; } = null!;
 
-        public string Directory => Path.Combine(Paths.Versions, DistributionState.VersionGuid);
+        public virtual string VersionsRoot => Paths.Versions;
+
+        public string Directory => Path.Combine(VersionsRoot, DistributionState.VersionGuid);
 
         public string ExecutablePath => Path.Combine(Directory, ExecutableName);
 

@@ -1696,6 +1696,78 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Enable automatic updates.
+        /// </summary>
+        public static string Dialog_UpdatePassword_Title {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the password for the Tide update server. Tide will verify it with the server before automatic updates are turned on. The password is stored encrypted on this PC and is only ever sent to the update server over HTTPS..
+        /// </summary>
+        public static string Dialog_UpdatePassword_Description {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update server password.
+        /// </summary>
+        public static string Dialog_UpdatePassword_Label {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.Label", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The update server did not accept that password. Automatic updates were not turned on..
+        /// </summary>
+        public static string Dialog_UpdatePassword_WrongPassword {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.WrongPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide could not reach the update server to verify the password. Automatic updates were not turned on..
+        /// </summary>
+        public static string Dialog_UpdatePassword_ConnectionFailed {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.ConnectionFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide {0} is available. Do you want to download and install it now?.
+        /// </summary>
+        public static string Dialog_UpdateAvailable_Message {
+            get {
+                return ResourceManager.GetString("Dialog.UpdateAvailable.Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide {0} is available. Do you want to download and install it now?.
+        /// </summary>
+        public static string Dialog_UpdateAvailable_MessageNoNotes {
+            get {
+                return ResourceManager.GetString("Dialog.UpdateAvailable.MessageNoNotes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide has failed to check for updates several times in a row. It will keep retrying in the background..
+        /// </summary>
+        public static string Dialog_UpdateCheck_FailedNotice {
+            get {
+                return ResourceManager.GetString("Dialog.UpdateCheck.FailedNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Early 2015.
         /// </summary>
         public static string Enums_BootstrapperIcon_IconEarly2015 {
@@ -2258,6 +2330,267 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Logger.NoWriteMode", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Tide is already running. Close the running Tide and update?.
+        /// </summary>
+        public static string ManualUpdate_AskCloseRunning {
+            get {
+                return ResourceManager.GetString("ManualUpdate.AskCloseRunning", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string ManualUpdate_CancelButton {
+            get {
+                return ResourceManager.GetString("ManualUpdate.CancelButton", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Tide was not updated..
+        /// </summary>
+        public static string ManualUpdate_Cancelled {
+            get {
+                return ResourceManager.GetString("ManualUpdate.Cancelled", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Only the Tide program itself is replaced. Your settings, accounts, history and installed Roblox versions are kept as they are..
+        /// </summary>
+        public static string ManualUpdate_DataNote {
+            get {
+                return ResourceManager.GetString("ManualUpdate.DataNote", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Another Tide operation (such as a deployment from the Manager) is still running. Continuing will close the running Tide. Continue anyway?.
+        /// </summary>
+        public static string ManualUpdate_DeploymentBusy {
+            get {
+                return ResourceManager.GetString("ManualUpdate.DeploymentBusy", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The version you ran is older than the installed one (a downgrade). Downgrading can cause problems with settings saved by the newer version..
+        /// </summary>
+        public static string ManualUpdate_DowngradeWarning {
+            get {
+                return ResourceManager.GetString("ManualUpdate.DowngradeWarning", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The update failed: {0}.
+        /// </summary>
+        public static string ManualUpdate_Failed {
+            get {
+                return ResourceManager.GetString("ManualUpdate.Failed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The running Tide did not close. Force it to close and continue the update?.
+        /// </summary>
+        public static string ManualUpdate_ForceKillAsk {
+            get {
+                return ResourceManager.GetString("ManualUpdate.ForceKillAsk", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The install folder could not be written to. Run the new Tide as administrator and try again..
+        /// </summary>
+        public static string ManualUpdate_NotWritable {
+            get {
+                return ResourceManager.GetString("ManualUpdate.NotWritable", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Updating Tide.
+        /// </summary>
+        public static string ManualUpdate_ProgressTitle {
+            get {
+                return ResourceManager.GetString("ManualUpdate.ProgressTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This is the same version as the installed Tide, but the file contents differ. Reinstall it?.
+        /// </summary>
+        public static string ManualUpdate_ReinstallPrompt {
+            get {
+                return ResourceManager.GetString("ManualUpdate.ReinstallPrompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The previous version was restored. Start the previous version now?.
+        /// </summary>
+        public static string ManualUpdate_RestoreAsk {
+            get {
+                return ResourceManager.GetString("ManualUpdate.RestoreAsk", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The update failed, and the previous version could not be restored automatically. The backup file Tide.exe.bak is in the Tide install folder..
+        /// </summary>
+        public static string ManualUpdate_RestoreFailed {
+            get {
+                return ResourceManager.GetString("ManualUpdate.RestoreFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Tide {0} is already installed and up to date. The installed copy will be started..
+        /// </summary>
+        public static string ManualUpdate_SameVersionCurrent {
+            get {
+                return ResourceManager.GetString("ManualUpdate.SameVersionCurrent", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to I understand the signer is different and want to continue.
+        /// </summary>
+        public static string ManualUpdate_SignerAcknowledge {
+            get {
+                return ResourceManager.GetString("ManualUpdate.SignerAcknowledge", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Signer.
+        /// </summary>
+        public static string ManualUpdate_SignerLabel {
+            get {
+                return ResourceManager.GetString("ManualUpdate.SignerLabel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This file was signed by a different signer than the installed Tide. It may not be a genuine Tide build..
+        /// </summary>
+        public static string ManualUpdate_SignerMismatchWarning {
+            get {
+                return ResourceManager.GetString("ManualUpdate.SignerMismatchWarning", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Unsigned.
+        /// </summary>
+        public static string ManualUpdate_SignerNone {
+            get {
+                return ResourceManager.GetString("ManualUpdate.SignerNone", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to File size.
+        /// </summary>
+        public static string ManualUpdate_SizeLabel {
+            get {
+                return ResourceManager.GetString("ManualUpdate.SizeLabel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Backing up the current version....
+        /// </summary>
+        public static string ManualUpdate_StageBackup {
+            get {
+                return ResourceManager.GetString("ManualUpdate.StageBackup", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Closing the running Tide....
+        /// </summary>
+        public static string ManualUpdate_StageClosing {
+            get {
+                return ResourceManager.GetString("ManualUpdate.StageClosing", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Copying the new version....
+        /// </summary>
+        public static string ManualUpdate_StageCopying {
+            get {
+                return ResourceManager.GetString("ManualUpdate.StageCopying", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Starting the updated Tide....
+        /// </summary>
+        public static string ManualUpdate_StageLaunching {
+            get {
+                return ResourceManager.GetString("ManualUpdate.StageLaunching", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verifying the copy....
+        /// </summary>
+        public static string ManualUpdate_StageVerifying {
+            get {
+                return ResourceManager.GetString("ManualUpdate.StageVerifying", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting for other operations to finish....
+        /// </summary>
+        public static string ManualUpdate_StageWaiting {
+            get {
+                return ResourceManager.GetString("ManualUpdate.StageWaiting", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Update Tide.
+        /// </summary>
+        public static string ManualUpdate_Title {
+            get {
+                return ResourceManager.GetString("ManualUpdate.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Update.
+        /// </summary>
+        public static string ManualUpdate_UpdateButton {
+            get {
+                return ResourceManager.GetString("ManualUpdate.UpdateButton", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Updated to Tide v{0}.
+        /// </summary>
+        public static string ManualUpdate_UpdatedNotice {
+            get {
+                return ResourceManager.GetString("ManualUpdate.UpdatedNotice", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Version.
+        /// </summary>
+        public static string ManualUpdate_VersionLabel {
+            get {
+                return ResourceManager.GetString("ManualUpdate.VersionLabel", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to Build Information.
@@ -2791,7 +3124,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Tide will automatically check and update itself when launching Roblox..
+        ///   Looks up a localized string similar to Tide checks the Tide update server for new versions when it starts and every 6 hours while it is running. A password is required to turn this on..
         /// </summary>
         public static string Menu_Behaviour_AutoUpdate_Description {
             get {
@@ -4317,7 +4650,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The Vietnam regional edition of Roblox. Tide cannot deploy or manage this edition..
+        ///   Looks up a localized string similar to The Vietnam regional edition of the Roblox player. It is deployed separately from the regular player..
         /// </summary>
         public static string Menu_Manager_ProductVngDescription {
             get {
@@ -4379,15 +4712,7 @@ public static string Dialog_AddAccount_InvalidCookie {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to Not supported by Tide.
-        /// </summary>
-        public static string Menu_Manager_StatusUnsupported {
-            get {
-                return ResourceManager.GetString("Menu.Manager.StatusUnsupported", resourceCulture);
-            }
-        }
-        
+
         /// <summary>
         ///   Looks up a localized string similar to Version.
         /// </summary>
@@ -4547,6 +4872,204 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Manager_DeploymentStarted {
             get {
                 return ResourceManager.GetString("Menu.Manager.DeploymentStarted", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string Menu_Manager_Delete {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Delete", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Use VNG for player launches.
+        /// </summary>
+        public static string Menu_Manager_VngUseForLaunches {
+            get {
+                return ResourceManager.GetString("Menu.Manager.VngUseForLaunches", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Launching with VNG moves your Roblox account over to VNG. Deleting VNG afterwards does not undo the move, and it does not restore access to the global Roblox app..
+        /// </summary>
+        public static string Menu_Manager_VngMigrationWarning {
+            get {
+                return ResourceManager.GetString("Menu.Manager.VngMigrationWarning", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Classic clients.
+        /// </summary>
+        public static string Menu_Manager_Classic_Title {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Map.
+        /// </summary>
+        public static string Menu_Manager_Classic_Map {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.Map", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Classic clients run entirely on your PC against a local revival server. They do not connect to today&apos;s Roblox, and online play is not possible..
+        /// </summary>
+        public static string Menu_Manager_Classic_LocalOnlyNotice {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.LocalOnlyNotice", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Not installed.
+        /// </summary>
+        public static string Menu_Manager_Classic_StatusNotInstalled {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.StatusNotInstalled", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Installed.
+        /// </summary>
+        public static string Menu_Manager_Classic_StatusInstalled {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.StatusInstalled", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Install.
+        /// </summary>
+        public static string Menu_Manager_Classic_Install {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.Install", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Launch.
+        /// </summary>
+        public static string Menu_Manager_Classic_Launch {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.Launch", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading {0}... ({1} MB).
+        /// </summary>
+        public static string Menu_Manager_Classic_Downloading {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.Downloading", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verifying {0}....
+        /// </summary>
+        public static string Menu_Manager_Classic_Verifying {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.Verifying", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Extracting {0}....
+        /// </summary>
+        public static string Menu_Manager_Classic_Extracting {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.Extracting", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The downloaded file {0} did not match the SHA-256 hash published by the archive. The download was discarded..
+        /// </summary>
+        public static string Menu_Manager_Classic_HashMismatch {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.HashMismatch", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The classic client list could not be loaded..
+        /// </summary>
+        public static string Menu_Manager_Classic_LoadFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.LoadFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The classic client could not be started: {0}.
+        /// </summary>
+        public static string Menu_Manager_Classic_LaunchFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.LaunchFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The local revival server needs the .NET 6 (or newer) ASP.NET Core runtime, which was not found on this PC..
+        /// </summary>
+        public static string Menu_Manager_Classic_RuntimeMissing {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.RuntimeMissing", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Playing classic clients needs administrator rights once, so Tide can point the old Roblox domains at the local server. Continue?.
+        /// </summary>
+        public static string Menu_Manager_Classic_AdminPrompt {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.AdminPrompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The revival engine is not installed..
+        /// </summary>
+        public static string Menu_Manager_Classic_EngineRequired {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.EngineRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the classic client {0} ({1})?.
+        /// </summary>
+        public static string Menu_Manager_Classic_DeleteConfirm {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.DeleteConfirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The local revival server did not start (exit code {0})..
+        /// </summary>
+        public static string Menu_Manager_Classic_ServerStartFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.ServerStartFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The classic server process closed immediately. Very old clients may need the Visual C++ 2005 runtime..
+        /// </summary>
+        public static string Menu_Manager_Classic_HostExited {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.HostExited", resourceCulture);
             }
         }
         

@@ -12,8 +12,14 @@ namespace Seastrap.Models.Persistable
         public Theme Theme { get; set; } = Theme.Default;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool DeveloperMode { get; set; } = false;
-        public bool CheckForUpdates { get; set; } = true;
+        public bool AutoUpdateEnabled { get; set; } = false;
+        /// <summary>
+        /// The update server password, protected with CookieVault. This only
+        /// ever holds a CookieVault-protected blob, never plaintext.
+        /// </summary>
+        public string AutoUpdatePassword { get; set; } = "";
         public bool ConfirmLaunches { get; set; } = false;
+        public bool UseVng { get; set; } = false;
         public bool EnableMultiInstance { get; set; } = false;
         public bool EnableBestServerSelection { get; set; } = false;
         public string Locale { get; set; } = "nil";

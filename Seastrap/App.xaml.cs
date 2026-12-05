@@ -6,6 +6,9 @@ using System.Windows.Threading;
 
 using Microsoft.Win32;
 
+using Windows.Win32;
+using Windows.Win32.Foundation;
+
 namespace Seastrap
 {
     /// <summary>
@@ -58,6 +61,8 @@ namespace Seastrap
         public static readonly LazyJsonManager<DistributionState> PlayerState = new(nameof(PlayerState));
 
         public static readonly LazyJsonManager<DistributionState> StudioState = new(nameof(StudioState));
+
+        public static readonly LazyJsonManager<DistributionState> VngState = new(nameof(VngState));
 
         public static readonly FastFlagManager FastFlags = new();
 
@@ -165,30 +170,6 @@ namespace Seastrap
             return false;
         }
 
-        public static async Task<GithubRelease?> GetLatestRelease()
-        {
-            const string LOG_IDENT = "App::GetLatestRelease";
-
-            try
-            {
-                var releaseInfo = await Http.GetJson<GithubRelease>($"https://api.github.com/repos/{ProjectRepository}/releases/latest");
-
-                if (releaseInfo is null || releaseInfo.Assets is null)
-                {
-                    Logger.WriteLine(LOG_IDENT, "Encountered invalid data");
-                    return null;
-                }
-
-                return releaseInfo;
-            }
-            catch (Exception ex)
-            {
-                Logger.WriteException(LOG_IDENT, ex);
-            }
-
-            return null;
-        }
-
         public static async void SendStat(string key, string value)
         {
             if (!Settings.Prop.EnableAnalytics || !CanSendLogs())
@@ -285,6 +266,13 @@ namespace Seastrap
 
             LaunchSettings = new LaunchSettings(e.Args);
 
+            if (LaunchSettings.ClassicSetupFlag.Active)
+            {
+                ClassicSetupMode.Run();
+                Terminate();
+                return;
+            }
+
             // installation check begins here
             using var uninstallKey = Registry.CurrentUser.OpenSubKey(UninstallKey);
             string? installLocation = null;
@@ -378,6 +366,53 @@ namespace Seastrap
 
                 if (!Logger.Initialized && !Logger.NoWriteMode)
                 {
+                    // a plain menu launch of the installed copy while Tide
+                    // is already running should just bring the existing
+                    // window forward instead of dying silently
+                    if (Paths.Process == Paths.Application && LaunchSettings.RobloxLaunchMode == LaunchMode.None && LaunchSettings.MenuFlag.Active)
+                    {
+                        try
+                        {
+                            foreach (var process in Process.GetProcessesByName(ProjectName))
+                            {
+                                try
+                                {
+                                    if (process.Id == Environment.ProcessId)
+                                        continue;
+
+                                    if (process.MainWindowHandle == IntPtr.Zero)
+                                        continue;
+
+                                    string? processPath = null;
+
+                                    try
+                                    {
+                                        processPath = process.MainModule?.FileName;
+                                    }
+                                    catch
+                                    {
+                                    }
+
+                                    if (processPath is null || !String.Equals(processPath, Paths.Application, StringComparison.OrdinalIgnoreCase))
+                                        continue;
+
+                                    PInvoke.SetForegroundWindow((HWND)process.MainWindowHandle);
+
+                                    Logger.WriteLine(LOG_IDENT, "Brought the existing Tide window to the foreground");
+                                    break;
+                                }
+                                catch (Exception ex)
+                                {
+                                    Logger.WriteException(LOG_IDENT, ex);
+                                }
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.WriteException(LOG_IDENT, ex);
+                        }
+                    }
+
                     Logger.WriteLine(LOG_IDENT, "Possible duplicate launch detected, terminating.");
                     Terminate();
                 }
@@ -397,10 +432,30 @@ namespace Seastrap
 
                 Locale.Set(Settings.Prop.Locale);
 
+                UpdateManager.Initialize();
+
                 if (!LaunchSettings.BypassUpdateCheck)
                     Installer.HandleUpgrade();
 
                 LaunchHandler.ProcessLaunchArgs();
+            }
+
+            // a manual update leaves a .bak of the previous version next to
+            // the installed executable; once the version it backed up has
+            // been replaced and this copy is running fine, it is stale
+            if (Paths.Process == Paths.Application && State.Loaded && State.Prop.PendingBakCleanupVersion == Version && File.Exists(Paths.Application + ".bak"))
+            {
+                try
+                {
+                    File.Delete(Paths.Application + ".bak");
+                    State.Prop.PendingBakCleanupVersion = "";
+                    State.Save();
+                    Logger.WriteLine(LOG_IDENT, "Deleted the stale manual-update backup");
+                }
+                catch (Exception ex)
+                {
+                    Logger.WriteException(LOG_IDENT, ex);
+                }
             }
 
             // you must *explicitly* call terminate when everything is done, it won't be called implicitly

@@ -6,6 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Win32;
 
+using Seastrap.UI.Elements.Dialogs;
+
 using FontFamily = System.Windows.Media.FontFamily;
 
 namespace Seastrap.UI.ViewModels.Settings
@@ -71,10 +73,83 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public WebEnvironment[] WebEnvironments => Enum.GetValues<WebEnvironment>();
 
-        public bool UpdateCheckingEnabled
+        private bool _autoUpdateEnabled = App.Settings.Prop.AutoUpdateEnabled;
+
+        public bool AutoUpdateEnabled
         {
-            get => App.Settings.Prop.CheckForUpdates;
-            set => App.Settings.Prop.CheckForUpdates = value;
+            get => _autoUpdateEnabled;
+            set
+            {
+                if (value == _autoUpdateEnabled)
+                    return;
+
+                if (value)
+                {
+                    _autoUpdateEnabled = true;
+                    OnPropertyChanged(nameof(AutoUpdateEnabled));
+                    _ = EnableAutoUpdateAsync();
+                }
+                else
+                {
+                    DisableAutoUpdate();
+                }
+            }
+        }
+
+        private async Task EnableAutoUpdateAsync()
+        {
+            try
+            {
+                var dialog = new UpdatePasswordDialog();
+                dialog.ShowDialog();
+
+                if (dialog.Result != MessageBoxResult.OK)
+                {
+                    _autoUpdateEnabled = false;
+                    OnPropertyChanged(nameof(AutoUpdateEnabled));
+                    return;
+                }
+
+                var verification = await UpdateManager.VerifyPasswordAsync(dialog.Password);
+
+                if (verification == UpdateManager.PasswordVerificationResult.Verified)
+                {
+                    UpdateManager.StorePassword(dialog.Password);
+                    App.Settings.Prop.AutoUpdateEnabled = true;
+                    App.Settings.Save();
+                    UpdateManager.Initialize();
+                }
+                else if (verification == UpdateManager.PasswordVerificationResult.WrongPassword)
+                {
+                    _autoUpdateEnabled = false;
+                    OnPropertyChanged(nameof(AutoUpdateEnabled));
+                    Frontend.ShowMessageBox(Strings.Dialog_UpdatePassword_WrongPassword, MessageBoxImage.Error);
+                }
+                else
+                {
+                    _autoUpdateEnabled = false;
+                    OnPropertyChanged(nameof(AutoUpdateEnabled));
+                    Frontend.ShowMessageBox(Strings.Dialog_UpdatePassword_ConnectionFailed, MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("SeastrapViewModel::EnableAutoUpdateAsync", "Failed to enable automatic updates");
+                App.Logger.WriteException("SeastrapViewModel::EnableAutoUpdateAsync", ex);
+
+                _autoUpdateEnabled = false;
+                OnPropertyChanged(nameof(AutoUpdateEnabled));
+                Frontend.ShowMessageBox(Strings.Dialog_UpdatePassword_ConnectionFailed, MessageBoxImage.Error);
+            }
+        }
+
+        private void DisableAutoUpdate()
+        {
+            App.Settings.Prop.AutoUpdateEnabled = false;
+            UpdateManager.ClearStoredPassword();
+            App.Settings.Save();
+            _autoUpdateEnabled = false;
+            OnPropertyChanged(nameof(AutoUpdateEnabled));
         }
 
         public bool AnalyticsEnabled

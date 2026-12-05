@@ -35,7 +35,10 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Image x:Name="Logo" Grid.Row="0" MaxWidth="200" Margin="0 24" Source="pack://application:,,,/Resources/WordmarkDark.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel Grid.Row="0">
+                    <Image x:Name="Logo" MaxWidth="200" Margin="0 24" HorizontalAlignment="Center" Source="pack://application:,,,/Resources/WordmarkDark.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock x:Name="UpdateNoticeText" HorizontalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+                </StackPanel>
 
                 <StackPanel Grid.Row="1" MaxWidth="360" Margin="0 0 0 32">
                     <ui:Card>

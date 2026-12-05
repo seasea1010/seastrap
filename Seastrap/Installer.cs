@@ -1,6 +1,11 @@
 ﻿using Microsoft.Win32;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Windows;
 using System.Windows.Markup;
+using System.Windows.Threading;
+
+using Seastrap.UI.Elements.Dialogs;
 
 namespace Seastrap
 {
@@ -374,49 +379,33 @@ namespace Seastrap
             var existingVer = FileVersionInfo.GetVersionInfo(Paths.Application).ProductVersion;
             var currentVer = FileVersionInfo.GetVersionInfo(Paths.Process).ProductVersion;
 
-            if (MD5Hash.FromFile(Paths.Process) == MD5Hash.FromFile(Paths.Application))
-                return;
+            bool md5Equal = MD5Hash.FromFile(Paths.Process) == MD5Hash.FromFile(Paths.Application);
 
-            if (currentVer is not null && existingVer is not null && Utilities.CompareVersions(currentVer, existingVer) == VersionComparison.LessThan)
-            {
-                var result = Frontend.ShowMessageBox(
-                    Strings.InstallChecker_VersionLessThanInstalled,
-                    MessageBoxImage.Question,
-                    MessageBoxButton.YesNo
-                );
-
-                if (result != MessageBoxResult.Yes)
-                    return;
-            }
-
-            // silently upgrade version if the command line flag is set or if we're launching from an auto update
             if (!isAutoUpgrade)
             {
-                var result = Frontend.ShowMessageBox(
-                    Strings.InstallChecker_VersionDifferentThanInstalled,
-                    MessageBoxImage.Question,
-                    MessageBoxButton.YesNo
+                // a copy the user ran by hand gets the fine-grained manual
+                // flow (confirmation dialog, staged replace, restore on
+                // failure) instead of the old yes/no overwrite prompt
+                HandleManualUpgrade(existingVer, currentVer, md5Equal);
+                return;
+            }
+
+            if (md5Equal)
+                return;
+
+            // being launched from the temp/updates folder is not proof of legitimacy:
+            // a silent overwrite is only allowed when the running executable is signed
+            // by the same signer as the installed executable, with an intact signature
+            if (!SignatureVerifier.IsSignedBySameSignerAs(Paths.Process, Paths.Application))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Auto-upgrade aborted: the running executable is not signed by the same signer as the installed executable");
+
+                Frontend.ShowMessageBox(
+                    string.Format(Strings.Bootstrapper_AutoUpdateFailed, currentVer),
+                    MessageBoxImage.Error
                 );
 
-                if (result != MessageBoxResult.Yes)
-                    return;
-            }
-            else
-            {
-                // being launched from the temp/updates folder is not proof of legitimacy:
-                // a silent overwrite is only allowed when the running executable is signed
-                // by the same signer as the installed executable, with an intact signature
-                if (!SignatureVerifier.IsSignedBySameSignerAs(Paths.Process, Paths.Application))
-                {
-                    App.Logger.WriteLine(LOG_IDENT, "Auto-upgrade aborted: the running executable is not signed by the same signer as the installed executable");
-
-                    Frontend.ShowMessageBox(
-                        string.Format(Strings.Bootstrapper_AutoUpdateFailed, currentVer),
-                        MessageBoxImage.Error
-                    );
-
-                    return;
-                }
+                return;
             }
 
             App.Logger.WriteLine(LOG_IDENT, "Doing upgrade");
@@ -432,6 +421,57 @@ namespace Seastrap
                 }
             }
 
+            // safety backup of the installed executable, so a failed copy
+            // can be rolled back instead of leaving a broken install behind
+            string bakPath = Paths.Application + ".bak";
+            bool backupCreated = false;
+
+            try
+            {
+                if (File.Exists(Paths.Application))
+                {
+                    File.Copy(Paths.Application, bakPath, true);
+                    backupCreated = true;
+                    App.Logger.WriteLine(LOG_IDENT, $"Backed up the installed executable to {bakPath}");
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to back up the installed executable");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+
+            if (!CopyExecutableIntoPlace())
+            {
+                if (backupCreated)
+                {
+                    try
+                    {
+                        File.Copy(bakPath, Paths.Application, true);
+                        App.Logger.WriteLine(LOG_IDENT, "Restored the installed executable from the safety backup");
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Failed to restore the installed executable from the safety backup");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
+
+                return;
+            }
+
+            FinishUpgradeInstall(existingVer, currentVer, isAutoUpgrade);
+        }
+
+        /// <summary>
+        /// Copies the running executable over the installed one, retrying
+        /// for a few seconds while the installed file is still locked.
+        /// Returns false when the copy never succeeded.
+        /// </summary>
+        private static bool CopyExecutableIntoPlace()
+        {
+            const string LOG_IDENT = "Installer::HandleUpgrade";
+
             // prior to 2.8.0, auto-updating was handled with this... bruteforce method
             // now it's handled with the system mutex you see above, but we need to keep this logic for <2.8.0 versions
             for (int i = 1; i <= 10; i++)
@@ -439,7 +479,7 @@ namespace Seastrap
                 try
                 {
                     File.Copy(Paths.Process, Paths.Application, true);
-                    break;
+                    return true;
                 }
                 catch (Exception ex)
                 {
@@ -451,12 +491,561 @@ namespace Seastrap
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Failed to update! (Could not get write permissions after 10 tries/5 seconds)");
                         App.Logger.WriteException(LOG_IDENT, ex);
-                        return;
+                        return false;
                     }
 
                     Thread.Sleep(500);
                 }
             }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The fine-grained manual upgrade: the user ran a Tide executable
+        /// that is not the installed copy by hand, so every step is shown
+        /// and confirmed instead of silently overwriting the install.
+        /// Every way out of this method terminates the process: either the
+        /// installed copy is launched in our place, or nothing is.
+        /// </summary>
+        private static void HandleManualUpgrade(string? existingVer, string? currentVer, bool md5Equal)
+        {
+            const string LOG_IDENT = "Installer::HandleUpgrade";
+
+            string installedVersion = existingVer ?? "";
+            string runningVersion = currentVer ?? "";
+
+            // compare the signers of both executables up front: the dialog
+            // shows who signed the running copy and warns when that differs
+            // from the installed copy's signer
+            using var runningCert = SignatureVerifier.GetSignerCertificate(Paths.Process);
+            using var installedCert = SignatureVerifier.GetSignerCertificate(Paths.Application);
+
+            bool signerMismatch = (runningCert is null) != (installedCert is null)
+                || (runningCert is not null && installedCert is not null
+                    && !String.Equals(runningCert.Thumbprint, installedCert.Thumbprint, StringComparison.OrdinalIgnoreCase));
+
+            if (runningCert is null && installedCert is null)
+                App.Logger.WriteLine(LOG_IDENT, "Manual update: both executables are unsigned");
+
+            // comparing installed against running: GreaterThan means the
+            // installed version is the newer one (a downgrade), LessThan
+            // means the running version is newer, Equal is the same version
+            Utilities.TryCompareVersions(installedVersion, runningVersion, out var versionComparison);
+
+            var forwardedStartInfo = BuildForwardedStartInfo();
+
+            // another Tide instance is running from the install location:
+            // ask before anything else, as it will have to be closed for
+            // the executable to be replaced
+            var otherInstances = GetOtherInstalledInstances();
+            bool hasOtherInstances = otherInstances.Count > 0;
+
+            foreach (var process in otherInstances)
+                process.Dispose();
+
+            if (hasOtherInstances)
+            {
+                var result = Frontend.ShowMessageBox(
+                    Strings.ManualUpdate_AskCloseRunning,
+                    MessageBoxImage.Question,
+                    MessageBoxButton.YesNo
+                );
+
+                if (result != MessageBoxResult.Yes)
+                {
+                    CancelledExit();
+                    return;
+                }
+            }
+
+            // same version and identical contents: nothing to update, just
+            // hand over to the installed copy
+            if (versionComparison == VersionComparison.Equal && md5Equal)
+            {
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.ManualUpdate_SameVersionCurrent, runningVersion),
+                    MessageBoxImage.Information
+                );
+
+                Process.Start(forwardedStartInfo);
+                App.Terminate();
+                return;
+            }
+
+            string signerName;
+
+            if (runningCert is null)
+            {
+                signerName = Strings.ManualUpdate_SignerNone;
+            }
+            else
+            {
+                signerName = runningCert.GetNameInfo(X509NameType.SimpleName, false);
+
+                if (String.IsNullOrEmpty(signerName))
+                    signerName = runningCert.Subject;
+            }
+
+            var dialog = new ManualUpdateDialog(new ManualUpdateDialogOptions
+            {
+                InstalledVersion = installedVersion,
+                NewVersion = runningVersion,
+                FileSizeText = FormatFileSize(new FileInfo(Paths.Process).Length),
+                SignerName = signerName,
+                IsDowngrade = versionComparison == VersionComparison.GreaterThan,
+                SignerMismatch = signerMismatch,
+                IsReinstall = versionComparison == VersionComparison.Equal
+            });
+
+            dialog.ShowDialog();
+
+            if (dialog.Result != MessageBoxResult.OK)
+            {
+                CancelledExit();
+                return;
+            }
+
+            Filesystem.AssertReadOnly(Paths.Application);
+
+            string bakPath = Paths.Application + ".bak";
+
+            var progress = new ManualUpdateProgressDialog();
+            progress.Show();
+
+            var replaceTask = RunManualReplaceAsync(progress, bakPath, forwardedStartInfo);
+
+            // pump window messages while the replace runs, so the progress
+            // dialog stays responsive even though this thread waits here
+            var frame = new DispatcherFrame();
+            replaceTask.ContinueWith(_ => progress.Dispatcher.BeginInvoke(new Action(() => frame.Continue = false)));
+            Dispatcher.PushFrame(frame);
+
+            ManualReplaceOutcome outcome;
+
+            try
+            {
+                outcome = replaceTask.GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Manual update failed with an unexpected exception");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                try
+                {
+                    progress.AllowClose = true;
+                    progress.Close();
+                }
+                catch
+                {
+                }
+
+                return;
+            }
+
+            if (outcome == ManualReplaceOutcome.Cancelled)
+            {
+                progress.AllowClose = true;
+                progress.Close();
+
+                CancelledExit();
+                return;
+            }
+
+            if (outcome != ManualReplaceOutcome.Success)
+                return; // the replace already reported the failure and terminated
+
+            FinishUpgradeInstall(existingVer, currentVer, false);
+
+            App.State.Prop.LastManualUpdateVersion = runningVersion;
+            App.State.Prop.PendingUpdateNoticeVersion = runningVersion;
+            App.State.Prop.PendingBakCleanupVersion = runningVersion;
+            App.State.Save();
+
+            App.Logger.WriteLine(LOG_IDENT, $"Manual update from v{installedVersion} to v{runningVersion} finished, launching the installed copy");
+
+            Process.Start(forwardedStartInfo);
+            App.Terminate();
+        }
+
+        /// <summary>
+        /// Every other process (never this one) that is running the
+        /// installed Tide executable. Roblox processes can never match:
+        /// the path must be the installed Tide executable, and the name
+        /// fallback only accepts processes named exactly like Tide.
+        /// </summary>
+        private static List<Process> GetOtherInstalledInstances()
+        {
+            const string LOG_IDENT = "Installer::HandleUpgrade";
+
+            var instances = new List<Process>();
+
+            foreach (var process in Process.GetProcesses())
+            {
+                try
+                {
+                    if (process.Id == Environment.ProcessId)
+                        continue;
+
+                    string? processPath = null;
+
+                    try
+                    {
+                        processPath = process.MainModule?.FileName;
+                    }
+                    catch
+                    {
+                        // the module path could not be read; the process
+                        // name fallback below decides instead
+                    }
+
+                    if (processPath is not null)
+                    {
+                        if (String.Equals(processPath, Paths.Application, StringComparison.OrdinalIgnoreCase))
+                            instances.Add(process);
+                    }
+                    else if (process.ProcessName == App.ProjectName)
+                    {
+                        instances.Add(process);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+            }
+
+            return instances;
+        }
+
+        /// <summary>
+        /// A start info for relaunching the installed copy with the
+        /// arguments this process was launched with, minus the -upgrade
+        /// flag that marks an automatic update hand-off.
+        /// </summary>
+        private static ProcessStartInfo BuildForwardedStartInfo()
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = Paths.Application
+            };
+
+            foreach (string arg in App.LaunchSettings.Args)
+            {
+                if (arg != "-upgrade")
+                    startInfo.ArgumentList.Add(arg);
+            }
+
+            return startInfo;
+        }
+
+        /// <summary>
+        /// The shared way out of every user cancellation in the manual
+        /// upgrade flow: say nothing was updated, then terminate.
+        /// </summary>
+        private static void CancelledExit()
+        {
+            Frontend.ShowMessageBox(Strings.ManualUpdate_Cancelled, MessageBoxImage.Information);
+            App.Terminate();
+        }
+
+        // the same B/KB/MB/GB formatting as ManagerViewModel.FormatSize,
+        // duplicated so the installer does not depend on a settings view model
+        private static string FormatFileSize(long bytes)
+        {
+            const long kilobyte = 1024;
+            const long megabyte = kilobyte * 1024;
+            const long gigabyte = megabyte * 1024;
+
+            if (bytes < kilobyte)
+                return String.Format(CultureInfo.InvariantCulture, "{0} B", bytes);
+
+            if (bytes < megabyte)
+                return String.Format(CultureInfo.InvariantCulture, "{0} KB", bytes / kilobyte);
+
+            if (bytes < gigabyte)
+                return String.Format(CultureInfo.InvariantCulture, "{0} MB", bytes / megabyte);
+
+            return String.Format(CultureInfo.InvariantCulture, "{0:0.0} GB", (double)bytes / gigabyte);
+        }
+
+        private enum ManualReplaceOutcome
+        {
+            Success,
+            Cancelled,
+            Failed
+        }
+
+        /// <summary>
+        /// The manual replace itself, staged so the progress dialog can
+        /// report each step: wait for deployments to finish, close the
+        /// other Tide instances, back the installed executable up to .bak,
+        /// copy the running executable into place, and verify the copy.
+        /// A failure from the backup step onward restores the backup and
+        /// reports here; a cancellation before the copy starts has
+        /// changed nothing and is reported back to the caller.
+        /// </summary>
+        private static async Task<ManualReplaceOutcome> RunManualReplaceAsync(ManualUpdateProgressDialog progress, string bakPath, ProcessStartInfo forwardedStartInfo)
+        {
+            const string LOG_IDENT = "Installer::HandleUpgrade";
+
+            var token = progress.CancelSource.Token;
+
+            try
+            {
+                // wait for any deployment or background update to finish:
+                // replacing the executable underneath one would corrupt it
+                progress.SetStatus(Strings.ManualUpdate_StageWaiting);
+
+                string[] deploymentMutexes =
+                {
+                    "Seastrap-Bootstrapper-Player",
+                    "Seastrap-Bootstrapper-Studio",
+                    "Seastrap-Bootstrapper-Unknown",
+                    "Seastrap-BackgroundUpdater-Player",
+                    "Seastrap-BackgroundUpdater-Studio"
+                };
+
+                var waitStarted = Stopwatch.StartNew();
+
+                while (deploymentMutexes.Any(Utilities.DoesMutexExist) && waitStarted.Elapsed < TimeSpan.FromSeconds(30))
+                    await Task.Delay(500, token);
+
+                if (deploymentMutexes.Any(Utilities.DoesMutexExist))
+                {
+                    progress.Hide();
+
+                    var result = Frontend.ShowMessageBox(
+                        Strings.ManualUpdate_DeploymentBusy,
+                        MessageBoxImage.Warning,
+                        MessageBoxButton.YesNo
+                    );
+
+                    if (result != MessageBoxResult.Yes)
+                        return ManualReplaceOutcome.Cancelled;
+
+                    progress.Show();
+                }
+
+                if (token.IsCancellationRequested)
+                    return ManualReplaceOutcome.Cancelled;
+
+                // close the other Tide instances still holding the
+                // installed executable open
+                progress.SetStatus(Strings.ManualUpdate_StageClosing);
+
+                var otherInstances = GetOtherInstalledInstances();
+
+                foreach (var process in otherInstances)
+                {
+                    try
+                    {
+                        if (process.MainWindowHandle != IntPtr.Zero)
+                            process.CloseMainWindow();
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
+
+                var closeStarted = Stopwatch.StartNew();
+
+                while (closeStarted.Elapsed < TimeSpan.FromSeconds(10))
+                {
+                    otherInstances.RemoveAll(process =>
+                    {
+                        try
+                        {
+                            return process.HasExited;
+                        }
+                        catch
+                        {
+                            return true;
+                        }
+                    });
+
+                    if (otherInstances.Count == 0)
+                        break;
+
+                    await Task.Delay(250, token);
+                }
+
+                if (otherInstances.Count > 0)
+                {
+                    progress.Hide();
+
+                    var result = Frontend.ShowMessageBox(
+                        Strings.ManualUpdate_ForceKillAsk,
+                        MessageBoxImage.Warning,
+                        MessageBoxButton.YesNo
+                    );
+
+                    if (result != MessageBoxResult.Yes)
+                        return ManualReplaceOutcome.Cancelled;
+
+                    progress.Show();
+
+                    foreach (var process in otherInstances)
+                    {
+                        try
+                        {
+                            process.Kill();
+                            process.WaitForExit(5000);
+                        }
+                        catch (Exception ex)
+                        {
+                            App.Logger.WriteException(LOG_IDENT, ex);
+                        }
+                    }
+                }
+
+                foreach (var process in otherInstances)
+                    process.Dispose();
+
+                if (token.IsCancellationRequested)
+                    return ManualReplaceOutcome.Cancelled;
+            }
+            catch (OperationCanceledException)
+            {
+                return ManualReplaceOutcome.Cancelled;
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                // nothing has been replaced yet, so there is nothing to
+                // restore: just report and exit
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                progress.AllowClose = true;
+                progress.Close();
+
+                Frontend.ShowMessageBox(Strings.ManualUpdate_NotWritable, MessageBoxImage.Error);
+                App.Terminate();
+
+                return ManualReplaceOutcome.Failed;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Manual update failed before the replace started");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                progress.AllowClose = true;
+                progress.Close();
+
+                Frontend.ShowMessageBox(String.Format(Strings.ManualUpdate_Failed, ex.Message), MessageBoxImage.Error);
+                App.Terminate();
+
+                return ManualReplaceOutcome.Failed;
+            }
+
+            try
+            {
+                progress.SetStatus(Strings.ManualUpdate_StageBackup);
+
+                if (File.Exists(bakPath))
+                    File.Delete(bakPath);
+
+                File.Move(Paths.Application, bakPath);
+
+                // from here on the install is in pieces on disk, so the
+                // update can no longer be cancelled
+                progress.SetCancellable(false);
+
+                progress.SetStatus(Strings.ManualUpdate_StageCopying);
+                File.Copy(Paths.Process, Paths.Application);
+
+                progress.SetStatus(Strings.ManualUpdate_StageVerifying);
+
+                byte[] sourceHash = ComputeSha256(Paths.Process);
+                byte[] copiedHash = ComputeSha256(Paths.Application);
+
+                if (!CryptographicOperations.FixedTimeEquals(sourceHash, copiedHash))
+                    throw new InvalidDataException("The copied executable does not match the running executable.");
+
+                progress.SetStatus(Strings.ManualUpdate_StageLaunching);
+
+                progress.AllowClose = true;
+                progress.Close();
+
+                return ManualReplaceOutcome.Success;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Manual update failed during the replace, restoring the previous version");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                progress.AllowClose = true;
+                progress.Close();
+
+                bool restored = false;
+
+                try
+                {
+                    if (File.Exists(Paths.Application))
+                        File.Delete(Paths.Application);
+
+                    if (File.Exists(bakPath))
+                    {
+                        File.Move(bakPath, Paths.Application);
+                        restored = true;
+                    }
+                }
+                catch (Exception restoreEx)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to restore the previous version");
+                    App.Logger.WriteException(LOG_IDENT, restoreEx);
+                }
+
+                if (restored)
+                {
+                    if (ex is UnauthorizedAccessException)
+                        Frontend.ShowMessageBox(Strings.ManualUpdate_NotWritable, MessageBoxImage.Error);
+                    else
+                        Frontend.ShowMessageBox(String.Format(Strings.ManualUpdate_Failed, ex.Message), MessageBoxImage.Error);
+
+                    var result = Frontend.ShowMessageBox(
+                        Strings.ManualUpdate_RestoreAsk,
+                        MessageBoxImage.Question,
+                        MessageBoxButton.YesNo
+                    );
+
+                    if (result == MessageBoxResult.Yes)
+                        Process.Start(forwardedStartInfo);
+
+                    App.Terminate();
+                }
+                else
+                {
+                    if (ex is UnauthorizedAccessException)
+                        Frontend.ShowMessageBox(Strings.ManualUpdate_NotWritable, MessageBoxImage.Error);
+
+                    Frontend.ShowMessageBox(Strings.ManualUpdate_RestoreFailed, MessageBoxImage.Error);
+                    App.Terminate();
+                }
+
+                return ManualReplaceOutcome.Failed;
+            }
+        }
+
+        private static byte[] ComputeSha256(string filePath)
+        {
+            using var stream = File.OpenRead(filePath);
+            using var sha256 = SHA256.Create();
+
+            return sha256.ComputeHash(stream);
+        }
+
+        /// <summary>
+        /// Everything that has to happen once the new executable is in
+        /// place: the uninstall registry values, the per-version settings
+        /// migrations, and the upgrade bookkeeping. Shared by the automatic
+        /// and manual upgrade paths; the manual path does its own
+        /// user-facing reporting, so this stays free of path-specific UI.
+        /// </summary>
+        private static void FinishUpgradeInstall(string? existingVer, string? currentVer, bool isAutoUpgrade)
+        {
+            const string LOG_IDENT = "Installer::HandleUpgrade";
 
             using (var uninstallKey = Registry.CurrentUser.CreateSubKey(App.UninstallKey))
             {
@@ -688,14 +1277,10 @@ namespace Seastrap
                 }
 #pragma warning restore CS0162 // Unreachable code detected
             }
-            else
-            {
-                Frontend.ShowMessageBox(
-                    string.Format(Strings.InstallChecker_Updated, currentVer),
-                    MessageBoxImage.Information,
-                    MessageBoxButton.OK
-                );
-            }
+
+            // the manual path never shows the old "updated" message box
+            // here: it launches the installed copy itself and leaves a
+            // one-time notice in the launch menu instead
         }
     }
 }

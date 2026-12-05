@@ -40,6 +40,10 @@ namespace Seastrap
 
         public LaunchFlag ForceFlag                 { get; } = new("force");
 
+        public LaunchFlag VngFlag                   { get; } = new("vng");
+
+        public LaunchFlag ClassicSetupFlag          { get; } = new("classic-setup");
+
 #if DEBUG
         public bool BypassUpdateCheck => true;
 #else

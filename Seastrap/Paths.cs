@@ -21,6 +21,8 @@
         public static string Logs { get; private set; } = "";
         public static string Integrations { get; private set; } = "";
         public static string Versions { get; private set; } = "";
+        public static string VersionsVng { get; private set; } = "";
+        public static string Classic { get; private set; } = "";
         public static string Modifications { get; private set; } = "";
         public static string CustomThemes { get; private set; } = "";
         public static string Fonts { get; private set; } = "";
@@ -106,6 +108,8 @@
             Logs = Path.Combine(Base, "Logs");
             Integrations = Path.Combine(Base, "Integrations");
             Versions = Path.Combine(Base, "Versions");
+            VersionsVng = Path.Combine(Base, "Versions-VNG");
+            Classic = Path.Combine(Base, "Classic");
             Modifications = Path.Combine(Base, "Modifications");
             CustomThemes = Path.Combine(Base, "CustomThemes");
             Fonts = Path.Combine(Base, "Fonts");

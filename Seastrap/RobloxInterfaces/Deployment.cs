@@ -114,10 +114,10 @@
             return null;
         }
 
-        public static string GetLocation(string resource)
+        public static string GetLocation(string resource, bool useVng = false)
         {
             string location = BaseUrl;
-            location += "/channel/common";
+            location += useVng ? "/vng" : "/channel/common";
             location += resource;
 
             return location;

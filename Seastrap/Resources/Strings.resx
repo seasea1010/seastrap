@@ -397,6 +397,93 @@ Would you like to upgrade your currently installed version?</value>
   <data name="LaunchMenu.Rejoin" xml:space="preserve">
     <value>Rejoin last server</value>
   </data>
+  <data name="ManualUpdate.AskCloseRunning" xml:space="preserve">
+    <value>Tide is already running. Close the running Tide and update?</value>
+  </data>
+  <data name="ManualUpdate.CancelButton" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ManualUpdate.Cancelled" xml:space="preserve">
+    <value>Tide was not updated.</value>
+  </data>
+  <data name="ManualUpdate.DataNote" xml:space="preserve">
+    <value>Only the Tide program itself is replaced. Your settings, accounts, history and installed Roblox versions are kept as they are.</value>
+  </data>
+  <data name="ManualUpdate.DeploymentBusy" xml:space="preserve">
+    <value>Another Tide operation (such as a deployment from the Manager) is still running. Continuing will close the running Tide. Continue anyway?</value>
+  </data>
+  <data name="ManualUpdate.DowngradeWarning" xml:space="preserve">
+    <value>The version you ran is older than the installed one (a downgrade). Downgrading can cause problems with settings saved by the newer version.</value>
+  </data>
+  <data name="ManualUpdate.Failed" xml:space="preserve">
+    <value>The update failed: {0}</value>
+  </data>
+  <data name="ManualUpdate.ForceKillAsk" xml:space="preserve">
+    <value>The running Tide did not close. Force it to close and continue the update?</value>
+  </data>
+  <data name="ManualUpdate.NotWritable" xml:space="preserve">
+    <value>The install folder could not be written to. Run the new Tide as administrator and try again.</value>
+  </data>
+  <data name="ManualUpdate.ProgressTitle" xml:space="preserve">
+    <value>Updating Tide</value>
+  </data>
+  <data name="ManualUpdate.ReinstallPrompt" xml:space="preserve">
+    <value>This is the same version as the installed Tide, but the file contents differ. Reinstall it?</value>
+  </data>
+  <data name="ManualUpdate.RestoreAsk" xml:space="preserve">
+    <value>The previous version was restored. Start the previous version now?</value>
+  </data>
+  <data name="ManualUpdate.RestoreFailed" xml:space="preserve">
+    <value>The update failed, and the previous version could not be restored automatically. The backup file Tide.exe.bak is in the Tide install folder.</value>
+  </data>
+  <data name="ManualUpdate.SameVersionCurrent" xml:space="preserve">
+    <value>Tide {0} is already installed and up to date. The installed copy will be started.</value>
+  </data>
+  <data name="ManualUpdate.SignerAcknowledge" xml:space="preserve">
+    <value>I understand the signer is different and want to continue</value>
+  </data>
+  <data name="ManualUpdate.SignerLabel" xml:space="preserve">
+    <value>Signer</value>
+  </data>
+  <data name="ManualUpdate.SignerMismatchWarning" xml:space="preserve">
+    <value>This file was signed by a different signer than the installed Tide. It may not be a genuine Tide build.</value>
+  </data>
+  <data name="ManualUpdate.SignerNone" xml:space="preserve">
+    <value>Unsigned</value>
+  </data>
+  <data name="ManualUpdate.SizeLabel" xml:space="preserve">
+    <value>File size</value>
+  </data>
+  <data name="ManualUpdate.StageBackup" xml:space="preserve">
+    <value>Backing up the current version...</value>
+  </data>
+  <data name="ManualUpdate.StageClosing" xml:space="preserve">
+    <value>Closing the running Tide...</value>
+  </data>
+  <data name="ManualUpdate.StageCopying" xml:space="preserve">
+    <value>Copying the new version...</value>
+  </data>
+  <data name="ManualUpdate.StageLaunching" xml:space="preserve">
+    <value>Starting the updated Tide...</value>
+  </data>
+  <data name="ManualUpdate.StageVerifying" xml:space="preserve">
+    <value>Verifying the copy...</value>
+  </data>
+  <data name="ManualUpdate.StageWaiting" xml:space="preserve">
+    <value>Waiting for other operations to finish...</value>
+  </data>
+  <data name="ManualUpdate.Title" xml:space="preserve">
+    <value>Update Tide</value>
+  </data>
+  <data name="ManualUpdate.UpdateButton" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="ManualUpdate.UpdatedNotice" xml:space="preserve">
+    <value>Updated to Tide v{0}</value>
+  </data>
+  <data name="ManualUpdate.VersionLabel" xml:space="preserve">
+    <value>Version</value>
+  </data>
   <data name="Menu.About.BuildInformation" xml:space="preserve">
     <value>Build Information</value>
   </data>
@@ -558,7 +645,7 @@ Would you like to upgrade your currently installed version?</value>
     <value>Appearance</value>
   </data>
   <data name="Menu.Behaviour.AutoUpdate.Description" xml:space="preserve">
-    <value>Tide will automatically check and update itself when launching Roblox.</value>
+    <value>Tide checks the Tide update server for new versions when it starts and every 6 hours while it is running. A password is required to turn this on.</value>
   </data>
   <data name="Menu.Behaviour.AutoUpdate.Title" xml:space="preserve">
     <value>Automatically update Tide</value>
@@ -997,7 +1084,7 @@ Selecting 'No' will ignore this warning and continue installation.</value>
     <value>The client used to create and edit Roblox experiences.</value>
   </data>
   <data name="Menu.Manager.ProductVngDescription" xml:space="preserve">
-    <value>The Vietnam regional edition of Roblox. Tide cannot deploy or manage this edition.</value>
+    <value>The Vietnam regional edition of the Roblox player. It is deployed separately from the regular player.</value>
   </data>
   <data name="Menu.Manager.StatusNotInstalled" xml:space="preserve">
     <value>Not installed</value>
@@ -1016,9 +1103,6 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   </data>
   <data name="Menu.Manager.StatusChecking" xml:space="preserve">
     <value>Checking for updates...</value>
-  </data>
-  <data name="Menu.Manager.StatusUnsupported" xml:space="preserve">
-    <value>Not supported by Tide</value>
   </data>
   <data name="Menu.Manager.Version" xml:space="preserve">
     <value>Version</value>
@@ -1077,6 +1161,72 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   </data>
   <data name="Menu.Manager.DeploymentStarted" xml:space="preserve">
     <value>Deployment started in a separate window. Refresh this page after it finishes.</value>
+  </data>
+  <data name="Menu.Manager.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Menu.Manager.VngUseForLaunches" xml:space="preserve">
+    <value>Use VNG for player launches</value>
+  </data>
+  <data name="Menu.Manager.VngMigrationWarning" xml:space="preserve">
+    <value>Launching with VNG moves your Roblox account over to VNG. Deleting VNG afterwards does not undo the move, and it does not restore access to the global Roblox app.</value>
+  </data>
+  <data name="Menu.Manager.Classic.Title" xml:space="preserve">
+    <value>Classic clients</value>
+  </data>
+  <data name="Menu.Manager.Classic.Map" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="Menu.Manager.Classic.LocalOnlyNotice" xml:space="preserve">
+    <value>Classic clients run entirely on your PC against a local revival server. They do not connect to today's Roblox, and online play is not possible.</value>
+  </data>
+  <data name="Menu.Manager.Classic.StatusNotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="Menu.Manager.Classic.StatusInstalled" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="Menu.Manager.Classic.Install" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="Menu.Manager.Classic.Launch" xml:space="preserve">
+    <value>Launch</value>
+  </data>
+  <data name="Menu.Manager.Classic.Downloading" xml:space="preserve">
+    <value>Downloading {0}... ({1} MB)</value>
+  </data>
+  <data name="Menu.Manager.Classic.Verifying" xml:space="preserve">
+    <value>Verifying {0}...</value>
+  </data>
+  <data name="Menu.Manager.Classic.Extracting" xml:space="preserve">
+    <value>Extracting {0}...</value>
+  </data>
+  <data name="Menu.Manager.Classic.HashMismatch" xml:space="preserve">
+    <value>The downloaded file {0} did not match the SHA-256 hash published by the archive. The download was discarded.</value>
+  </data>
+  <data name="Menu.Manager.Classic.LoadFailed" xml:space="preserve">
+    <value>The classic client list could not be loaded.</value>
+  </data>
+  <data name="Menu.Manager.Classic.LaunchFailed" xml:space="preserve">
+    <value>The classic client could not be started: {0}</value>
+  </data>
+  <data name="Menu.Manager.Classic.RuntimeMissing" xml:space="preserve">
+    <value>The local revival server needs the .NET 6 (or newer) ASP.NET Core runtime, which was not found on this PC.</value>
+  </data>
+  <data name="Menu.Manager.Classic.AdminPrompt" xml:space="preserve">
+    <value>Playing classic clients needs administrator rights once, so Tide can point the old Roblox domains at the local server. Continue?</value>
+  </data>
+  <data name="Menu.Manager.Classic.EngineRequired" xml:space="preserve">
+    <value>The revival engine is not installed.</value>
+  </data>
+  <data name="Menu.Manager.Classic.DeleteConfirm" xml:space="preserve">
+    <value>Delete the classic client {0} ({1})?</value>
+  </data>
+  <data name="Menu.Manager.Classic.ServerStartFailed" xml:space="preserve">
+    <value>The local revival server did not start (exit code {0}).</value>
+  </data>
+  <data name="Menu.Manager.Classic.HostExited" xml:space="preserve">
+    <value>The classic server process closed immediately. Very old clients may need the Visual C++ 2005 runtime.</value>
   </data>
   <data name="Menu.Mods.Description" xml:space="preserve">
     <value>Manage and apply file mods to the Roblox game client.</value>
@@ -1509,6 +1659,32 @@ Please manually delete Tide.exe from the install location or try restarting your
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Tide is unable to write to the Windows Registry. An antivirus is likely interfering and causing issues. Please check to make sure there isn't anything that would restrict Tide's operation.</value>
+  </data>
+  <data name="Dialog.UpdatePassword.Title" xml:space="preserve">
+    <value>Enable automatic updates</value>
+  </data>
+  <data name="Dialog.UpdatePassword.Description" xml:space="preserve">
+    <value>Enter the password for the Tide update server. Tide will verify it with the server before automatic updates are turned on. The password is stored encrypted on this PC and is only ever sent to the update server over HTTPS.</value>
+  </data>
+  <data name="Dialog.UpdatePassword.Label" xml:space="preserve">
+    <value>Update server password</value>
+  </data>
+  <data name="Dialog.UpdatePassword.WrongPassword" xml:space="preserve">
+    <value>The update server did not accept that password. Automatic updates were not turned on.</value>
+  </data>
+  <data name="Dialog.UpdatePassword.ConnectionFailed" xml:space="preserve">
+    <value>Tide could not reach the update server to verify the password. Automatic updates were not turned on.</value>
+  </data>
+  <data name="Dialog.UpdateAvailable.Message" xml:space="preserve">
+    <value>Tide {0} is available. Do you want to download and install it now?
+
+{1}</value>
+  </data>
+  <data name="Dialog.UpdateAvailable.MessageNoNotes" xml:space="preserve">
+    <value>Tide {0} is available. Do you want to download and install it now?</value>
+  </data>
+  <data name="Dialog.UpdateCheck.FailedNotice" xml:space="preserve">
+    <value>Tide has failed to check for updates several times in a row. It will keep retrying in the background.</value>
   </data>
   <data name="Menu.Bloxstrap.Description" xml:space="preserve">
     <value>Configure options related to Tide's behaviour itself.</value>

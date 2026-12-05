@@ -397,6 +397,93 @@
   <data name="LaunchMenu.Rejoin" xml:space="preserve">
     <value>前回のサーバーに再参加</value>
   </data>
+  <data name="ManualUpdate.AskCloseRunning" xml:space="preserve">
+    <value>起動中の Tide を終了して更新しますか？</value>
+  </data>
+  <data name="ManualUpdate.CancelButton" xml:space="preserve">
+    <value>やめる</value>
+  </data>
+  <data name="ManualUpdate.Cancelled" xml:space="preserve">
+    <value>更新しませんでした</value>
+  </data>
+  <data name="ManualUpdate.DataNote" xml:space="preserve">
+    <value>置き換わるのは Tide 本体だけです。設定・アカウント・履歴・インストール済みの Roblox バージョンはそのまま残ります。</value>
+  </data>
+  <data name="ManualUpdate.DeploymentBusy" xml:space="preserve">
+    <value>マネージャーからの配備など、別の Tide の処理がまだ動いています。続けると起動中の Tide は終了します。そのまま続けますか？</value>
+  </data>
+  <data name="ManualUpdate.DowngradeWarning" xml:space="preserve">
+    <value>実行したバージョンは、インストール済みより古いバージョンです（ダウングレード）。新しい版で保存した設定と問題が起きる場合があります。</value>
+  </data>
+  <data name="ManualUpdate.Failed" xml:space="preserve">
+    <value>更新に失敗しました：{0}</value>
+  </data>
+  <data name="ManualUpdate.ForceKillAsk" xml:space="preserve">
+    <value>起動中の Tide が終了しませんでした。強制終了して更新を続けますか？</value>
+  </data>
+  <data name="ManualUpdate.NotWritable" xml:space="preserve">
+    <value>インストール先フォルダーに書き込めませんでした。新しい Tide を管理者として実行して、もう一度お試しください。</value>
+  </data>
+  <data name="ManualUpdate.ProgressTitle" xml:space="preserve">
+    <value>Tide を更新中</value>
+  </data>
+  <data name="ManualUpdate.ReinstallPrompt" xml:space="preserve">
+    <value>インストール済みと同じバージョンですが、ファイルの内容が異なります。再インストールしますか？</value>
+  </data>
+  <data name="ManualUpdate.RestoreAsk" xml:space="preserve">
+    <value>旧バージョンを復元しました。旧バージョンのまま起動しますか？</value>
+  </data>
+  <data name="ManualUpdate.RestoreFailed" xml:space="preserve">
+    <value>更新に失敗し、旧バージョンを自動で復元できませんでした。バックアップファイル Tide.exe.bak が Tide のインストールフォルダーにあります。</value>
+  </data>
+  <data name="ManualUpdate.SameVersionCurrent" xml:space="preserve">
+    <value>Tide {0} はすでにインストールされていて最新です。インストール済みのコピーを起動します。</value>
+  </data>
+  <data name="ManualUpdate.SignerAcknowledge" xml:space="preserve">
+    <value>署名が異なることを理解して続ける</value>
+  </data>
+  <data name="ManualUpdate.SignerLabel" xml:space="preserve">
+    <value>署名者</value>
+  </data>
+  <data name="ManualUpdate.SignerMismatchWarning" xml:space="preserve">
+    <value>このファイルは、インストール済みの Tide と異なる署名者で署名されています。正規の Tide ではない可能性があります。</value>
+  </data>
+  <data name="ManualUpdate.SignerNone" xml:space="preserve">
+    <value>署名なし</value>
+  </data>
+  <data name="ManualUpdate.SizeLabel" xml:space="preserve">
+    <value>ファイルサイズ</value>
+  </data>
+  <data name="ManualUpdate.StageBackup" xml:space="preserve">
+    <value>現在のバージョンをバックアップしています…</value>
+  </data>
+  <data name="ManualUpdate.StageClosing" xml:space="preserve">
+    <value>起動中の Tide を終了しています…</value>
+  </data>
+  <data name="ManualUpdate.StageCopying" xml:space="preserve">
+    <value>新しいバージョンをコピーしています…</value>
+  </data>
+  <data name="ManualUpdate.StageLaunching" xml:space="preserve">
+    <value>更新した Tide を起動します…</value>
+  </data>
+  <data name="ManualUpdate.StageVerifying" xml:space="preserve">
+    <value>コピーを検証しています…</value>
+  </data>
+  <data name="ManualUpdate.StageWaiting" xml:space="preserve">
+    <value>他の処理の完了を待っています…</value>
+  </data>
+  <data name="ManualUpdate.Title" xml:space="preserve">
+    <value>Tide の更新</value>
+  </data>
+  <data name="ManualUpdate.UpdateButton" xml:space="preserve">
+    <value>更新する</value>
+  </data>
+  <data name="ManualUpdate.UpdatedNotice" xml:space="preserve">
+    <value>Tide v{0} に更新しました</value>
+  </data>
+  <data name="ManualUpdate.VersionLabel" xml:space="preserve">
+    <value>バージョン</value>
+  </data>
   <data name="Menu.About.BuildInformation" xml:space="preserve">
     <value>ビルド情報</value>
   </data>
@@ -558,7 +645,7 @@
     <value>見た目</value>
   </data>
   <data name="Menu.Behaviour.AutoUpdate.Description" xml:space="preserve">
-    <value>Roblox起動時にTideの更新がある場合は自動的に行います。</value>
+    <value>起動時と実行中6時間ごとに、Tideの更新サーバーへ新しいバージョンがないか確認します。オンにするにはパスワードが必要です。</value>
   </data>
   <data name="Menu.Behaviour.AutoUpdate.Title" xml:space="preserve">
     <value>Tideを自動的に更新する</value>
@@ -999,7 +1086,7 @@
     <value>Roblox のゲームを作成・編集するためのクライアントです。</value>
   </data>
   <data name="Menu.Manager.ProductVngDescription" xml:space="preserve">
-    <value>ベトナム向けの地域版 Roblox です。Tide ではこの版を配布・管理できません。</value>
+    <value>ベトナム向けの地域版 Roblox プレイヤーです。通常のプレイヤーとは別に配布されます。</value>
   </data>
   <data name="Menu.Manager.StatusNotInstalled" xml:space="preserve">
     <value>未インストール</value>
@@ -1018,9 +1105,6 @@
   </data>
   <data name="Menu.Manager.StatusChecking" xml:space="preserve">
     <value>更新を確認中...</value>
-  </data>
-  <data name="Menu.Manager.StatusUnsupported" xml:space="preserve">
-    <value>Tide では未対応</value>
   </data>
   <data name="Menu.Manager.Version" xml:space="preserve">
     <value>バージョン</value>
@@ -1079,6 +1163,72 @@
   </data>
   <data name="Menu.Manager.DeploymentStarted" xml:space="preserve">
     <value>別のウィンドウで配布を開始しました。完了後にこのページを再読み込みしてください。</value>
+  </data>
+  <data name="Menu.Manager.Delete" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Menu.Manager.VngUseForLaunches" xml:space="preserve">
+    <value>プレイヤーの起動にVNGを使う</value>
+  </data>
+  <data name="Menu.Manager.VngMigrationWarning" xml:space="preserve">
+    <value>VNGで起動すると、RobloxアカウントはVNG側へ移行します。あとからVNGを削除しても移行は取り消されず、グローバル版アプリへのアクセスも戻りません。</value>
+  </data>
+  <data name="Menu.Manager.Classic.Title" xml:space="preserve">
+    <value>クラシッククライアント</value>
+  </data>
+  <data name="Menu.Manager.Classic.Map" xml:space="preserve">
+    <value>マップ</value>
+  </data>
+  <data name="Menu.Manager.Classic.LocalOnlyNotice" xml:space="preserve">
+    <value>クラシッククライアントは、PC上のローカル復活サーバーだけで動作します。現在のRobloxには接続せず、オンラインでは遊べません。</value>
+  </data>
+  <data name="Menu.Manager.Classic.StatusNotInstalled" xml:space="preserve">
+    <value>未インストール</value>
+  </data>
+  <data name="Menu.Manager.Classic.StatusInstalled" xml:space="preserve">
+    <value>インストール済み</value>
+  </data>
+  <data name="Menu.Manager.Classic.Install" xml:space="preserve">
+    <value>インストール</value>
+  </data>
+  <data name="Menu.Manager.Classic.Launch" xml:space="preserve">
+    <value>起動</value>
+  </data>
+  <data name="Menu.Manager.Classic.Downloading" xml:space="preserve">
+    <value>{0}をダウンロード中...（{1} MB）</value>
+  </data>
+  <data name="Menu.Manager.Classic.Verifying" xml:space="preserve">
+    <value>{0}を検証中...</value>
+  </data>
+  <data name="Menu.Manager.Classic.Extracting" xml:space="preserve">
+    <value>{0}を展開中...</value>
+  </data>
+  <data name="Menu.Manager.Classic.HashMismatch" xml:space="preserve">
+    <value>ダウンロードしたファイル{0}が、アーカイブが公開しているSHA-256と一致しませんでした。ダウンロードは破棄されました。</value>
+  </data>
+  <data name="Menu.Manager.Classic.LoadFailed" xml:space="preserve">
+    <value>クラシッククライアントの一覧を読み込めませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Classic.LaunchFailed" xml:space="preserve">
+    <value>クラシッククライアントを起動できませんでした：{0}</value>
+  </data>
+  <data name="Menu.Manager.Classic.RuntimeMissing" xml:space="preserve">
+    <value>ローカル復活サーバーには .NET 6（以降）の ASP.NET Core ランタイムが必要ですが、このPCでは見つかりませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Classic.AdminPrompt" xml:space="preserve">
+    <value>クラシッククライアントのプレイには、旧Robloxドメインをローカルサーバーへ向けるための管理者権限が一度だけ必要です。続行しますか？</value>
+  </data>
+  <data name="Menu.Manager.Classic.EngineRequired" xml:space="preserve">
+    <value>復活エンジンがインストールされていません。</value>
+  </data>
+  <data name="Menu.Manager.Classic.DeleteConfirm" xml:space="preserve">
+    <value>クラシッククライアント{0}（{1}）を削除しますか？</value>
+  </data>
+  <data name="Menu.Manager.Classic.ServerStartFailed" xml:space="preserve">
+    <value>ローカル復活サーバーが起動しませんでした（終了コード {0}）。</value>
+  </data>
+  <data name="Menu.Manager.Classic.HostExited" xml:space="preserve">
+    <value>クラシックのサーバーがすぐに終了しました。古いクライアントでは Visual C++ 2005 ランタイムが必要な場合があります。</value>
   </data>
   <data name="Menu.Mods.Description" xml:space="preserve">
     <value>RobloxクライアントのModを管理･適用することができます。</value>
@@ -1523,6 +1673,32 @@ Tideが原因である可能性があります。</value>
   </data>
   <data name="Dialog.RegistryWriteError" xml:space="preserve">
     <value>Windowsレジストリに書き込むことができません。ウイルス対策ソフトが干渉している可能性があります。 Tideの動作を制限するものがないか確認してください。</value>
+  </data>
+  <data name="Dialog.UpdatePassword.Title" xml:space="preserve">
+    <value>自動更新を有効にする</value>
+  </data>
+  <data name="Dialog.UpdatePassword.Description" xml:space="preserve">
+    <value>Tideの更新サーバーのパスワードを入力してください。自動更新をオンにする前に、サーバーでパスワードを確認します。パスワードはこのPCに暗号化して保存され、HTTPSで更新サーバーにのみ送信されます。</value>
+  </data>
+  <data name="Dialog.UpdatePassword.Label" xml:space="preserve">
+    <value>更新サーバーのパスワード</value>
+  </data>
+  <data name="Dialog.UpdatePassword.WrongPassword" xml:space="preserve">
+    <value>更新サーバーがそのパスワードを受け付けませんでした。自動更新はオンになりませんでした。</value>
+  </data>
+  <data name="Dialog.UpdatePassword.ConnectionFailed" xml:space="preserve">
+    <value>パスワードを確認するために更新サーバーへ接続できませんでした。自動更新はオンになりませんでした。</value>
+  </data>
+  <data name="Dialog.UpdateAvailable.Message" xml:space="preserve">
+    <value>Tide {0} が利用可能です。今すぐダウンロードしてインストールしますか？
+
+{1}</value>
+  </data>
+  <data name="Dialog.UpdateAvailable.MessageNoNotes" xml:space="preserve">
+    <value>Tide {0} が利用可能です。今すぐダウンロードしてインストールしますか？</value>
+  </data>
+  <data name="Dialog.UpdateCheck.FailedNotice" xml:space="preserve">
+    <value>Tideの更新確認が数回連続で失敗しました。バックグラウンドで再試行を続けます。</value>
   </data>
   <data name="About.Supporters.Monthly" xml:space="preserve">
     <value>定期支援</value>

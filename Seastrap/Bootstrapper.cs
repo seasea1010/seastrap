@@ -1,17 +1,4 @@
-﻿// To debug the automatic updater:
-// - Uncomment the definition below
-// - Publish the executable
-// - Launch the executable (click no when it asks you to upgrade)
-// - Launch Roblox (for testing web launches, run it from the command prompt)
-// - To re-test the same executable, delete it from the installation folder
-
-// #define DEBUG_UPDATER
-
-#if DEBUG_UPDATER
-#warning "Automatic updater debugging is enabled"
-#endif
-
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Data;
 using System.Windows;
 using System.Windows.Forms;
@@ -47,6 +34,9 @@ namespace Seastrap
 
         private IAppData AppData = default!;
         private LaunchMode _launchMode;
+        private readonly bool? _useVngOverride;
+
+        private bool UseVng => AppData is RobloxPlayerData { UseVng: true };
 
         private string _launchCommandLine = App.LaunchSettings.RobloxLaunchArgs;
         private Version? _latestVersion = null;
@@ -81,9 +71,10 @@ namespace Seastrap
         #endregion
 
         #region Core
-        public Bootstrapper(LaunchMode launchMode)
+        public Bootstrapper(LaunchMode launchMode, bool? useVng = null)
         {
             _launchMode = launchMode;
+            _useVngOverride = useVng;
 
             // https://github.com/icsharpcode/SharpZipLib/blob/master/src/ICSharpCode.SharpZipLib/Zip/FastZip.cs/#L669-L680
             // exceptions don't get thrown if we define events without actually binding to the failure events. probably a bug. ¯\_(ツ)_/¯
@@ -104,7 +95,16 @@ namespace Seastrap
 
         private void SetupAppData()
         {
-            AppData = IsStudioLaunch ? new RobloxStudioData() : new RobloxPlayerData();
+            if (IsStudioLaunch)
+            {
+                AppData = new RobloxStudioData();
+            }
+            else
+            {
+                bool useVng = _useVngOverride ?? (App.LaunchSettings.VngFlag.Active || App.Settings.Prop.UseVng);
+                AppData = new RobloxPlayerData(useVng);
+            }
+
             Deployment.BinaryType = AppData.BinaryType;
         }
 
@@ -191,16 +191,6 @@ namespace Seastrap
             if (connectionResult is not null)
                 HandleConnectionError(connectionResult);
             
-#if (!DEBUG || DEBUG_UPDATER) && !QA_BUILD
-            if (App.Settings.Prop.CheckForUpdates && !App.LaunchSettings.UpgradeFlag.Active)
-            {
-                bool updatePresent = await CheckForUpdates();
-                
-                if (updatePresent)
-                    return;
-            }
-#endif
-
             App.AssertWindowsOSVersion();
 
             // if we dont know our launch type, find out now!
@@ -402,7 +392,12 @@ namespace Seastrap
             // before we do anything, we need to query our channel
             // if it's set in the launch uri, we need to use it and set the registry key for it
             // else, check if the registry key for it exists, and use it
-            FetchCurrentChannel();
+            // VNG always deploys from the production channel, and it must never
+            // read or write the regular player's channel registry key
+            if (UseVng)
+                Deployment.Channel = Deployment.DefaultChannel;
+            else
+                FetchCurrentChannel();
 
             string? newVersionGuid = null;
             Version? newVersion = null;
@@ -423,7 +418,8 @@ namespace Seastrap
                     clientVersion = await Deployment.GetInfo();
                 }
 
-                UpdateChannelRegistry();
+                if (!UseVng)
+                    UpdateChannelRegistry();
 
                 newVersionGuid = clientVersion.VersionGuid;
                 newVersion = Utilities.ParseVersionSafe(clientVersion.Version);
@@ -440,9 +436,9 @@ namespace Seastrap
                 _latestVersionGuid = newVersionGuid!;
                 _latestVersion = newVersion;
 
-                _latestVersionDirectory = Path.Combine(Paths.Versions, _latestVersionGuid);
+                _latestVersionDirectory = Path.Combine(AppData.VersionsRoot, _latestVersionGuid);
 
-                string pkgManifestUrl = Deployment.GetLocation($"/{_latestVersionGuid}-rbxPkgManifest.txt");
+                string pkgManifestUrl = Deployment.GetLocation($"/{_latestVersionGuid}-rbxPkgManifest.txt", UseVng);
                 var pkgManifestData = await App.HttpClient.GetStringAsync(pkgManifestUrl);
 
                 _versionPackageManifest = new(pkgManifestData);
@@ -463,7 +459,8 @@ namespace Seastrap
                     SetupAppData(); // we need to set it up again
 
                     // lets set the registry now
-                    UpdateChannelRegistry();
+                    if (!UseVng)
+                        UpdateChannelRegistry();
                 }
                 else
                 {
@@ -791,146 +788,6 @@ namespace Seastrap
         }
 #endregion
 
-        #region App Install
-        private async Task<bool> CheckForUpdates()
-        {
-            const string LOG_IDENT = "Bootstrapper::CheckForUpdates";
-            
-            // don't update if there's another instance running (likely running in the background)
-            // i don't like this, but there isn't much better way of doing it /shrug
-            if (Process.GetProcessesByName(App.ProjectName).Length > 1)
-            {
-                App.Logger.WriteLine(LOG_IDENT, $"More than one Tide instance running, aborting update check");
-                return false;
-            }
-
-            App.Logger.WriteLine(LOG_IDENT, "Checking for updates...");
-
-#if !DEBUG_UPDATER
-            var releaseInfo = await App.GetLatestRelease();
-
-            if (releaseInfo is null)
-                return false;
-
-            // a version string we cannot parse must never start an update
-            if (!Utilities.TryCompareVersions(App.Version, releaseInfo.TagName, out var versionComparison))
-            {
-                App.Logger.WriteLine(LOG_IDENT, $"Could not parse version information (current={App.Version}, latest={releaseInfo.TagName}), skipping update check");
-                return false;
-            }
-
-            // check if we aren't using a deployed build, so we can update to one if a new version comes out
-            if (App.IsProductionBuild && (versionComparison == VersionComparison.Equal || versionComparison == VersionComparison.GreaterThan))
-            {
-                App.Logger.WriteLine(LOG_IDENT, "No updates found");
-                return false;
-            }
-
-            if (Dialog is not null)
-                Dialog.CancelEnabled = false;
-
-            string version = releaseInfo.TagName;
-#else
-            string version = App.Version;
-#endif
-
-            SetStatus(Strings.Bootstrapper_Status_UpgradingBloxstrap);
-
-            try
-            {
-#if DEBUG_UPDATER
-                string downloadLocation = Path.Combine(Paths.TempUpdates, "Tide.exe");
-
-                Directory.CreateDirectory(Paths.TempUpdates);
-
-                File.Copy(Paths.Process, downloadLocation, true);
-#else
-                // pick the release asset deterministically: it must look like the app executable.
-                // never just take the first asset, and never trust a file that is already on disk.
-                var asset = releaseInfo.Assets?.FirstOrDefault(a =>
-                    a.Name.StartsWith("Tide", StringComparison.OrdinalIgnoreCase) &&
-                    a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
-
-                if (asset is null)
-                {
-                    App.Logger.WriteLine(LOG_IDENT, "No release asset matching the app executable was found, aborting update");
-                    return false;
-                }
-
-                Directory.CreateDirectory(Paths.TempUpdates);
-
-                // always download to a fresh, unpredictable file name so nothing
-                // pre-placed in the updates folder can be picked up and run
-                string downloadLocation = Path.Combine(Paths.TempUpdates, $"{Guid.NewGuid():N}.exe");
-
-                App.Logger.WriteLine(LOG_IDENT, $"Downloading {releaseInfo.TagName}...");
-
-                {
-                    var response = await App.HttpClient.GetAsync(asset.BrowserDownloadUrl);
-
-                    response.EnsureSuccessStatusCode();
-
-                    await using var fileStream = new FileStream(downloadLocation, FileMode.CreateNew, FileAccess.Write);
-                    await response.Content.CopyToAsync(fileStream);
-                }
-
-                // the release asset model carries no SHA-256 digest, so the control here is
-                // Authenticode self-pinning: the downloaded executable must be signed by the
-                // same signer as the executable that is currently running, with an intact signature
-                if (!SignatureVerifier.IsSignedBySameSignerAs(downloadLocation, Paths.Process))
-                {
-                    App.Logger.WriteLine(LOG_IDENT, "Downloaded update failed signature verification, deleting it and aborting the update");
-
-                    try { File.Delete(downloadLocation); } catch (Exception) { }
-
-                    return false;
-                }
-
-                App.Logger.WriteLine(LOG_IDENT, "Downloaded update passed signature verification");
-#endif
-
-                App.Logger.WriteLine(LOG_IDENT, $"Starting {version}...");
-
-                ProcessStartInfo startInfo = new()
-                {
-                    FileName = downloadLocation,
-                };
-
-                startInfo.ArgumentList.Add("-upgrade");
-
-                foreach (string arg in App.LaunchSettings.Args)
-                    startInfo.ArgumentList.Add(arg);
-
-                if (_launchMode == LaunchMode.Player && !startInfo.ArgumentList.Contains("-player"))
-                    startInfo.ArgumentList.Add("-player");
-                else if (_launchMode == LaunchMode.Studio && !startInfo.ArgumentList.Contains("-studio"))
-                    startInfo.ArgumentList.Add("-studio");
-
-                App.Settings.Save();
-
-                new InterProcessLock("AutoUpdater");
-                
-                Process.Start(startInfo);
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                App.Logger.WriteLine(LOG_IDENT, "An exception occurred when running the auto-updater");
-                App.Logger.WriteException(LOG_IDENT, ex);
-
-                Frontend.ShowMessageBox(
-                    string.Format(Strings.Bootstrapper_AutoUpdateFailed, version),
-                    MessageBoxImage.Information
-                );
-
-                Utilities.ShellExecute(StaticContent.DownloadURL);
-            }
-
-            return false;
-        }
-        #endregion
-
         #region Roblox Install
         private static bool TryDeleteRobloxInDirectory(string dir)
         {
@@ -954,7 +811,7 @@ namespace Seastrap
             }
         }
 
-        public static void CleanupVersionsFolder()
+        public void CleanupVersionsFolder()
         {
             const string LOG_IDENT = "Bootstrapper::CleanupVersionsFolder";
 
@@ -964,17 +821,34 @@ namespace Seastrap
                 return;
             }
 
-            if (!Directory.Exists(Paths.Versions))
+            // only ever clean the versions root that belongs to the product
+            // being deployed: the regular root keeps the player and studio
+            // GUIDs, the VNG root keeps only the VNG GUID
+            string versionsRoot = AppData.VersionsRoot;
+
+            var keptGuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (String.Equals(versionsRoot, Paths.VersionsVng, StringComparison.OrdinalIgnoreCase))
+            {
+                keptGuids.Add(App.VngState.Prop.VersionGuid);
+            }
+            else
+            {
+                keptGuids.Add(App.PlayerState.Prop.VersionGuid);
+                keptGuids.Add(App.StudioState.Prop.VersionGuid);
+            }
+
+            if (!Directory.Exists(versionsRoot))
             {
                 App.Logger.WriteLine(LOG_IDENT, "Versions directory does not exist, skipping cleanup.");
                 return;
             }
 
-            foreach (string dir in Directory.GetDirectories(Paths.Versions))
+            foreach (string dir in Directory.GetDirectories(versionsRoot))
             {
                 string dirName = Path.GetFileName(dir);
 
-                if (dirName != App.PlayerState.Prop.VersionGuid && dirName != App.StudioState.Prop.VersionGuid)
+                if (!keptGuids.Contains(dirName))
                 {
                     // TODO: this is too expensive
                     //Filesystem.AssertReadOnlyDirectory(dir);
@@ -1001,7 +875,7 @@ namespace Seastrap
         {
             const string LOG_IDENT = "Bootstrapper::MigrateCompatibilityFlags";
 
-            string oldClientLocation = Path.Combine(Paths.Versions, AppData.DistributionState.VersionGuid, AppData.ExecutableName);
+            string oldClientLocation = Path.Combine(AppData.VersionsRoot, AppData.DistributionState.VersionGuid, AppData.ExecutableName);
             string newClientLocation = Path.Combine(_latestVersionDirectory, AppData.ExecutableName);
 
             // move old compatibility flags for the old location
@@ -1078,7 +952,7 @@ namespace Seastrap
 
             Directory.CreateDirectory(Paths.Base);
             Directory.CreateDirectory(Paths.Downloads);
-            Directory.CreateDirectory(Paths.Versions);
+            Directory.CreateDirectory(AppData.VersionsRoot);
 
             _isInstalling = true;
 
@@ -1256,6 +1130,7 @@ namespace Seastrap
 
             allPackageHashes.AddRange(App.PlayerState.Prop.PackageHashes.Values);
             allPackageHashes.AddRange(App.StudioState.Prop.PackageHashes.Values);
+            allPackageHashes.AddRange(App.VngState.Prop.PackageHashes.Values);
 
             if (!App.Settings.Prop.DebugDisableVersionPackageCleanup)
             {
@@ -1621,7 +1496,7 @@ namespace Seastrap
 
             Directory.CreateDirectory(Paths.Downloads);
 
-            string packageUrl = Deployment.GetLocation($"/{_latestVersionGuid}-{package.Name}");
+            string packageUrl = Deployment.GetLocation($"/{_latestVersionGuid}-{package.Name}", UseVng);
             string robloxPackageLocation = Path.Combine(Paths.LocalAppData, "Roblox", "Downloads", package.Signature);
 
             if (File.Exists(package.DownloadPath))
@@ -1769,7 +1644,7 @@ namespace Seastrap
                         string resource = $"/{_latestVersionGuid}-{package.Name}";
 
                         string? nextUrl = packageMirrors
-                            .Select(mirror => mirror + "/channel/common" + resource)
+                            .Select(mirror => mirror + (UseVng ? "/vng" : "/channel/common") + resource)
                             .FirstOrDefault(url => triedPackageUrls.Add(url));
 
                         if (nextUrl is not null)

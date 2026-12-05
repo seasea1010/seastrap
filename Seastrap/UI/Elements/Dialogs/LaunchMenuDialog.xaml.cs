@@ -45,6 +45,30 @@ namespace Seastrap.UI.Elements.Dialogs
                 logoFilename = "WordmarkLight.png";
 
             Logo.Source = new BitmapImage(new Uri($"pack://application:,,,/Resources/{logoFilename}"));
+
+            // one-time notice left behind by a manual update: shown only
+            // when the copy now running is the version that was installed,
+            // and cleared either way so it appears exactly once
+            try
+            {
+                string noticeVersion = App.State.Prop.PendingUpdateNoticeVersion;
+
+                if (!String.IsNullOrEmpty(noticeVersion))
+                {
+                    if (noticeVersion == App.Version)
+                    {
+                        UpdateNoticeText.Text = String.Format(Strings.ManualUpdate_UpdatedNotice, App.Version);
+                        UpdateNoticeText.Visibility = Visibility.Visible;
+                    }
+
+                    App.State.Prop.PendingUpdateNoticeVersion = "";
+                    App.State.Save();
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("LaunchMenuDialog", ex);
+            }
         }
 
     }
