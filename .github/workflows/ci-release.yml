@@ -7,7 +7,9 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
-# B4: default to read-only; only the release job below gets contents: write.
+# B4: read-only. This workflow never publishes GitHub Releases (owner decision
+# 2026-12-05: Tide binaries are distributed privately, not via Releases).
+# Builds are delivered from the Actions artifact only.
 permissions:
   contents: read
 
@@ -163,40 +165,3 @@ jobs:
         name: Tide (Release) (${{ github.sha }})
         path: .\Seastrap\bin\Release\net6.0-windows\win-x64\publish\*
 
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    permissions:
-      contents: write
-
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-
-      - name: Read version
-        id: version
-        run: |
-          VERSION=$(grep -oPm1 '(?<=<Version>)[^<]+' Seastrap/Seastrap.csproj)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Download artifact
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        with:
-          name: Tide (Release) (${{ github.sha }})
-          path: release
-
-      - name: Rename binary
-        run: mv release/Tide.exe Tide-v${{ steps.version.outputs.version }}.exe
-
-      # B2: the release tag must be the plain v<Version> so Tide's own update
-      # checker can parse it. The build/run number stays in the release NAME
-      # only, never in the tag.
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: Tide v${{ steps.version.outputs.version }} (build ${{ github.run_number }})
-          files: Tide-v${{ steps.version.outputs.version }}.exe
-          make_latest: true
