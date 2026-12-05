@@ -5072,6 +5072,60 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.HostExited", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub is limiting requests right now. Please wait a while, then try again..
+        /// </summary>
+        public static string Menu_Manager_Classic_LoadFailedRateLimit {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.LoadFailedRateLimit", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The classic client list could not be downloaded. Check your connection, then try again..
+        /// </summary>
+        public static string Menu_Manager_Classic_LoadFailedNetwork {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.LoadFailedNetwork", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The classic client list could not be loaded ({0})..
+        /// </summary>
+        public static string Menu_Manager_Classic_LoadFailedDetail {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.LoadFailedDetail", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Retry.
+        /// </summary>
+        public static string Menu_Manager_Classic_Retry {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.Retry", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Loading the classic client list....
+        /// </summary>
+        public static string Menu_Manager_Classic_Loading {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.Loading", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to No maps.
+        /// </summary>
+        public static string Menu_Manager_Classic_NoMaps {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.NoMaps", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to Manage and apply file mods to the Roblox game client..

@@ -27,7 +27,7 @@ namespace Seastrap
         // Worker URL (e.g. https://tide-update.<account>.workers.dev) before
         // release builds. Until then every request fails closed, because this
         // host does not serve the Tide update feed.
-        private const string FeedBaseUrl = "https://tide-update.workers.dev";
+        private const string FeedBaseUrl = "https://tide-update.l-quiet-relay3813.workers.dev";
 
         private const string PasswordHeaderName = "X-Tide-Update-Password";
 

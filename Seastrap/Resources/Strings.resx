@@ -1228,6 +1228,24 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   <data name="Menu.Manager.Classic.HostExited" xml:space="preserve">
     <value>The classic server process closed immediately. Very old clients may need the Visual C++ 2005 runtime.</value>
   </data>
+  <data name="Menu.Manager.Classic.LoadFailedRateLimit" xml:space="preserve">
+    <value>GitHub is limiting requests right now. Please wait a while, then try again.</value>
+  </data>
+  <data name="Menu.Manager.Classic.LoadFailedNetwork" xml:space="preserve">
+    <value>The classic client list could not be downloaded. Check your connection, then try again.</value>
+  </data>
+  <data name="Menu.Manager.Classic.LoadFailedDetail" xml:space="preserve">
+    <value>The classic client list could not be loaded ({0}).</value>
+  </data>
+  <data name="Menu.Manager.Classic.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Menu.Manager.Classic.Loading" xml:space="preserve">
+    <value>Loading the classic client list...</value>
+  </data>
+  <data name="Menu.Manager.Classic.NoMaps" xml:space="preserve">
+    <value>No maps</value>
+  </data>
   <data name="Menu.Mods.Description" xml:space="preserve">
     <value>Manage and apply file mods to the Roblox game client.</value>
   </data>

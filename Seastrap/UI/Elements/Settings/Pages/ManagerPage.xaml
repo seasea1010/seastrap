@@ -13,6 +13,90 @@
       Scrollable="False">
 
     <ui:UiPage.Resources>
+        <!-- Roblox logo: tilted square with a centered square hole. -->
+        <DrawingBrush x:Key="PlayerGlyphBrush" Viewbox="0,0,100,100" TileMode="None" Stretch="Uniform">
+            <DrawingBrush.Drawing>
+                <GeometryDrawing Brush="White">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <GeometryGroup.Transform>
+                                <RotateTransform Angle="-17" CenterX="50" CenterY="50" />
+                            </GeometryGroup.Transform>
+                            <PathGeometry FillRule="EvenOdd">
+                                <PathFigure StartPoint="6,6" IsClosed="True">
+                                    <LineSegment Point="94,6" />
+                                    <LineSegment Point="94,94" />
+                                    <LineSegment Point="6,94" />
+                                </PathFigure>
+                                <PathFigure StartPoint="35,35" IsClosed="True">
+                                    <LineSegment Point="65,35" />
+                                    <LineSegment Point="65,65" />
+                                    <LineSegment Point="35,65" />
+                                </PathFigure>
+                            </PathGeometry>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+        <!-- Studio glyph: square ring with the bottom-right corner cut out and detached. -->
+        <DrawingBrush x:Key="StudioGlyphBrush" Viewbox="0,0,100,100" TileMode="None" Stretch="Uniform">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <DrawingGroup.Transform>
+                        <RotateTransform Angle="14" CenterX="50" CenterY="50" />
+                    </DrawingGroup.Transform>
+                    <GeometryDrawing Brush="White">
+                        <GeometryDrawing.Geometry>
+                            <CombinedGeometry GeometryCombineMode="Exclude">
+                                <CombinedGeometry.Geometry1>
+                                    <PathGeometry FillRule="EvenOdd">
+                                        <PathFigure StartPoint="8,8" IsClosed="True">
+                                            <LineSegment Point="92,8" />
+                                            <LineSegment Point="92,92" />
+                                            <LineSegment Point="8,92" />
+                                        </PathFigure>
+                                        <PathFigure StartPoint="31,31" IsClosed="True">
+                                            <LineSegment Point="69,31" />
+                                            <LineSegment Point="69,69" />
+                                            <LineSegment Point="31,69" />
+                                        </PathFigure>
+                                    </PathGeometry>
+                                </CombinedGeometry.Geometry1>
+                                <CombinedGeometry.Geometry2>
+                                    <RectangleGeometry Rect="58,58,34,34" />
+                                </CombinedGeometry.Geometry2>
+                            </CombinedGeometry>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="White">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="69,69,23,23" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+        <!-- Plain ListBoxItem chrome: no Wpf.Ui selection background, selection is shown by the card BorderBrush only. -->
+        <Style x:Key="PlainListBoxItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DangerDeleteButtonStyle" TargetType="ui:Button">
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="PlayerArtStyle" TargetType="Grid">
             <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers>
@@ -93,17 +177,14 @@
                                 </ItemsPanelTemplate>
                             </ListBox.ItemsPanel>
                             <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="Padding" Value="0" />
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource PlainListBoxItemStyle}">
                                     <Setter Property="Margin" Value="0,0,10,12" />
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="Background" Value="Transparent" />
-                                    <Setter Property="BorderThickness" Value="0" />
                                 </Style>
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <Border CornerRadius="6" BorderThickness="2" Padding="0">
+                                    <Border CornerRadius="6" BorderThickness="2" Padding="0" Background="{DynamicResource ControlFillColorDefaultBrush}">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Setter Property="BorderBrush" Value="Transparent" />
@@ -115,48 +196,23 @@
                                             </Style>
                                         </Border.Style>
                                         <StackPanel>
-                                            <Border Height="120" CornerRadius="6,6,0,0" ClipToBounds="True">
+                                            <Border Height="120" CornerRadius="4,4,0,0" ClipToBounds="True">
                                                 <Grid>
                                                     <Grid Background="#2E6BE6" Style="{StaticResource PlayerArtStyle}">
-                                                        <Grid Width="64" Height="64" RenderTransformOrigin="0.5,0.5">
-                                                            <Grid.RenderTransform>
-                                                                <RotateTransform Angle="-12" />
-                                                            </Grid.RenderTransform>
-                                                            <Rectangle Fill="White" />
-                                                            <Rectangle Width="26" Height="26" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                        </Grid>
+                                                        <Rectangle Width="92" Height="92" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{StaticResource PlayerGlyphBrush}" />
                                                     </Grid>
                                                     <Grid Background="#141414" Style="{StaticResource StudioArtStyle}">
-                                                        <Grid Width="64" Height="64" RenderTransformOrigin="0.5,0.5">
-                                                            <Grid.RenderTransform>
-                                                                <RotateTransform Angle="10" />
-                                                            </Grid.RenderTransform>
-                                                            <Border BorderBrush="White" BorderThickness="10" Background="Transparent" />
-                                                            <Rectangle Width="16" Height="16" Fill="White" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
-                                                        </Grid>
+                                                        <Rectangle Width="92" Height="92" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{StaticResource StudioGlyphBrush}" />
                                                     </Grid>
                                                     <Grid Background="#2E6BE6" Style="{StaticResource VngArtStyle}">
-                                                        <Grid Width="64" Height="64" RenderTransformOrigin="0.5,0.5">
-                                                            <Grid.RenderTransform>
-                                                                <RotateTransform Angle="-12" />
-                                                            </Grid.RenderTransform>
-                                                            <Rectangle Fill="White" />
-                                                            <Rectangle Width="26" Height="26" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                        </Grid>
+                                                        <Rectangle Width="92" Height="92" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{StaticResource PlayerGlyphBrush}" />
                                                         <TextBlock Text="VNG" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,8" />
                                                     </Grid>
-                                                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" CornerRadius="8" Background="#80000000" Padding="8,3">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsInstalled}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
+                                                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" CornerRadius="8" Background="#80000000" Padding="8,3" Visibility="{Binding UpdateBadgeVisibility, Mode=OneWay}">
                                                         <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontSize="11" />
+                                                    </Border>
+                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" CornerRadius="8" Background="#80000000" Padding="6,3" Visibility="{Binding InstalledBadgeVisibility, Mode=OneWay}">
+                                                        <ui:SymbolIcon Symbol="Checkmark24" Foreground="White" FontSize="14" />
                                                     </Border>
                                                 </Grid>
                                             </Border>
@@ -185,12 +241,17 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Manager_Classic_Title}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{x:Static resources:Strings.Menu_Manager_Classic_Map}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <ComboBox Grid.Column="2" Width="200" ItemsSource="{Binding ClassicMaps}" SelectedItem="{Binding SelectedClassicMap, Mode=TwoWay}" />
+                        <Grid Grid.Column="2">
+                            <ComboBox Width="200" ItemsSource="{Binding ClassicMaps}" SelectedItem="{Binding SelectedClassicMap, Mode=TwoWay}" IsEnabled="{Binding HasClassicMaps}" />
+                            <TextBlock Text="{x:Static resources:Strings.Menu_Manager_Classic_NoMaps}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False" Visibility="{Binding ClassicMapEmptyVisibility, Mode=OneWay}" />
+                        </Grid>
                     </Grid>
 
                     <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Manager_Classic_LocalOnlyNotice}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
                     <TextBlock Margin="0,8,0,0" Text="{Binding ClassicStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding ClassicStatusVisibility, Mode=OneWay}" />
+
+                    <ui:Button Content="{x:Static resources:Strings.Menu_Manager_Classic_Retry}" Command="{Binding RetryClassicCommand, Mode=OneWay}" Visibility="{Binding ClassicRetryVisibility, Mode=OneWay}" Margin="0,8,0,0" HorizontalAlignment="Left" />
 
                     <ListBox Margin="0,8,0,0" Background="Transparent" BorderThickness="0" ItemsSource="{Binding ClassicClients}" SelectedItem="{Binding SelectedClassic, Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                         <ListBox.ItemsPanel>
@@ -199,16 +260,13 @@
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                         <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="0" />
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource PlainListBoxItemStyle}">
                                 <Setter Property="Margin" Value="0,0,10,12" />
-                                <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="BorderThickness" Value="0" />
                             </Style>
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border CornerRadius="6" BorderThickness="2" Padding="0" Width="150">
+                                <Border CornerRadius="6" BorderThickness="2" Padding="0" Width="150" Background="{DynamicResource ControlFillColorDefaultBrush}">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="BorderBrush" Value="Transparent" />
@@ -220,13 +278,13 @@
                                         </Style>
                                     </Border.Style>
                                     <StackPanel>
-                                        <Border Height="100" CornerRadius="6,6,0,0" Background="#26221F" ClipToBounds="True">
-                                            <Grid Width="84" Height="84" RenderTransformOrigin="0.5,0.5">
+                                        <Border Height="100" CornerRadius="4,4,0,0" Background="#26221F" ClipToBounds="True">
+                                            <Grid Width="92" Height="92" RenderTransformOrigin="0.5,0.5">
                                                 <Grid.RenderTransform>
                                                     <RotateTransform Angle="-8" />
                                                 </Grid.RenderTransform>
                                                 <Ellipse Fill="#C4281C" />
-                                                <TextBlock Text="R" FontSize="44" FontWeight="Black" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <TextBlock Text="R" FontSize="48" FontWeight="Black" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                         <StackPanel Margin="10,8">
@@ -248,59 +306,46 @@
                     <StackPanel Visibility="{Binding DataContext.ProductDetailVisibility, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" DataContext="{Binding SelectedInstall}">
                         <Border Height="150" ClipToBounds="True">
                             <Grid>
-                                <Grid Opacity="0.9">
-                                    <Grid.Effect>
-                                        <BlurEffect Radius="16" />
-                                    </Grid.Effect>
-                                    <Grid Background="#2E6BE6" Style="{StaticResource PlayerArtStyle}">
-                                        <Grid Width="150" Height="150" RenderTransformOrigin="0.5,0.5">
-                                            <Grid.RenderTransform>
-                                                <RotateTransform Angle="-12" />
-                                            </Grid.RenderTransform>
-                                            <Rectangle Fill="White" />
-                                            <Rectangle Width="62" Height="62" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Grid>
-                                    </Grid>
-                                    <Grid Background="#141414" Style="{StaticResource StudioArtStyle}">
-                                        <Grid Width="150" Height="150" RenderTransformOrigin="0.5,0.5">
-                                            <Grid.RenderTransform>
-                                                <RotateTransform Angle="10" />
-                                            </Grid.RenderTransform>
-                                            <Border BorderBrush="White" BorderThickness="22" Background="Transparent" />
-                                            <Rectangle Width="36" Height="36" Fill="White" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
-                                        </Grid>
-                                    </Grid>
-                                    <Grid Background="#2E6BE6" Style="{StaticResource VngArtStyle}">
-                                        <Grid Width="150" Height="150" RenderTransformOrigin="0.5,0.5">
-                                            <Grid.RenderTransform>
-                                                <RotateTransform Angle="-12" />
-                                            </Grid.RenderTransform>
-                                            <Rectangle Fill="White" />
-                                            <Rectangle Width="62" Height="62" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Grid>
-                                    </Grid>
+                                <Grid Background="#2E6BE6" Style="{StaticResource PlayerArtStyle}" />
+                                <Grid Background="#141414" Style="{StaticResource StudioArtStyle}" />
+                                <Grid Background="#2E6BE6" Style="{StaticResource VngArtStyle}" />
+                                <Grid Style="{StaticResource PlayerArtStyle}">
+                                    <Rectangle Width="300" Height="300" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{StaticResource PlayerGlyphBrush}" Opacity="0.45">
+                                        <Rectangle.Effect>
+                                            <BlurEffect Radius="26" />
+                                        </Rectangle.Effect>
+                                    </Rectangle>
                                 </Grid>
-                                <Border Background="#000000" Opacity="0.25" />
-                                <Grid Width="72" Height="72" RenderTransformOrigin="0.5,0.5" Style="{StaticResource PlayerArtStyle}">
-                                    <Grid.RenderTransform>
-                                        <RotateTransform Angle="-12" />
-                                    </Grid.RenderTransform>
-                                    <Rectangle Fill="White" />
-                                    <Rectangle Width="30" Height="30" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Grid Style="{StaticResource StudioArtStyle}">
+                                    <Rectangle Width="300" Height="300" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{StaticResource StudioGlyphBrush}" Opacity="0.45">
+                                        <Rectangle.Effect>
+                                            <BlurEffect Radius="26" />
+                                        </Rectangle.Effect>
+                                    </Rectangle>
                                 </Grid>
-                                <Grid Width="72" Height="72" RenderTransformOrigin="0.5,0.5" Style="{StaticResource StudioArtStyle}">
-                                    <Grid.RenderTransform>
-                                        <RotateTransform Angle="10" />
-                                    </Grid.RenderTransform>
-                                    <Border BorderBrush="White" BorderThickness="11" Background="Transparent" />
-                                    <Rectangle Width="18" Height="18" Fill="White" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                <Grid Style="{StaticResource VngArtStyle}">
+                                    <Rectangle Width="300" Height="300" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{StaticResource PlayerGlyphBrush}" Opacity="0.45">
+                                        <Rectangle.Effect>
+                                            <BlurEffect Radius="26" />
+                                        </Rectangle.Effect>
+                                    </Rectangle>
                                 </Grid>
-                                <Grid Width="72" Height="72" RenderTransformOrigin="0.5,0.5" Style="{StaticResource VngArtStyle}">
-                                    <Grid.RenderTransform>
-                                        <RotateTransform Angle="-12" />
-                                    </Grid.RenderTransform>
-                                    <Rectangle Fill="White" />
-                                    <Rectangle Width="30" Height="30" Fill="#2E6BE6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border>
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="Transparent" Offset="0.45" />
+                                            <GradientStop Color="#8C000000" Offset="1.0" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Grid Style="{StaticResource PlayerArtStyle}">
+                                    <Rectangle Width="84" Height="84" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{StaticResource PlayerGlyphBrush}" />
+                                </Grid>
+                                <Grid Style="{StaticResource StudioArtStyle}">
+                                    <Rectangle Width="84" Height="84" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{StaticResource StudioGlyphBrush}" />
+                                </Grid>
+                                <Grid Style="{StaticResource VngArtStyle}">
+                                    <Rectangle Width="84" Height="84" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{StaticResource PlayerGlyphBrush}" />
                                 </Grid>
                                 <Border Background="#66000000" VerticalAlignment="Bottom" Padding="10,6">
                                     <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
@@ -391,7 +436,7 @@
                             <ui:Button Grid.Column="0" Icon="FolderOpen24" ToolTip="{x:Static resources:Strings.Menu_Manager_OpenFolder}" Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
                             <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="Copy24" ToolTip="{x:Static resources:Strings.Menu_Manager_CopyPath}" Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
                             <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Primary" Icon="ArrowDownload24" Content="{Binding PrimaryActionText, Mode=OneWay}" Command="{Binding DataContext.PrimaryActionCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanUseSelectedPrimaryAction, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
-                            <ui:Button Grid.Column="3" Margin="8,0,0,0" Appearance="Danger" Icon="Delete24" Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanDeleteSelected, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+                            <ui:Button Grid.Column="3" Margin="8,0,0,0" Appearance="Danger" Icon="Delete24" Style="{StaticResource DangerDeleteButtonStyle}" Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanDeleteSelected, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
                         </Grid>
                     </StackPanel>
 

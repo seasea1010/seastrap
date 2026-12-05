@@ -270,6 +270,56 @@ namespace Seastrap
             && FindClientConfigPath(code) is not null
             && LoadLedger().ContainsKey(code + ".zip");
 
+        /// <summary>
+        /// Returns the subset of <paramref name="codes"/> that is installed,
+        /// reading the install ledger only once. Never throws: a code whose
+        /// install state cannot be determined is simply reported as not
+        /// installed.
+        /// </summary>
+        public static HashSet<string> GetInstalledClientCodes(IEnumerable<string> codes)
+        {
+            var installed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (codes is null)
+                return installed;
+
+            Dictionary<string, InstalledAssetRecord> ledger;
+
+            try
+            {
+                ledger = LoadLedger();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "The classic install ledger could not be read, treating every client as not installed");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return installed;
+            }
+
+            foreach (string code in codes)
+            {
+                try
+                {
+                    if (String.IsNullOrEmpty(code))
+                        continue;
+
+                    if (Directory.Exists(ClientDirectory(code))
+                        && FindClientConfigPath(code) is not null
+                        && ledger.ContainsKey(code + ".zip"))
+                    {
+                        installed.Add(code);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Failed to determine the install state of client {code}");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+            }
+
+            return installed;
+        }
+
         public static string? FindClientConfigPath(string code)
         {
             string dir = ClientDirectory(code);

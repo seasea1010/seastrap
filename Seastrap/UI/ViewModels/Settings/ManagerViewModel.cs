@@ -221,6 +221,7 @@ namespace Seastrap.UI.ViewModels.Settings
         private bool _isLoading;
         private bool _classicCatalogLoaded;
         private bool _isLoadingClassic;
+        private bool _classicLoadFailed;
         private bool _switchingSelection;
 
         public ObservableCollection<ManagerInstallEntryViewModel> FilteredInstalls { get; } = new();
@@ -378,6 +379,33 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility ClassicStatusVisibility => String.IsNullOrEmpty(ClassicStatusText) ? Visibility.Collapsed : Visibility.Visible;
 
+        public bool IsLoadingClassic
+        {
+            get => _isLoadingClassic;
+            private set
+            {
+                _isLoadingClassic = value;
+                OnPropertyChanged(nameof(IsLoadingClassic));
+            }
+        }
+
+        public bool ClassicLoadFailed
+        {
+            get => _classicLoadFailed;
+            private set
+            {
+                _classicLoadFailed = value;
+                OnPropertyChanged(nameof(ClassicLoadFailed));
+                OnPropertyChanged(nameof(ClassicRetryVisibility));
+            }
+        }
+
+        public Visibility ClassicRetryVisibility => ClassicLoadFailed ? Visibility.Visible : Visibility.Collapsed;
+
+        public bool HasClassicMaps => ClassicMaps.Count > 0;
+
+        public Visibility ClassicMapEmptyVisibility => ClassicMaps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
         public Visibility NoResultsVisibility => FilteredInstalls.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         public string ActionStatusText
@@ -423,6 +451,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand DeleteClassicCommand => new AsyncRelayCommand(DeleteClassicAsync);
 
+        public ICommand RetryClassicCommand => new AsyncRelayCommand(() => LoadClassicAsync(force: true));
+
         public ManagerViewModel()
         {
             Load();
@@ -449,61 +479,174 @@ namespace Seastrap.UI.ViewModels.Settings
             _ = ComputeSizesAsync();
             _ = CheckUpdatesAsync();
 
-            ClassicHostRedirect.CleanupStale();
-            _ = LoadClassicAsync();
+            try
+            {
+                ClassicHostRedirect.CleanupStale();
+                _ = LoadClassicAsync();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to start the classic client load");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
         }
 
-        private async Task LoadClassicAsync()
+        private static string DescribeClassicError(Exception ex)
         {
-            if (_isLoadingClassic)
+            if (ex is HttpRequestException httpEx)
+            {
+                if (httpEx.StatusCode is HttpStatusCode status)
+                {
+                    if (status == HttpStatusCode.Forbidden || status == HttpStatusCode.TooManyRequests)
+                        return Strings.Menu_Manager_Classic_LoadFailedRateLimit;
+
+                    return String.Format(Strings.Menu_Manager_Classic_LoadFailedDetail, $"HTTP {(int)status}");
+                }
+
+                return Strings.Menu_Manager_Classic_LoadFailedNetwork;
+            }
+
+            if (ex is TaskCanceledException or OperationCanceledException or TimeoutException)
+                return Strings.Menu_Manager_Classic_LoadFailedNetwork;
+
+            if (ex is InvalidDataException)
+                return String.Format(Strings.Menu_Manager_Classic_LoadFailedDetail, ex.Message);
+
+            return String.Format(Strings.Menu_Manager_Classic_LoadFailedDetail, ex.Message);
+        }
+
+        private async Task LoadClassicAsync(bool force = false)
+        {
+            if (IsLoadingClassic)
                 return;
 
-            _isLoadingClassic = true;
+            if (ClassicCatalogLoaded && !force)
+                return;
+
+            IsLoadingClassic = true;
+            ClassicLoadFailed = false;
+            ClassicStatusText = Strings.Menu_Manager_Classic_Loading;
 
             try
             {
-                var catalog = await Seastrap.ClassicClients.FetchCatalogAsync();
+                // Phase 1: the list depends only on the catalog fetch. Any
+                // failure here is reported with a specific message and a
+                // retry affordance; nothing else runs.
+                OrcManifest catalog;
 
-                ClassicStatusText = String.Empty;
+                try
+                {
+                    catalog = await Seastrap.ClassicClients.FetchCatalogAsync();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to load the classic client catalog");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                    ClassicClients.Clear();
+                    ClassicStatusText = DescribeClassicError(ex);
+                    ClassicLoadFailed = true;
+                    return;
+                }
+
+                // Phase 2: build the entries from a single ledger snapshot,
+                // so one bad entry cannot take the whole list down.
+                HashSet<string> installedCodes;
+
+                try
+                {
+                    var codes = catalog.Clients.Select(x => x.Code).ToList();
+                    installedCodes = Seastrap.ClassicClients.GetInstalledClientCodes(codes);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to read the classic install states, treating every client as not installed");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                    installedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                }
+
                 ClassicClients.Clear();
 
                 foreach (var client in catalog.Clients.OrderBy(x => x.Code, StringComparer.OrdinalIgnoreCase))
                 {
+                    bool isInstalled = false;
+
+                    try
+                    {
+                        isInstalled = installedCodes.Contains(client.Code);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Failed to determine the install state of client {client.Code}");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                        isInstalled = false;
+                    }
+
                     ClassicClients.Add(new ClassicClientEntryViewModel
                     {
                         Code = client.Code,
                         Name = client.Name,
                         Description = client.Description,
                         SizeBytes = client.Size,
-                        IsInstalled = Seastrap.ClassicClients.IsClientInstalled(client.Code)
+                        IsInstalled = isInstalled
                     });
                 }
 
                 ClassicCatalogLoaded = true;
-            }
-            catch (Exception ex)
-            {
-                App.Logger.WriteLine(LOG_IDENT, "Failed to load the classic client catalog");
-                App.Logger.WriteException(LOG_IDENT, ex);
-                ClassicStatusText = Strings.Menu_Manager_Classic_LoadFailed;
+                ClassicLoadFailed = false;
+                ClassicStatusText = String.Empty;
+
+                // Phase 3: maps/engine/ledger degradation must never blank
+                // the client list, so a failure here is only logged.
+                try
+                {
+                    RefreshClassicMaps();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to refresh the classic maps");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
             }
             finally
             {
-                _isLoadingClassic = false;
+                IsLoadingClassic = false;
             }
         }
 
         private void RefreshClassicMaps()
         {
-            ClassicMaps.Clear();
-
-            if (SelectedClassic is not null)
+            try
             {
-                foreach (string map in Seastrap.ClassicClients.AvailableMaps(SelectedClassic.Code))
-                    ClassicMaps.Add(map);
-            }
+                ClassicMaps.Clear();
 
-            SelectedClassicMap = ClassicMaps.Count > 0 ? ClassicMaps[0] : null;
+                string? code = SelectedClassic?.Code;
+
+                if (code is null)
+                {
+                    // No selection yet (e.g. right after the catalog loads):
+                    // fall back to the first installed client so the header
+                    // map dropdown is not empty when maps exist on disk.
+                    code = ClassicClients.FirstOrDefault(x => x.IsInstalled)?.Code;
+                }
+
+                if (code is not null)
+                {
+                    foreach (string map in Seastrap.ClassicClients.AvailableMaps(code))
+                        ClassicMaps.Add(map);
+                }
+
+                SelectedClassicMap = ClassicMaps.Count > 0 ? ClassicMaps[0] : null;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to refresh the classic maps");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+            finally
+            {
+                OnPropertyChanged(nameof(HasClassicMaps));
+                OnPropertyChanged(nameof(ClassicMapEmptyVisibility));
+            }
         }
 
         private void RefreshClassicEntry(ClassicClientEntryViewModel entry)

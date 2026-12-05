@@ -1230,6 +1230,24 @@
   <data name="Menu.Manager.Classic.HostExited" xml:space="preserve">
     <value>クラシックのサーバーがすぐに終了しました。古いクライアントでは Visual C++ 2005 ランタイムが必要な場合があります。</value>
   </data>
+  <data name="Menu.Manager.Classic.LoadFailedRateLimit" xml:space="preserve">
+    <value>GitHub のアクセス制限中です。しばらくしてから再試行してください</value>
+  </data>
+  <data name="Menu.Manager.Classic.LoadFailedNetwork" xml:space="preserve">
+    <value>クラシッククライアントの一覧をダウンロードできませんでした。接続を確認して再試行してください</value>
+  </data>
+  <data name="Menu.Manager.Classic.LoadFailedDetail" xml:space="preserve">
+    <value>クラシッククライアントの一覧を読み込めませんでした（{0}）</value>
+  </data>
+  <data name="Menu.Manager.Classic.Retry" xml:space="preserve">
+    <value>再試行</value>
+  </data>
+  <data name="Menu.Manager.Classic.Loading" xml:space="preserve">
+    <value>クラシッククライアントの一覧を読み込んでいます…</value>
+  </data>
+  <data name="Menu.Manager.Classic.NoMaps" xml:space="preserve">
+    <value>マップなし</value>
+  </data>
   <data name="Menu.Mods.Description" xml:space="preserve">
     <value>RobloxクライアントのModを管理･適用することができます。</value>
   </data>
