@@ -521,7 +521,11 @@ namespace Seastrap
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return UseDiskCatalogCache(ex) ?? throw;
+                var cached = UseDiskCatalogCache(ex);
+                if (cached is not null)
+                    return cached;
+
+                throw;
             }
         }
 
