@@ -239,7 +239,7 @@ namespace Seastrap
                 // process is short-lived, so this only bridges the gap until the
                 // watcher process starts and takes over holding the mutex.
                 if (!MultiInstanceHandler.HoldSingletonMutex())
-                    App.Logger.WriteLine(LOG_IDENT, "Multi-instance mutex could not be acquired, this launch may be handed over to an already running instance");
+                    App.Logger.WriteLine(LOG_IDENT, "Multi-instance singleton objects could not be fully acquired (an already running player likely owns them; it must be closed once after enabling multi-instance), this launch may be handed over to the already running instance and close it");
             }
 
             bool singletonMutexExists = Mutex.TryOpenExisting(MultiInstanceHandler.SingletonMutexName, out var singletonMutex);

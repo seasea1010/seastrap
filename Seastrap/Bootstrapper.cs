@@ -1355,6 +1355,16 @@ namespace Seastrap
             }
         }
 
+        private bool IsRobloxRunning()
+        {
+            Process[] processes = Process.GetProcessesByName(AppData.ProcessName);
+
+            foreach (Process process in processes)
+                process.Dispose();
+
+            return processes.Length > 0;
+        }
+
         private void KillRobloxInstances()
         {
             const string LOG_IDENT = "Bootstrapper::KillRobloxInstances";
@@ -1467,6 +1477,18 @@ namespace Seastrap
 
                 if (IsStudioLaunch)
                     await GracefullyCloseRobloxInstances();
+                else if (App.Settings.Prop.EnableMultiInstance && IsRobloxRunning())
+                {
+                    // multi-instance is on and a player is already running:
+                    // killing it here would make every additional launch
+                    // close the existing window, which is exactly what
+                    // multi-instance exists to avoid. A new version installs
+                    // into its own directory and a repair extracts over the
+                    // live one, so proceed without killing; files locked by
+                    // the running instance fail extraction individually and
+                    // are logged, and the running instance keeps playing.
+                    App.Logger.WriteLine(LOG_IDENT, "Multi-instance is enabled and Roblox is already running, skipping KillRobloxInstances for this upgrade/repair");
+                }
                 else
                     KillRobloxInstances();
 
