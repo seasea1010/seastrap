@@ -1,4 +1,4 @@
-<ui:UiPage x:Class="Seastrap.UI.Elements.Settings.Pages.AccountsPage"
+﻿<ui:UiPage x:Class="Seastrap.UI.Elements.Settings.Pages.AccountsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -20,7 +20,7 @@
     <TabControl x:Name="AccountTabs" Margin="0,0,14,14" SelectionChanged="AccountTabs_SelectionChanged">
         <TabItem x:Name="ManagementTab" Header="{x:Static resources:Strings.Menu_Accounts_ManagementTab}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="0,12,14,0">
+                <StackPanel Margin="14,12,14,0">
                     <TextBlock Margin="0,0,0,8" Text="{x:Static resources:Strings.Menu_Accounts_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
                     <TextBlock Margin="0,0,0,8" Text="{Binding ProtectionStatusText, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding ProtectionStatusVisibility, Mode=OneWay}" />
@@ -64,11 +64,11 @@
         </TabItem>
 
         <TabItem x:Name="ProfileTab" Header="{x:Static resources:Strings.Menu_Profile_Title}">
-            <Frame x:Name="ProfileFrame" Margin="0,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
+            <Frame x:Name="ProfileFrame" Margin="14,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
         </TabItem>
 
         <TabItem x:Name="AssetsTab" Header="{x:Static resources:Strings.Menu_AccountAssets_Title}">
-            <Frame x:Name="AssetsFrame" Margin="0,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
+            <Frame x:Name="AssetsFrame" Margin="14,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
         </TabItem>
     </TabControl>
 </ui:UiPage>

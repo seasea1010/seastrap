@@ -174,26 +174,6 @@ namespace Seastrap.UI.ViewModels.Settings
             set => App.Settings.Prop.ShowNewsfeed = value;
         }
 
-        /// <summary>
-        /// Grouped settings navigation on/off. Applies to the open
-        /// settings window immediately (no restart, no Save needed);
-        /// turning it off restores the previous flat menu order.
-        /// </summary>
-        public bool GroupSettingsNavigation
-        {
-            get => App.Settings.Prop.GroupSettingsNavigation;
-            set
-            {
-                if (App.Settings.Prop.GroupSettingsNavigation == value)
-                    return;
-
-                App.Settings.Prop.GroupSettingsNavigation = value;
-                App.Settings.Save();
-                SettingsNavLayout.NotifyChanged();
-                OnPropertyChanged(nameof(GroupSettingsNavigation));
-            }
-        }
-
         public Visibility WebEnvironmentVisibility => App.Settings.Prop.DeveloperMode ? Visibility.Visible : Visibility.Collapsed;
 
         #region Fonts

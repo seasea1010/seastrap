@@ -242,11 +242,27 @@ namespace Seastrap.UI.ViewModels.Settings
         public ObservableCollection<ProfileGameEntryViewModel> FavoriteGames { get; } = new();
         public ObservableCollection<string> UsernameHistory { get; } = new();
 
-        public ICommand RefreshCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => Refresh(forceRefresh: true));
-        public ICommand OpenProfileCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(OpenProfile);
-        public ICommand ShowAvatar2DCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => SetAvatarDisplayMode(use3D: false));
-        public ICommand ShowAvatar3DCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => SetAvatarDisplayMode(use3D: true));
+        // cached instances: a fresh RelayCommand on every get can leave
+        // a binding holding a stale command if the data context is
+        // re-evaluated, so each command is created exactly once
+        private ICommand? _refreshCommand;
+        private ICommand? _openProfileCommand;
+        private ICommand? _showAvatar2DCommand;
+        private ICommand? _showAvatar3DCommand;
 
+        public ICommand RefreshCommand
+            => _refreshCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(() => Refresh(forceRefresh: true));
+
+        public ICommand OpenProfileCommand
+            => _openProfileCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(OpenProfile);
+
+        public ICommand ShowAvatar2DCommand
+            => _showAvatar2DCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(() => SetAvatarDisplayMode(use3D: false));
+
+        public ICommand ShowAvatar3DCommand
+            => _showAvatar3DCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(() => SetAvatarDisplayMode(use3D: true));
+
+        private bool _use3DAvatar = true;
         private bool _isLoading;
         private bool _hasProfile;
         private string _statusText = string.Empty;
@@ -285,7 +301,7 @@ namespace Seastrap.UI.ViewModels.Settings
         /// interactive model here and full-body renders in the friends
         /// list; 2D is the flat avatar image here and headshots there.
         /// </summary>
-        public bool Use3DAvatar => App.Settings.Prop.AvatarDisplayUse3D;
+        public bool Use3DAvatar => _use3DAvatar;
 
         public Model3DGroup? Avatar3DModel => _avatar3DModel;
 
@@ -468,6 +484,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ProfileViewModel()
         {
+            _use3DAvatar = App.Settings.Prop.AvatarDisplayUse3D;
             Refresh(forceRefresh: false);
         }
 
@@ -617,20 +634,43 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        private void SetAvatarDisplayMode(bool use3D)
+        public void SetAvatarDisplayMode(bool use3D)
         {
-            if (App.Settings.Prop.AvatarDisplayUse3D == use3D)
+            App.Logger.WriteLine("ProfileViewModel::SetAvatarDisplayMode",
+                $"Avatar display mode switch requested: {(use3D ? "3D" : "2D")} (current: {(_use3DAvatar ? "3D" : "2D")})");
+
+            if (_use3DAvatar == use3D)
                 return;
 
-            App.Settings.Prop.AvatarDisplayUse3D = use3D;
-            App.Settings.Save();
+            // flip the local state and notify first, so the display
+            // switches even if persisting the choice runs into trouble
+            _use3DAvatar = use3D;
             NotifyAvatarChanged();
+
+            try
+            {
+                App.Settings.Prop.AvatarDisplayUse3D = use3D;
+                App.Settings.Save();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ProfileViewModel::SetAvatarDisplayMode", "Failed to persist the avatar display mode");
+                App.Logger.WriteException("ProfileViewModel::SetAvatarDisplayMode", ex);
+            }
+
+            if (_profile is null)
+                return;
 
             // the model is only downloaded when 3D is actually shown;
             // switching to 3D after a profile refresh refetches it so
             // an outfit change is not hidden behind the disk cache
-            if (use3D && _profile is not null && (_avatar3DModel is null || _avatar3DStale))
+            if (use3D && (_avatar3DModel is null || _avatar3DStale))
                 _ = LoadAvatar3DAsync(_profile.UserId, forceRefresh: _avatar3DStale, _avatarLoadGeneration);
+
+            // likewise, if the flat image never arrived, retry it when
+            // 2D is shown instead of leaving the placeholder up
+            if (!use3D && _avatarImage is null)
+                _ = LoadAvatarImagesAsync(_profile.UserId, forceRefresh: false, _avatarLoadGeneration);
         }
 
         private void NotifyAvatarChanged()

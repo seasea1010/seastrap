@@ -6,7 +6,6 @@ using System.Windows.Input;
 
 using Wpf.Ui.Controls;
 using Wpf.Ui.Controls.Interfaces;
-using Wpf.Ui.Controls.Navigation;
 using Wpf.Ui.Mvvm.Contracts;
 
 using Seastrap.UI.Elements.Settings.Pages;
@@ -21,25 +20,7 @@ namespace Seastrap.UI.Elements.Settings
     {
         private Models.Persistable.WindowState _state => App.State.Prop.SettingsWindow;
 
-        #region Navigation organization (groups / search / pins)
-
-        // Grouped layout, in display order. Tags are the stable
-        // FrameworkElement.Tag values declared in MainWindow.xaml.
-        private static readonly string[][] NavGroups =
-        {
-            new[] { "games", "gameexplorer", "media", "statistics" },
-            new[] { "appearance", "mods", "fastflags", "shortcuts" },
-            new[] { "accounts", "manager", "bootstrapper", "integrations", "pcspecs" },
-        };
-
-        // The exact flat order from before grouping existed; turning
-        // grouping off in the Tide settings page restores this.
-        private static readonly string[] NavLegacyOrder =
-        {
-            "integrations", "bootstrapper", "accounts", "games", "gameexplorer",
-            "mods", "fastflags", "appearance", "shortcuts",
-            "statistics", "manager", "media", "pcspecs",
-        };
+        #region Navigation organization (search / pins)
 
         // Which string-resource prefixes describe each page, so search
         // matches setting names/descriptions in Japanese and English,
@@ -52,27 +33,26 @@ namespace Seastrap.UI.Elements.Settings
             // Robux/inventory tabs, so all three string families
             // search-match the single accounts entry.
             ["accounts"] = new[] { "Menu.Accounts.", "Menu.Profile.", "Menu.AccountAssets." },
-            ["games"] = new[] { "Menu.Games." },
-            ["gameexplorer"] = new[] { "Menu.GameExplorer.", "Menu.PrivateServers." },
+            // The games page hosts the game explorer, play
+            // statistics and media tabs, so all four string
+            // families search-match the single games entry.
+            ["games"] = new[] { "Menu.Games.", "Menu.GameExplorer.", "Menu.PrivateServers.", "Menu.Statistics.", "Menu.Media." },
             ["mods"] = new[] { "Menu.Mods.", "Menu.GithubPackages." },
             ["fastflags"] = new[] { "Menu.FastFlags.", "Menu.PerGameFastFlags.", "Menu.FastFlagEditor." },
             ["appearance"] = new[] { "Menu.Appearance.", "Menu.GithubPackages." },
             ["shortcuts"] = new[] { "Menu.Shortcuts.", "Common.Shortcuts" },
-            ["statistics"] = new[] { "Menu.Statistics." },
             ["manager"] = new[] { "Menu.Manager." },
-            ["media"] = new[] { "Menu.Media." },
             ["pcspecs"] = new[] { "Menu.PcSpecs." },
             ["tide"] = new[] { "Menu.Bloxstrap." },
             ["about"] = new[] { "Menu.About." },
         };
 
         private readonly Dictionary<string, NavigationItem> _navItemsByTag = new();
-        private readonly List<NavigationHeader> _navGroupHeaders = new();
         private readonly List<NavigationItem> _pinnedDuplicates = new();
         private NavigationItem? _navHiddenEditorItem;
         private Dictionary<string, string>? _navSearchIndex;
 
-        #endregion Navigation organization (groups / search / pins)
+        #endregion Navigation organization (search / pins)
 
         public MainWindow(bool showAlreadyRunningWarning)
         {
@@ -101,12 +81,7 @@ namespace Seastrap.UI.Elements.Settings
         {
             foreach (var control in RootNavigation.Items)
             {
-                if (control is NavigationHeader header)
-                {
-                    if (header != PinnedHeader)
-                        _navGroupHeaders.Add(header);
-                }
-                else if (control is NavigationItem item && item.Tag is string tag)
+                if (control is NavigationItem item && item.Tag is string tag)
                 {
                     if (tag == "fastflageditor")
                         _navHiddenEditorItem = item;
@@ -125,84 +100,23 @@ namespace Seastrap.UI.Elements.Settings
                 AttachPinContextMenu(item);
 
             RebuildPinnedDuplicates();
-            ApplyNavLayout();
+            RefreshNavVisibility();
 
-            SettingsNavLayout.Changed += ApplyNavLayout;
-            Closed += (_, _) => SettingsNavLayout.Changed -= ApplyNavLayout;
-
-            // Land on the integrations page, as before grouping: with
-            // SelectedPageIndex at -1 the navigation does not pick a
-            // page itself, and index 0 is no longer integrations.
+            // Land on the integrations page: with SelectedPageIndex
+            // at -1 the navigation does not pick a page itself, and
+            // index 0 is the first flat/pinned item instead.
             Loaded += (_, _) => RootNavigation.Navigate(typeof(IntegrationsPage));
         }
 
         /// <summary>
-        /// Reorder the navigation items for the current layout
-        /// (grouped sections, or the previous flat list) and refresh
-        /// header/search visibility. Pinned duplicates stay at the
-        /// top in both layouts; in flat layout the group headers are
-        /// parked collapsed at the end.
-        /// </summary>
-        private void ApplyNavLayout()
-        {
-            var items = RootNavigation.Items;
-            var desired = new List<INavigationControl> { PinnedHeader };
-            desired.AddRange(_pinnedDuplicates);
-
-            if (App.Settings.Prop.GroupSettingsNavigation)
-            {
-                for (int group = 0; group < NavGroups.Length && group < _navGroupHeaders.Count; group++)
-                {
-                    desired.Add(_navGroupHeaders[group]);
-                    foreach (string tag in NavGroups[group])
-                    {
-                        if (_navItemsByTag.TryGetValue(tag, out var item))
-                            desired.Add(item);
-                    }
-                }
-            }
-            else
-            {
-                foreach (string tag in NavLegacyOrder)
-                {
-                    if (_navItemsByTag.TryGetValue(tag, out var item))
-                        desired.Add(item);
-                }
-
-                desired.AddRange(_navGroupHeaders);
-            }
-
-            if (_navHiddenEditorItem is not null)
-                desired.Add(_navHiddenEditorItem);
-
-            int insertAt = 0;
-            foreach (var control in desired)
-            {
-                int current = items.IndexOf(control);
-
-                if (current < 0)
-                    continue;
-
-                if (current != insertAt)
-                    items.Move(current, insertAt);
-
-                insertAt++;
-            }
-
-            RefreshNavVisibility();
-        }
-
-        /// <summary>
-        /// Apply the search filter and header visibility for the
-        /// current layout. An empty query shows everything (group
-        /// headers only in grouped layout, the pinned header only
-        /// when something is pinned).
+        /// Apply the search filter and pinned-header visibility.
+        /// An empty query shows everything; the pinned header only
+        /// appears when something pinned is visible.
         /// </summary>
         private void RefreshNavVisibility()
         {
             string query = NormalizeSearchText(NavSearchBox.Text ?? String.Empty);
             bool searching = query.Length > 0;
-            bool grouped = App.Settings.Prop.GroupSettingsNavigation;
             int visibleCount = 0;
 
             bool Matches(string tag) =>
@@ -231,16 +145,6 @@ namespace Seastrap.UI.Elements.Settings
                 _pinnedDuplicates.Any(x => x.Visibility == Visibility.Visible)
                     ? Visibility.Visible
                     : Visibility.Collapsed;
-
-            for (int group = 0; group < NavGroups.Length && group < _navGroupHeaders.Count; group++)
-            {
-                bool anyVisible = NavGroups[group].Any(tag =>
-                    _navItemsByTag.TryGetValue(tag, out var item)
-                    && item.Visibility == Visibility.Visible);
-
-                _navGroupHeaders[group].Visibility =
-                    grouped && anyVisible ? Visibility.Visible : Visibility.Collapsed;
-            }
 
             NavSearchNoResults.Visibility =
                 searching && visibleCount == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -372,12 +276,12 @@ namespace Seastrap.UI.Elements.Settings
             App.Settings.Save();
 
             RebuildPinnedDuplicates();
-            ApplyNavLayout();
+            RefreshNavVisibility();
         }
 
         /// <summary>
         /// Pinned pages appear as duplicate items under the pinned
-        /// header (the original stays in its group/flat position).
+        /// header (the original stays in its flat-list position).
         /// Duplicates share the page type and tag, so navigation and
         /// the active highlight behave the same from either copy.
         /// </summary>

@@ -2671,9 +2671,13 @@ namespace Seastrap
             EnsureInt(launch, "CustomGraphicsApi", 0);
             EnsureBool(launch, "EggHuntMode", false);
             EnsureBool(launch, "AutoSaveDebug", false);
-            EnsureInt(launch, "AutoSaveChangesPerPlayer", 100);
-            EnsureInt(launch, "AutoSaveCheckInterval", 1800);
-            EnsureInt(launch, "AutoSaveCooldown", 900);
+
+            // the web server declares these three as uint, so a negative
+            // leftover makes its deserialiser reject the whole document
+            // even though the helper DLL would parse it fine
+            EnsureUInt(launch, "AutoSaveChangesPerPlayer", 100);
+            EnsureUInt(launch, "AutoSaveCheckInterval", 1800);
+            EnsureUInt(launch, "AutoSaveCooldown", 900);
             EnsureBool(launch, "ClientLargerPlayerListNameLength", true);
             EnsureBool(launch, "ClientLegacyUIDarkMode", false);
             EnsureBool(launch, "ClientHigherQualityScreenshots", true);
@@ -2721,21 +2725,35 @@ namespace Seastrap
             EnsureInt(character, "RightLeg", 119);
             EnsureInt(character, "LeftLeg", 119);
 
-            if (character["Equipped"] is not JsonObject)
-                character["Equipped"] = new JsonObject();
+            // Equipped is Dictionary<AvatarSlot, ulong> and
+            // OutfitPreferences is Dictionary<string, string> in the web
+            // server; one entry of the wrong shape (a negative or
+            // fractional asset id, an unknown slot name, a non-string
+            // outfit name) makes its deserialiser reject the whole
+            // document, so unusable entries are dropped here instead of
+            // being carried forward
+            character["Equipped"] = SanitizeEquipped(character["Equipped"] as JsonObject);
 
             EnsureInt(character, "FigureCharacterType", 1);
 
             if (root["Inventory"] is not JsonArray)
                 root["Inventory"] = new JsonArray();
 
-            if (root["OutfitPreferences"] is not JsonObject)
-                root["OutfitPreferences"] = new JsonObject();
+            root["OutfitPreferences"] = SanitizeOutfitPreferences(root["OutfitPreferences"] as JsonObject);
 
-            // Rebuild the document with any unpaired surrogates in
-            // carried-over strings replaced: System.Text.Json happily
-            // re-emits them as \uXXXX escapes, but the helper DLL's
-            // parser rejects a lone surrogate as a parse error.
+            // Rebuild the document so that everything carried over from
+            // a previous settings file is also acceptable to the helper
+            // DLL's parser (nlohmann/json), which is stricter than
+            // System.Text.Json in two ways that matter here: it rejects
+            // lone surrogates in strings, and it throws on number
+            // literals outside the double range (1e999, a 400-digit
+            // integer) that System.Text.Json happily preserves verbatim
+            // in unknown fields. Either one makes the helper show
+            // "Failed to parse JSON file" and kill the client process
+            // (the rethrown exception surfaces as exit code
+            // 0xC0000142) even though Tide's own read-back and the web
+            // server's typed deserialiser both accept the file, because
+            // neither range-checks numbers in fields they do not read.
             root = (JsonObject)SanitizeJsonNode(root)!;
             string json = root.ToJsonString();
 
@@ -2804,9 +2822,50 @@ namespace Seastrap
                 || writtenLaunch["SelectedClient"]?.GetValue<string>() != code
                 || (String.IsNullOrEmpty(mapRelativePath)
                     ? writtenLaunch["SelectedMap"] is not null
-                    : writtenLaunch["SelectedMap"]?.GetValue<string>() != mapRelativePath))
+                    : writtenLaunch["SelectedMap"]?.GetValue<string>() != mapRelativePath)
+                || !IsHelperParseable(writtenRoot))
             {
                 throw new InvalidDataException("The classic user settings did not read back as written.");
+            }
+        }
+
+        /// <summary>
+        /// Proves the written document is also acceptable to the helper
+        /// DLL's stricter parser, not just to System.Text.Json: every
+        /// number must be an integer or a finite double (an out-of-range
+        /// literal such as 1e999 makes nlohmann/json throw), and no
+        /// string or key may carry an unpaired surrogate.
+        /// </summary>
+        private static bool IsHelperParseable(JsonNode? node)
+        {
+            switch (node)
+            {
+                case null:
+                    return true;
+
+                case JsonObject obj:
+                    return obj.All(pair =>
+                        CleanJsonString(pair.Key) == pair.Key && IsHelperParseable(pair.Value));
+
+                case JsonArray array:
+                    return array.All(IsHelperParseable);
+
+                case JsonValue value:
+                    if (value.TryGetValue<string>(out string? text))
+                        return text is null || CleanJsonString(text) == text;
+
+                    if (value.TryGetValue<JsonElement>(out JsonElement element)
+                        && element.ValueKind == JsonValueKind.Number)
+                    {
+                        return element.TryGetInt64(out _)
+                            || element.TryGetUInt64(out _)
+                            || (element.TryGetDouble(out double number) && Double.IsFinite(number));
+                    }
+
+                    return true;
+
+                default:
+                    return true;
             }
         }
 
@@ -2820,6 +2879,62 @@ namespace Seastrap
         {
             if (obj[key] is not JsonValue value || !value.TryGetValue<int>(out _))
                 obj[key] = JsonValue.Create(fallback);
+        }
+
+        private static void EnsureUInt(JsonObject obj, string key, uint fallback)
+        {
+            if (obj[key] is not JsonValue value || !value.TryGetValue<uint>(out _))
+                obj[key] = JsonValue.Create(fallback);
+        }
+
+        private static readonly HashSet<string> AvatarSlotNames = new(StringComparer.Ordinal)
+        {
+            "TShirt", "Shirt", "Pants", "Hat1", "Hat2", "Hat3", "Face",
+            "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg", "Gear"
+        };
+
+        private static JsonObject SanitizeEquipped(JsonObject? equipped)
+        {
+            var result = new JsonObject();
+
+            if (equipped is null)
+                return result;
+
+            foreach (var pair in equipped)
+            {
+                bool knownSlot = AvatarSlotNames.Contains(pair.Key)
+                    || (Int32.TryParse(pair.Key, NumberStyles.None, CultureInfo.InvariantCulture, out int slotIndex)
+                        && slotIndex >= 0 && slotIndex < AvatarSlotNames.Count);
+
+                if (knownSlot
+                    && pair.Value is JsonValue value
+                    && value.TryGetValue<ulong>(out ulong assetId))
+                {
+                    result[pair.Key] = JsonValue.Create(assetId);
+                }
+            }
+
+            return result;
+        }
+
+        private static JsonObject SanitizeOutfitPreferences(JsonObject? preferences)
+        {
+            var result = new JsonObject();
+
+            if (preferences is null)
+                return result;
+
+            foreach (var pair in preferences)
+            {
+                if (pair.Value is JsonValue value
+                    && value.TryGetValue<string>(out string? outfitName)
+                    && outfitName is not null)
+                {
+                    result[pair.Key] = JsonValue.Create(outfitName);
+                }
+            }
+
+            return result;
         }
 
         private static void EnsureNumber(JsonObject obj, string key, double fallback)
@@ -2887,6 +3002,46 @@ namespace Seastrap
                 case JsonValue value:
                     if (value.TryGetValue<string>(out string? text) && text is not null)
                         return JsonValue.Create(CleanJsonString(text));
+
+                    if (value.TryGetValue<bool>(out bool flag))
+                        return JsonValue.Create(flag);
+
+                    // Numbers are rebuilt from their value instead of
+                    // being copied as raw text: a carried-over literal
+                    // outside the double range (1e999 and friends) is
+                    // preserved verbatim by System.Text.Json but makes
+                    // the helper DLL's parser throw, so anything that
+                    // is not a finite number becomes 0 here. Integers
+                    // keep their exact value and type.
+                    if (value.TryGetValue<JsonElement>(out JsonElement element)
+                        && element.ValueKind == JsonValueKind.Number)
+                    {
+                        if (element.TryGetInt64(out long elementInteger))
+                            return JsonValue.Create(elementInteger);
+
+                        if (element.TryGetUInt64(out ulong elementUnsigned))
+                            return JsonValue.Create(elementUnsigned);
+
+                        return JsonValue.Create(
+                            element.TryGetDouble(out double elementNumber) && Double.IsFinite(elementNumber)
+                                ? elementNumber
+                                : 0.0);
+                    }
+
+                    if (value.TryGetValue<int>(out int smallInteger))
+                        return JsonValue.Create(smallInteger);
+
+                    if (value.TryGetValue<uint>(out uint smallUnsigned))
+                        return JsonValue.Create(smallUnsigned);
+
+                    if (value.TryGetValue<long>(out long integer))
+                        return JsonValue.Create(integer);
+
+                    if (value.TryGetValue<ulong>(out ulong unsigned))
+                        return JsonValue.Create(unsigned);
+
+                    if (value.TryGetValue<double>(out double number))
+                        return JsonValue.Create(Double.IsFinite(number) ? number : 0.0);
 
                     // DeepClone is .NET 8+; this project targets .NET 6
                     return JsonNode.Parse(value.ToJsonString());
@@ -3124,8 +3279,13 @@ namespace Seastrap
         /// </summary>
         private static void EnsureHelperLibraryPresent(string executablePath, string code)
         {
-            string helperPath = Path.Combine(
-                Path.GetDirectoryName(executablePath)!, "VoidstrapClientHelper.dll");
+            string folder = Path.GetDirectoryName(executablePath)!;
+            string helperPath = Path.Combine(folder, "VoidstrapClientHelper.dll");
+
+            // the helper's own dialogs are titled "Voidstrap"; rename
+            // that display string to Tide in place (see below) so the
+            // classic client does not present another launcher's name
+            RebrandHelperDialogs(folder);
 
             if (File.Exists(helperPath))
                 return;
@@ -3151,6 +3311,134 @@ namespace Seastrap
                     String.Format(Strings.Menu_Manager_Classic_HelperMissing, code));
             }
         }
+
+        /// <summary>
+        /// Renames the classic helper DLL's dialog title from "Voidstrap"
+        /// to "Tide" in the installed copy. Every MessageBox the helper
+        /// shows uses one shared title string, and in the March 2007
+        /// helper that string is a standalone NUL-terminated ASCII
+        /// literal in .rdata (the only standalone occurrence; the other
+        /// "Voidstrap" bytes belong to VoidstrapClient, the settings
+        /// folder, and VoidstrapClient.WebServer.exe /
+        /// VoidstrapClient.ServerAuthInterface.exe, the engine program
+        /// names, which must not change). Replacing the 9 characters
+        /// with "Tide" plus NUL padding keeps the file the same size
+        /// and every offset valid; the DLL carries no Authenticode
+        /// signature and a zero PE checksum, so nothing else needs
+        /// fixing up. A UTF-16LE form is handled the same way for
+        /// helper builds that use wide strings. This runs at launch so
+        /// existing installs are covered and a reinstall (which
+        /// restores the original DLL) is rebranded again on next
+        /// launch; it is idempotent and never blocks the launch.
+        /// </summary>
+        private static void RebrandHelperDialogs(string folder)
+        {
+            foreach (string helperName in new[]
+            {
+                "VoidstrapClientHelper.dll",
+                "OnlyRetroRobloxHereClientHelper.dll"
+            })
+            {
+                string helperPath = Path.Combine(folder, helperName);
+
+                try
+                {
+                    if (!File.Exists(helperPath))
+                        continue;
+
+                    byte[] bytes = File.ReadAllBytes(helperPath);
+
+                    if (bytes.Length > 64 * 1024 * 1024)
+                        continue;
+
+                    int patched = PatchHelperTitleString(bytes);
+
+                    if (patched == 0)
+                        continue;
+
+                    string tempPath = helperPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+
+                    try
+                    {
+                        File.WriteAllBytes(tempPath, bytes);
+                        File.SetAttributes(helperPath, FileAttributes.Normal);
+                        File.Move(tempPath, helperPath, overwrite: true);
+                    }
+                    finally
+                    {
+                        try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                    }
+
+                    App.Logger.WriteLine(LOG_IDENT,
+                        $"Renamed the classic helper dialog title to Tide in {helperName} ({patched} string(s))");
+                }
+                catch (Exception ex)
+                {
+                    // branding must never block a launch; a locked DLL
+                    // (a classic session already running) keeps its old
+                    // title until the next launch
+                    App.Logger.WriteLine(LOG_IDENT, $"Could not rename the classic helper dialog title in {helperPath}");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+            }
+        }
+
+        private static int PatchHelperTitleString(byte[] bytes)
+        {
+            int patched = 0;
+            byte[] asciiTitle = Encoding.ASCII.GetBytes("Voidstrap\0");
+            byte[] asciiReplacement = Encoding.ASCII.GetBytes("Tide\0\0\0\0\0\0");
+            byte[] wideTitle = Encoding.Unicode.GetBytes("Voidstrap\0");
+            byte[] wideReplacement = Encoding.Unicode.GetBytes("Tide\0\0\0\0\0\0");
+
+            for (int i = 0; i + asciiTitle.Length <= bytes.Length; i++)
+            {
+                if (!MatchesAt(bytes, i, asciiTitle))
+                    continue;
+
+                // standalone only: not the tail of a longer identifier
+                // and, because the pattern ends in NUL, never the head
+                // of VoidstrapClient or VoidstrapClient.WebServer.exe
+                if (i > 0 && IsIdentifierByte(bytes[i - 1]))
+                    continue;
+
+                Array.Copy(asciiReplacement, 0, bytes, i, asciiTitle.Length);
+                patched++;
+                i += asciiTitle.Length - 1;
+            }
+
+            for (int i = 0; i + wideTitle.Length <= bytes.Length; i++)
+            {
+                if (!MatchesAt(bytes, i, wideTitle))
+                    continue;
+
+                if (i >= 2 && bytes[i - 1] == 0 && IsIdentifierByte(bytes[i - 2]))
+                    continue;
+
+                Array.Copy(wideReplacement, 0, bytes, i, wideTitle.Length);
+                patched++;
+                i += wideTitle.Length - 1;
+            }
+
+            return patched;
+        }
+
+        private static bool MatchesAt(byte[] bytes, int offset, byte[] pattern)
+        {
+            for (int i = 0; i < pattern.Length; i++)
+            {
+                if (bytes[offset + i] != pattern[i])
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static bool IsIdentifierByte(byte value) =>
+            value is >= (byte)'A' and <= (byte)'Z'
+                or >= (byte)'a' and <= (byte)'z'
+                or >= (byte)'0' and <= (byte)'9'
+                or (byte)'_';
 
         private static string? ResolveSelectedMapPath(string code, string? mapName)
         {

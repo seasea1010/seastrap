@@ -10,9 +10,17 @@
       mc:Ignorable="d"
       d:DesignHeight="900" d:DesignWidth="800"
       Title="GamesPage"
-      Scrollable="True">
+      Scrollable="False">
 
-    <StackPanel Margin="0,0,14,14">
+    <!-- Game explorer, play statistics and media used to be three
+         separate navigation entries. They now live in tabs on this
+         single games page; those pages are hosted unchanged in the
+         frames below and created lazily by the code-behind when
+         their tab is first selected. -->
+    <TabControl x:Name="GameTabs" Margin="0,0,14,14" SelectionChanged="GameTabs_SelectionChanged">
+        <TabItem x:Name="GamesTab" Header="{x:Static resources:Strings.Menu_Games_Title}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="14,12,14,0">
         <TextBlock Margin="0,0,0,8" Text="{x:Static resources:Strings.Menu_Games_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
         <TextBlock Text="{x:Static resources:Strings.Menu_Games_Favorites_Title}" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
@@ -118,5 +126,20 @@
                 <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Games_Friends_Join}" Command="{Binding JoinFoundPlayerCommand}" />
             </Grid>
         </ui:Card>
-    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem x:Name="GameExplorerTab" Header="{x:Static resources:Strings.Menu_GameExplorer_Title}">
+            <Frame x:Name="GameExplorerFrame" Margin="14,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
+        </TabItem>
+
+        <TabItem x:Name="StatisticsTab" Header="{x:Static resources:Strings.Menu_Statistics_Title}">
+            <Frame x:Name="StatisticsFrame" Margin="14,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
+        </TabItem>
+
+        <TabItem x:Name="MediaTab" Header="{x:Static resources:Strings.Menu_Media_Title}">
+            <Frame x:Name="MediaFrame" Margin="14,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
+        </TabItem>
+    </TabControl>
 </ui:UiPage>

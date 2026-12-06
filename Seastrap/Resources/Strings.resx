@@ -1065,13 +1065,13 @@ Are you sure you want to continue?</value>
     <value>Invisible</value>
   </data>
   <data name="Menu.Profile.Premium" xml:space="preserve">
-    <value>Premium</value>
+    <value>Roblox Plus</value>
   </data>
   <data name="Menu.Profile.NotPremium" xml:space="preserve">
-    <value>Not Premium</value>
+    <value>Not Roblox Plus</value>
   </data>
   <data name="Menu.Profile.PremiumUnknown" xml:space="preserve">
-    <value>Premium status unknown</value>
+    <value>Roblox Plus status unknown</value>
   </data>
   <data name="Menu.Profile.Verified" xml:space="preserve">
     <value>Verified</value>
@@ -1574,7 +1574,7 @@ Selecting 'No' will ignore this warning and continue installation.</value>
     <value>The local revival server did not start (exit code {0}).</value>
   </data>
   <data name="Menu.Manager.Classic.HostExited" xml:space="preserve">
-    <value>The classic server process closed immediately (exit code {0}). If a Voidstrap dialog mentioned a JSON or settings error, the classic settings could not be read; try reinstalling / repairing the client from the Manager. The Visual C++ runtime is deployed automatically and is not the likely cause.</value>
+    <value>The classic server process closed immediately (exit code {0}). If a Tide dialog mentioned a JSON or settings error, the classic settings could not be read; try reinstalling / repairing the client from the Manager. The Visual C++ runtime is deployed automatically and is not the likely cause.</value>
   </data>
   <data name="Menu.Manager.Classic.HelperMissing" xml:space="preserve">
     <value>The classic client {0} is missing its helper library (VoidstrapClientHelper.dll), so it cannot start. Try reinstalling / repairing it from the Manager.</value>
@@ -3451,6 +3451,9 @@ Delete it permanently instead? This cannot be undone.</value>
   <data name="Menu.PcSpecs.BatteryAcNotCharging" xml:space="preserve">
     <value>AC power (not charging)</value>
   </data>
+  <data name="Menu.PcSpecs.BatteryAcChargeLimit" xml:space="preserve">
+    <value>AC power (charging paused near the charge limit)</value>
+  </data>
   <data name="Menu.PcSpecs.BatteryAcPower" xml:space="preserve">
     <value>AC power connected</value>
   </data>
@@ -4136,15 +4139,6 @@ Delete it permanently instead? This cannot be undone.</value>
   <data name="Notifications.FriendStartedPlaying.UnknownFriend" xml:space="preserve">
     <value>A friend</value>
   </data>
-  <data name="Menu.NavGroup.Play" xml:space="preserve">
-    <value>Play</value>
-  </data>
-  <data name="Menu.NavGroup.Customize" xml:space="preserve">
-    <value>Customize</value>
-  </data>
-  <data name="Menu.NavGroup.Manage" xml:space="preserve">
-    <value>Manage</value>
-  </data>
   <data name="Menu.NavGroup.Pinned" xml:space="preserve">
     <value>Pinned</value>
   </data>
@@ -4159,11 +4153,5 @@ Delete it permanently instead? This cannot be undone.</value>
   </data>
   <data name="Menu.NavPin.Unpin" xml:space="preserve">
     <value>Unpin</value>
-  </data>
-  <data name="Menu.Bloxstrap.GroupNavigation.Title" xml:space="preserve">
-    <value>Group settings navigation</value>
-  </data>
-  <data name="Menu.Bloxstrap.GroupNavigation.Description" xml:space="preserve">
-    <value>Group the settings menu into Play, Customize, and Manage. Turn this off to restore the previous flat list. Search and pinned pages work either way.</value>
   </data>
 </root>

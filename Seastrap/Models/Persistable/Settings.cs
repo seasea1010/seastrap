@@ -46,13 +46,6 @@ namespace Seastrap.Models.Persistable
         /// </summary>
         public bool AvatarDisplayUse3D { get; set; } = true;
         /// <summary>
-        /// Settings navigation layout: true groups the settings menu
-        /// into sections (Play / Customize / Manage), false restores
-        /// the previous flat list in its original order. Search and
-        /// pinned pages work in both layouts.
-        /// </summary>
-        public bool GroupSettingsNavigation { get; set; } = true;
-        /// <summary>
         /// Tags of settings pages pinned to the top of the settings
         /// navigation, in pin order (e.g. "games", "manager").
         /// </summary>
@@ -147,12 +140,20 @@ namespace Seastrap.Models.Persistable
             // simply ignored by the navigation. The profile/assets
             // pages were consolidated into the account page in
             // v1.5.10, so pins for them map onto "accounts" (and
-            // dedupe against an existing accounts pin).
+            // dedupe against an existing accounts pin). Likewise
+            // the game explorer / statistics / media pages were
+            // consolidated into the games page, so their pins map
+            // onto "games".
             var seenPins = new HashSet<string>(StringComparer.Ordinal);
             PinnedSettingsPages = PinnedSettingsPages
                 .Where(tag => !String.IsNullOrWhiteSpace(tag))
                 .Select(tag => tag.Trim())
-                .Select(tag => tag is "profile" or "assets" ? "accounts" : tag)
+                .Select(tag => tag switch
+                {
+                    "profile" or "assets" => "accounts",
+                    "gameexplorer" or "statistics" or "media" => "games",
+                    _ => tag
+                })
                 .Where(tag => seenPins.Add(tag))
                 .ToList();
 

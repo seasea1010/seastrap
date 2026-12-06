@@ -1064,13 +1064,13 @@
     <value>非表示</value>
   </data>
   <data name="Menu.Profile.Premium" xml:space="preserve">
-    <value>Premium加入中</value>
+    <value>Roblox Plus加入中</value>
   </data>
   <data name="Menu.Profile.NotPremium" xml:space="preserve">
-    <value>Premium未加入</value>
+    <value>Roblox Plus未加入</value>
   </data>
   <data name="Menu.Profile.PremiumUnknown" xml:space="preserve">
-    <value>Premium状態不明</value>
+    <value>Roblox Plus状態不明</value>
   </data>
   <data name="Menu.Profile.Verified" xml:space="preserve">
     <value>認証済み</value>
@@ -1573,7 +1573,7 @@
     <value>ローカル復活サーバーが起動しませんでした（終了コード {0}）。</value>
   </data>
   <data name="Menu.Manager.Classic.HostExited" xml:space="preserve">
-    <value>クラシック用サーバープロセスがすぐに終了しました（終了コード {0}）。Voidstrap のダイアログで JSON や設定のエラーが出ていた場合は、クラシックの設定を読み取れていません。マネージャーからクライアントの再インストール / 修復をお試しください。Visual C++ ランタイムは自動で配置されるため、原因である可能性は低いです。</value>
+    <value>クラシック用サーバープロセスがすぐに終了しました（終了コード {0}）。Tide のダイアログで JSON や設定のエラーが出ていた場合は、クラシックの設定を読み取れていません。マネージャーからクライアントの再インストール / 修復をお試しください。Visual C++ ランタイムは自動で配置されるため、原因である可能性は低いです。</value>
   </data>
   <data name="Menu.Manager.Classic.HelperMissing" xml:space="preserve">
     <value>クラシッククライアント「{0}」のヘルパーライブラリ（VoidstrapClientHelper.dll）がないため、起動できません。マネージャーから再インストール / 修復をお試しください。</value>
@@ -3450,6 +3450,9 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   <data name="Menu.PcSpecs.BatteryAcNotCharging" xml:space="preserve">
     <value>AC電源（充電していません）</value>
   </data>
+  <data name="Menu.PcSpecs.BatteryAcChargeLimit" xml:space="preserve">
+    <value>AC電源（充電上限付近のため充電停止中）</value>
+  </data>
   <data name="Menu.PcSpecs.BatteryAcPower" xml:space="preserve">
     <value>AC電源に接続</value>
   </data>
@@ -4135,15 +4138,6 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   <data name="Notifications.FriendStartedPlaying.UnknownFriend" xml:space="preserve">
     <value>フレンド</value>
   </data>
-  <data name="Menu.NavGroup.Play" xml:space="preserve">
-    <value>遊ぶ</value>
-  </data>
-  <data name="Menu.NavGroup.Customize" xml:space="preserve">
-    <value>カスタマイズ</value>
-  </data>
-  <data name="Menu.NavGroup.Manage" xml:space="preserve">
-    <value>管理</value>
-  </data>
   <data name="Menu.NavGroup.Pinned" xml:space="preserve">
     <value>ピン留め</value>
   </data>
@@ -4158,11 +4152,5 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   </data>
   <data name="Menu.NavPin.Unpin" xml:space="preserve">
     <value>ピン留めを解除</value>
-  </data>
-  <data name="Menu.Bloxstrap.GroupNavigation.Title" xml:space="preserve">
-    <value>ナビをグループ化</value>
-  </data>
-  <data name="Menu.Bloxstrap.GroupNavigation.Description" xml:space="preserve">
-    <value>設定メニューを「遊ぶ」「カスタマイズ」「管理」に分けて表示します。オフにすると以前の並びに戻ります。検索とピン留めはどちらでも使えます。</value>
   </data>
 </root>

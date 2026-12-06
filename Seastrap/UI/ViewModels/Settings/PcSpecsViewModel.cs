@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 
@@ -662,9 +662,14 @@ namespace Seastrap.UI.ViewModels.Settings
 
             AddRow(section, Strings.Menu_PcSpecs_BatteryCharge, FormatPercent(battery.ChargePercent));
 
+            // AC connected but not charging at a high charge level usually
+            // means a firmware charge limit (e.g. Lenovo Vantage's 80% cap)
+            // is holding it there, not a fault.
             string status = (battery.IsCharging, battery.IsAcConnected) switch
             {
                 (true, _) => Strings.Menu_PcSpecs_BatteryCharging,
+                (false, true) when battery.ChargePercent >= 70 =>
+                    Strings.Menu_PcSpecs_BatteryAcChargeLimit,
                 (false, true) => Strings.Menu_PcSpecs_BatteryAcNotCharging,
                 (false, false) => Strings.Menu_PcSpecs_BatteryOnBattery,
                 _ => Dash

@@ -61,69 +61,6 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Licenses.
-        /// </summary>
-        public static string About_Licenses_Title {
-            get {
-                return ResourceManager.GetString("About.Licenses.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to About Seastrap.
-        /// </summary>
-        public static string About_Title {
-            get {
-                return ResourceManager.GetString("About.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to All of Tide&apos;s translations are crowdsourced through [Crowdin]({0}). Everyone listed here are people who generously volunteered their time and effort to help localise Seastrap. A massive thank you to everyone here!.
-        /// </summary>
-        public static string About_Translators_Description {
-            get {
-                return ResourceManager.GetString("About.Translators.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Translators.
-        /// </summary>
-        public static string About_Translators_Title {
-            get {
-                return ResourceManager.GetString("About.Translators.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The server location could not be queried. You may be joining games too quickly..
-        /// </summary>
-        public static string ActivityWatcher_LocationQueryFailed {
-            get {
-                return ResourceManager.GetString("ActivityWatcher.LocationQueryFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your current game will not show on your Discord presence because an error occurred when loading the game information..
-        /// </summary>
-        public static string ActivityWatcher_RichPresenceLoadFailed {
-            get {
-                return ResourceManager.GetString("ActivityWatcher.RichPresenceLoadFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Roblox no longer supports Windows 7 or 8.1. To continue playing Roblox, please upgrade to Windows 10 or newer..
-        /// </summary>
-        public static string App_OSDeprecation_Win7_81 {
-            get {
-                return ResourceManager.GetString("App.OSDeprecation.Win7_81", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Tide was unable to automatically update to version {0}. Please update it manually by downloading and running it from the website..
         /// </summary>
         public static string Bootstrapper_AutoUpdateFailed {
@@ -142,31 +79,92 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Some content may be missing. Force a Roblox reinstallation in settings to fix this..
+        ///   Looks up a localized string similar to Apply.
         /// </summary>
-        public static string Bootstrapper_ExtractionFailed_Message {
+        public static string Common_Apply {
             get {
-                return ResourceManager.GetString("Bootstrapper.ExtractionFailed.Message", resourceCulture);
+                return ResourceManager.GetString("Common.Apply", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Failed to extract files.
+        ///   Looks up a localized string similar to .ROBLOSECURITY cookie.
         /// </summary>
-        public static string Bootstrapper_ExtractionFailed_Title {
+        public static string Dialog_AddAccount_CookieLabel {
             get {
-                return ResourceManager.GetString("Bootstrapper.ExtractionFailed.Title", resourceCulture);
+                return ResourceManager.GetString("Dialog.AddAccount.CookieLabel", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Tide tried to upgrade Roblox but can&apos;t because Roblox&apos;s files are still in use.
-        ///
-        ///Please close any applications that may be using Roblox&apos;s files, and relaunch..
+        ///   Looks up a localized string similar to Paste the .ROBLOSECURITY cookie of the account you want to add. It is encrypted and stored only on this PC — with TPM-backed encryption where available — and is only ever sent to Roblox's own sign-in endpoints..
         /// </summary>
-        public static string Bootstrapper_FilesInUse {
+        public static string Dialog_AddAccount_Description {
             get {
-                return ResourceManager.GetString("Bootstrapper.FilesInUse", resourceCulture);
+                return ResourceManager.GetString("Dialog.AddAccount.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not sign in with that cookie. Make sure you copied the full .ROBLOSECURITY value..
+        /// </summary>
+        public static string Dialog_AddAccount_InvalidCookie {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.InvalidCookie", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add account.
+        /// </summary>
+        public static string Dialog_AddAccount_Title {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the URL of a Roblox game (https://www.roblox.com/games/...) or its place ID. The game name is fetched from Roblox..
+        /// </summary>
+        public static string Dialog_AddFavorite_Description {
+            get {
+                return ResourceManager.GetString("Dialog.AddFavorite.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game URL or place ID.
+        /// </summary>
+        public static string Dialog_AddFavorite_InputLabel {
+            get {
+                return ResourceManager.GetString("Dialog.AddFavorite.InputLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add favorite game.
+        /// </summary>
+        public static string Dialog_AddFavorite_Title {
+            get {
+                return ResourceManager.GetString("Dialog.AddFavorite.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox may be down right now. See {0} for more information..
+        /// </summary>
+        public static string Dialog_Connectivity_RobloxDown {
+            get {
+                return ResourceManager.GetString("Dialog.Connectivity.RobloxDown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A connection could not be made, which likely indicates a poor internet connection or a firewall block. If your connection is fine, please ensure that your antivirus isn't blocking Tide..
+        /// </summary>
+        public static string Dialog_Connectivity_BadConnection {
+            get {
+                return ResourceManager.GetString("Dialog.Connectivity.BadConnection", resourceCulture);
             }
         }
         
@@ -176,33 +174,6 @@ namespace Seastrap.Resources {
         public static string Bootstrapper_FirstRunUninstall {
             get {
                 return ResourceManager.GetString("Bootstrapper.FirstRunUninstall", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to save {0}: {1}.
-        /// </summary>
-        public static string Bootstrapper_JsonManagerSaveFailed {
-            get {
-                return ResourceManager.GetString("Bootstrapper.JsonManagerSaveFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Not all modifications will be present in the current launch..
-        /// </summary>
-        public static string Bootstrapper_ModificationsFailed_Message {
-            get {
-                return ResourceManager.GetString("Bootstrapper.ModificationsFailed.Message", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to apply modifications.
-        /// </summary>
-        public static string Bootstrapper_ModificationsFailed_Title {
-            get {
-                return ResourceManager.GetString("Bootstrapper.ModificationsFailed.Title", resourceCulture);
             }
         }
         
@@ -261,11 +232,11 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Shutting down {product}.
+        ///   Looks up a localized string similar to Repairing incomplete {product} installation....
         /// </summary>
-        public static string Bootstrapper_Status_ShuttingDown {
+        public static string Bootstrapper_Status_RepairingIncomplete {
             get {
-                return ResourceManager.GetString("Bootstrapper.Status.ShuttingDown", resourceCulture);
+                return ResourceManager.GetString("Bootstrapper.Status.RepairingIncomplete", resourceCulture);
             }
         }
         
@@ -288,7 +259,7 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Getting the latest Seastrap....
+        ///   Looks up a localized string similar to Getting the latest Tide....
         /// </summary>
         public static string Bootstrapper_Status_UpgradingBloxstrap {
             get {
@@ -333,20 +304,11 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Roblox is currently running, but must be closed before uninstalling Seastrap. Would you like to close Roblox now?.
+        ///   Looks up a localized string similar to Roblox is currently running, but must be closed before uninstalling Tide. Would you like to close Roblox now?.
         /// </summary>
         public static string Bootstrapper_Uninstall_RobloxRunning {
             get {
                 return ResourceManager.GetString("Bootstrapper.Uninstall.RobloxRunning", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to You currently do not have the WebView2 runtime installed. Some Roblox features will not work properly without it, such as the desktop app. Would you like to download it now?.
-        /// </summary>
-        public static string Bootstrapper_WebView2NotFound {
-            get {
-                return ResourceManager.GetString("Bootstrapper.WebView2NotFound", resourceCulture);
             }
         }
         
@@ -365,33 +327,6 @@ namespace Seastrap.Resources {
         public static string Common_AddSingle {
             get {
                 return ResourceManager.GetString("Common.AddSingle", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Analytics.
-        /// </summary>
-        public static string Common_Analytics {
-            get {
-                return ResourceManager.GetString("Common.Analytics", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Apply.
-        /// </summary>
-        public static string Common_Apply {
-            get {
-                return ResourceManager.GetString("Common.Apply", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Automatic.
-        /// </summary>
-        public static string Common_Automatic {
-            get {
-                return ResourceManager.GetString("Common.Automatic", resourceCulture);
             }
         }
         
@@ -423,33 +358,6 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Create New.
-        /// </summary>
-        public static string Common_CreateNew {
-            get {
-                return ResourceManager.GetString("Common.CreateNew", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Custom.
-        /// </summary>
-        public static string Common_Custom {
-            get {
-                return ResourceManager.GetString("Common.Custom", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Default.
-        /// </summary>
-        public static string Common_Default {
-            get {
-                return ResourceManager.GetString("Common.Default", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Delete.
         /// </summary>
         public static string Common_Delete {
@@ -468,47 +376,11 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Edit.
-        /// </summary>
-        public static string Common_Edit {
-            get {
-                return ResourceManager.GetString("Common.Edit", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Export.
-        /// </summary>
-        public static string Common_Export {
-            get {
-                return ResourceManager.GetString("Common.Export", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Help.
         /// </summary>
         public static string Common_Help {
             get {
                 return ResourceManager.GetString("Common.Help", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Import.
-        /// </summary>
-        public static string Common_Import {
-            get {
-                return ResourceManager.GetString("Common.Import", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Import from file.
-        /// </summary>
-        public static string Common_ImportFromFile {
-            get {
-                return ResourceManager.GetString("Common.ImportFromFile", resourceCulture);
             }
         }
         
@@ -522,11 +394,11 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Loading, please wait....
+        ///   Looks up a localized string similar to Open log file.
         /// </summary>
-        public static string Common_Loading {
+        public static string Common_OpenLogFile {
             get {
-                return ResourceManager.GetString("Common.Loading", resourceCulture);
+                return ResourceManager.GetString("Common.OpenLogFile", resourceCulture);
             }
         }
         
@@ -549,42 +421,6 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Back.
-        /// </summary>
-        public static string Common_Navigation_Back {
-            get {
-                return ResourceManager.GetString("Common.Navigation.Back", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Install.
-        /// </summary>
-        public static string Common_Navigation_Install {
-            get {
-                return ResourceManager.GetString("Common.Navigation.Install", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Next.
-        /// </summary>
-        public static string Common_Navigation_Next {
-            get {
-                return ResourceManager.GetString("Common.Navigation.Next", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Could not load data because of a network error..
-        /// </summary>
-        public static string Common_NetworkError {
-            get {
-                return ResourceManager.GetString("Common.NetworkError", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to New.
         /// </summary>
         public static string Common_New {
@@ -603,29 +439,11 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Not available.
-        /// </summary>
-        public static string Common_NotAvailable {
-            get {
-                return ResourceManager.GetString("Common.NotAvailable", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to OK.
         /// </summary>
         public static string Common_OK {
             get {
                 return ResourceManager.GetString("Common.OK", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Open log file.
-        /// </summary>
-        public static string Common_OpenLogFile {
-            get {
-                return ResourceManager.GetString("Common.OpenLogFile", resourceCulture);
             }
         }
         
@@ -639,110 +457,11 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Rename.
-        /// </summary>
-        public static string Common_Rename {
-            get {
-                return ResourceManager.GetString("Common.Rename", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Reset.
         /// </summary>
         public static string Common_Reset {
             get {
                 return ResourceManager.GetString("Common.Reset", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Roblox has not yet been installed. Please launch Roblox using Tide at least once before trying to use this option..
-        /// </summary>
-        public static string Common_RobloxNotInstalled {
-            get {
-                return ResourceManager.GetString("Common.RobloxNotInstalled", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Roblox Player.
-        /// </summary>
-        public static string Common_RobloxPlayer {
-            get {
-                return ResourceManager.GetString("Common.RobloxPlayer", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Roblox Studio.
-        /// </summary>
-        public static string Common_RobloxStudio {
-            get {
-                return ResourceManager.GetString("Common.RobloxStudio", resourceCulture);
-            }
-        }
-        
-                /// <summary>
-        ///   Looks up a localized string similar to Launch.
-        /// </summary>
-        public static string Common_Launch {
-            get {
-                return ResourceManager.GetString("Common.Launch", resourceCulture);
-            }
-        }
-        
-/// <summary>
-        ///   Looks up a localized string similar to Settings.
-        /// </summary>
-        public static string Common_Settings {
-            get {
-                return ResourceManager.GetString("Common.Settings", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Shortcuts.
-        /// </summary>
-        public static string Common_Shortcuts {
-            get {
-                return ResourceManager.GetString("Common.Shortcuts", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Desktop icon.
-        /// </summary>
-        public static string Common_Shortcuts_Desktop {
-            get {
-                return ResourceManager.GetString("Common.Shortcuts.Desktop", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Start Menu icon.
-        /// </summary>
-        public static string Common_Shortcuts_StartMenu {
-            get {
-                return ResourceManager.GetString("Common.Shortcuts.StartMenu", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to System default.
-        /// </summary>
-        public static string Common_SystemDefault {
-            get {
-                return ResourceManager.GetString("Common.SystemDefault", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Template.
-        /// </summary>
-        public static string Common_Template {
-            get {
-                return ResourceManager.GetString("Common.Template", resourceCulture);
             }
         }
         
@@ -801,33 +520,6 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Game history is only recorded for your current Roblox session. Games will appear here as you leave them or teleport within them. Not all servers will be rejoinable..
-        /// </summary>
-        public static string ContextMenu_GameHistory_Description {
-            get {
-                return ResourceManager.GetString("ContextMenu.GameHistory.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Rejoin.
-        /// </summary>
-        public static string ContextMenu_GameHistory_Rejoin {
-            get {
-                return ResourceManager.GetString("ContextMenu.GameHistory.Rejoin", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Game history.
-        /// </summary>
-        public static string ContextMenu_GameHistory_Title {
-            get {
-                return ResourceManager.GetString("ContextMenu.GameHistory.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Copy Instance ID.
         /// </summary>
         public static string ContextMenu_ServerInformation_CopyInstanceId {
@@ -855,21 +547,11 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Location: {0}
-        ///Click for more information.
+        ///   Looks up a localized string similar to Location: {0} Click for more information.
         /// </summary>
         public static string ContextMenu_ServerInformation_Notification_Text {
             get {
                 return ResourceManager.GetString("ContextMenu.ServerInformation.Notification.Text", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Connected to private server.
-        /// </summary>
-        public static string ContextMenu_ServerInformation_Notification_Title_Private {
-            get {
-                return ResourceManager.GetString("ContextMenu.ServerInformation.Notification.Title.Private", resourceCulture);
             }
         }
         
@@ -879,15 +561,6 @@ namespace Seastrap.Resources {
         public static string ContextMenu_ServerInformation_Notification_Title_Public {
             get {
                 return ResourceManager.GetString("ContextMenu.ServerInformation.Notification.Title.Public", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Connected to reserved server.
-        /// </summary>
-        public static string ContextMenu_ServerInformation_Notification_Title_Reserved {
-            get {
-                return ResourceManager.GetString("ContextMenu.ServerInformation.Notification.Title.Reserved", resourceCulture);
             }
         }
         
@@ -910,600 +583,11 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to File must be a ZIP.
-        /// </summary>
-        public static string CustomTheme_Add_Errors_FileNotZip {
-            get {
-                return ResourceManager.GetString("CustomTheme.Add.Errors.FileNotZip", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Name cannot be empty.
-        /// </summary>
-        public static string CustomTheme_Add_Errors_NameEmpty {
-            get {
-                return ResourceManager.GetString("CustomTheme.Add.Errors.NameEmpty", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Name contains illegal characters.
-        /// </summary>
-        public static string CustomTheme_Add_Errors_NameIllegalCharacters {
-            get {
-                return ResourceManager.GetString("CustomTheme.Add.Errors.NameIllegalCharacters", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Name cannot be used.
-        /// </summary>
-        public static string CustomTheme_Add_Errors_NameReserved {
-            get {
-                return ResourceManager.GetString("CustomTheme.Add.Errors.NameReserved", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Name is already in use.
-        /// </summary>
-        public static string CustomTheme_Add_Errors_NameTaken {
-            get {
-                return ResourceManager.GetString("CustomTheme.Add.Errors.NameTaken", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Unknown error.
-        /// </summary>
-        public static string CustomTheme_Add_Errors_Unknown {
-            get {
-                return ResourceManager.GetString("CustomTheme.Add.Errors.Unknown", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Invalid or corrupted ZIP file.
-        /// </summary>
-        public static string CustomTheme_Add_Errors_ZipInvalidData {
-            get {
-                return ResourceManager.GetString("CustomTheme.Add.Errors.ZipInvalidData", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Theme file could not be found in the ZIP file.
-        /// </summary>
-        public static string CustomTheme_Add_Errors_ZipMissingThemeFile {
-            get {
-                return ResourceManager.GetString("CustomTheme.Add.Errors.ZipMissingThemeFile", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Add Custom Theme.
-        /// </summary>
-        public static string CustomTheme_Add_Title {
-            get {
-                return ResourceManager.GetString("CustomTheme.Add.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Custom Theme {0}.
-        /// </summary>
-        public static string CustomTheme_DefaultName {
-            get {
-                return ResourceManager.GetString("CustomTheme.DefaultName", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Save changes to {0}?.
-        /// </summary>
-        public static string CustomTheme_Editor_ConfirmSave {
-            get {
-                return ResourceManager.GetString("CustomTheme.Editor.ConfirmSave", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to preview theme: {0}.
-        /// </summary>
-        public static string CustomTheme_Editor_Errors_PreviewFailed {
-            get {
-                return ResourceManager.GetString("CustomTheme.Editor.Errors.PreviewFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Open Theme Directory.
-        /// </summary>
-        public static string CustomTheme_Editor_OpenThemeDirectory {
-            get {
-                return ResourceManager.GetString("CustomTheme.Editor.OpenThemeDirectory", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Preview.
-        /// </summary>
-        public static string CustomTheme_Editor_Preview {
-            get {
-                return ResourceManager.GetString("CustomTheme.Editor.Preview", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Save.
-        /// </summary>
-        public static string CustomTheme_Editor_Save {
-            get {
-                return ResourceManager.GetString("CustomTheme.Editor.Save", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to An error occurred while saving your theme..
-        /// </summary>
-        public static string CustomTheme_Editor_Save_Error {
-            get {
-                return ResourceManager.GetString("CustomTheme.Editor.Save.Error", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Theme successfully saved!.
-        /// </summary>
-        public static string CustomTheme_Editor_Save_Success {
-            get {
-                return ResourceManager.GetString("CustomTheme.Editor.Save.Success", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your theme has been saved!.
-        /// </summary>
-        public static string CustomTheme_Editor_Save_Success_Description {
-            get {
-                return ResourceManager.GetString("CustomTheme.Editor.Save.Success.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Editing &quot;{0}&quot;.
-        /// </summary>
-        public static string CustomTheme_Editor_Title {
-            get {
-                return ResourceManager.GetString("CustomTheme.Editor.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Custom dialog has already been initialised.
-        /// </summary>
-        public static string CustomTheme_Errors_DialogAlreadyInitialised {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.DialogAlreadyInitialised", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0}.{1} uses blacklisted scheme {2}.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeBlacklistedUriScheme {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeBlacklistedUriScheme", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} has invalid {1}: {2}.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeConversionError {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeConversionError", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0}.{1} is not a valid {2}.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeInvalidType {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeInvalidType", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Element {0} is missing the {1} attribute.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeMissing {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMissing", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0}.{1} is missing its child.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeMissingChild {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMissingChild", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0}.{1} can only have one child.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeMultipleChildren {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMultipleChildren", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} can only have one {1} defined.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeMultipleDefinitions {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMultipleDefinitions", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0}.{1} must be larger than {2}.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeMustBeLargerThanMin {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMustBeLargerThanMin", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0}.{1} must be smaller than {2}.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeMustBeSmallerThanMax {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMustBeSmallerThanMax", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0}.{1} could not be parsed into a {2}.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeParseError {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeParseError", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0}.{1} {2} is null.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementAttributeParseErrorNull {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeParseErrorNull", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} cannot have a child of {1}.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementInvalidChild {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementInvalidChild", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} can only have one child.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementMultipleChildren {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementMultipleChildren", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} failed to create {1}: {2}.
-        /// </summary>
-        public static string CustomTheme_Errors_ElementTypeCreationFailed {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.ElementTypeCreationFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Theme XML root is not {0}.
-        /// </summary>
-        public static string CustomTheme_Errors_InvalidRoot {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.InvalidRoot", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to No custom theme selected.
-        /// </summary>
-        public static string CustomTheme_Errors_NoThemeSelected {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.NoThemeSelected", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to setup custom bootstrapper: {0}.
-        ///Defaulting to {1}..
-        /// </summary>
-        public static string CustomTheme_Errors_SetupFailed {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.SetupFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Custom bootstrappers can only have a maximum of {0} elements, got {1}.
-        /// </summary>
-        public static string CustomTheme_Errors_TooManyElements {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.TooManyElements", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Unknown element {0}.
-        /// </summary>
-        public static string CustomTheme_Errors_UnknownElement {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.UnknownElement", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} Unknown {1} &apos;{2}&apos;.
-        /// </summary>
-        public static string CustomTheme_Errors_UnknownEnumValue {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.UnknownEnumValue", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} version is not a number.
-        /// </summary>
-        public static string CustomTheme_Errors_VersionNotNumber {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.VersionNotNumber", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} version {1} is not recognised.
-        /// </summary>
-        public static string CustomTheme_Errors_VersionNotRecognised {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.VersionNotRecognised", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} version is not set.
-        /// </summary>
-        public static string CustomTheme_Errors_VersionNotSet {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.VersionNotSet", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} version {1} is no longer supported.
-        /// </summary>
-        public static string CustomTheme_Errors_VersionNotSupported {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.VersionNotSupported", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to parse the theme file: {0}.
-        /// </summary>
-        public static string CustomTheme_Errors_XMLParseFailed {
-            get {
-                return ResourceManager.GetString("CustomTheme.Errors.XMLParseFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Examples of custom bootstrappers can be found at {0}.
-        /// </summary>
-        public static string CustomTheme_Templates_Blank_MoreExamples {
-            get {
-                return ResourceManager.GetString("CustomTheme.Templates.Blank.MoreExamples", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Put UI elements here.
-        /// </summary>
-        public static string CustomTheme_Templates_Blank_UIElements {
-            get {
-                return ResourceManager.GetString("CustomTheme.Templates.Blank.UIElements", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Find more custom bootstrapper examples at {0}.
-        /// </summary>
-        public static string CustomTheme_Templates_Simple_MoreExamples {
-            get {
-                return ResourceManager.GetString("CustomTheme.Templates.Simple.MoreExamples", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to .ROBLOSECURITY cookie.
-        /// </summary>
-        public static string Dialog_AddAccount_CookieLabel {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.CookieLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Paste the .ROBLOSECURITY cookie of the account you want to add. It is encrypted with Windows DPAPI and stored only on this PC, and is only ever sent to Roblox's own sign-in endpoints..
-        /// </summary>
-        public static string Dialog_AddAccount_Description {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Could not sign in with that cookie. Make sure you copied the full .ROBLOSECURITY value..
-        /// </summary>
-                /// <summary>
-        ///   Looks up a localized string similar to How to get the cookie.
-        /// </summary>
-        public static string Dialog_AddAccount_HowTo {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.HowTo", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to add-account error (ErrorUnauthorized).
-        /// </summary>
-        public static string Dialog_AddAccount_ErrorUnauthorized {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.ErrorUnauthorized", resourceCulture);
-            }
-        }
-        
-
-        /// <summary>
-        ///   Looks up a localized string similar to add-account error (ErrorForbidden).
-        /// </summary>
-        public static string Dialog_AddAccount_ErrorForbidden {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.ErrorForbidden", resourceCulture);
-            }
-        }
-        
-
-        /// <summary>
-        ///   Looks up a localized string similar to add-account error (ErrorRateLimited).
-        /// </summary>
-        public static string Dialog_AddAccount_ErrorRateLimited {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.ErrorRateLimited", resourceCulture);
-            }
-        }
-        
-
-        /// <summary>
-        ///   Looks up a localized string similar to add-account error (ErrorNetwork).
-        /// </summary>
-        public static string Dialog_AddAccount_ErrorNetwork {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.ErrorNetwork", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to add-account error (ErrorStoreUnreadable).
-        /// </summary>
-        public static string Dialog_AddAccount_ErrorStoreUnreadable {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.ErrorStoreUnreadable", resourceCulture);
-            }
-        }
-        
-public static string Dialog_AddAccount_InvalidCookie {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.InvalidCookie", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Add account.
-        /// </summary>
-        public static string Dialog_AddAccount_Title {
-            get {
-                return ResourceManager.GetString("Dialog.AddAccount.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Add Fast Flag.
         /// </summary>
         public static string Dialog_AddFastFlag_Title {
             get {
                 return ResourceManager.GetString("Dialog.AddFastFlag.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter the URL of a Roblox game (https://www.roblox.com/games/...) or its place ID. The game name is fetched from Roblox..
-        /// </summary>
-        public static string Dialog_AddFavorite_Description {
-            get {
-                return ResourceManager.GetString("Dialog.AddFavorite.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Game URL or place ID.
-        /// </summary>
-        public static string Dialog_AddFavorite_InputLabel {
-            get {
-                return ResourceManager.GetString("Dialog.AddFavorite.InputLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Add favorite game.
-        /// </summary>
-        public static string Dialog_AddFavorite_Title {
-            get {
-                return ResourceManager.GetString("Dialog.AddFavorite.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Please wait for installation to finish..
-        /// </summary>
-        public static string Dialog_AlreadyRunning_Installer {
-            get {
-                return ResourceManager.GetString("Dialog.AlreadyRunning.Installer", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Please wait for uninstallation to finish..
-        /// </summary>
-        public static string Dialog_AlreadyRunning_Uninstaller {
-            get {
-                return ResourceManager.GetString("Dialog.AlreadyRunning.Uninstaller", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide was unable to create shortcuts for the Desktop and Start menu. Try creating them later through the settings..
-        /// </summary>
-        public static string Dialog_CannotCreateShortcuts {
-            get {
-                return ResourceManager.GetString("Dialog.CannotCreateShortcuts", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to A connection could not be made, which likely indicates a poor internet connection or a firewall block. If your connection is fine, please ensure that your antivirus isn&apos;t blocking Seastrap..
-        /// </summary>
-        public static string Dialog_Connectivity_BadConnection {
-            get {
-                return ResourceManager.GetString("Dialog.Connectivity.BadConnection", resourceCulture);
             }
         }
         
@@ -1517,33 +601,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Roblox may be down right now. See {0} for more information..
-        /// </summary>
-        public static string Dialog_Connectivity_RobloxDown {
-            get {
-                return ResourceManager.GetString("Dialog.Connectivity.RobloxDown", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Because Roblox needs to be installed or upgraded, Tide cannot continue..
-        /// </summary>
-        public static string Dialog_Connectivity_RobloxUpgradeNeeded {
-            get {
-                return ResourceManager.GetString("Dialog.Connectivity.RobloxUpgradeNeeded", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to For this launch, Roblox will not be checked for upgrades, and changes to mods will not be applied..
-        /// </summary>
-        public static string Dialog_Connectivity_RobloxUpgradeSkip {
-            get {
-                return ResourceManager.GetString("Dialog.Connectivity.RobloxUpgradeSkip", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Connectivity error.
         /// </summary>
         public static string Dialog_Connectivity_Title {
@@ -1553,38 +610,11 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Please try again later..
-        /// </summary>
-        public static string Dialog_Connectivity_TryAgainLater {
-            get {
-                return ResourceManager.GetString("Dialog.Connectivity.TryAgainLater", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Tide is unable to connect to {0}.
         /// </summary>
         public static string Dialog_Connectivity_UnableToConnect {
             get {
                 return ResourceManager.GetString("Dialog.Connectivity.UnableToConnect", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide is unable to download Roblox.
-        /// </summary>
-        public static string Dialog_Connectivity_UnableToDownload {
-            get {
-                return ResourceManager.GetString("Dialog.Connectivity.UnableToDownload", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Roblox cannot be downloaded at this time. Please read the following help page for more information: {0}.
-        /// </summary>
-        public static string Dialog_Connectivity_UnableToDownloadReason {
-            get {
-                return ResourceManager.GetString("Dialog.Connectivity.UnableToDownloadReason", resourceCulture);
             }
         }
         
@@ -1607,33 +637,11 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to This problem may already be addressed in the [Wiki]({0}).
-        ///
-        ///If it&apos;s not, then please report this exception through a [GitHub issue]({1}) along with the log file..
+        ///   Looks up a localized string similar to Please report this exception through a [GitHub issue]({0}) along with the log file..
         /// </summary>
         public static string Dialog_Exception_Info_2 {
             get {
                 return ResourceManager.GetString("Dialog.Exception.Info.2", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Check the [Tide Wiki]({0}) first to see if this problem has already been addressed with a fix.
-        ///
-        ///If not, then please report this exception to the maintainers of this fork. Do not report this to Tide&apos;s GitHub issues, as this is an unoffical build..
-        /// </summary>
-        public static string Dialog_Exception_Info_2_Alt {
-            get {
-                return ResourceManager.GetString("Dialog.Exception.Info.2.Alt", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Make report.
-        /// </summary>
-        public static string Dialog_Exception_Report {
-            get {
-                return ResourceManager.GetString("Dialog.Exception.Report", resourceCulture);
             }
         }
         
@@ -1647,132 +655,11 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Version {0}.
+        ///   Looks up a localized string similar to Custom.
         /// </summary>
-        public static string Dialog_Exception_Version {
+        public static string Common_Custom {
             get {
-                return ResourceManager.GetString("Dialog.Exception.Version", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The chosen bootstrapper icon could not be loaded.
-        ///
-        ///{0}.
-        /// </summary>
-        public static string Dialog_IconLoadFailed {
-            get {
-                return ResourceManager.GetString("Dialog.IconLoadFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Choose preferred language.
-        /// </summary>
-        public static string Dialog_LanguageSelector_Header {
-            get {
-                return ResourceManager.GetString("Dialog.LanguageSelector.Header", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Choose a language before continuing with installation..
-        /// </summary>
-        public static string Dialog_LanguageSelector_Subtext {
-            get {
-                return ResourceManager.GetString("Dialog.LanguageSelector.Subtext", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Roblox failed to launch.
-        ///
-        ///This may or may not be a Tide issue. To find out, see [this help page]({0})..
-        /// </summary>
-        public static string Dialog_PlayerError_FailedLaunch {
-            get {
-                return ResourceManager.GetString("Dialog.PlayerError.FailedLaunch", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide is unable to write to the Windows Registry. An antivirus is likely interfering and causing issues. Please check to make sure there isn&apos;t anything that would restrict Tide&apos;s operation..
-        /// </summary>
-        public static string Dialog_RegistryWriteError {
-            get {
-                return ResourceManager.GetString("Dialog.RegistryWriteError", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enable automatic updates.
-        /// </summary>
-        public static string Dialog_UpdatePassword_Title {
-            get {
-                return ResourceManager.GetString("Dialog.UpdatePassword.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter the password for the Tide update server. Tide will verify it with the server before automatic updates are turned on. The password is stored encrypted on this PC and is only ever sent to the update server over HTTPS..
-        /// </summary>
-        public static string Dialog_UpdatePassword_Description {
-            get {
-                return ResourceManager.GetString("Dialog.UpdatePassword.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Update server password.
-        /// </summary>
-        public static string Dialog_UpdatePassword_Label {
-            get {
-                return ResourceManager.GetString("Dialog.UpdatePassword.Label", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The update server did not accept that password. Automatic updates were not turned on..
-        /// </summary>
-        public static string Dialog_UpdatePassword_WrongPassword {
-            get {
-                return ResourceManager.GetString("Dialog.UpdatePassword.WrongPassword", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide could not reach the update server to verify the password. Automatic updates were not turned on..
-        /// </summary>
-        public static string Dialog_UpdatePassword_ConnectionFailed {
-            get {
-                return ResourceManager.GetString("Dialog.UpdatePassword.ConnectionFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide {0} is available. Do you want to download and install it now?.
-        /// </summary>
-        public static string Dialog_UpdateAvailable_Message {
-            get {
-                return ResourceManager.GetString("Dialog.UpdateAvailable.Message", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide {0} is available. Do you want to download and install it now?.
-        /// </summary>
-        public static string Dialog_UpdateAvailable_MessageNoNotes {
-            get {
-                return ResourceManager.GetString("Dialog.UpdateAvailable.MessageNoNotes", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide has failed to check for updates several times in a row. It will keep retrying in the background..
-        /// </summary>
-        public static string Dialog_UpdateCheck_FailedNotice {
-            get {
-                return ResourceManager.GetString("Dialog.UpdateCheck.FailedNotice", resourceCulture);
+                return ResourceManager.GetString("Common.Custom", resourceCulture);
             }
         }
         
@@ -1809,15 +696,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Enums_BootstrapperStyle_ClassicFluentDialog {
             get {
                 return ResourceManager.GetString("Enums.BootstrapperStyle.ClassicFluentDialog", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Custom.
-        /// </summary>
-        public static string Enums_BootstrapperStyle_CustomDialog {
-            get {
-                return ResourceManager.GetString("Enums.BootstrapperStyle.CustomDialog", resourceCulture);
             }
         }
         
@@ -1885,24 +763,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Blank.
-        /// </summary>
-        public static string Enums_CustomThemeTemplate_Blank {
-            get {
-                return ResourceManager.GetString("Enums.CustomThemeTemplate.Blank", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Simple.
-        /// </summary>
-        public static string Enums_CustomThemeTemplate_Simple {
-            get {
-                return ResourceManager.GetString("Enums.CustomThemeTemplate.Simple", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Catmoji.
         /// </summary>
         public static string Enums_EmojiType_Catmoji {
@@ -1944,42 +804,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Enums_EmojiType_Windows8 {
             get {
                 return ResourceManager.GetString("Enums.EmojiType.Windows8", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Level 0 (Lowest).
-        /// </summary>
-        public static string Enums_FlagPresets_TextureQuality_Level0 {
-            get {
-                return ResourceManager.GetString("Enums.FlagPresets.TextureQuality.Level0", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Level 1.
-        /// </summary>
-        public static string Enums_FlagPresets_TextureQuality_Level1 {
-            get {
-                return ResourceManager.GetString("Enums.FlagPresets.TextureQuality.Level1", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Level 2.
-        /// </summary>
-        public static string Enums_FlagPresets_TextureQuality_Level2 {
-            get {
-                return ResourceManager.GetString("Enums.FlagPresets.TextureQuality.Level2", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Level 3 (Highest).
-        /// </summary>
-        public static string Enums_FlagPresets_TextureQuality_Level3 {
-            get {
-                return ResourceManager.GetString("Enums.FlagPresets.TextureQuality.Level3", resourceCulture);
             }
         }
         
@@ -2029,24 +853,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to JSON files.
-        /// </summary>
-        public static string FileTypes_JSONFiles {
-            get {
-                return ResourceManager.GetString("FileTypes.JSONFiles", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Zip archive.
-        /// </summary>
-        public static string FileTypes_ZipArchive {
-            get {
-                return ResourceManager.GetString("FileTypes.ZipArchive", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Tide has been upgraded to v{0}.
         /// </summary>
         public static string InstallChecker_Updated {
@@ -2056,224 +862,11 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The version of Tide you&apos;ve launched is different to the version you currently have installed.
-        ///Would you like to upgrade your currently installed version?.
+        ///   Looks up a localized string similar to The version of Tide you've launched is different to the version you currently have installed. Would you like to upgrade your currently installed version?.
         /// </summary>
         public static string InstallChecker_VersionDifferentThanInstalled {
             get {
                 return ResourceManager.GetString("InstallChecker.VersionDifferentThanInstalled", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The version of Tide you&apos;ve launched is older than the version you currently have installed.
-        ///Issues may occur and your settings may be altered. A reinstall is recommended.
-        ///Are you sure you want to continue?.
-        /// </summary>
-        public static string InstallChecker_VersionLessThanInstalled {
-            get {
-                return ResourceManager.GetString("InstallChecker.VersionLessThanInstalled", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Will drop you into the desktop app once everything&apos;s done.
-        /// </summary>
-        public static string Installer_Completion_Launch_Description {
-            get {
-                return ResourceManager.GetString("Installer.Completion.Launch.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Install and launch Roblox.
-        /// </summary>
-        public static string Installer_Completion_Launch_Title {
-            get {
-                return ResourceManager.GetString("Installer.Completion.Launch.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tweak with all the features it has to offer.
-        /// </summary>
-        public static string Installer_Completion_Settings_Description {
-            get {
-                return ResourceManager.GetString("Installer.Completion.Settings.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Configure Tide&apos;s settings.
-        /// </summary>
-        public static string Installer_Completion_Settings_Title {
-            get {
-                return ResourceManager.GetString("Installer.Completion.Settings.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide has successfully been installed.
-        ///
-        ///Roblox has not yet been installed, that will happen when you launch it with Tide for the first time. However, before you do that, you may want to configure Tide&apos;s settings first.
-        ///
-        ///Also, avoid using the &quot;Roblox Player&quot; shortcut to launch Roblox, as Tide won&apos;t launch with Roblox. If you don&apos;t see Tide show when launching from the website, simply launch Roblox with Tide once from the desktop to fix it.
-        ///
-        ///What would you like to do?.
-        /// </summary>
-        public static string Installer_Completion_Text {
-            get {
-                return ResourceManager.GetString("Installer.Completion.Text", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Completion.
-        /// </summary>
-        public static string Installer_Completion_Title {
-            get {
-                return ResourceManager.GetString("Installer.Completion.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide has been installed to this location before and is still present, however the installer cannot overwrite the old executable. 
-        ///
-        ///Please manually delete Seastrap.exe from the install location or try restarting your system, and then retry installation afterwards..
-        /// </summary>
-        public static string Installer_Install_CannotOverwrite {
-            get {
-                return ResourceManager.GetString("Installer.Install.CannotOverwrite", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Existing data found. Your mods and settings will be restored..
-        /// </summary>
-        public static string Installer_Install_Location_DataFound {
-            get {
-                return ResourceManager.GetString("Installer.Install.Location.DataFound", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Roblox will also be installed to this path. Change this if you prefer to install all your games to a separate drive. Otherwise, it&apos;s recommended that you keep this as it is..
-        /// </summary>
-        public static string Installer_Install_Location_Text {
-            get {
-                return ResourceManager.GetString("Installer.Install.Location.Text", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Choose where to install to.
-        /// </summary>
-        public static string Installer_Install_Location_Title {
-            get {
-                return ResourceManager.GetString("Installer.Install.Location.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to These are general shortcuts that bring up a multi-choice launch menu. Shortcuts for specific functions can be created later in the settings..
-        /// </summary>
-        public static string Installer_Install_Shortcuts_Description {
-            get {
-                return ResourceManager.GetString("Installer.Install.Shortcuts.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Install.
-        /// </summary>
-        public static string Installer_Install_Title {
-            get {
-                return ResourceManager.GetString("Installer.Install.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Are you sure you want to cancel the installation?.
-        /// </summary>
-        public static string Installer_ShouldCancel {
-            get {
-                return ResourceManager.GetString("Installer.ShouldCancel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide Installer.
-        /// </summary>
-        public static string Installer_Title {
-            get {
-                return ResourceManager.GetString("Installer.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Thank you for downloading Seastrap. 
-        ///
-        ///The only official websites to download Tide from are {0} and {1}, so please verify that you got it from an official source.
-        ///
-        ///This installation process will be quick and simple, and you will be able to configure any of Tide&apos;s settings after installation..
-        /// </summary>
-        public static string Installer_Welcome_MainText {
-            get {
-                return ResourceManager.GetString("Installer.Welcome.MainText", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Please click &apos;Next&apos; to continue..
-        /// </summary>
-        public static string Installer_Welcome_NextToContinue {
-            get {
-                return ResourceManager.GetString("Installer.Welcome.NextToContinue", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Welcome.
-        /// </summary>
-        public static string Installer_Welcome_Title {
-            get {
-                return ResourceManager.GetString("Installer.Welcome.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to You are trying to install version {0} of Tide, but the latest version available is {1}. Would you like to download it?.
-        /// </summary>
-        public static string Installer_Welcome_UpdateNotice {
-            get {
-                return ResourceManager.GetString("Installer.Welcome.UpdateNotice", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your Fast Flags could not be loaded. They have been reset to the default configuration..
-        /// </summary>
-        public static string JsonManager_FastFlagsLoadFailed {
-            get {
-                return ResourceManager.GetString("JsonManager.FastFlagsLoadFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your Settings could not be loaded. They have been reset to the default configuration..
-        /// </summary>
-        public static string JsonManager_SettingsLoadFailed {
-            get {
-                return ResourceManager.GetString("JsonManager.SettingsLoadFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your saved accounts could not be loaded. The accounts file has been backed up, but no accounts could be read from it..
-        /// </summary>
-        public static string JsonManager_AccountsLoadFailed {
-            get {
-                return ResourceManager.GetString("JsonManager.AccountsLoadFailed", resourceCulture);
             }
         }
         
@@ -2287,42 +880,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Launch Roblox.
-        /// </summary>
-        public static string LaunchMenu_LaunchRoblox {
-            get {
-                return ResourceManager.GetString("LaunchMenu.LaunchRoblox", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Launch Roblox Studio.
-        /// </summary>
-        public static string LaunchMenu_LaunchRobloxStudio {
-            get {
-                return ResourceManager.GetString("LaunchMenu.LaunchRobloxStudio", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to More News.
-        /// </summary>
-        public static string LaunchMenu_News_More {
-            get {
-                return ResourceManager.GetString("LaunchMenu.News.More", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to What&apos;s New.
-        /// </summary>
-        public static string LaunchMenu_News_WhatsNew {
-            get {
-                return ResourceManager.GetString("LaunchMenu.News.WhatsNew", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Rejoin last server.
         /// </summary>
         public static string LaunchMenu_Rejoin {
@@ -2332,24 +889,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Roblox Community.
-        /// </summary>
-        public static string LaunchMenu_RobloxCommunity {
-            get {
-                return ResourceManager.GetString("LaunchMenu.RobloxCommunity", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to No log file will be written for this launch because Tide is unable to write to the folder at &apos;{0}&apos;.
-        /// </summary>
-        public static string Logger_NoWriteMode {
-            get {
-                return ResourceManager.GetString("Logger.NoWriteMode", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to Tide is already running. Close the running Tide and update?.
         /// </summary>
         public static string ManualUpdate_AskCloseRunning {
@@ -2357,7 +896,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.AskCloseRunning", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Cancel.
         /// </summary>
@@ -2366,7 +905,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.CancelButton", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Tide was not updated..
         /// </summary>
@@ -2375,7 +914,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.Cancelled", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Only the Tide program itself is replaced. Your settings, accounts, history and installed Roblox versions are kept as they are..
         /// </summary>
@@ -2384,7 +923,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.DataNote", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Another Tide operation (such as a deployment from the Manager) is still running. Continuing will close the running Tide. Continue anyway?.
         /// </summary>
@@ -2393,7 +932,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.DeploymentBusy", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The version you ran is older than the installed one (a downgrade). Downgrading can cause problems with settings saved by the newer version..
         /// </summary>
@@ -2402,7 +941,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.DowngradeWarning", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The update failed: {0}.
         /// </summary>
@@ -2411,7 +950,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.Failed", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The running Tide did not close. Force it to close and continue the update?.
         /// </summary>
@@ -2420,7 +959,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.ForceKillAsk", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The install folder could not be written to. Run the new Tide as administrator and try again..
         /// </summary>
@@ -2429,7 +968,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.NotWritable", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Updating Tide.
         /// </summary>
@@ -2438,7 +977,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.ProgressTitle", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to This is the same version as the installed Tide, but the file contents differ. Reinstall it?.
         /// </summary>
@@ -2447,7 +986,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.ReinstallPrompt", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The previous version was restored. Start the previous version now?.
         /// </summary>
@@ -2456,7 +995,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.RestoreAsk", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The update failed, and the previous version could not be restored automatically. The backup file Tide.exe.bak is in the Tide install folder..
         /// </summary>
@@ -2465,7 +1004,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.RestoreFailed", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Tide {0} is already installed and up to date. The installed copy will be started..
         /// </summary>
@@ -2474,7 +1013,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.SameVersionCurrent", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to I understand the signer is different and want to continue.
         /// </summary>
@@ -2483,7 +1022,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.SignerAcknowledge", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Signer.
         /// </summary>
@@ -2492,7 +1031,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.SignerLabel", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to This file was signed by a different signer than the installed Tide. It may not be a genuine Tide build..
         /// </summary>
@@ -2501,7 +1040,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.SignerMismatchWarning", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Unsigned.
         /// </summary>
@@ -2510,7 +1049,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.SignerNone", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to File size.
         /// </summary>
@@ -2519,7 +1058,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.SizeLabel", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Backing up the current version....
         /// </summary>
@@ -2528,7 +1067,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.StageBackup", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Closing the running Tide....
         /// </summary>
@@ -2537,7 +1076,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.StageClosing", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Copying the new version....
         /// </summary>
@@ -2546,7 +1085,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.StageCopying", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Starting the updated Tide....
         /// </summary>
@@ -2555,7 +1094,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.StageLaunching", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Verifying the copy....
         /// </summary>
@@ -2564,7 +1103,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.StageVerifying", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Waiting for other operations to finish....
         /// </summary>
@@ -2573,7 +1112,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.StageWaiting", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Update Tide.
         /// </summary>
@@ -2582,7 +1121,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.Title", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Update.
         /// </summary>
@@ -2591,7 +1130,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.UpdateButton", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Updated to Tide v{0}.
         /// </summary>
@@ -2600,7 +1139,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("ManualUpdate.UpdatedNotice", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Version.
         /// </summary>
@@ -2610,7 +1149,6 @@ public static string Dialog_AddAccount_InvalidCookie {
             }
         }
         
-
         /// <summary>
         ///   Looks up a localized string similar to Waiting for other operations.
         /// </summary>
@@ -2619,7 +1157,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.WaitingForOperations", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Closing the running Tide.
         /// </summary>
@@ -2628,7 +1166,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.ClosingRunning", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Backing up the current version.
         /// </summary>
@@ -2637,7 +1175,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.Backup", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Copying the new version.
         /// </summary>
@@ -2646,7 +1184,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.Copying", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Verifying the copy.
         /// </summary>
@@ -2655,7 +1193,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.VerifyingCopy", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Starting the updated Tide.
         /// </summary>
@@ -2664,7 +1202,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.Launching", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Downloading the update.
         /// </summary>
@@ -2673,7 +1211,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.Downloading", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Verifying SHA-256.
         /// </summary>
@@ -2682,7 +1220,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.VerifyingHash", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Checking the signature.
         /// </summary>
@@ -2691,7 +1229,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.VerifyingSignature", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Replacing Tide.
         /// </summary>
@@ -2700,7 +1238,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.Replacing", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Restarting Tide.
         /// </summary>
@@ -2709,7 +1247,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.Phase.Restarting", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to {0:0}%.
         /// </summary>
@@ -2718,7 +1256,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.OverallPercent", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to {0:0.0} MB / {1:0.0} MB · {2:0.0} MB/s.
         /// </summary>
@@ -2727,7 +1265,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.DownloadDetail", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to {0:0.0} MB · {1:0.0} MB/s.
         /// </summary>
@@ -2736,7 +1274,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.DownloadDetailUnknownTotal", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to {0:0.0} MB / {1:0.0} MB.
         /// </summary>
@@ -2745,7 +1283,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.CopyDetail", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to {0} s elapsed.
         /// </summary>
@@ -2754,7 +1292,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.WaitingDetail", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Waiting for {0} Tide process(es) to close.
         /// </summary>
@@ -2763,7 +1301,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.ClosingDetail", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Handing over to the new version....
         /// </summary>
@@ -2772,7 +1310,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.HandoffDetail", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Restoring the previous version....
         /// </summary>
@@ -2781,7 +1319,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.RestoringDetail", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Tide {0} → {1}.
         /// </summary>
@@ -2790,7 +1328,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("UpdateProgress.VersionHeading", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Build Information.
         /// </summary>
@@ -2927,15 +1465,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Apache License 2.0.
-        /// </summary>
-        public static string Menu_About_Licenses_Apache {
-            get {
-                return ResourceManager.GetString("Menu.About.Licenses.Apache", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to BSD 2-Clause License.
         /// </summary>
         public static string Menu_About_Licenses_BSD2 {
@@ -2999,14 +1528,14 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Manage the Roblox accounts that Tide can launch with. Login cookies are encrypted with Windows DPAPI and stored only on this PC..
+        ///   Looks up a localized string similar to Manage the Roblox accounts that Tide can launch with. Login cookies are encrypted and stored only on this PC, primarily with TPM-backed encryption where available..
         /// </summary>
         public static string Menu_Accounts_Description {
             get {
                 return ResourceManager.GetString("Menu.Accounts.Description", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Cookie protection: all stored cookies are protected with TPM-backed encryption. The decryption key never leaves this PC's TPM, so a copied Accounts.json file cannot be decrypted on another machine..
         /// </summary>
@@ -3015,7 +1544,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Accounts.Protection.Tpm", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Cookie protection: the least-protected stored cookie uses the DPAPI fallback instead of TPM encryption. This protects against theft of the Accounts.json file alone, but not against malware running under your Windows account or theft of your whole Windows profile..
         /// </summary>
@@ -3024,7 +1553,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Accounts.Protection.Dpapi", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Cookie protection: the least-protected stored cookie uses legacy plain DPAPI, the weakest scheme. This protects against theft of the Accounts.json file alone, but not against malware running under your Windows account or theft of your whole Windows profile. Tide upgrades stored cookies automatically when a stronger scheme is available..
         /// </summary>
@@ -3179,7 +1708,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Must be a multi-size .ico file with sizes 16px to 128px. Set Icon as &apos;Custom&apos; to use it..
+        ///   Looks up a localized string similar to Must be a multi-size .ico file with sizes 16px to 128px. Set Icon as 'Custom' to use it..
         /// </summary>
         public static string Menu_Appearance_CustomisationIcon_Description {
             get {
@@ -3211,33 +1740,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Appearance_CustomisationTitle_Title {
             get {
                 return ResourceManager.GetString("Menu.Appearance.CustomisationTitle.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to delete custom theme {0}: {1}.
-        /// </summary>
-        public static string Menu_Appearance_CustomThemes_DeleteFailed {
-            get {
-                return ResourceManager.GetString("Menu.Appearance.CustomThemes.DeleteFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to No custom theme selected..
-        /// </summary>
-        public static string Menu_Appearance_CustomThemes_NoneSelected {
-            get {
-                return ResourceManager.GetString("Menu.Appearance.CustomThemes.NoneSelected", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to rename custom theme {0}: {1}.
-        /// </summary>
-        public static string Menu_Appearance_CustomThemes_RenameFailed {
-            get {
-                return ResourceManager.GetString("Menu.Appearance.CustomThemes.RenameFailed", resourceCulture);
             }
         }
         
@@ -3274,24 +1776,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Appearance_Icon_Title {
             get {
                 return ResourceManager.GetString("Menu.Appearance.Icon.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to A relaunch is required for changes to take effect..
-        /// </summary>
-        public static string Menu_Appearance_Language_Description {
-            get {
-                return ResourceManager.GetString("Menu.Appearance.Language.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Language.
-        /// </summary>
-        public static string Menu_Appearance_Language_Title {
-            get {
-                return ResourceManager.GetString("Menu.Appearance.Language.Title", resourceCulture);
             }
         }
         
@@ -3341,29 +1825,11 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Automatically update Seastrap.
+        ///   Looks up a localized string similar to Automatically update Tide.
         /// </summary>
         public static string Menu_Behaviour_AutoUpdate_Title {
             get {
                 return ResourceManager.GetString("Menu.Behaviour.AutoUpdate.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Update Roblox in the background instead of blocking launch when an update is available. At least 5GB of free storage space is required for this feature..
-        /// </summary>
-        public static string Menu_Behaviour_BackgroundUpdates_Description {
-            get {
-                return ResourceManager.GetString("Menu.Behaviour.BackgroundUpdates.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Background updates.
-        /// </summary>
-        public static string Menu_Behaviour_BackgroundUpdates_Title {
-            get {
-                return ResourceManager.GetString("Menu.Behaviour.BackgroundUpdates.Title", resourceCulture);
             }
         }
         
@@ -3458,164 +1924,11 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to It&apos;s anonymous and nothing evil, promise. For insight on what we collect and why, see our [privacy policy]({0})..
-        /// </summary>
-        public static string Menu_Bloxstrap_Analytics_Description {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.Analytics.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enable sending of analytics.
-        /// </summary>
-        public static string Menu_Bloxstrap_Analytics_Title {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.Analytics.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The font used for Tide&apos;s own windows and text. Choose a font installed on this PC, or download one from Google Fonts below..
-        /// </summary>
-        public static string Menu_Bloxstrap_AppFont_Description {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Add.
-        /// </summary>
-        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Add {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Add", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Downloads the regular (400) and bold (700) weights of the family. Downloaded fonts can be used for both Tide and the Roblox client..
-        /// </summary>
-        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Description {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to download the font..
-        /// </summary>
-        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Failed {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Failed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to e.g. Noto Sans JP.
-        /// </summary>
-        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Placeholder {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Placeholder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Add a font from Google Fonts.
-        /// </summary>
-        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Title {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to App font.
-        /// </summary>
-        public static string Menu_Bloxstrap_AppFont_Title {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to あのイーハトーヴォのすきとおった風。Roblox AaBbCc 1234567890.
-        /// </summary>
-        public static string Menu_Bloxstrap_Font_PreviewText {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.Font.PreviewText", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Configure options related to Tide&apos;s behaviour itself..
-        /// </summary>
-        public static string Menu_Bloxstrap_Description {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Gather information that can be uploaded online to troubleshoot a problem you&apos;re having..
-        /// </summary>
-        public static string Menu_Bloxstrap_ExportData_Description {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.ExportData.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Tide configuration.
-        /// </summary>
-        public static string Menu_Bloxstrap_ExportData_ExportConfig {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.ExportData.ExportConfig", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to All Tide logs.
-        /// </summary>
-        public static string Menu_Bloxstrap_ExportData_ExportLogs {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.ExportData.ExportLogs", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Export diagnostic data.
-        /// </summary>
-        public static string Menu_Bloxstrap_ExportData_Title {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.ExportData.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Show Newsfeed.
-        /// </summary>
-        public static string Menu_Bloxstrap_Newsfeed_Title {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.Newsfeed.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Add new.
         /// </summary>
         public static string Menu_FastFlagEditor_AddNew {
             get {
                 return ResourceManager.GetString("Menu.FastFlagEditor.AddNew", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Due to the [Fast Flag allowlist update]({0}), most custom Fast Flags will have no effect on the Roblox player..
-        /// </summary>
-        public static string Menu_FastFlagEditor_AllowlistInformation {
-            get {
-                return ResourceManager.GetString("Menu.FastFlagEditor.AllowlistInformation", resourceCulture);
             }
         }
         
@@ -3656,10 +1969,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Some of the flags you are attempting to import already have set values. Would you like to overwrite their current values with the ones defined in the import?
-        ///
-        ///There are {0} conflicting flag definitions:
-        ///{1}.
+        ///   Looks up a localized string similar to Some of the flags you are attempting to import already have set values. Would you like to overwrite their current values with the ones defined in the import? There are {0} conflicting flag definitions: {1}.
         /// </summary>
         public static string Menu_FastFlagEditor_ConflictingImport {
             get {
@@ -3695,16 +2005,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The entry for &apos;{0}&apos; is not valid as the value must be a boolean (either &apos;True&apos; or &apos;False&apos;).
-        /// </summary>
-        public static string Menu_FastFlagEditor_InvalidBoolValue {
-            get {
-                return ResourceManager.GetString("Menu.FastFlagEditor.InvalidBoolValue", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The entry for &apos;{0}&apos; is not valid as the name can only contain letters, numbers, and underscores.
+        ///   Looks up a localized string similar to The entry for '{0}' is not valid as the name can only contain letters, numbers, and underscores.
         /// </summary>
         public static string Menu_FastFlagEditor_InvalidCharacter {
             get {
@@ -3713,10 +2014,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The JSON you&apos;ve entered does not appear to be valid. Please double check it and try again.
-        ///
-        ///More information:
-        ///{0}.
+        ///   Looks up a localized string similar to The JSON you've entered does not appear to be valid. Please double check it and try again. More information: {0}.
         /// </summary>
         public static string Menu_FastFlagEditor_InvalidJSON {
             get {
@@ -3725,25 +2023,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The entry for &apos;{0}&apos; is not valid as the value must be an integer.
-        /// </summary>
-        public static string Menu_FastFlagEditor_InvalidNumberValue {
-            get {
-                return ResourceManager.GetString("Menu.FastFlagEditor.InvalidNumberValue", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The entry for &apos;{0}&apos; is not valid as the place filter is not formatted correctly..
-        /// </summary>
-        public static string Menu_FastFlagEditor_InvalidPlaceFilter {
-            get {
-                return ResourceManager.GetString("Menu.FastFlagEditor.InvalidPlaceFilter", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The entry for &apos;{0}&apos; is not valid as the name must start with FFlag, DFInt, etc.
+        ///   Looks up a localized string similar to The entry for '{0}' is not valid as the name must start with FFlag, DFInt, etc.
         /// </summary>
         public static string Menu_FastFlagEditor_InvalidPrefix {
             get {
@@ -3761,9 +2041,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You appear to be importing a very large configuration. You should only be importing configurations that you fully understand. Do NOT blindly paste in configurations made by other people. If you continue, you will very likely end up with stability issues and encounter unexpected changes.
-        ///
-        ///Are you sure you want to continue?.
+        ///   Looks up a localized string similar to You appear to be importing a very large configuration. You should only be importing configurations that you fully understand. Do NOT blindly paste in configurations made by other people. If you continue, you will very likely end up with stability issues and encounter unexpected changes. Are you sure you want to continue?.
         /// </summary>
         public static string Menu_FastFlagEditor_LargeConfig {
             get {
@@ -3925,34 +2203,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Disabling this will prevent anything configured here from being applied to Roblox..
-        /// </summary>
-        public static string Menu_FastFlags_ManagerEnabled_Description {
-            get {
-                return ResourceManager.GetString("Menu.FastFlags.ManagerEnabled.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Allow Tide to manage Fast Flags.
-        /// </summary>
-        public static string Menu_FastFlags_ManagerEnabled_Title {
-            get {
-                return ResourceManager.GetString("Menu.FastFlags.ManagerEnabled.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Rendering and Graphics.
-        /// </summary>
-        public static string Menu_FastFlags_Presets_Categories_Rendering {
-            get {
-                return ResourceManager.GetString("Menu.FastFlags.Presets.Categories.Rendering", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Direct3D [exclusive fullscreen]({0}) using Alt+Enter is enabled by default..
+        ///   Looks up a localized string similar to Direct3D exclusive fullscreen using Alt+Enter is enabled by default..
         /// </summary>
         public static string Menu_FastFlags_Presets_D3DExclusiveFullscreenInfo {
             get {
@@ -3984,15 +2235,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_FastFlags_Presets_FlagPresets {
             get {
                 return ResourceManager.GetString("Menu.FastFlags.Presets.FlagPresets", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Anti-aliasing quality (MSAA).
-        /// </summary>
-        public static string Menu_FastFlags_Presets_MSAA_Title {
-            get {
-                return ResourceManager.GetString("Menu.FastFlags.Presets.MSAA.Title", resourceCulture);
             }
         }
         
@@ -4047,24 +2289,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_FastFlags_Presets_ResetDefaults_Title {
             get {
                 return ResourceManager.GetString("Menu.FastFlags.Presets.ResetDefaults.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Texture quality.
-        /// </summary>
-        public static string Menu_FastFlags_Presets_TextureQuality_Title {
-            get {
-                return ResourceManager.GetString("Menu.FastFlags.Presets.TextureQuality.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reset everything to defaults.
-        /// </summary>
-        public static string Menu_FastFlags_Reset_Title {
-            get {
-                return ResourceManager.GetString("Menu.FastFlags.Reset.Title", resourceCulture);
             }
         }
         
@@ -4213,20 +2437,11 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Cancel.
+        ///   Looks up a localized string similar to Find a player.
         /// </summary>
-        public static string Menu_Games_Finder_Cancel {
+        public static string Menu_Games_Finder_Title {
             get {
-                return ResourceManager.GetString("Menu.Games.Finder.Cancel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Search cancelled..
-        /// </summary>
-        public static string Menu_Games_Finder_Cancelled {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.Cancelled", resourceCulture);
+                return ResourceManager.GetString("Menu.Games.Finder.Title", resourceCulture);
             }
         }
         
@@ -4240,11 +2455,110 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Username.
+        /// </summary>
+        public static string Menu_Games_Finder_UsernameLabel {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.UsernameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game (place ID or URL).
+        /// </summary>
+        public static string Menu_Games_Finder_GameLabel {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.GameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search.
+        /// </summary>
+        public static string Menu_Games_Finder_Search {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Search", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string Menu_Games_Finder_Cancel {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Scanning servers... {0} checked.
+        /// </summary>
+        public static string Menu_Games_Finder_Searching {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Searching", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enter a username..
         /// </summary>
         public static string Menu_Games_Finder_EnterUsername {
             get {
                 return ResourceManager.GetString("Menu.Games.Finder.EnterUsername", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid game place ID or URL..
+        /// </summary>
+        public static string Menu_Games_Finder_InvalidGame {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.InvalidGame", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to User '{0}' was not found..
+        /// </summary>
+        public static string Menu_Games_Finder_UserNotFound {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.UserNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not found. The player is not on a public server, or is not playing this game..
+        /// </summary>
+        public static string Menu_Games_Finder_NotFound {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is in this server ({1}/{2} players).
+        /// </summary>
+        public static string Menu_Games_Finder_Found {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Found", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stopped because the game has too many servers to scan. Try a game with fewer servers..
+        /// </summary>
+        public static string Menu_Games_Finder_TooManyServers {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.TooManyServers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search cancelled..
+        /// </summary>
+        public static string Menu_Games_Finder_Cancelled {
+            get {
+                return ResourceManager.GetString("Menu.Games.Finder.Cancelled", resourceCulture);
             }
         }
         
@@ -4263,96 +2577,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Games_Finder_IncompleteScan {
             get {
                 return ResourceManager.GetString("Menu.Games.Finder.IncompleteScan", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} is in this server ({1}/{2} players).
-        /// </summary>
-        public static string Menu_Games_Finder_Found {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.Found", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Game (place ID or URL).
-        /// </summary>
-        public static string Menu_Games_Finder_GameLabel {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.GameLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enter a valid game place ID or URL..
-        /// </summary>
-        public static string Menu_Games_Finder_InvalidGame {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.InvalidGame", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Not found. The player is not on a public server, or is not playing this game..
-        /// </summary>
-        public static string Menu_Games_Finder_NotFound {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.NotFound", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Search.
-        /// </summary>
-        public static string Menu_Games_Finder_Search {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.Search", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Scanning servers... {0} checked.
-        /// </summary>
-        public static string Menu_Games_Finder_Searching {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.Searching", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Find a player.
-        /// </summary>
-        public static string Menu_Games_Finder_Title {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Stopped because the game has too many servers to scan. Try a game with fewer servers..
-        /// </summary>
-        public static string Menu_Games_Finder_TooManyServers {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.TooManyServers", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to User '{0}' was not found..
-        /// </summary>
-        public static string Menu_Games_Finder_UserNotFound {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.UserNotFound", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Username.
-        /// </summary>
-        public static string Menu_Games_Finder_UsernameLabel {
-            get {
-                return ResourceManager.GetString("Menu.Games.Finder.UsernameLabel", resourceCulture);
             }
         }
         
@@ -5284,13 +3508,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The folder you&apos;ve chosen to install Tide to already exists and is NOT empty. It is strongly recommended for Tide to be installed to its own independent folder.
-        ///
-        ///Changing to the following location is suggested:
-        ///{0}
-        ///
-        ///Would you like to change to the suggested location?
-        ///Selecting &apos;No&apos; will ignore this warning and continue installation..
+        ///   Looks up a localized string similar to The folder you've chosen to install Tide to already exists and is NOT empty. It is strongly recommended for Tide to be installed to its own independent folder. Changing to the following location is suggested: {0} Would you like to change to the suggested location? Selecting 'No' will ignore this warning and continue installation..
         /// </summary>
         public static string Menu_InstallLocation_NotEmpty {
             get {
@@ -5308,7 +3526,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Tide does not have write access to the install location you&apos;ve selected. Please choose another location..
+        ///   Looks up a localized string similar to Tide does not have write access to the install location you've selected. Please choose another location..
         /// </summary>
         public static string Menu_InstallLocation_NoWritePerms {
             get {
@@ -5326,7 +3544,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Allows for anybody to join the game you&apos;re currently in through your Discord profile..
+        ///   Looks up a localized string similar to Allows for anybody to join the game you're currently in through your Discord profile..
         /// </summary>
         public static string Menu_Integrations_AllowActivityJoining_Description {
             get {
@@ -5340,6 +3558,24 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Integrations_AllowActivityJoining_Title {
             get {
                 return ResourceManager.GetString("Menu.Integrations.AllowActivityJoining.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shows the Roblox account you're playing with on your Discord profile..
+        /// </summary>
+        public static string Menu_Integrations_ShowAccountOnProfile_Description {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.ShowAccountOnProfile.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Roblox account.
+        /// </summary>
+        public static string Menu_Integrations_ShowAccountOnProfile_Title {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.ShowAccountOnProfile.Title", resourceCulture);
             }
         }
         
@@ -5425,7 +3661,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Roblox will fully close when you leave a game instead of going back to the app. [Will break some things!]({0}).
+        ///   Looks up a localized string similar to Roblox will fully close when you leave a game instead of going back to the app. Will break some things!.
         /// </summary>
         public static string Menu_Integrations_DesktopApp_Description {
             get {
@@ -5434,7 +3670,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Don&apos;t exit to desktop app.
+        ///   Looks up a localized string similar to Don't exit to desktop app.
         /// </summary>
         public static string Menu_Integrations_DesktopApp_Title {
             get {
@@ -5443,7 +3679,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Allows for Tide to detect what Roblox game you&apos;re playing. Certain features may require this..
+        ///   Looks up a localized string similar to Allows for Tide to detect what Roblox game you're playing. Certain features may require this..
         /// </summary>
         public static string Menu_Integrations_EnableActivityTracking_Description {
             get {
@@ -5461,25 +3697,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to When in-game, you&apos;ll be able to see where your server is located via [ipinfo.io]({0})..
-        /// </summary>
-        public static string Menu_Integrations_QueryServerLocation_Description {
-            get {
-                return ResourceManager.GetString("Menu.Integrations.QueryServerLocation.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Query server location.
-        /// </summary>
-        public static string Menu_Integrations_QueryServerLocation_Title {
-            get {
-                return ResourceManager.GetString("Menu.Integrations.QueryServerLocation.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to This feature requires activity tracking to be enabled and the Discord desktop app to be installed and running. [Find out more]({0})..
+        ///   Looks up a localized string similar to This feature requires activity tracking to be enabled and the Discord desktop app to be installed and running..
         /// </summary>
         public static string Menu_Integrations_RequiresActivityTracking {
             get {
@@ -5488,25 +3706,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Shows the Roblox account you&apos;re playing with on your Discord profile..
-        /// </summary>
-        public static string Menu_Integrations_ShowAccountOnProfile_Description {
-            get {
-                return ResourceManager.GetString("Menu.Integrations.ShowAccountOnProfile.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Show Roblox account.
-        /// </summary>
-        public static string Menu_Integrations_ShowAccountOnProfile_Title {
-            get {
-                return ResourceManager.GetString("Menu.Integrations.ShowAccountOnProfile.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The Roblox game you&apos;re playing will be shown on your Discord profile. [Not working?]({0}).
+        ///   Looks up a localized string similar to The Roblox game you're playing will be shown on your Discord profile..
         /// </summary>
         public static string Menu_Integrations_ShowGameActivity_Description {
             get {
@@ -5520,6 +3720,24 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Integrations_ShowGameActivity_Title {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ShowGameActivity.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When in-game, you'll be able to see where your server is located. The lookup service ([ipinfo.io]({0}) by default) can be changed below..
+        /// </summary>
+        public static string Menu_Integrations_QueryServerLocation_Description {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.QueryServerLocation.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Query server location.
+        /// </summary>
+        public static string Menu_Integrations_QueryServerLocation_Title {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.QueryServerLocation.Title", resourceCulture);
             }
         }
         
@@ -5721,7 +3939,6 @@ public static string Dialog_AddAccount_InvalidCookie {
             }
         }
         
-
         /// <summary>
         ///   Looks up a localized string similar to Version.
         /// </summary>
@@ -5755,6 +3972,24 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Manager_Reinstall {
             get {
                 return ResourceManager.GetString("Menu.Manager.Reinstall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reinstall / Repair.
+        /// </summary>
+        public static string Menu_Manager_Repair {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Repair", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Incomplete installation — repair recommended.
+        /// </summary>
+        public static string Menu_Manager_StatusBroken {
+            get {
+                return ResourceManager.GetString("Menu.Manager.StatusBroken", resourceCulture);
             }
         }
         
@@ -5858,7 +4093,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Could not delete {0}.  {1}.
+        ///   Looks up a localized string similar to Could not delete {0}. {1}.
         /// </summary>
         public static string Menu_Manager_DeleteFailed {
             get {
@@ -5867,7 +4102,7 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The operation could not be completed.  {0}.
+        ///   Looks up a localized string similar to The operation could not be completed. {0}.
         /// </summary>
         public static string Menu_Manager_ActionFailed {
             get {
@@ -5883,7 +4118,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.DeploymentStarted", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Delete.
         /// </summary>
@@ -5892,7 +4127,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Delete", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Use VNG for player launches.
         /// </summary>
@@ -5901,7 +4136,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.VngUseForLaunches", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Launching with VNG moves your Roblox account over to VNG. Deleting VNG afterwards does not undo the move, and it does not restore access to the global Roblox app..
         /// </summary>
@@ -5910,7 +4145,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.VngMigrationWarning", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Classic clients.
         /// </summary>
@@ -5919,7 +4154,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.Title", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Map.
         /// </summary>
@@ -5928,16 +4163,16 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.Map", resourceCulture);
             }
         }
-
+        
         /// <summary>
-        ///   Looks up a localized string similar to Classic clients run entirely on your PC against a local revival server. They do not connect to today&apos;s Roblox, and online play is not possible..
+        ///   Looks up a localized string similar to Classic clients run entirely on your PC against a local revival server. They do not connect to today's Roblox, and online play is not possible..
         /// </summary>
         public static string Menu_Manager_Classic_LocalOnlyNotice {
             get {
                 return ResourceManager.GetString("Menu.Manager.Classic.LocalOnlyNotice", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Not installed.
         /// </summary>
@@ -5946,7 +4181,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.StatusNotInstalled", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Installed.
         /// </summary>
@@ -5955,7 +4190,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.StatusInstalled", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Install.
         /// </summary>
@@ -5964,7 +4199,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.Install", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Launch.
         /// </summary>
@@ -5973,7 +4208,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.Launch", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Downloading {0}... ({1} MB).
         /// </summary>
@@ -5982,7 +4217,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.Downloading", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Verifying {0}....
         /// </summary>
@@ -5991,7 +4226,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.Verifying", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Extracting {0}....
         /// </summary>
@@ -6000,7 +4235,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.Extracting", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The downloaded file {0} did not match the SHA-256 hash published by the archive. The download was discarded..
         /// </summary>
@@ -6009,7 +4244,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.HashMismatch", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The classic client list could not be loaded..
         /// </summary>
@@ -6018,7 +4253,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.LoadFailed", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The classic client could not be started: {0}.
         /// </summary>
@@ -6029,23 +4264,14 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The client needs an old Visual C++ runtime to run, and that runtime could not be loaded. Reinstalling the client may fix this..
+        ///   Looks up a localized string similar to The client needs an old Visual C++ runtime to run, and that runtime could not be loaded. Tide prepares the runtime automatically, so check your internet connection and try launching again..
         /// </summary>
         public static string Menu_Manager_Classic_SideBySideFailed {
             get {
                 return ResourceManager.GetString("Menu.Manager.Classic.SideBySideFailed", resourceCulture);
             }
         }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The local revival server needs the .NET 6 (or newer) ASP.NET Core runtime, which was not found on this PC..
-        /// </summary>
-        public static string Menu_Manager_Classic_RuntimeMissing {
-            get {
-                return ResourceManager.GetString("Menu.Manager.Classic.RuntimeMissing", resourceCulture);
-            }
-        }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Downloading the Visual C++ {0} runtime from Microsoft... ({1} MB).
         /// </summary>
@@ -6054,7 +4280,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.RuntimeDownloading", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The Visual C++ runtime could not be obtained from Microsoft, so the classic client cannot start. Check your internet connection and try again. (Details: {0}).
         /// </summary>
@@ -6063,7 +4289,16 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.RuntimeDownloadFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The local revival server needs the .NET 6 (or newer) ASP.NET Core runtime, which was not found on this PC..
+        /// </summary>
+        public static string Menu_Manager_Classic_RuntimeMissing {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.RuntimeMissing", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Playing classic clients needs administrator rights once, so Tide can point the old Roblox domains at the local server. Continue?.
         /// </summary>
@@ -6072,7 +4307,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.AdminPrompt", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The revival engine is not installed..
         /// </summary>
@@ -6081,7 +4316,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.EngineRequired", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Delete the classic client {0} ({1})?.
         /// </summary>
@@ -6090,7 +4325,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.DeleteConfirm", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The local revival server did not start (exit code {0})..
         /// </summary>
@@ -6099,7 +4334,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.ServerStartFailed", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The classic server process closed immediately (exit code {0}). If a Voidstrap dialog mentioned a JSON or settings error, the classic settings could not be read; try reinstalling / repairing the client from the Manager. The Visual C++ runtime is deployed automatically and is not the likely cause..
         /// </summary>
@@ -6108,7 +4343,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.HostExited", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The classic client {0} is missing its helper library (VoidstrapClientHelper.dll), so it cannot start. Try reinstalling / repairing it from the Manager..
         /// </summary>
@@ -6117,16 +4352,16 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.HelperMissing", resourceCulture);
             }
         }
-
+        
         /// <summary>
-        ///   Looks up a localized string similar to GitHub is limiting requests right now. Please wait a while, then try again..
+        ///   Looks up a localized string similar to GitHub is limiting requests right now. Please wait a while, try again, or add a GitHub API key below to raise the limit..
         /// </summary>
         public static string Menu_Manager_Classic_LoadFailedRateLimit {
             get {
                 return ResourceManager.GetString("Menu.Manager.Classic.LoadFailedRateLimit", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The classic client list could not be downloaded. Check your connection, then try again..
         /// </summary>
@@ -6135,7 +4370,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.LoadFailedNetwork", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The classic client list could not be loaded ({0})..
         /// </summary>
@@ -6144,7 +4379,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.LoadFailedDetail", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Retry.
         /// </summary>
@@ -6153,7 +4388,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.Retry", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Loading the classic client list....
         /// </summary>
@@ -6162,7 +4397,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.Loading", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to No maps.
         /// </summary>
@@ -6172,7 +4407,6 @@ public static string Dialog_AddAccount_InvalidCookie {
             }
         }
         
-
         /// <summary>
         ///   Looks up a localized string similar to GitHub rejected the saved API key, or the authenticated rate limit was reached. Check the key, then try again..
         /// </summary>
@@ -6181,7 +4415,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.LoadFailedInvalidGithubApiKey", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Showing the saved classic client list from {0}. Downloaded clients remain playable..
         /// </summary>
@@ -6190,7 +4424,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.CachedCatalog", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to The classic client list could not be refreshed ({0}). Showing downloaded clients only; they remain playable..
         /// </summary>
@@ -6199,7 +4433,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.Classic.LocalOnly", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to GitHub API key (optional).
         /// </summary>
@@ -6208,7 +4442,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.GithubApiKey.Title", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Raises the GitHub API limit for the classic client list. Stored encrypted on this PC and sent only to api.github.com..
         /// </summary>
@@ -6217,7 +4451,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.GithubApiKey.Description", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Personal access token.
         /// </summary>
@@ -6226,7 +4460,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.GithubApiKey.Placeholder", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Save key.
         /// </summary>
@@ -6235,7 +4469,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.GithubApiKey.Save", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Clear key.
         /// </summary>
@@ -6244,7 +4478,7 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.GithubApiKey.Clear", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to A GitHub API key is saved..
         /// </summary>
@@ -6253,13 +4487,148 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Manager.GithubApiKey.Configured", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to No GitHub API key is saved..
         /// </summary>
         public static string Menu_Manager_GithubApiKey_NotConfigured {
             get {
                 return ResourceManager.GetString("Menu.Manager.GithubApiKey.NotConfigured", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The classic host redirect is still set, so roblox.com points at this PC. Clearing it needs administrator rights..
+        /// </summary>
+        public static string Menu_Manager_Classic_RedirectStillSet {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.RedirectStillSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear the redirect.
+        /// </summary>
+        public static string Menu_Manager_Classic_ClearRedirect {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.ClearRedirect", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The administrator setup did not complete: {0}.
+        /// </summary>
+        public static string Menu_Manager_Classic_SetupFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.SetupFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Port {0} is already in use, so the classic server cannot start. A classic server from an earlier session may still be running; close it and try again..
+        /// </summary>
+        public static string Menu_Manager_Classic_PortInUse {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.PortInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The local revival server did not answer in time..
+        /// </summary>
+        public static string Menu_Manager_Classic_ServerTimeout {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.ServerTimeout", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The classic player closed during startup (exit code {0})..
+        /// </summary>
+        public static string Menu_Manager_Classic_PlayerClosed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.PlayerClosed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected classic map was not found: {0}.
+        /// </summary>
+        public static string Menu_Manager_Classic_MapMissing {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.MapMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The configuration of the classic client {0} is missing or could not be read. Try reinstalling / repairing it..
+        /// </summary>
+        public static string Menu_Manager_Classic_ConfigMissing {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.ConfigMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The classic client {0} is not in the archive catalog..
+        /// </summary>
+        public static string Menu_Manager_Classic_NotInCatalog {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.NotInCatalog", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The downloaded archive {0} failed the safety check and was not extracted. See the log for the reason..
+        /// </summary>
+        public static string Menu_Manager_Classic_ArchiveUnsafe {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.ArchiveUnsafe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The archive release does not publish a hash for {0}, so it cannot be verified or installed..
+        /// </summary>
+        public static string Menu_Manager_Classic_AssetHashMissing {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.AssetHashMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The classic user settings could not be written, so the launch was stopped instead of using stale settings. ({0}).
+        /// </summary>
+        public static string Menu_Manager_Classic_SettingsWriteFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.SettingsWriteFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The GitHub API key is empty, too long, or contains whitespace. Paste only the token itself..
+        /// </summary>
+        public static string Menu_Manager_GithubApiKey_Invalid {
+            get {
+                return ResourceManager.GetString("Menu.Manager.GithubApiKey.Invalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refusing to delete an unexpected install path: {0}.
+        /// </summary>
+        public static string Menu_Manager_InvalidInstallPath {
+            get {
+                return ResourceManager.GetString("Menu.Manager.InvalidInstallPath", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The files were deleted, but the saved install state could not be cleared, so the entry may reappear as incomplete..
+        /// </summary>
+        public static string Menu_Manager_DeleteStateNotCleared {
+            get {
+                return ResourceManager.GetString("Menu.Manager.DeleteStateNotCleared", resourceCulture);
             }
         }
         
@@ -6278,24 +4647,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Mods_Help_Description {
             get {
                 return ResourceManager.GetString("Menu.Mods.Help.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Configure application parameters such as DPI scaling behaviour and [fullscreen optimizations]({0})..
-        /// </summary>
-        public static string Menu_Mods_Misc_CompatibilitySettings_Description {
-            get {
-                return ResourceManager.GetString("Menu.Mods.Misc.CompatibilitySettings.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Manage compatibility settings.
-        /// </summary>
-        public static string Menu_Mods_Misc_CompatibilitySettings_Title {
-            get {
-                return ResourceManager.GetString("Menu.Mods.Misc.CompatibilitySettings.Title", resourceCulture);
             }
         }
         
@@ -6343,31 +4694,13 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.AppliedFont", resourceCulture);
             }
         }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Font collections (.ttc files) are not supported. Please choose a single-font .ttf or .otf file instead..
-        /// </summary>
-        public static string Menu_Mods_Misc_CustomFont_TtcNotSupported {
-            get {
-                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.TtcNotSupported", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Note: experiences that use creator or cloud fonts, and some built-in menus, may not reflect the custom font..
-        /// </summary>
-        public static string Menu_Mods_Misc_CustomFont_Limitations {
-            get {
-                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.Limitations", resourceCulture);
-            }
-        }
         
         /// <summary>
-        ///   Looks up a localized string similar to Add.
+        ///   Looks up a localized string similar to Choose from Google Fonts.
         /// </summary>
-        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Add {
+        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Title {
             get {
-                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Add", resourceCulture);
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Title", resourceCulture);
             }
         }
         
@@ -6381,15 +4714,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Failed to download the font..
-        /// </summary>
-        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Failed {
-            get {
-                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Failed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to e.g. Noto Sans JP.
         /// </summary>
         public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Placeholder {
@@ -6399,11 +4723,38 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Choose from Google Fonts.
+        ///   Looks up a localized string similar to Add.
         /// </summary>
-        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Title {
+        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Add {
             get {
-                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Title", resourceCulture);
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to download the font..
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_GoogleFonts_Failed {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.GoogleFonts.Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Font collections (.ttc files) are not supported. Please choose a single-font .ttf or .otf file instead..
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_TtcNotSupported {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.TtcNotSupported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Note: experiences that use creator or cloud fonts, and some built-in menus, may not reflect the custom font..
+        /// </summary>
+        public static string Menu_Mods_Misc_CustomFont_Limitations {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CustomFont.Limitations", resourceCulture);
             }
         }
         
@@ -6431,15 +4782,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Mods_Presets_EmojiType_Description {
             get {
                 return ResourceManager.GetString("Menu.Mods.Presets.EmojiType.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The emoji mod can not be applied at this time..
-        /// </summary>
-        public static string Menu_Mods_Presets_EmojiType_Error {
-            get {
-                return ResourceManager.GetString("Menu.Mods.Presets.EmojiType.Error", resourceCulture);
             }
         }
         
@@ -6561,69 +4903,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Configure how Tide can be readily launched..
-        /// </summary>
-        public static string Menu_Shortcuts_Description {
-            get {
-                return ResourceManager.GetString("Menu.Shortcuts.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Allows you to use Tide&apos;s range of Roblox icons for your shortcuts. [See how.]({0}).
-        /// </summary>
-        public static string Menu_Shortcuts_ExtractIcons_Description {
-            get {
-                return ResourceManager.GetString("Menu.Shortcuts.ExtractIcons.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Extract Roblox icons to folder.
-        /// </summary>
-        public static string Menu_Shortcuts_ExtractIcons_Title {
-            get {
-                return ResourceManager.GetString("Menu.Shortcuts.ExtractIcons.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Create shortcuts for quick access to specific functions. These will all be placed on the Desktop..
-        /// </summary>
-        public static string Menu_Shortcuts_Function_Description {
-            get {
-                return ResourceManager.GetString("Menu.Shortcuts.Function.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Function.
-        /// </summary>
-        public static string Menu_Shortcuts_Function_Title {
-            get {
-                return ResourceManager.GetString("Menu.Shortcuts.Function.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to These are the shortcuts that bring up the multi-choice launch menu..
-        /// </summary>
-        public static string Menu_Shortcuts_General_Description {
-            get {
-                return ResourceManager.GetString("Menu.Shortcuts.General.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to General.
-        /// </summary>
-        public static string Menu_Shortcuts_General_Title {
-            get {
-                return ResourceManager.GetString("Menu.Shortcuts.General.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Statistics based on your recorded game activity. Play history is only recorded while activity tracking is enabled, and is stored only on this PC..
         /// </summary>
         public static string Menu_Statistics_Description {
@@ -6714,28 +4993,6 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Test mode.
-        /// </summary>
-        public static string Menu_TestMode {
-            get {
-                return ResourceManager.GetString("Menu.TestMode", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Test mode makes it easier to iteratively test how your settings affect Roblox. 
-        ///
-        ///While enabled, it will automatically launch Roblox after closing Settings, and reopen Settings after closing Roblox, in a cycle until you disable it.
-        ///
-        ///Would you like to enable test mode?.
-        /// </summary>
-        public static string Menu_TestMode_Prompt {
-            get {
-                return ResourceManager.GetString("Menu.TestMode.Prompt", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Tide Settings.
         /// </summary>
         public static string Menu_Title {
@@ -6745,29 +5002,416 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You have unsaved changes. Are you sure you want to close without saving?.
+        ///   Looks up a localized string similar to Choose preferred language.
         /// </summary>
-        public static string Menu_UnsavedChanges {
+        public static string Dialog_LanguageSelector_Header {
             get {
-                return ResourceManager.GetString("Menu.UnsavedChanges", resourceCulture);
+                return ResourceManager.GetString("Dialog.LanguageSelector.Header", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Icons.
+        ///   Looks up a localized string similar to Choose a language before continuing with installation..
         /// </summary>
-        public static string Paths_Icons {
+        public static string Dialog_LanguageSelector_Subtext {
             get {
-                return ResourceManager.GetString("Paths.Icons", resourceCulture);
+                return ResourceManager.GetString("Dialog.LanguageSelector.Subtext", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to They&apos;ll be kept where Tide was installed, and will automatically be restored on a reinstall..
+        ///   Looks up a localized string similar to Language.
         /// </summary>
-        public static string Uninstaller_KeepData_Description {
+        public static string Menu_Appearance_Language_Title {
             get {
-                return ResourceManager.GetString("Uninstaller.KeepData.Description", resourceCulture);
+                return ResourceManager.GetString("Menu.Appearance.Language.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A relaunch is required for changes to take effect..
+        /// </summary>
+        public static string Menu_Appearance_Language_Description {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.Language.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rendering and Graphics.
+        /// </summary>
+        public static string Menu_FastFlags_Presets_Categories_Rendering {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.Categories.Rendering", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow Tide to manage Fast Flags.
+        /// </summary>
+        public static string Menu_FastFlags_ManagerEnabled_Title {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ManagerEnabled.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disabling this will prevent anything configured here from being applied to Roblox..
+        /// </summary>
+        public static string Menu_FastFlags_ManagerEnabled_Description {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.ManagerEnabled.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Anti-aliasing quality (MSAA).
+        /// </summary>
+        public static string Menu_FastFlags_Presets_MSAA_Title {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.MSAA.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Texture quality.
+        /// </summary>
+        public static string Menu_FastFlags_Presets_TextureQuality_Title {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Presets.TextureQuality.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Level 0 (Lowest).
+        /// </summary>
+        public static string Enums_FlagPresets_TextureQuality_Level0 {
+            get {
+                return ResourceManager.GetString("Enums.FlagPresets.TextureQuality.Level0", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Level 1.
+        /// </summary>
+        public static string Enums_FlagPresets_TextureQuality_Level1 {
+            get {
+                return ResourceManager.GetString("Enums.FlagPresets.TextureQuality.Level1", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Level 2.
+        /// </summary>
+        public static string Enums_FlagPresets_TextureQuality_Level2 {
+            get {
+                return ResourceManager.GetString("Enums.FlagPresets.TextureQuality.Level2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Level 3 (Highest).
+        /// </summary>
+        public static string Enums_FlagPresets_TextureQuality_Level3 {
+            get {
+                return ResourceManager.GetString("Enums.FlagPresets.TextureQuality.Level3", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide is unable to download Roblox.
+        /// </summary>
+        public static string Dialog_Connectivity_UnableToDownload {
+            get {
+                return ResourceManager.GetString("Dialog.Connectivity.UnableToDownload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox cannot be downloaded at this time..
+        /// </summary>
+        public static string Dialog_Connectivity_UnableToDownloadReason {
+            get {
+                return ResourceManager.GetString("Dialog.Connectivity.UnableToDownloadReason", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import from file.
+        /// </summary>
+        public static string Common_ImportFromFile {
+            get {
+                return ResourceManager.GetString("Common.ImportFromFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to JSON files.
+        /// </summary>
+        public static string FileTypes_JSONFiles {
+            get {
+                return ResourceManager.GetString("FileTypes.JSONFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The entry for '{0}' is not valid as the value must be a boolean (either 'True' or 'False').
+        /// </summary>
+        public static string Menu_FastFlagEditor_InvalidBoolValue {
+            get {
+                return ResourceManager.GetString("Menu.FastFlagEditor.InvalidBoolValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The entry for '{0}' is not valid as the value must be an integer.
+        /// </summary>
+        public static string Menu_FastFlagEditor_InvalidNumberValue {
+            get {
+                return ResourceManager.GetString("Menu.FastFlagEditor.InvalidNumberValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No log file will be written for this launch because Tide is unable to write to the folder at '{0}'.
+        /// </summary>
+        public static string Logger_NoWriteMode {
+            get {
+                return ResourceManager.GetString("Logger.NoWriteMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default.
+        /// </summary>
+        public static string Common_Default {
+            get {
+                return ResourceManager.GetString("Common.Default", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic.
+        /// </summary>
+        public static string Common_Automatic {
+            get {
+                return ResourceManager.GetString("Common.Automatic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System default.
+        /// </summary>
+        public static string Common_SystemDefault {
+            get {
+                return ResourceManager.GetString("Common.SystemDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The entry for '{0}' is not valid as the place filter is not formatted correctly..
+        /// </summary>
+        public static string Menu_FastFlagEditor_InvalidPlaceFilter {
+            get {
+                return ResourceManager.GetString("Menu.FastFlagEditor.InvalidPlaceFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide Installer.
+        /// </summary>
+        public static string Installer_Title {
+            get {
+                return ResourceManager.GetString("Installer.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Welcome.
+        /// </summary>
+        public static string Installer_Welcome_Title {
+            get {
+                return ResourceManager.GetString("Installer.Welcome.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install.
+        /// </summary>
+        public static string Installer_Install_Title {
+            get {
+                return ResourceManager.GetString("Installer.Install.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Completion.
+        /// </summary>
+        public static string Installer_Completion_Title {
+            get {
+                return ResourceManager.GetString("Installer.Completion.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back.
+        /// </summary>
+        public static string Common_Navigation_Back {
+            get {
+                return ResourceManager.GetString("Common.Navigation.Back", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next.
+        /// </summary>
+        public static string Common_Navigation_Next {
+            get {
+                return ResourceManager.GetString("Common.Navigation.Next", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thank you for downloading Tide. The only official websites to download Tide from are {0} and {1}, so please verify that you got it from an official source. This installation process will be quick and simple, and you will be able to configure any of Tide's settings after installation..
+        /// </summary>
+        public static string Installer_Welcome_MainText {
+            get {
+                return ResourceManager.GetString("Installer.Welcome.MainText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please click 'Next' to continue..
+        /// </summary>
+        public static string Installer_Welcome_NextToContinue {
+            get {
+                return ResourceManager.GetString("Installer.Welcome.NextToContinue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You are trying to install version {0} of Tide, but the latest version available is {1}. Would you like to download it?.
+        /// </summary>
+        public static string Installer_Welcome_UpdateNotice {
+            get {
+                return ResourceManager.GetString("Installer.Welcome.UpdateNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose where to install to.
+        /// </summary>
+        public static string Installer_Install_Location_Title {
+            get {
+                return ResourceManager.GetString("Installer.Install.Location.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox will also be installed to this path. Change this if you prefer to install all your games to a separate drive. Otherwise, it's recommended that you keep this as it is..
+        /// </summary>
+        public static string Installer_Install_Location_Text {
+            get {
+                return ResourceManager.GetString("Installer.Install.Location.Text", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Existing data found. Your mods and settings will be restored..
+        /// </summary>
+        public static string Installer_Install_Location_DataFound {
+            get {
+                return ResourceManager.GetString("Installer.Install.Location.DataFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shortcuts.
+        /// </summary>
+        public static string Common_Shortcuts {
+            get {
+                return ResourceManager.GetString("Common.Shortcuts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Desktop icon.
+        /// </summary>
+        public static string Common_Shortcuts_Desktop {
+            get {
+                return ResourceManager.GetString("Common.Shortcuts.Desktop", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start Menu icon.
+        /// </summary>
+        public static string Common_Shortcuts_StartMenu {
+            get {
+                return ResourceManager.GetString("Common.Shortcuts.StartMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide has successfully been installed. Roblox has not yet been installed, that will happen when you launch it with Tide for the first time. However, before you do that, you may want to configure Tide's settings first. Also, avoid using the "Roblox Player" shortcut to launch Roblox, as Tide won't launch with Roblox. If you don't see Tide show when launching from the website, simply launch Roblox with Tide once from the desktop to fix it. What would you like to do?.
+        /// </summary>
+        public static string Installer_Completion_Text {
+            get {
+                return ResourceManager.GetString("Installer.Completion.Text", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Configure Tide's settings.
+        /// </summary>
+        public static string Installer_Completion_Settings_Title {
+            get {
+                return ResourceManager.GetString("Installer.Completion.Settings.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tweak with all the features it has to offer.
+        /// </summary>
+        public static string Installer_Completion_Settings_Description {
+            get {
+                return ResourceManager.GetString("Installer.Completion.Settings.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install and launch Roblox.
+        /// </summary>
+        public static string Installer_Completion_Launch_Title {
+            get {
+                return ResourceManager.GetString("Installer.Completion.Launch.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Will drop you into the desktop app once everything's done.
+        /// </summary>
+        public static string Installer_Completion_Launch_Description {
+            get {
+                return ResourceManager.GetString("Installer.Completion.Launch.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Uninstall Tide.
+        /// </summary>
+        public static string Uninstaller_Title {
+            get {
+                return ResourceManager.GetString("Uninstaller.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Uninstalling will remove Tide from your system, and automatically reconfigure the default Roblox launcher if it's still installed. The uninstall process might leave some things behind, so you may need to manually clean up the leftover files where Tide was installed. Tide was installed at "{1}"..
+        /// </summary>
+        public static string Uninstaller_Text {
+            get {
+                return ResourceManager.GetString("Uninstaller.Text", resourceCulture);
             }
         }
         
@@ -6781,24 +5425,11 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Uninstalling will remove Tide from your system, and automatically reconfigure the default Roblox launcher if it&apos;s still installed.
-        ///
-        ///The uninstall process might leave some things behind, so you may need to manually clean up the leftover files where Tide was installed.
-        ///
-        ///Tide was installed at &quot;{1}&quot;..
+        ///   Looks up a localized string similar to They'll be kept where Tide was installed, and will automatically be restored on a reinstall..
         /// </summary>
-        public static string Uninstaller_Text {
+        public static string Uninstaller_KeepData_Description {
             get {
-                return ResourceManager.GetString("Uninstaller.Text", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Uninstall Seastrap.
-        /// </summary>
-        public static string Uninstaller_Title {
-            get {
-                return ResourceManager.GetString("Uninstaller.Title", resourceCulture);
+                return ResourceManager.GetString("Uninstaller.KeepData.Description", resourceCulture);
             }
         }
         
@@ -6810,3312 +5441,6250 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Uninstaller.Uninstall", resourceCulture);
             }
         }
-        public static string Bootstrapper_Status_RepairingIncomplete {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You currently do not have the WebView2 runtime installed. Some Roblox features will not work properly without it, such as the desktop app. Would you like to download it now?.
+        /// </summary>
+        public static string Bootstrapper_WebView2NotFound {
             get {
-                return ResourceManager.GetString("Bootstrapper.Status.RepairingIncomplete", resourceCulture);
+                return ResourceManager.GetString("Bootstrapper.WebView2NotFound", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Repair {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide was unable to create shortcuts for the Desktop and Start menu. Try creating them later through the settings..
+        /// </summary>
+        public static string Dialog_CannotCreateShortcuts {
             get {
-                return ResourceManager.GetString("Menu.Manager.Repair", resourceCulture);
+                return ResourceManager.GetString("Dialog.CannotCreateShortcuts", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_StatusBroken {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check the [Tide Wiki]({0}) first to see if this problem has already been addressed with a fix. If not, then please report this exception to the maintainers of this fork. Do not report this to Tide's GitHub issues, as this is an unoffical build..
+        /// </summary>
+        public static string Dialog_Exception_Info_2_Alt {
             get {
-                return ResourceManager.GetString("Menu.Manager.StatusBroken", resourceCulture);
+                return ResourceManager.GetString("Dialog.Exception.Info.2.Alt", resourceCulture);
             }
         }
-        public static string Menu_Manager_Classic_RedirectStillSet {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These are general shortcuts that bring up a multi-choice launch menu. Shortcuts for specific functions can be created later in the settings..
+        /// </summary>
+        public static string Installer_Install_Shortcuts_Description {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.RedirectStillSet", resourceCulture);
+                return ResourceManager.GetString("Installer.Install.Shortcuts.Description", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_ClearRedirect {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Configure how Tide can be readily launched..
+        /// </summary>
+        public static string Menu_Shortcuts_Description {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.ClearRedirect", resourceCulture);
+                return ResourceManager.GetString("Menu.Shortcuts.Description", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_SetupFailed {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to General.
+        /// </summary>
+        public static string Menu_Shortcuts_General_Title {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.SetupFailed", resourceCulture);
+                return ResourceManager.GetString("Menu.Shortcuts.General.Title", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_PortInUse {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These are the shortcuts that bring up the multi-choice launch menu..
+        /// </summary>
+        public static string Menu_Shortcuts_General_Description {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.PortInUse", resourceCulture);
+                return ResourceManager.GetString("Menu.Shortcuts.General.Description", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_ServerTimeout {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Function.
+        /// </summary>
+        public static string Menu_Shortcuts_Function_Title {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.ServerTimeout", resourceCulture);
+                return ResourceManager.GetString("Menu.Shortcuts.Function.Title", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_PlayerClosed {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create shortcuts for quick access to specific functions. These will all be placed on the Desktop..
+        /// </summary>
+        public static string Menu_Shortcuts_Function_Description {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.PlayerClosed", resourceCulture);
+                return ResourceManager.GetString("Menu.Shortcuts.Function.Description", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_MapMissing {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connected to private server.
+        /// </summary>
+        public static string ContextMenu_ServerInformation_Notification_Title_Private {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.MapMissing", resourceCulture);
+                return ResourceManager.GetString("ContextMenu.ServerInformation.Notification.Title.Private", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_ConfigMissing {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connected to reserved server.
+        /// </summary>
+        public static string ContextMenu_ServerInformation_Notification_Title_Reserved {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.ConfigMissing", resourceCulture);
+                return ResourceManager.GetString("ContextMenu.ServerInformation.Notification.Title.Reserved", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_NotInCatalog {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The emoji mod can not be applied at this time..
+        /// </summary>
+        public static string Menu_Mods_Presets_EmojiType_Error {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.NotInCatalog", resourceCulture);
+                return ResourceManager.GetString("Menu.Mods.Presets.EmojiType.Error", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_ArchiveUnsafe {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please wait for installation to finish..
+        /// </summary>
+        public static string Dialog_AlreadyRunning_Installer {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.ArchiveUnsafe", resourceCulture);
+                return ResourceManager.GetString("Dialog.AlreadyRunning.Installer", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_AssetHashMissing {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please wait for uninstallation to finish..
+        /// </summary>
+        public static string Dialog_AlreadyRunning_Uninstaller {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.AssetHashMissing", resourceCulture);
+                return ResourceManager.GetString("Dialog.AlreadyRunning.Uninstaller", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_Classic_SettingsWriteFailed {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to About Tide.
+        /// </summary>
+        public static string About_Title {
             get {
-                return ResourceManager.GetString("Menu.Manager.Classic.SettingsWriteFailed", resourceCulture);
+                return ResourceManager.GetString("About.Title", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_GithubApiKey_Invalid {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Licenses.
+        /// </summary>
+        public static string About_Licenses_Title {
             get {
-                return ResourceManager.GetString("Menu.Manager.GithubApiKey.Invalid", resourceCulture);
+                return ResourceManager.GetString("About.Licenses.Title", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_InvalidInstallPath {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Translators.
+        /// </summary>
+        public static string About_Translators_Title {
             get {
-                return ResourceManager.GetString("Menu.Manager.InvalidInstallPath", resourceCulture);
+                return ResourceManager.GetString("About.Translators.Title", resourceCulture);
             }
         }
-
-        public static string Menu_Manager_DeleteStateNotCleared {
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You have unsaved changes. Are you sure you want to close without saving?.
+        /// </summary>
+        public static string Menu_UnsavedChanges {
             get {
-                return ResourceManager.GetString("Menu.Manager.DeleteStateNotCleared", resourceCulture);
+                return ResourceManager.GetString("Menu.UnsavedChanges", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The version of Tide you've launched is older than the version you currently have installed. Issues may occur and your settings may be altered. A reinstall is recommended. Are you sure you want to continue?.
+        /// </summary>
+        public static string InstallChecker_VersionLessThanInstalled {
+            get {
+                return ResourceManager.GetString("InstallChecker.VersionLessThanInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox failed to launch. This may or may not be a Tide issue..
+        /// </summary>
+        public static string Dialog_PlayerError_FailedLaunch {
+            get {
+                return ResourceManager.GetString("Dialog.PlayerError.FailedLaunch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not load data because of a network error..
+        /// </summary>
+        public static string Common_NetworkError {
+            get {
+                return ResourceManager.GetString("Common.NetworkError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading, please wait....
+        /// </summary>
+        public static string Common_Loading {
+            get {
+                return ResourceManager.GetString("Common.Loading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your Settings could not be loaded. They have been reset to the default configuration..
+        /// </summary>
+        public static string JsonManager_SettingsLoadFailed {
+            get {
+                return ResourceManager.GetString("JsonManager.SettingsLoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your Fast Flags could not be loaded. They have been reset to the default configuration..
+        /// </summary>
+        public static string JsonManager_FastFlagsLoadFailed {
+            get {
+                return ResourceManager.GetString("JsonManager.FastFlagsLoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your saved accounts could not be loaded. The accounts file has been backed up, but no accounts could be read from it..
+        /// </summary>
+        public static string JsonManager_AccountsLoadFailed {
+            get {
+                return ResourceManager.GetString("JsonManager.AccountsLoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game history.
+        /// </summary>
+        public static string ContextMenu_GameHistory_Title {
+            get {
+                return ResourceManager.GetString("ContextMenu.GameHistory.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rejoin.
+        /// </summary>
+        public static string ContextMenu_GameHistory_Rejoin {
+            get {
+                return ResourceManager.GetString("ContextMenu.GameHistory.Rejoin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your current game will not show on your Discord presence because an error occurred when loading the game information..
+        /// </summary>
+        public static string ActivityWatcher_RichPresenceLoadFailed {
+            get {
+                return ResourceManager.GetString("ActivityWatcher.RichPresenceLoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game history is only recorded for your current Roblox session. Games will appear here as you leave them or teleport within them. Not all servers will be rejoinable..
+        /// </summary>
+        public static string ContextMenu_GameHistory_Description {
+            get {
+                return ResourceManager.GetString("ContextMenu.GameHistory.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server location could not be queried. You may be joining games too quickly..
+        /// </summary>
+        public static string ActivityWatcher_LocationQueryFailed {
+            get {
+                return ResourceManager.GetString("ActivityWatcher.LocationQueryFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please try again later..
+        /// </summary>
+        public static string Dialog_Connectivity_TryAgainLater {
+            get {
+                return ResourceManager.GetString("Dialog.Connectivity.TryAgainLater", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to For this launch, Roblox will not be checked for upgrades, and changes to mods will not be applied..
+        /// </summary>
+        public static string Dialog_Connectivity_RobloxUpgradeSkip {
+            get {
+                return ResourceManager.GetString("Dialog.Connectivity.RobloxUpgradeSkip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Because Roblox needs to be installed or upgraded, Tide cannot continue..
+        /// </summary>
+        public static string Dialog_Connectivity_RobloxUpgradeNeeded {
+            get {
+                return ResourceManager.GetString("Dialog.Connectivity.RobloxUpgradeNeeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide has been installed to this location before and is still present, however the installer cannot overwrite the old executable. Please manually delete Tide.exe from the install location or try restarting your system, and then retry installation afterwards..
+        /// </summary>
+        public static string Installer_Install_CannotOverwrite {
+            get {
+                return ResourceManager.GetString("Installer.Install.CannotOverwrite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not available.
+        /// </summary>
+        public static string Common_NotAvailable {
+            get {
+                return ResourceManager.GetString("Common.NotAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage compatibility settings.
+        /// </summary>
+        public static string Menu_Mods_Misc_CompatibilitySettings_Title {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CompatibilitySettings.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Configure application parameters such as DPI scaling behaviour and [fullscreen optimizations]({0})..
+        /// </summary>
+        public static string Menu_Mods_Misc_CompatibilitySettings_Description {
+            get {
+                return ResourceManager.GetString("Menu.Mods.Misc.CompatibilitySettings.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox has not yet been installed. Please launch Roblox using Tide at least once before trying to use this option..
+        /// </summary>
+        public static string Common_RobloxNotInstalled {
+            get {
+                return ResourceManager.GetString("Common.RobloxNotInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Are you sure you want to cancel the installation?.
+        /// </summary>
+        public static string Installer_ShouldCancel {
+            get {
+                return ResourceManager.GetString("Installer.ShouldCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to save {0}: {1}.
+        /// </summary>
+        public static string Bootstrapper_JsonManagerSaveFailed {
+            get {
+                return ResourceManager.GetString("Bootstrapper.JsonManagerSaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The chosen bootstrapper icon could not be loaded. {0}.
+        /// </summary>
+        public static string Dialog_IconLoadFailed {
+            get {
+                return ResourceManager.GetString("Dialog.IconLoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Extract Roblox icons to folder.
+        /// </summary>
+        public static string Menu_Shortcuts_ExtractIcons_Title {
+            get {
+                return ResourceManager.GetString("Menu.Shortcuts.ExtractIcons.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allows you to use Tide's range of Roblox icons for your shortcuts..
+        /// </summary>
+        public static string Menu_Shortcuts_ExtractIcons_Description {
+            get {
+                return ResourceManager.GetString("Menu.Shortcuts.ExtractIcons.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide is unable to write to the Windows Registry. An antivirus is likely interfering and causing issues. Please check to make sure there isn't anything that would restrict Tide's operation..
+        /// </summary>
+        public static string Dialog_RegistryWriteError {
+            get {
+                return ResourceManager.GetString("Dialog.RegistryWriteError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable automatic updates.
+        /// </summary>
+        public static string Dialog_UpdatePassword_Title {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the password for the Tide update server. Tide will verify it with the server before automatic updates are turned on. The password is stored encrypted on this PC and is only ever sent to the update server over HTTPS..
+        /// </summary>
+        public static string Dialog_UpdatePassword_Description {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update server password.
+        /// </summary>
+        public static string Dialog_UpdatePassword_Label {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.Label", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The update server did not accept that password. Automatic updates were not turned on..
+        /// </summary>
+        public static string Dialog_UpdatePassword_WrongPassword {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.WrongPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide could not reach the update server to verify the password. Automatic updates were not turned on..
+        /// </summary>
+        public static string Dialog_UpdatePassword_ConnectionFailed {
+            get {
+                return ResourceManager.GetString("Dialog.UpdatePassword.ConnectionFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide {0} is available. Do you want to download and install it now? {1}.
+        /// </summary>
+        public static string Dialog_UpdateAvailable_Message {
+            get {
+                return ResourceManager.GetString("Dialog.UpdateAvailable.Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide {0} is available. Do you want to download and install it now?.
+        /// </summary>
+        public static string Dialog_UpdateAvailable_MessageNoNotes {
+            get {
+                return ResourceManager.GetString("Dialog.UpdateAvailable.MessageNoNotes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide has failed to check for updates several times in a row. It will keep retrying in the background..
+        /// </summary>
+        public static string Dialog_UpdateCheck_FailedNotice {
+            get {
+                return ResourceManager.GetString("Dialog.UpdateCheck.FailedNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Configure options related to Tide's behaviour itself..
+        /// </summary>
+        public static string Menu_Bloxstrap_Description {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable sending of analytics.
+        /// </summary>
+        public static string Menu_Bloxstrap_Analytics_Title {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.Analytics.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It's anonymous and nothing evil, promise. For insight on what we collect and why, see our privacy policy..
+        /// </summary>
+        public static string Menu_Bloxstrap_Analytics_Description {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.Analytics.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Analytics.
+        /// </summary>
+        public static string Common_Analytics {
+            get {
+                return ResourceManager.GetString("Common.Analytics", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset everything to defaults.
+        /// </summary>
+        public static string Menu_FastFlags_Reset_Title {
+            get {
+                return ResourceManager.GetString("Menu.FastFlags.Reset.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Make report.
+        /// </summary>
+        public static string Dialog_Exception_Report {
+            get {
+                return ResourceManager.GetString("Dialog.Exception.Report", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test mode.
+        /// </summary>
+        public static string Menu_TestMode {
+            get {
+                return ResourceManager.GetString("Menu.TestMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test mode makes it easier to iteratively test how your settings affect Roblox. While enabled, it will automatically launch Roblox after closing Settings, and reopen Settings after closing Roblox, in a cycle until you disable it. Would you like to enable test mode?.
+        /// </summary>
+        public static string Menu_TestMode_Prompt {
+            get {
+                return ResourceManager.GetString("Menu.TestMode.Prompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All of Tide's translations are crowdsourced through [Crowdin]({0}). Everyone listed here are people who generously volunteered their time and effort to help localise Tide. A massive thank you to everyone here!.
+        /// </summary>
+        public static string About_Translators_Description {
+            get {
+                return ResourceManager.GetString("About.Translators.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install.
+        /// </summary>
+        public static string Common_Navigation_Install {
+            get {
+                return ResourceManager.GetString("Common.Navigation.Install", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Icons.
+        /// </summary>
+        public static string Paths_Icons {
+            get {
+                return ResourceManager.GetString("Paths.Icons", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version {0}.
+        /// </summary>
+        public static string Dialog_Exception_Version {
+            get {
+                return ResourceManager.GetString("Dialog.Exception.Version", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom.
+        /// </summary>
+        public static string Enums_BootstrapperStyle_CustomDialog {
+            get {
+                return ResourceManager.GetString("Enums.BootstrapperStyle.CustomDialog", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide tried to upgrade Roblox but can't because Roblox's files are still in use. Please close any applications that may be using Roblox's files, and relaunch..
+        /// </summary>
+        public static string Bootstrapper_FilesInUse {
+            get {
+                return ResourceManager.GetString("Bootstrapper.FilesInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Zip archive.
+        /// </summary>
+        public static string FileTypes_ZipArchive {
+            get {
+                return ResourceManager.GetString("FileTypes.ZipArchive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export.
+        /// </summary>
+        public static string Common_Export {
+            get {
+                return ResourceManager.GetString("Common.Export", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export diagnostic data.
+        /// </summary>
+        public static string Menu_Bloxstrap_ExportData_Title {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.ExportData.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gather information that can be uploaded online to troubleshoot a problem you're having..
+        /// </summary>
+        public static string Menu_Bloxstrap_ExportData_Description {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.ExportData.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide configuration.
+        /// </summary>
+        public static string Menu_Bloxstrap_ExportData_ExportConfig {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.ExportData.ExportConfig", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Tide logs.
+        /// </summary>
+        public static string Menu_Bloxstrap_ExportData_ExportLogs {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.ExportData.ExportLogs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to App font.
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_Title {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The font used for Tide's own windows and text. Choose a font installed on this PC, or download one from Google Fonts below..
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_Description {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add a font from Google Fonts.
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Title {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloads the regular (400) and bold (700) weights of the family. Downloaded fonts can be used for both Tide and the Roblox client..
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Description {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to e.g. Noto Sans JP.
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Placeholder {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Placeholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add.
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Add {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to download the font..
+        /// </summary>
+        public static string Menu_Bloxstrap_AppFont_GoogleFonts_Failed {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.AppFont.GoogleFonts.Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to あのイーハトーヴォのすきとおった風。Roblox AaBbCc 1234567890.
+        /// </summary>
+        public static string Menu_Bloxstrap_Font_PreviewText {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.Font.PreviewText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox no longer supports Windows 7 or 8.1. To continue playing Roblox, please upgrade to Windows 10 or newer..
+        /// </summary>
+        public static string App_OSDeprecation_Win7_81 {
+            get {
+                return ResourceManager.GetString("App.OSDeprecation.Win7_81", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to extract files.
+        /// </summary>
+        public static string Bootstrapper_ExtractionFailed_Title {
+            get {
+                return ResourceManager.GetString("Bootstrapper.ExtractionFailed.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Some content may be missing. Force a Roblox reinstallation in settings to fix this..
+        /// </summary>
+        public static string Bootstrapper_ExtractionFailed_Message {
+            get {
+                return ResourceManager.GetString("Bootstrapper.ExtractionFailed.Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to apply modifications.
+        /// </summary>
+        public static string Bootstrapper_ModificationsFailed_Title {
+            get {
+                return ResourceManager.GetString("Bootstrapper.ModificationsFailed.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not all modifications will be present in the current launch..
+        /// </summary>
+        public static string Bootstrapper_ModificationsFailed_Message {
+            get {
+                return ResourceManager.GetString("Bootstrapper.ModificationsFailed.Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apache License 2.0.
+        /// </summary>
+        public static string Menu_About_Licenses_Apache {
+            get {
+                return ResourceManager.GetString("Menu.About.Licenses.Apache", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Blank.
+        /// </summary>
+        public static string Enums_CustomThemeTemplate_Blank {
+            get {
+                return ResourceManager.GetString("Enums.CustomThemeTemplate.Blank", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Simple.
+        /// </summary>
+        public static string Enums_CustomThemeTemplate_Simple {
+            get {
+                return ResourceManager.GetString("Enums.CustomThemeTemplate.Simple", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme XML root is not {0}.
+        /// </summary>
+        public static string CustomTheme_Errors_InvalidRoot {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.InvalidRoot", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom dialog has already been initialised.
+        /// </summary>
+        public static string CustomTheme_Errors_DialogAlreadyInitialised {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.DialogAlreadyInitialised", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom bootstrappers can only have a maximum of {0} elements, got {1}.
+        /// </summary>
+        public static string CustomTheme_Errors_TooManyElements {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.TooManyElements", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} version is not set.
+        /// </summary>
+        public static string CustomTheme_Errors_VersionNotSet {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.VersionNotSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} version is not a number.
+        /// </summary>
+        public static string CustomTheme_Errors_VersionNotNumber {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.VersionNotNumber", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} version {1} is no longer supported.
+        /// </summary>
+        public static string CustomTheme_Errors_VersionNotSupported {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.VersionNotSupported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} version {1} is not recognised.
+        /// </summary>
+        public static string CustomTheme_Errors_VersionNotRecognised {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.VersionNotRecognised", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} cannot have a child of {1}.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementInvalidChild {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementInvalidChild", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unknown element {0}.
+        /// </summary>
+        public static string CustomTheme_Errors_UnknownElement {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.UnknownElement", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to parse the theme file: {0}.
+        /// </summary>
+        public static string CustomTheme_Errors_XMLParseFailed {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.XMLParseFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} has invalid {1}: {2}.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeConversionError {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeConversionError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Element {0} is missing the {1} attribute.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeMissing {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.{1} is not a valid {2}.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeInvalidType {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeInvalidType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.{1} must be larger than {2}.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeMustBeLargerThanMin {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMustBeLargerThanMin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.{1} must be smaller than {2}.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeMustBeSmallerThanMax {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMustBeSmallerThanMax", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} Unknown {1} '{2}'.
+        /// </summary>
+        public static string CustomTheme_Errors_UnknownEnumValue {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.UnknownEnumValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} can only have one {1} defined.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeMultipleDefinitions {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMultipleDefinitions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.{1} can only have one child.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeMultipleChildren {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMultipleChildren", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} can only have one child.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementMultipleChildren {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementMultipleChildren", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.{1} is missing its child.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeMissingChild {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeMissingChild", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.{1} could not be parsed into a {2}.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeParseError {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeParseError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.{1} {2} is null.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeParseErrorNull {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeParseErrorNull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.{1} uses blacklisted scheme {2}.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementAttributeBlacklistedUriScheme {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementAttributeBlacklistedUriScheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} failed to create {1}: {2}.
+        /// </summary>
+        public static string CustomTheme_Errors_ElementTypeCreationFailed {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.ElementTypeCreationFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Editing "{0}".
+        /// </summary>
+        public static string CustomTheme_Editor_Title {
+            get {
+                return ResourceManager.GetString("CustomTheme.Editor.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme successfully saved!.
+        /// </summary>
+        public static string CustomTheme_Editor_Save_Success {
+            get {
+                return ResourceManager.GetString("CustomTheme.Editor.Save.Success", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while saving your theme..
+        /// </summary>
+        public static string CustomTheme_Editor_Save_Error {
+            get {
+                return ResourceManager.GetString("CustomTheme.Editor.Save.Error", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save changes to {0}?.
+        /// </summary>
+        public static string CustomTheme_Editor_ConfirmSave {
+            get {
+                return ResourceManager.GetString("CustomTheme.Editor.ConfirmSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        public static string CustomTheme_Editor_Save {
+            get {
+                return ResourceManager.GetString("CustomTheme.Editor.Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preview.
+        /// </summary>
+        public static string CustomTheme_Editor_Preview {
+            get {
+                return ResourceManager.GetString("CustomTheme.Editor.Preview", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Theme Directory.
+        /// </summary>
+        public static string CustomTheme_Editor_OpenThemeDirectory {
+            get {
+                return ResourceManager.GetString("CustomTheme.Editor.OpenThemeDirectory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create New.
+        /// </summary>
+        public static string Common_CreateNew {
+            get {
+                return ResourceManager.GetString("Common.CreateNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import.
+        /// </summary>
+        public static string Common_Import {
+            get {
+                return ResourceManager.GetString("Common.Import", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add Custom Theme.
+        /// </summary>
+        public static string CustomTheme_Add_Title {
+            get {
+                return ResourceManager.GetString("CustomTheme.Add.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Template.
+        /// </summary>
+        public static string Common_Template {
+            get {
+                return ResourceManager.GetString("Common.Template", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name cannot be empty.
+        /// </summary>
+        public static string CustomTheme_Add_Errors_NameEmpty {
+            get {
+                return ResourceManager.GetString("CustomTheme.Add.Errors.NameEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name contains illegal characters.
+        /// </summary>
+        public static string CustomTheme_Add_Errors_NameIllegalCharacters {
+            get {
+                return ResourceManager.GetString("CustomTheme.Add.Errors.NameIllegalCharacters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name cannot be used.
+        /// </summary>
+        public static string CustomTheme_Add_Errors_NameReserved {
+            get {
+                return ResourceManager.GetString("CustomTheme.Add.Errors.NameReserved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unknown error.
+        /// </summary>
+        public static string CustomTheme_Add_Errors_Unknown {
+            get {
+                return ResourceManager.GetString("CustomTheme.Add.Errors.Unknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name is already in use.
+        /// </summary>
+        public static string CustomTheme_Add_Errors_NameTaken {
+            get {
+                return ResourceManager.GetString("CustomTheme.Add.Errors.NameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File must be a ZIP.
+        /// </summary>
+        public static string CustomTheme_Add_Errors_FileNotZip {
+            get {
+                return ResourceManager.GetString("CustomTheme.Add.Errors.FileNotZip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme file could not be found in the ZIP file.
+        /// </summary>
+        public static string CustomTheme_Add_Errors_ZipMissingThemeFile {
+            get {
+                return ResourceManager.GetString("CustomTheme.Add.Errors.ZipMissingThemeFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invalid or corrupted ZIP file.
+        /// </summary>
+        public static string CustomTheme_Add_Errors_ZipInvalidData {
+            get {
+                return ResourceManager.GetString("CustomTheme.Add.Errors.ZipInvalidData", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No custom theme selected.
+        /// </summary>
+        public static string CustomTheme_Errors_NoThemeSelected {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.NoThemeSelected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to setup custom bootstrapper: {0}. Defaulting to {1}..
+        /// </summary>
+        public static string CustomTheme_Errors_SetupFailed {
+            get {
+                return ResourceManager.GetString("CustomTheme.Errors.SetupFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No custom theme selected..
+        /// </summary>
+        public static string Menu_Appearance_CustomThemes_NoneSelected {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.CustomThemes.NoneSelected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename.
+        /// </summary>
+        public static string Common_Rename {
+            get {
+                return ResourceManager.GetString("Common.Rename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit.
+        /// </summary>
+        public static string Common_Edit {
+            get {
+                return ResourceManager.GetString("Common.Edit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to delete custom theme {0}: {1}.
+        /// </summary>
+        public static string Menu_Appearance_CustomThemes_DeleteFailed {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.CustomThemes.DeleteFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to rename custom theme {0}: {1}.
+        /// </summary>
+        public static string Menu_Appearance_CustomThemes_RenameFailed {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.CustomThemes.RenameFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Background updates.
+        /// </summary>
+        public static string Menu_Behaviour_BackgroundUpdates_Title {
+            get {
+                return ResourceManager.GetString("Menu.Behaviour.BackgroundUpdates.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update Roblox in the background instead of blocking launch when an update is available. At least 5GB of free storage space is required for this feature..
+        /// </summary>
+        public static string Menu_Behaviour_BackgroundUpdates_Description {
+            get {
+                return ResourceManager.GetString("Menu.Behaviour.BackgroundUpdates.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Put UI elements here.
+        /// </summary>
+        public static string CustomTheme_Templates_Blank_UIElements {
+            get {
+                return ResourceManager.GetString("CustomTheme.Templates.Blank.UIElements", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Examples of custom bootstrappers can be found at {0}.
+        /// </summary>
+        public static string CustomTheme_Templates_Blank_MoreExamples {
+            get {
+                return ResourceManager.GetString("CustomTheme.Templates.Blank.MoreExamples", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find more custom bootstrapper examples at {0}.
+        /// </summary>
+        public static string CustomTheme_Templates_Simple_MoreExamples {
+            get {
+                return ResourceManager.GetString("CustomTheme.Templates.Simple.MoreExamples", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom Theme {0}.
+        /// </summary>
+        public static string CustomTheme_DefaultName {
+            get {
+                return ResourceManager.GetString("CustomTheme.DefaultName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your theme has been saved!.
+        /// </summary>
+        public static string CustomTheme_Editor_Save_Success_Description {
+            get {
+                return ResourceManager.GetString("CustomTheme.Editor.Save.Success.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to preview theme: {0}.
+        /// </summary>
+        public static string CustomTheme_Editor_Errors_PreviewFailed {
+            get {
+                return ResourceManager.GetString("CustomTheme.Editor.Errors.PreviewFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shutting down {product}.
+        /// </summary>
+        public static string Bootstrapper_Status_ShuttingDown {
+            get {
+                return ResourceManager.GetString("Bootstrapper.Status.ShuttingDown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox Community.
+        /// </summary>
+        public static string LaunchMenu_RobloxCommunity {
+            get {
+                return ResourceManager.GetString("LaunchMenu.RobloxCommunity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Due to the [Fast Flag allowlist update]({0}), most custom Fast Flags will have no effect on the Roblox player..
+        /// </summary>
+        public static string Menu_FastFlagEditor_AllowlistInformation {
+            get {
+                return ResourceManager.GetString("Menu.FastFlagEditor.AllowlistInformation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Launch Roblox.
+        /// </summary>
+        public static string LaunchMenu_LaunchRoblox {
+            get {
+                return ResourceManager.GetString("LaunchMenu.LaunchRoblox", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Launch Roblox Studio.
+        /// </summary>
+        public static string LaunchMenu_LaunchRobloxStudio {
+            get {
+                return ResourceManager.GetString("LaunchMenu.LaunchRobloxStudio", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox Player.
+        /// </summary>
+        public static string Common_RobloxPlayer {
+            get {
+                return ResourceManager.GetString("Common.RobloxPlayer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox Studio.
+        /// </summary>
+        public static string Common_RobloxStudio {
+            get {
+                return ResourceManager.GetString("Common.RobloxStudio", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings.
+        /// </summary>
+        public static string Common_Settings {
+            get {
+                return ResourceManager.GetString("Common.Settings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What's New.
+        /// </summary>
+        public static string LaunchMenu_News_WhatsNew {
+            get {
+                return ResourceManager.GetString("LaunchMenu.News.WhatsNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More News.
+        /// </summary>
+        public static string LaunchMenu_News_More {
+            get {
+                return ResourceManager.GetString("LaunchMenu.News.More", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Newsfeed.
+        /// </summary>
+        public static string Menu_Bloxstrap_Newsfeed_Title {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.Newsfeed.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Launch.
+        /// </summary>
+        public static string Common_Launch {
+            get {
+                return ResourceManager.GetString("Common.Launch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to How to get the cookie: 1) Sign in to roblox.com in your browser. 2) Press F12 and open the Application tab. 3) Under Cookies, select https://www.roblox.com. 4) Copy the value of .ROBLOSECURITY and paste it below. This cookie is as powerful as your password - never share it with anyone or any other site..
+        /// </summary>
+        public static string Dialog_AddAccount_HowTo {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.HowTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox did not accept this cookie (401). Sign out and back in in your browser, then copy the cookie again..
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorUnauthorized {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorUnauthorized", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox blocked the request (403). Wait a while, make sure roblox.com loads normally in your browser, then try again..
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorForbidden {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorForbidden", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox is rate limiting requests (429). Wait a while and try again..
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorRateLimited {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorRateLimited", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not reach Roblox. Check your internet connection and try again..
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorNetwork {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorNetwork", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your saved accounts could not be loaded, so nothing was changed. The accounts file has been backed up; restart Tide and try again..
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorStoreUnreadable {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorStoreUnreadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy the JSON to the clipboard. {0}.
+        /// </summary>
         public static string Menu_FastFlagEditor_ClipboardCopyFailed {
             get {
                 return ResourceManager.GetString("Menu.FastFlagEditor.ClipboardCopyFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export / import settings.
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_Title {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save your Tide settings to a JSON file, restore them from a file, or bring them over from Bloxstrap or Voidstrap. Passwords, API keys and account cookies are never exported or overwritten..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_Description {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export to file.
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_ExportToFile {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ExportToFile", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import from file.
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_ImportFromFile {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ImportFromFile", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import from Bloxstrap.
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_ImportFromBloxstrap {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ImportFromBloxstrap", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import from Voidstrap.
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_ImportFromVoidstrap {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ImportFromVoidstrap", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings exported to: {0}.
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_ExportSuccess {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ExportSuccess", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not export the settings. {0}.
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_ExportFailed {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ExportFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file could not be read as settings. Nothing was changed. {0}.
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_InvalidFile {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.InvalidFile", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} settings were not found. Looked here: {1} {0} may not be installed, or it may keep its settings somewhere else. You can also use "Import from file" and pick the settings file yourself..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_NotFound {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.NotFound", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No settings could be imported from this file ({0} item(s) were skipped). Nothing was changed..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_NothingImported {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.NothingImported", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import settings from {0}? {1} setting(s) will be applied and {2} will be skipped (unknown or invalid). Your current settings will be overwritten, except passwords, API keys and account cookies, which are never changed by an import. If the file contains custom integrations, those programs will launch with Roblox..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_ConfirmMessage {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ConfirmMessage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings imported: {0} applied, {1} skipped..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_ResultMessage {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ResultMessage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to FastFlags: {0} applied, {1} skipped (invalid name or value)..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_FastFlagsNote {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.FastFlagsNote", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Some changes (such as language and theme) take effect after restarting Tide..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_RestartNote {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.RestartNote", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The imported settings could not be saved to disk, so they will be lost when Tide closes. Check that the Tide folder is writable and try the import again..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_SaveFailed {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.SaveFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can also drag and drop a settings JSON file onto this page to import it..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_DropHint {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.DropHint", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drop the settings JSON file to import it.
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_DropOverlay {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.DropOverlay", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please drop a single settings JSON file. Nothing was changed..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_DropMultipleFiles {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.DropMultipleFiles", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a settings JSON file (.json) can be imported this way. Nothing was changed..
+        /// </summary>
         public static string Menu_Bloxstrap_SettingsTransfer_DropNotJsonFile {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.DropNotJsonFile", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fetch from GitHub.
+        /// </summary>
         public static string Menu_FastFlagEditor_FetchFromGithub {
             get {
                 return ResourceManager.GetString("Menu.FastFlagEditor.FetchFromGithub", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fetch FastFlag preset from GitHub.
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Title {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste the URL of a JSON file in a GitHub repository (blob or raw URL) or a gist. Nothing is applied until you check the preview and confirm..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Description {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to https://github.com/owner/repo/blob/main/ClientAppSettings.json.
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_UrlPlaceholder {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.UrlPlaceholder", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fetch.
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_FetchButton {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.FetchButton", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fetching from GitHub....
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Fetching {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Fetching", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1} valid flag(s) will be applied. {2} invalid entries will be skipped, and {3} will overwrite current values..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_PreviewSummary {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.PreviewSummary", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This preset contains many flags. Only apply presets you understand; do not blindly apply configurations made by other people..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_LargeWarning {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.LargeWarning", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Skipped (invalid): {0}.
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_SkippedList {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.SkippedList", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to (overwrites current value).
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_OverwriteMarker {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.OverwriteMarker", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply.
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_ApplyButton {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.ApplyButton", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply {0} flag(s).
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_ApplyButtonWithCount {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.ApplyButtonWithCount", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Applied {0} FastFlag(s) from GitHub. {1} invalid entries were skipped. Save the settings to write them to disk..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Applied {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Applied", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That is not a supported GitHub URL. Paste a github.com blob/raw URL, a raw.githubusercontent.com URL, or a gist URL pointing at a JSON file..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_InvalidUrl {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.InvalidUrl", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The preset file was not found. Check the URL, and note that private repositories/gists need a GitHub API key with access..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_NotFound {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.NotFound", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub's API rate limit has been reached. Wait a while and try again, or set a GitHub API key in the manager to raise the limit..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_RateLimited {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.RateLimited", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub denied access to that file. Check the GitHub API key in the manager, or use a public repository/gist..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_AccessDenied {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.AccessDenied", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to fetch the preset from GitHub. Check your connection and try again..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_FetchFailed {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.FetchFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to fetch the preset from GitHub (HTTP {0}). Wait a while and try again..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_FetchFailedStatus {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.FetchFailedStatus", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That file is too large to be a FastFlag preset (over 1 MB)..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_TooLarge {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.TooLarge", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That gist contains several files ({0}). Open the specific file in the gist and paste its URL (with the #file-... part)..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_AmbiguousGist {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.AmbiguousGist", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The fetched file is not valid FastFlag JSON. Nothing was changed..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_NotJson {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.NotJson", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The fetched file contains no valid FastFlags ({0} invalid entries were skipped). Nothing was changed..
+        /// </summary>
         public static string Dialog_FastFlagPresetImport_Error_NoValidFlags {
             get {
                 return ResourceManager.GetString("Dialog.FastFlagPresetImport.Error.NoValidFlags", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New classic client available: {0}.
+        /// </summary>
         public static string Menu_Manager_Classic_NewClient {
             get {
                 return ResourceManager.GetString("Menu.Manager.Classic.NewClient", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New classic clients available: {0}.
+        /// </summary>
         public static string Menu_Manager_Classic_NewClients {
             get {
                 return ResourceManager.GetString("Menu.Manager.Classic.NewClients", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Signed in as {0}.
+        /// </summary>
         public static string Menu_Manager_GithubApiKey_SignedInAs {
             get {
                 return ResourceManager.GetString("Menu.Manager.GithubApiKey.SignedInAs", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh GitHub account.
+        /// </summary>
         public static string Menu_Manager_GithubApiKey_RefreshAccount {
             get {
                 return ResourceManager.GetString("Menu.Manager.GithubApiKey.RefreshAccount", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install a mod from GitHub.
+        /// </summary>
         public static string Menu_GithubPackages_Mod_Title {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Mod.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste a GitHub repository or release file URL. The latest release's zip file is installed into the Modifications folder, and updates are checked here..
+        /// </summary>
         public static string Menu_GithubPackages_Mod_Description {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Mod.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install a custom theme from GitHub.
+        /// </summary>
         public static string Menu_GithubPackages_Theme_Title {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Theme.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste a GitHub repository or release file URL. The latest release's zip file is installed as a custom theme, and updates are checked here..
+        /// </summary>
         public static string Menu_GithubPackages_Theme_Description {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Theme.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to https://github.com/owner/repository.
+        /// </summary>
         public static string Menu_GithubPackages_UrlPlaceholder {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.UrlPlaceholder", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install.
+        /// </summary>
         public static string Menu_GithubPackages_InstallButton {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.InstallButton", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check for updates.
+        /// </summary>
         public static string Menu_GithubPackages_CheckForUpdatesButton {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.CheckForUpdatesButton", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update.
+        /// </summary>
         public static string Menu_GithubPackages_UpdateButton {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.UpdateButton", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove from list.
+        /// </summary>
         public static string Menu_GithubPackages_ForgetButton {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.ForgetButton", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing installed from GitHub yet..
+        /// </summary>
         public static string Menu_GithubPackages_NoPackages {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.NoPackages", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update available: {0}.
+        /// </summary>
         public static string Menu_GithubPackages_UpdateAvailableBadge {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.UpdateAvailableBadge", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Looking up the release on GitHub....
+        /// </summary>
         public static string Menu_GithubPackages_Status_Resolving {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.Resolving", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading....
+        /// </summary>
         public static string Menu_GithubPackages_Status_Downloading {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.Downloading", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installing....
+        /// </summary>
         public static string Menu_GithubPackages_Status_Installing {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.Installing", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installation cancelled..
+        /// </summary>
         public static string Menu_GithubPackages_Status_Cancelled {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.Cancelled", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installed {0} ({1})..
+        /// </summary>
         public static string Menu_GithubPackages_Status_Installed {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.Installed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking for updates....
+        /// </summary>
         public static string Menu_GithubPackages_Status_Checking {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.Checking", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Everything is up to date..
+        /// </summary>
         public static string Menu_GithubPackages_Status_UpToDate {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.UpToDate", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} update(s) available..
+        /// </summary>
         public static string Menu_GithubPackages_Status_UpdatesAvailable {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.UpdatesAvailable", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The update check failed. Please try again later..
+        /// </summary>
         public static string Menu_GithubPackages_Status_CheckFailed {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.CheckFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Removed {0} from the list. Its files were left as they are..
+        /// </summary>
         public static string Menu_GithubPackages_Status_Forgotten {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Status.Forgotten", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install the mod "{0}" from {1}? Release: {2} File: {3} ({4}) Files to install: {5} Destination: the Modifications folder.
+        /// </summary>
         public static string Menu_GithubPackages_Confirm_Mod {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Confirm.Mod", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install the custom theme "{0}" from {1}? Release: {2} File: {3} ({4}) Files to install: {5} It will be selected as the current custom theme..
+        /// </summary>
         public static string Menu_GithubPackages_Confirm_Theme {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Confirm.Theme", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This replaces the installed version ({0}) with {1}..
+        /// </summary>
         public static string Menu_GithubPackages_Confirm_UpdateLine {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Confirm.UpdateLine", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Warning: {0} existing file(s) in the Modifications folder will be overwritten: {1}.
+        /// </summary>
         public static string Menu_GithubPackages_Confirm_OverwriteLine {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Confirm.OverwriteLine", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only install packages from sources you trust..
+        /// </summary>
         public static string Menu_GithubPackages_Confirm_TrustWarning {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Confirm.TrustWarning", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove "{0}" from this list? Its installed files will be left as they are, and updates will no longer be checked..
+        /// </summary>
         public static string Menu_GithubPackages_Confirm_Forget {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Confirm.Forget", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That does not look like a GitHub repository or release URL. Paste a URL like https://github.com/owner/repository.
+        /// </summary>
         public static string Menu_GithubPackages_Error_InvalidUrl {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.InvalidUrl", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The repository or release was not found on GitHub. Check the URL, and make sure the repository is public and has a release..
+        /// </summary>
         public static string Menu_GithubPackages_Error_NotFound {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.NotFound", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub refused the request. If you saved a GitHub API key, it may be invalid..
+        /// </summary>
         public static string Menu_GithubPackages_Error_AccessDenied {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.AccessDenied", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The GitHub API rate limit has been reached. Please wait a while and try again. Saving a GitHub API key raises the limit..
+        /// </summary>
         public static string Menu_GithubPackages_Error_RateLimited {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.RateLimited", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not reach GitHub. Check your internet connection and try again..
+        /// </summary>
         public static string Menu_GithubPackages_Error_Network {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.Network", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub returned an unexpected response ({0}). Please try again later..
+        /// </summary>
         public static string Menu_GithubPackages_Error_Http {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.Http", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The latest release has no zip file to install..
+        /// </summary>
         public static string Menu_GithubPackages_Error_NoZipAsset {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.NoZipAsset", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The release has several zip files and it is not clear which one to install: {0} Paste the direct URL of the file you want instead..
+        /// </summary>
         public static string Menu_GithubPackages_Error_AmbiguousAssets {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.AmbiguousAssets", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file "{0}" was not found in that release..
+        /// </summary>
         public static string Menu_GithubPackages_Error_AssetNotFound {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.AssetNotFound", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to "{0}" is not a zip file. Only zip files can be installed..
+        /// </summary>
         public static string Menu_GithubPackages_Error_UnsupportedAsset {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.UnsupportedAsset", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file is too large to install ({0}, limit {1})..
+        /// </summary>
         public static string Menu_GithubPackages_Error_TooLarge {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.TooLarge", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The downloaded file is not a valid or safe zip archive, so nothing was installed..
+        /// </summary>
         public static string Menu_GithubPackages_Error_InvalidArchive {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.InvalidArchive", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The downloaded zip file is empty, so nothing was installed..
+        /// </summary>
         public static string Menu_GithubPackages_Error_EmptyArchive {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.EmptyArchive", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That zip file does not contain a Theme.xml, so it is not a custom theme..
+        /// </summary>
         public static string Menu_GithubPackages_Error_NotTheme {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.NotTheme", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That zip file looks like a custom theme. Install it from the Appearance page instead..
+        /// </summary>
         public static string Menu_GithubPackages_Error_LooksLikeTheme {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.LooksLikeTheme", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The downloaded file does not match the checksum published on GitHub, so nothing was installed..
+        /// </summary>
         public static string Menu_GithubPackages_Error_DigestMismatch {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.DigestMismatch", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installation failed: {0}.
+        /// </summary>
         public static string Menu_GithubPackages_Error_InstallFailed {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.InstallFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The operation timed out. Check your internet connection and try again..
+        /// </summary>
         public static string Menu_GithubPackages_Error_TimedOut {
             get {
                 return ResourceManager.GetString("Menu.GithubPackages.Error.TimedOut", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back up to GitHub Gist.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_Title {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save your settings and FastFlags to a private (secret) Gist using your stored GitHub API key, or restore them from a Gist. Secrets such as passwords and API keys are never included..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_Description {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back up now.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_Backup {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.Backup", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore from last backup.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_RestoreSaved {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.RestoreSaved", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore from URL / ID.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_RestoreFromInput {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.RestoreFromInput", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste a Gist URL or ID.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_InputPlaceholder {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.InputPlaceholder", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last backup: {0}.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_LastBackup {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.LastBackup", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No backup yet.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_Never {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.Never", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Upload your settings and FastFlags to a private (secret) Gist? Anyone who knows the Gist link can view it. Passwords, API keys and account cookies are not included..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_ConfirmBackup {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.ConfirmBackup", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Backup complete. The Gist link has been copied to the clipboard..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_BackupSuccess {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.BackupSuccess", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No GitHub API key is stored. Add one in the Manager page first; it needs Gist permission (classic token: "gist" scope / fine-grained token: Gists, read and write)..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_NoToken {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.NoToken", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub refused the request. Your stored API key probably lacks Gist permission. Create a key with Gist access (classic token: "gist" scope / fine-grained token: Gists, read and write) and save it again in the Manager page..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_ScopeError {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.ScopeError", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub API rate limit reached. Please wait a while and try again..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_RateLimited {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.RateLimited", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gist operation failed: {0}.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_Failed {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.Failed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That does not look like a Gist URL or ID..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_InvalidInput {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.InvalidInput", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Gist could not be found. It may have been deleted, or your API key may not have access to it..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_NotFound {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.NotFound", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Gist does not contain a Tide settings file..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_NoSettingsFile {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.NoSettingsFile", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Gist file is too large to read through the API..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_Truncated {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.Truncated", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gist backup.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_RestoreSource {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.RestoreSource", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Share diagnostic logs via Gist.
+        /// </summary>
         public static string Menu_Bloxstrap_DiagnosticsGist_Title {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.DiagnosticsGist.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Upload sanitized settings, FastFlags and logs to a private (secret) Gist and copy the link for support. Passwords, API keys and cookies are removed before uploading..
+        /// </summary>
         public static string Menu_Bloxstrap_DiagnosticsGist_Description {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.DiagnosticsGist.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Upload diagnostics.
+        /// </summary>
         public static string Menu_Bloxstrap_DiagnosticsGist_Upload {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.DiagnosticsGist.Upload", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Upload diagnostic logs to a private (secret) Gist? Anyone who knows the link can view them. Settings are sanitized and known secret patterns in logs are redacted, but please only share the link with people you trust..
+        /// </summary>
         public static string Menu_Bloxstrap_DiagnosticsGist_Confirm {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.DiagnosticsGist.Confirm", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Upload complete. The link has been copied to the clipboard..
+        /// </summary>
         public static string Menu_Bloxstrap_DiagnosticsGist_Success {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.DiagnosticsGist.Success", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy link.
+        /// </summary>
         public static string Menu_Bloxstrap_DiagnosticsGist_CopyLink {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.DiagnosticsGist.CopyLink", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Working….
+        /// </summary>
         public static string Menu_Bloxstrap_Gist_Working {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.Gist.Working", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy link.
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_CopyLink {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.CopyLink", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Backup complete. Copy the link below if you need it..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_BackupSuccessNoCopy {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.BackupSuccessNoCopy", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Upload complete. Copy the link below to share it..
+        /// </summary>
         public static string Menu_Bloxstrap_DiagnosticsGist_SuccessNoCopy {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.DiagnosticsGist.SuccessNoCopy", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not reach GitHub. Check your connection and try again..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_NetworkError {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.NetworkError", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub returned an unexpected response..
+        /// </summary>
         public static string Menu_Bloxstrap_GistBackup_UnexpectedResponse {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.GistBackup.UnexpectedResponse", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Log redaction failed, so nothing was uploaded..
+        /// </summary>
         public static string Menu_Bloxstrap_DiagnosticsGist_RedactionFailed {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.DiagnosticsGist.RedactionFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy the link to the clipboard..
+        /// </summary>
         public static string Menu_Bloxstrap_Gist_CopyFailed {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.Gist.CopyFailed", resourceCulture);
             }
         }
-
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} Robux.
+        /// </summary>
         public static string Menu_AccountAssets_BalanceFormat {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.BalanceFormat", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to load the Robux balance..
+        /// </summary>
         public static string Menu_AccountAssets_BalanceLoadFailed {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.BalanceLoadFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Robux balance.
+        /// </summary>
         public static string Menu_AccountAssets_BalanceTitle {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.BalanceTitle", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to See the Robux balance and inventory of the active account..
+        /// </summary>
         public static string Menu_AccountAssets_Description {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No items to show..
+        /// </summary>
         public static string Menu_AccountAssets_Empty {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.Empty", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accessories.
+        /// </summary>
         public static string Menu_AccountAssets_FilterAccessories {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.FilterAccessories", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All.
+        /// </summary>
         public static string Menu_AccountAssets_FilterAll {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.FilterAll", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Animations.
+        /// </summary>
         public static string Menu_AccountAssets_FilterAnimations {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.FilterAnimations", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Body.
+        /// </summary>
         public static string Menu_AccountAssets_FilterBody {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.FilterBody", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clothing.
+        /// </summary>
         public static string Menu_AccountAssets_FilterClothing {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.FilterClothing", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Creations.
+        /// </summary>
         public static string Menu_AccountAssets_FilterCreations {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.FilterCreations", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Emotes.
+        /// </summary>
         public static string Menu_AccountAssets_FilterEmotes {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.FilterEmotes", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gear.
+        /// </summary>
         public static string Menu_AccountAssets_FilterGear {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.FilterGear", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Category.
+        /// </summary>
         public static string Menu_AccountAssets_FilterLabel {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.FilterLabel", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The active account's login has expired. Add the account again on the Accounts page..
+        /// </summary>
         public static string Menu_AccountAssets_InvalidCookie {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.InvalidCookie", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to load the inventory..
+        /// </summary>
         public static string Menu_AccountAssets_InventoryLoadFailed {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.InventoryLoadFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inventory.
+        /// </summary>
         public static string Menu_AccountAssets_InventoryTitle {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.InventoryTitle", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load more.
+        /// </summary>
         public static string Menu_AccountAssets_LoadMore {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.LoadMore", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No account is registered with Tide. Add an account on the Accounts page to see its balance and inventory here..
+        /// </summary>
         public static string Menu_AccountAssets_NoAccount {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.NoAccount", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account's inventory is private, so it can't be shown here..
+        /// </summary>
         public static string Menu_AccountAssets_PrivacyRestricted {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.PrivacyRestricted", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox is rate limiting requests. Wait a while and try again..
+        /// </summary>
         public static string Menu_AccountAssets_RateLimited {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.RateLimited", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox is rate limiting requests. Try again in {0} seconds..
+        /// </summary>
         public static string Menu_AccountAssets_RateLimitedRetryAfter {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.RateLimitedRetryAfter", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
         public static string Menu_AccountAssets_Refresh {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.Refresh", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Showing {0} items.
+        /// </summary>
         public static string Menu_AccountAssets_ShownCount {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.ShownCount", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account assets.
+        /// </summary>
         public static string Menu_AccountAssets_Title {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Animation.
+        /// </summary>
         public static string Menu_AccountAssets_TypeAnimation {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeAnimation", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio.
+        /// </summary>
         public static string Menu_AccountAssets_TypeAudio {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeAudio", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back accessory.
+        /// </summary>
         public static string Menu_AccountAssets_TypeBackAccessory {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeBackAccessory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Body part.
+        /// </summary>
         public static string Menu_AccountAssets_TypeBodyPart {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeBodyPart", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Decal.
+        /// </summary>
         public static string Menu_AccountAssets_TypeDecal {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeDecal", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dynamic head.
+        /// </summary>
         public static string Menu_AccountAssets_TypeDynamicHead {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeDynamicHead", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Emote.
+        /// </summary>
         public static string Menu_AccountAssets_TypeEmote {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeEmote", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Eyebrow accessory.
+        /// </summary>
         public static string Menu_AccountAssets_TypeEyebrowAccessory {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeEyebrowAccessory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Eyelash accessory.
+        /// </summary>
         public static string Menu_AccountAssets_TypeEyelashAccessory {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeEyelashAccessory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Face.
+        /// </summary>
         public static string Menu_AccountAssets_TypeFace {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeFace", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Face accessory.
+        /// </summary>
         public static string Menu_AccountAssets_TypeFaceAccessory {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeFaceAccessory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Front accessory.
+        /// </summary>
         public static string Menu_AccountAssets_TypeFrontAccessory {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeFrontAccessory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gear.
+        /// </summary>
         public static string Menu_AccountAssets_TypeGear {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeGear", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hair.
+        /// </summary>
         public static string Menu_AccountAssets_TypeHair {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeHair", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hat.
+        /// </summary>
         public static string Menu_AccountAssets_TypeHat {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeHat", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Head.
+        /// </summary>
         public static string Menu_AccountAssets_TypeHead {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeHead", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Layered clothing.
+        /// </summary>
         public static string Menu_AccountAssets_TypeLayeredClothing {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeLayeredClothing", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mesh part.
+        /// </summary>
         public static string Menu_AccountAssets_TypeMeshPart {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeMeshPart", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Model.
+        /// </summary>
         public static string Menu_AccountAssets_TypeModel {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeModel", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Neck accessory.
+        /// </summary>
         public static string Menu_AccountAssets_TypeNeckAccessory {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeNeckAccessory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other.
+        /// </summary>
         public static string Menu_AccountAssets_TypeOther {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeOther", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Package.
+        /// </summary>
         public static string Menu_AccountAssets_TypePackage {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypePackage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pants.
+        /// </summary>
         public static string Menu_AccountAssets_TypePants {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypePants", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Plugin.
+        /// </summary>
         public static string Menu_AccountAssets_TypePlugin {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypePlugin", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shirt.
+        /// </summary>
         public static string Menu_AccountAssets_TypeShirt {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeShirt", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shoulder accessory.
+        /// </summary>
         public static string Menu_AccountAssets_TypeShoulderAccessory {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeShoulderAccessory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to T-shirt.
+        /// </summary>
         public static string Menu_AccountAssets_TypeTShirt {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeTShirt", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Video.
+        /// </summary>
         public static string Menu_AccountAssets_TypeVideo {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeVideo", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waist accessory.
+        /// </summary>
         public static string Menu_AccountAssets_TypeWaistAccessory {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.TypeWaistAccessory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Item {0}.
+        /// </summary>
         public static string Menu_AccountAssets_UnknownItem {
             get {
                 return ResourceManager.GetString("Menu.AccountAssets.UnknownItem", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to by {0}.
+        /// </summary>
         public static string Menu_GameExplorer_Creator {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Creator", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search for games, rejoin ones you played recently, and browse public servers..
+        /// </summary>
         public static string Menu_GameExplorer_Description {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Joining game....
+        /// </summary>
         public static string Menu_GameExplorer_Joining {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Joining", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load more.
+        /// </summary>
         public static string Menu_GameExplorer_LoadMore {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.LoadMore", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} players online.
+        /// </summary>
         public static string Menu_GameExplorer_PlayersOnline {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.PlayersOnline", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox is rate limiting requests. Try again in {0} seconds..
+        /// </summary>
         public static string Menu_GameExplorer_RateLimited {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.RateLimited", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox is rate limiting requests. Wait a while and try again..
+        /// </summary>
         public static string Menu_GameExplorer_RateLimitedGeneric {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.RateLimitedGeneric", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Games you played recently. Rejoin returns to the same server when it's still available..
+        /// </summary>
         public static string Menu_GameExplorer_Recent_Description {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Recent.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No recently played games yet..
+        /// </summary>
         public static string Menu_GameExplorer_Recent_Empty {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Recent.Empty", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last played {0}.
+        /// </summary>
         public static string Menu_GameExplorer_Recent_LastPlayed {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Recent.LastPlayed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading recently played games....
+        /// </summary>
         public static string Menu_GameExplorer_Recent_Loading {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Recent.Loading", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rejoin.
+        /// </summary>
         public static string Menu_GameExplorer_Recent_Rejoin {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Recent.Rejoin", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recently played.
+        /// </summary>
         public static string Menu_GameExplorer_Recent_Title {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Recent.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a game name to search..
+        /// </summary>
         public static string Menu_GameExplorer_Search_EnterQuery {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Search.EnterQuery", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The search failed. Please try again later..
+        /// </summary>
         public static string Menu_GameExplorer_Search_Failed {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Search.Failed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No games matched your search..
+        /// </summary>
         public static string Menu_GameExplorer_Search_NoResults {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Search.NoResults", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search games by name.
+        /// </summary>
         public static string Menu_GameExplorer_Search_Placeholder {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Search.Placeholder", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Searching....
+        /// </summary>
         public static string Menu_GameExplorer_Search_Searching {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Search.Searching", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search games.
+        /// </summary>
         public static string Menu_GameExplorer_Search_Title {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Search.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Servers.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Button {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Button", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Close {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Close", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Public servers for the selected game. Join one directly, or change the sort order by player count..
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Description {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No public servers found..
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Empty {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Empty", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to load servers. Please try again later..
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Failed {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Failed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} FPS.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Fps {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Fps", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Full.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Full {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Full", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading servers....
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Loading {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Loading", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ping {0} ms.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Ping {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Ping", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}/{1} players.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Players {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Players", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Server {0}.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_ServerTitle {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.ServerTitle", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fewest players first.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_SortFewestPlayers {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.SortFewestPlayers", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Most players first.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_SortMostPlayers {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.SortMostPlayers", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Public servers.
+        /// </summary>
         public static string Menu_GameExplorer_Servers_Title {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Servers.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game explorer.
+        /// </summary>
         public static string Menu_GameExplorer_Title {
             get {
                 return ResourceManager.GetString("Menu.GameExplorer.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create shortcut.
+        /// </summary>
         public static string Menu_Games_DesktopShortcut_Create {
             get {
                 return ResourceManager.GetString("Menu.Games.DesktopShortcut.Create", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A shortcut for {0} was created on the desktop..
+        /// </summary>
         public static string Menu_Games_DesktopShortcut_Created {
             get {
                 return ResourceManager.GetString("Menu.Games.DesktopShortcut.Created", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Play {0} on Roblox with Tide.
+        /// </summary>
         public static string Menu_Games_DesktopShortcut_Description {
             get {
                 return ResourceManager.GetString("Menu.Games.DesktopShortcut.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to create the shortcut..
+        /// </summary>
         public static string Menu_Games_DesktopShortcut_Failed {
             get {
                 return ResourceManager.GetString("Menu.Games.DesktopShortcut.Failed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox game {0}.
+        /// </summary>
         public static string Menu_Games_DesktopShortcut_FallbackName {
             get {
                 return ResourceManager.GetString("Menu.Games.DesktopShortcut.FallbackName", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to "{0}" already exists on the desktop. Replace it?.
+        /// </summary>
         public static string Menu_Games_DesktopShortcut_OverwriteConfirm {
             get {
                 return ResourceManager.GetString("Menu.Games.DesktopShortcut.OverwriteConfirm", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Also notify when a new event is announced for a favorite game..
+        /// </summary>
         public static string Menu_Integrations_FavoriteEvents_Description {
             get {
                 return ResourceManager.GetString("Menu.Integrations.FavoriteEvents.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notify about favorite game events.
+        /// </summary>
         public static string Menu_Integrations_FavoriteEvents_Title {
             get {
                 return ResourceManager.GetString("Menu.Integrations.FavoriteEvents.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a Windows notification when a favorite game is updated..
+        /// </summary>
         public static string Menu_Integrations_FavoriteNotifications_Description {
             get {
                 return ResourceManager.GetString("Menu.Integrations.FavoriteNotifications.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notify about favorite game updates.
+        /// </summary>
         public static string Menu_Integrations_FavoriteNotifications_Title {
             get {
                 return ResourceManager.GetString("Menu.Integrations.FavoriteNotifications.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Also notify when a friend who is already playing switches to a different game..
+        /// </summary>
         public static string Menu_Integrations_FriendGameChange_Description {
             get {
                 return ResourceManager.GetString("Menu.Integrations.FriendGameChange.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notify when friends change games.
+        /// </summary>
         public static string Menu_Integrations_FriendGameChange_Title {
             get {
                 return ResourceManager.GetString("Menu.Integrations.FriendGameChange.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a Windows notification when a friend starts playing a game..
+        /// </summary>
         public static string Menu_Integrations_FriendNotifications_Description {
             get {
                 return ResourceManager.GetString("Menu.Integrations.FriendNotifications.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notify when friends start playing.
+        /// </summary>
         public static string Menu_Integrations_FriendNotifications_Title {
             get {
                 return ResourceManager.GetString("Menu.Integrations.FriendNotifications.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Get a Windows notification when friends start playing or your favorite games change. Notifications only appear while Tide is running..
+        /// </summary>
         public static string Menu_Integrations_Notifications_Description {
             get {
                 return ResourceManager.GetString("Menu.Integrations.Notifications.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notifications.
+        /// </summary>
         public static string Menu_Integrations_Notifications_Title {
             get {
                 return ResourceManager.GetString("Menu.Integrations.Notifications.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear key.
+        /// </summary>
         public static string Menu_Integrations_ServerLocationKey_Clear {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ServerLocationKey.Clear", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ipgeolocation.io requires an API key. Create a free account at ipgeolocation.io, copy your API key, and save it here. The key is stored encrypted on this PC and is never shown in logs or settings exports. Without a valid key, the server region simply shows as unavailable..
+        /// </summary>
         public static string Menu_Integrations_ServerLocationKey_Description {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ServerLocationKey.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That does not look like a valid API key. Paste the key exactly as shown on ipgeolocation.io, without spaces..
+        /// </summary>
         public static string Menu_Integrations_ServerLocationKey_Invalid {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ServerLocationKey.Invalid", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No API key saved yet. The server region will be unavailable until you save one..
+        /// </summary>
         public static string Menu_Integrations_ServerLocationKey_Missing {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ServerLocationKey.Missing", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ipgeolocation.io API key.
+        /// </summary>
         public static string Menu_Integrations_ServerLocationKey_Placeholder {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ServerLocationKey.Placeholder", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save key.
+        /// </summary>
         public static string Menu_Integrations_ServerLocationKey_Save {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ServerLocationKey.Save", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An API key is saved. If the region still does not show, the key may be invalid or out of quota..
+        /// </summary>
         public static string Menu_Integrations_ServerLocationKey_Saved {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ServerLocationKey.Saved", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Which service resolves the server region. ipinfo.io needs no key. ipgeolocation.io needs your own API key below..
+        /// </summary>
         public static string Menu_Integrations_ServerLocationProvider_Description {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ServerLocationProvider.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Server location provider.
+        /// </summary>
         public static string Menu_Integrations_ServerLocationProvider_Title {
             get {
                 return ResourceManager.GetString("Menu.Integrations.ServerLocationProvider.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clean up {0} old version(s) ({1}).
+        /// </summary>
         public static string Menu_Manager_Disk_CleanupButton {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.CleanupButton", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete {0} old version folder(s) and free up {1}? Only folders that are not in use will be deleted. The current and latest versions are kept..
+        /// </summary>
         public static string Menu_Manager_Disk_CleanupConfirm {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.CleanupConfirm", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted {0} old version folder(s) and freed up {1}..
+        /// </summary>
         public static string Menu_Manager_Disk_CleanupDone {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.CleanupDone", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no old version folders that can be safely deleted..
+        /// </summary>
         public static string Menu_Manager_Disk_CleanupNone {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.CleanupNone", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted {0} old version folder(s) and freed up {1}. {2} folder(s) were kept because they could not be deleted or were no longer safe to delete..
+        /// </summary>
         public static string Menu_Manager_Disk_CleanupPartial {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.CleanupPartial", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An installation or update is in progress, so old versions cannot be cleaned up right now..
+        /// </summary>
         public static string Menu_Manager_Disk_DeploymentInProgress {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.DeploymentInProgress", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to See how much space the Roblox version folders use, and delete old versions that are no longer needed. The current version, the latest version, and anything in use are always kept..
+        /// </summary>
         public static string Menu_Manager_Disk_Description {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Incomplete.
+        /// </summary>
         public static string Menu_Manager_Disk_IncompleteFolder {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.IncompleteFolder", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kept — installation in progress.
+        /// </summary>
         public static string Menu_Manager_Disk_KeptDeployment {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.KeptDeployment", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kept — latest version.
+        /// </summary>
         public static string Menu_Manager_Disk_KeptLatest {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.KeptLatest", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kept — contains a link.
+        /// </summary>
         public static string Menu_Manager_Disk_KeptLink {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.KeptLink", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kept — in use.
+        /// </summary>
         public static string Menu_Manager_Disk_KeptRunning {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.KeptRunning", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kept — install state unavailable.
+        /// </summary>
         public static string Menu_Manager_Disk_KeptStateUnavailable {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.KeptStateUnavailable", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No old version folders were found..
+        /// </summary>
         public static string Menu_Manager_Disk_NoOldVersions {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.NoOldVersions", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Old versions.
+        /// </summary>
         public static string Menu_Manager_Disk_OldVersions {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.OldVersions", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other files in these folders ({0}) are not version folders and are left as they are..
+        /// </summary>
         public static string Menu_Manager_Disk_OtherKept {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.OtherKept", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to One of the version folders is a link, so its size could not be measured and it will not be cleaned up..
+        /// </summary>
         public static string Menu_Manager_Disk_RootLinkWarning {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.RootLinkWarning", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}.
+        /// </summary>
         public static string Menu_Manager_Disk_RootUsage {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.RootUsage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Safe to delete.
+        /// </summary>
         public static string Menu_Manager_Disk_SafeToDelete {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.SafeToDelete", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The saved install state could not be read, so cleanup is unavailable until it can be checked..
+        /// </summary>
         public static string Menu_Manager_Disk_StateUnavailable {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.StateUnavailable", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disk usage.
+        /// </summary>
         public static string Menu_Manager_Disk_Title {
             get {
                 return ResourceManager.GetString("Menu.Manager.Disk.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A new version of {0} is available. Open the Manager in Tide to update..
+        /// </summary>
         public static string Menu_Manager_UpdateBalloonMessage {
             get {
                 return ResourceManager.GetString("Menu.Manager.UpdateBalloonMessage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox update available.
+        /// </summary>
         public static string Menu_Manager_UpdateBalloonTitle {
             get {
                 return ResourceManager.GetString("Menu.Manager.UpdateBalloonTitle", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A new version of {0} is available..
+        /// </summary>
         public static string Menu_Manager_UpdateBanner {
             get {
                 return ResourceManager.GetString("Menu.Manager.UpdateBanner", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} item(s) found.
+        /// </summary>
         public static string Menu_Media_Count {
             get {
                 return ResourceManager.GetString("Menu.Media.Count", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
         public static string Menu_Media_Delete {
             get {
                 return ResourceManager.GetString("Menu.Media.Delete", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move "{0}" to the Recycle Bin?.
+        /// </summary>
         public static string Menu_Media_DeleteConfirm {
             get {
                 return ResourceManager.GetString("Menu.Media.DeleteConfirm", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file could not be deleted. {0}.
+        /// </summary>
         public static string Menu_Media_DeleteFailed {
             get {
                 return ResourceManager.GetString("Menu.Media.DeleteFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to "{0}" could not be moved to the Recycle Bin. {1} Delete it permanently instead? This cannot be undone..
+        /// </summary>
         public static string Menu_Media_DeletePermanentConfirm {
             get {
                 return ResourceManager.GetString("Menu.Media.DeletePermanentConfirm", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Adjust the Roblox volume and browse the screenshots and recordings Roblox has saved..
+        /// </summary>
         public static string Menu_Media_Description {
             get {
                 return ResourceManager.GetString("Menu.Media.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No screenshots or recordings were found. Anything Roblox saves will show up here..
+        /// </summary>
         public static string Menu_Media_Empty {
             get {
                 return ResourceManager.GetString("Menu.Media.Empty", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The gallery could not be loaded: {0}.
+        /// </summary>
         public static string Menu_Media_Error {
             get {
                 return ResourceManager.GetString("Menu.Media.Error", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All.
+        /// </summary>
         public static string Menu_Media_Filter_All {
             get {
                 return ResourceManager.GetString("Menu.Media.Filter.All", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Images.
+        /// </summary>
         public static string Menu_Media_Filter_Images {
             get {
                 return ResourceManager.GetString("Menu.Media.Filter.Images", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Videos.
+        /// </summary>
         public static string Menu_Media_Filter_Videos {
             get {
                 return ResourceManager.GetString("Menu.Media.Filter.Videos", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Screenshots and recordings saved by Roblox, newest first..
+        /// </summary>
         public static string Menu_Media_Gallery_Description {
             get {
                 return ResourceManager.GetString("Menu.Media.Gallery.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gallery.
+        /// </summary>
         public static string Menu_Media_Gallery_Title {
             get {
                 return ResourceManager.GetString("Menu.Media.Gallery.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image.
+        /// </summary>
         public static string Menu_Media_KindImage {
             get {
                 return ResourceManager.GetString("Menu.Media.KindImage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Video.
+        /// </summary>
         public static string Menu_Media_KindVideo {
             get {
                 return ResourceManager.GetString("Menu.Media.KindVideo", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading....
+        /// </summary>
         public static string Menu_Media_Loading {
             get {
                 return ResourceManager.GetString("Menu.Media.Loading", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No Roblox screenshot or recording folders were found on this PC..
+        /// </summary>
         public static string Menu_Media_NoFolders {
             get {
                 return ResourceManager.GetString("Menu.Media.NoFolders", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open.
+        /// </summary>
         public static string Menu_Media_Open {
             get {
                 return ResourceManager.GetString("Menu.Media.Open", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file could not be opened. {0}.
+        /// </summary>
         public static string Menu_Media_OpenFailed {
             get {
                 return ResourceManager.GetString("Menu.Media.OpenFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
         public static string Menu_Media_Refresh {
             get {
                 return ResourceManager.GetString("Menu.Media.Refresh", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show in folder.
+        /// </summary>
         public static string Menu_Media_Reveal {
             get {
                 return ResourceManager.GetString("Menu.Media.Reveal", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file could not be shown in its folder. {0}.
+        /// </summary>
         public static string Menu_Media_RevealFailed {
             get {
                 return ResourceManager.GetString("Menu.Media.RevealFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Searched folders: {0}.
+        /// </summary>
         public static string Menu_Media_SearchedFolders {
             get {
                 return ResourceManager.GetString("Menu.Media.SearchedFolders", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Media.
+        /// </summary>
         public static string Menu_Media_Title {
             get {
                 return ResourceManager.GetString("Menu.Media.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Showing the newest {0} of {1} item(s).
+        /// </summary>
         public static string Menu_Media_Truncated {
             get {
                 return ResourceManager.GetString("Menu.Media.Truncated", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change the volume of Roblox only, without affecting other apps..
+        /// </summary>
         public static string Menu_Media_Volume_Description {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The volume above is applied again whenever Roblox starts, even if Windows or Roblox changes it..
+        /// </summary>
         public static string Menu_Media_Volume_Keep_Description {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.Keep.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep Roblox at this volume.
+        /// </summary>
         public static string Menu_Media_Volume_Keep_Title {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.Keep.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Volume.
+        /// </summary>
         public static string Menu_Media_Volume_Level {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.Level", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mute Roblox.
+        /// </summary>
         public static string Menu_Media_Volume_Muted {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.Muted", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking the Roblox volume....
+        /// </summary>
         public static string Menu_Media_Volume_StatusChecking {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.StatusChecking", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Roblox volume could not be read: {0}.
+        /// </summary>
         public static string Menu_Media_Volume_StatusError {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.StatusError", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox is running, but it has no audio session yet. The volume will apply once it makes sound..
+        /// </summary>
         public static string Menu_Media_Volume_StatusNoSession {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.StatusNoSession", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox is not running. The volume will apply the next time it starts..
+        /// </summary>
         public static string Menu_Media_Volume_StatusNotRunning {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.StatusNotRunning", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox is running ({0} audio session(s))..
+        /// </summary>
         public static string Menu_Media_Volume_StatusRunning {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.StatusRunning", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox volume.
+        /// </summary>
         public static string Menu_Media_Volume_Title {
             get {
                 return ResourceManager.GetString("Menu.Media.Volume.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to AC power (not charging).
+        /// </summary>
         public static string Menu_PcSpecs_BatteryAcNotCharging {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryAcNotCharging", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to AC power (charging paused near the charge limit).
+        /// </summary>
+        public static string Menu_PcSpecs_BatteryAcChargeLimit {
+            get {
+                return ResourceManager.GetString("Menu.PcSpecs.BatteryAcChargeLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to AC power connected.
+        /// </summary>
         public static string Menu_PcSpecs_BatteryAcPower {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryAcPower", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Charge.
+        /// </summary>
         public static string Menu_PcSpecs_BatteryCharge {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryCharge", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Charging.
+        /// </summary>
         public static string Menu_PcSpecs_BatteryCharging {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryCharging", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} h {1} min.
+        /// </summary>
         public static string Menu_PcSpecs_BatteryDurationValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryDurationValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Full-charge life.
+        /// </summary>
         public static string Menu_PcSpecs_BatteryFullLifeTime {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryFullLifeTime", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No battery installed.
+        /// </summary>
         public static string Menu_PcSpecs_BatteryNone {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryNone", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On battery power.
+        /// </summary>
         public static string Menu_PcSpecs_BatteryOnBattery {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryOnBattery", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remaining time.
+        /// </summary>
         public static string Menu_PcSpecs_BatteryRemainingTime {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryRemainingTime", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status.
+        /// </summary>
         public static string Menu_PcSpecs_BatteryStatus {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BatteryStatus", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BIOS release date.
+        /// </summary>
         public static string Menu_PcSpecs_BiosReleaseDate {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BiosReleaseDate", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BIOS vendor.
+        /// </summary>
         public static string Menu_PcSpecs_BiosVendor {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BiosVendor", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BIOS version.
+        /// </summary>
         public static string Menu_PcSpecs_BiosVersion {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BiosVersion", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Motherboard manufacturer.
+        /// </summary>
         public static string Menu_PcSpecs_BoardManufacturer {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BoardManufacturer", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Motherboard model.
+        /// </summary>
         public static string Menu_PcSpecs_BoardProduct {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BoardProduct", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Motherboard version.
+        /// </summary>
         public static string Menu_PcSpecs_BoardVersion {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BoardVersion", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}%).
+        /// </summary>
         public static string Menu_PcSpecs_BytesPercentValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.BytesPercentValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All-in-one.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisAllInOne {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisAllInOne", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Convertible.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisConvertible {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisConvertible", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Desktop.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisDesktop {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisDesktop", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Detachable.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisDetachable {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisDetachable", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Laptop.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisLaptop {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisLaptop", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mini PC.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisMiniPc {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisMiniPc", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mini tower.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisMiniTower {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisMiniTower", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notebook.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisNotebook {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisNotebook", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tablet.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisTablet {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisTablet", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tower.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisTower {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisTower", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chassis type.
+        /// </summary>
         public static string Menu_PcSpecs_ChassisType {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ChassisType", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:0.00} GHz ({1} MHz).
+        /// </summary>
         public static string Menu_PcSpecs_ClockValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ClockValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PC specifications copied to the clipboard..
+        /// </summary>
         public static string Menu_PcSpecs_Copied {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.Copied", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy specs.
+        /// </summary>
         public static string Menu_PcSpecs_Copy {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.Copy", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to copy the PC specifications to the clipboard..
+        /// </summary>
         public static string Menu_PcSpecs_CopyFailed {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CopyFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PC specifications.
+        /// </summary>
         public static string Menu_PcSpecs_CopyTitle {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CopyTitle", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Architecture.
+        /// </summary>
         public static string Menu_PcSpecs_CpuArchitecture {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuArchitecture", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Base clock.
+        /// </summary>
         public static string Menu_PcSpecs_CpuBaseClock {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuBaseClock", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to L{0} cache.
+        /// </summary>
         public static string Menu_PcSpecs_CpuCacheLabel {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuCacheLabel", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} total ({1} × {2}).
+        /// </summary>
         public static string Menu_PcSpecs_CpuCacheValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuCacheValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cores / threads.
+        /// </summary>
         public static string Menu_PcSpecs_CpuCores {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuCores", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} cores / {1} threads.
+        /// </summary>
         public static string Menu_PcSpecs_CpuCoresValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuCoresValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current clock.
+        /// </summary>
         public static string Menu_PcSpecs_CpuCurrentClock {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuCurrentClock", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} cores ({1} performance + {2} efficiency) / {3} threads.
+        /// </summary>
         public static string Menu_PcSpecs_CpuHybridCoresValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuHybridCoresValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum clock.
+        /// </summary>
         public static string Menu_PcSpecs_CpuMaxClock {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuMaxClock", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Model.
+        /// </summary>
         public static string Menu_PcSpecs_CpuModel {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuModel", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to NUMA nodes.
+        /// </summary>
         public static string Menu_PcSpecs_CpuNumaNodes {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuNumaNodes", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Socket.
+        /// </summary>
         public static string Menu_PcSpecs_CpuSocket {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuSocket", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sockets.
+        /// </summary>
         public static string Menu_PcSpecs_CpuSockets {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuSockets", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} threads.
+        /// </summary>
         public static string Menu_PcSpecs_CpuThreadsValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuThreadsValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vendor.
+        /// </summary>
         public static string Menu_PcSpecs_CpuVendor {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.CpuVendor", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Detailed specifications of this PC. Serial numbers, MAC addresses, and IP addresses are never shown or copied..
+        /// </summary>
         public static string Menu_PcSpecs_Description {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Feature level.
+        /// </summary>
         public static string Menu_PcSpecs_DirectXFeatureLevel {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DirectXFeatureLevel", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Note.
+        /// </summary>
         public static string Menu_PcSpecs_DirectXNote {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DirectXNote", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Runtime version (registry).
+        /// </summary>
         public static string Menu_PcSpecs_DirectXRegistryVersion {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DirectXRegistryVersion", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version.
+        /// </summary>
         public static string Menu_PcSpecs_DirectXVersion {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DirectXVersion", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No hardware Direct3D device was available, so the software renderer (WARP) was used; the feature level may not reflect the GPU..
+        /// </summary>
         public static string Menu_PcSpecs_DirectXWarpNote {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DirectXWarpNote", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Graphics adapter.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayAdapter {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayAdapter", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Color depth.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayColorDepth {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayColorDepth", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}-bit.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayColorDepthValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayColorDepthValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Display {0}.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayHeader {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayHeader", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Monitor.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayMonitor {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayMonitor", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Position.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayPosition {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayPosition", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ({0}, {1}).
+        /// </summary>
         public static string Menu_PcSpecs_DisplayPositionValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayPositionValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (primary).
+        /// </summary>
         public static string Menu_PcSpecs_DisplayPrimaryHeader {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayPrimaryHeader", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh rate.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayRefreshRate {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayRefreshRate", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} Hz.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayRefreshValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayRefreshValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Resolution.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayResolution {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayResolution", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} × {1}.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayResolutionValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayResolutionValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Scaling.
+        /// </summary>
         public static string Menu_PcSpecs_DisplayScaling {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.DisplayScaling", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Driving a display.
+        /// </summary>
         public static string Menu_PcSpecs_GpuActive {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.GpuActive", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Driver date.
+        /// </summary>
         public static string Menu_PcSpecs_GpuDriverDate {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.GpuDriverDate", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Driver version.
+        /// </summary>
         public static string Menu_PcSpecs_GpuDriverVersion {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.GpuDriverVersion", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Model.
+        /// </summary>
         public static string Menu_PcSpecs_GpuModel {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.GpuModel", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Driver provider.
+        /// </summary>
         public static string Menu_PcSpecs_GpuProvider {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.GpuProvider", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VRAM.
+        /// </summary>
         public static string Menu_PcSpecs_GpuVram {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.GpuVram", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Available.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryAvailable {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryAvailable", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Commit available.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryCommitAvailable {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryCommitAvailable", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Commit limit.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryCommitLimit {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryCommitLimit", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum capacity.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryMaxCapacity {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryMaxCapacity", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Configured speed.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryModuleConfiguredSpeed {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryModuleConfiguredSpeed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Module ({0}).
+        /// </summary>
         public static string Menu_PcSpecs_MemoryModuleHeader {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryModuleHeader", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Module manufacturer.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryModuleManufacturer {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryModuleManufacturer", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Module {0}.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryModuleNumberHeader {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryModuleNumberHeader", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Part number.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryModulePartNumber {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryModulePartNumber", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rated speed.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryModuleRatedSpeed {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryModuleRatedSpeed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Size.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryModuleSize {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryModuleSize", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type / form factor.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryModuleType {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryModuleType", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Configured voltage.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryModuleVoltage {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryModuleVoltage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Slots.
+        /// </summary>
         public static string Menu_PcSpecs_MemorySlots {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemorySlots", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} installed / {1} slots.
+        /// </summary>
         public static string Menu_PcSpecs_MemorySlotsValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemorySlotsValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} MT/s.
+        /// </summary>
         public static string Menu_PcSpecs_MemorySpeedValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemorySpeedValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Total.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryTotal {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryTotal", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Used.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryUsed {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryUsed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:0.00} V.
+        /// </summary>
         public static string Menu_PcSpecs_MemoryVoltageValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.MemoryVoltageValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Adapter.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkAdapter {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkAdapter", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connected.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkConnected {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkConnected", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Adapter model.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkDescription {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkDescription", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disconnected.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkDisconnected {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkDisconnected", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS servers.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkDns {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkDns", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default gateway.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkGateway {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkGateway", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IPv4 address.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkIpv4 {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkIpv4", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IPv6 address.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkIpv6 {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkIpv6", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Link speed.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkLinkSpeed {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkLinkSpeed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:0.0} Gbps.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkLinkSpeedGbpsValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkLinkSpeedGbpsValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:0} Mbps.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkLinkSpeedMbpsValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkLinkSpeedMbpsValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkStatus {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkStatus", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type.
+        /// </summary>
         public static string Menu_PcSpecs_NetworkType {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkType", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ethernet (wired).
+        /// </summary>
         public static string Menu_PcSpecs_NetworkTypeEthernet {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkTypeEthernet", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Wi-Fi (wireless).
+        /// </summary>
         public static string Menu_PcSpecs_NetworkTypeWifi {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.NetworkTypeWifi", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Architecture.
+        /// </summary>
         public static string Menu_PcSpecs_OsArchitecture {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.OsArchitecture", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Build.
+        /// </summary>
         public static string Menu_PcSpecs_OsBuild {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.OsBuild", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Feature version.
+        /// </summary>
         public static string Menu_PcSpecs_OsDisplayVersion {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.OsDisplayVersion", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edition ID.
+        /// </summary>
         public static string Menu_PcSpecs_OsEdition {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.OsEdition", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install date.
+        /// </summary>
         public static string Menu_PcSpecs_OsInstallDate {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.OsInstallDate", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Product.
+        /// </summary>
         public static string Menu_PcSpecs_OsProduct {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.OsProduct", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Display language.
+        /// </summary>
         public static string Menu_PcSpecs_OsUiLanguage {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.OsUiLanguage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Uptime.
+        /// </summary>
         public static string Menu_PcSpecs_OsUptime {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.OsUptime", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} d {1} h {2} min.
+        /// </summary>
         public static string Menu_PcSpecs_OsUptimeValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.OsUptimeValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}%.
+        /// </summary>
         public static string Menu_PcSpecs_PercentValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.PercentValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
         public static string Menu_PcSpecs_Refresh {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.Refresh", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Battery.
+        /// </summary>
         public static string Menu_PcSpecs_SectionBattery {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionBattery", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Motherboard / BIOS.
+        /// </summary>
         public static string Menu_PcSpecs_SectionBoard {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionBoard", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to CPU.
+        /// </summary>
         public static string Menu_PcSpecs_SectionCpu {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionCpu", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DirectX.
+        /// </summary>
         public static string Menu_PcSpecs_SectionDirectX {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionDirectX", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Displays.
+        /// </summary>
         public static string Menu_PcSpecs_SectionDisplay {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionDisplay", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GPU.
+        /// </summary>
         public static string Menu_PcSpecs_SectionGpu {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionGpu", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Memory.
+        /// </summary>
         public static string Menu_PcSpecs_SectionMemory {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionMemory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Network.
+        /// </summary>
         public static string Menu_PcSpecs_SectionNetwork {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionNetwork", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Operating system.
+        /// </summary>
         public static string Menu_PcSpecs_SectionOs {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionOs", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Storage.
+        /// </summary>
         public static string Menu_PcSpecs_SectionStorage {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SectionStorage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bus.
+        /// </summary>
         public static string Menu_PcSpecs_StorageBus {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageBus", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Capacity.
+        /// </summary>
         public static string Menu_PcSpecs_StorageCapacity {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageCapacity", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drive.
+        /// </summary>
         public static string Menu_PcSpecs_StorageDrive {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageDrive", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Firmware.
+        /// </summary>
         public static string Menu_PcSpecs_StorageFirmware {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageFirmware", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other volumes.
+        /// </summary>
         public static string Menu_PcSpecs_StorageOtherVolumes {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageOtherVolumes", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to TRIM enabled.
+        /// </summary>
         public static string Menu_PcSpecs_StorageTrim {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageTrim", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type.
+        /// </summary>
         public static string Menu_PcSpecs_StorageType {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageType", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to HDD.
+        /// </summary>
         public static string Menu_PcSpecs_StorageTypeHdd {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageTypeHdd", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to NVMe SSD.
+        /// </summary>
         public static string Menu_PcSpecs_StorageTypeNvme {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageTypeNvme", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SSD / flash.
+        /// </summary>
         public static string Menu_PcSpecs_StorageTypeSsd {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageTypeSsd", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} · {1} free of {2}.
+        /// </summary>
         public static string Menu_PcSpecs_StorageVolumeValue {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.StorageVolumeValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System family.
+        /// </summary>
         public static string Menu_PcSpecs_SystemFamily {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SystemFamily", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System manufacturer.
+        /// </summary>
         public static string Menu_PcSpecs_SystemManufacturer {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SystemManufacturer", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System model.
+        /// </summary>
         public static string Menu_PcSpecs_SystemProduct {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.SystemProduct", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PC specs.
+        /// </summary>
         public static string Menu_PcSpecs_Title {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not present.
+        /// </summary>
         public static string Menu_PcSpecs_ValueAbsent {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ValueAbsent", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No.
+        /// </summary>
         public static string Menu_PcSpecs_ValueNo {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ValueNo", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Present.
+        /// </summary>
         public static string Menu_PcSpecs_ValuePresent {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ValuePresent", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes.
+        /// </summary>
         public static string Menu_PcSpecs_ValueYes {
             get {
                 return ResourceManager.GetString("Menu.PcSpecs.ValueYes", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add flag.
+        /// </summary>
         public static string Menu_PerGameFastFlags_AddFlag {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.AddFlag", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pick from favorites / history.
+        /// </summary>
         public static string Menu_PerGameFastFlags_Candidates {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Candidates", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy global flags.
+        /// </summary>
         public static string Menu_PerGameFastFlags_CopyGlobalFlags {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.CopyGlobalFlags", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
         public static string Menu_PerGameFastFlags_Delete {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Delete", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply different FastFlags for each game. Profiles are matched by Place ID and applied automatically when you launch that game..
+        /// </summary>
         public static string Menu_PerGameFastFlags_Description {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enabled.
+        /// </summary>
         public static string Menu_PerGameFastFlags_Enabled {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Enabled", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flag name.
+        /// </summary>
         public static string Menu_PerGameFastFlags_FlagName {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.FlagName", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Value.
+        /// </summary>
         public static string Menu_PerGameFastFlags_FlagValue {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.FlagValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flags.
+        /// </summary>
         public static string Menu_PerGameFastFlags_Flags {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Flags", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game name.
+        /// </summary>
         public static string Menu_PerGameFastFlags_GameName {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.GameName", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid Place ID (numbers only)..
+        /// </summary>
         public static string Menu_PerGameFastFlags_InvalidPlaceId {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.InvalidPlaceId", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to JSON mode.
+        /// </summary>
         public static string Menu_PerGameFastFlags_JsonMode {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.JsonMode", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox could not be launched because a per-game FastFlag session from another game is still active. Close the running game and try again..
+        /// </summary>
         public static string Menu_PerGameFastFlags_LaunchBlocked {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.LaunchBlocked", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The per-game FastFlags could not be applied. Please check the settings for this game..
+        /// </summary>
         public static string Menu_PerGameFastFlags_LaunchFailed {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.LaunchFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New.
+        /// </summary>
         public static string Menu_PerGameFastFlags_New {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.New", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No profiles yet. Create one in the editor on the right..
+        /// </summary>
         public static string Menu_PerGameFastFlags_NoProfiles {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.NoProfiles", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The operation failed: {0}.
+        /// </summary>
         public static string Menu_PerGameFastFlags_OperationFailed {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.OperationFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A previous per-game FastFlag session for {0} is still active or awaiting recovery..
+        /// </summary>
         public static string Menu_PerGameFastFlags_PendingRecovery {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.PendingRecovery", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The saved per-game FastFlag session data is corrupted and could not be read..
+        /// </summary>
         public static string Menu_PerGameFastFlags_PendingRecoveryCorrupt {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.PendingRecoveryCorrupt", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Place ID.
+        /// </summary>
         public static string Menu_PerGameFastFlags_PlaceId {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.PlaceId", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Place ID is the number in the game's URL (roblox.com/games/&lt;id&gt;/...)..
+        /// </summary>
         public static string Menu_PerGameFastFlags_PlaceIdHint {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.PlaceIdHint", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Place ID: {0}.
+        /// </summary>
         public static string Menu_PerGameFastFlags_PlaceIdValue {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.PlaceIdValue", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Place ID: {0} · {1} flag(s).
+        /// </summary>
         public static string Menu_PerGameFastFlags_ProfileDetail {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.ProfileDetail", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Profiles.
+        /// </summary>
         public static string Menu_PerGameFastFlags_Profiles {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Profiles", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
         public static string Menu_PerGameFastFlags_Refresh {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Refresh", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove.
+        /// </summary>
         public static string Menu_PerGameFastFlags_RemoveFlag {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.RemoveFlag", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Resolve.
+        /// </summary>
         public static string Menu_PerGameFastFlags_ResolveName {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.ResolveName", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
         public static string Menu_PerGameFastFlags_Save {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Save", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Favorite · Last played {0:g}.
+        /// </summary>
         public static string Menu_PerGameFastFlags_SourceBoth {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.SourceBoth", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Favorite.
+        /// </summary>
         public static string Menu_PerGameFastFlags_SourceFavorite {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.SourceFavorite", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last played {0:g}.
+        /// </summary>
         public static string Menu_PerGameFastFlags_SourceHistory {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.SourceHistory", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted the profile for {0}..
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusDeleted {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusDeleted", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disabled the profile for {0}..
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusDisabled {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusDisabled", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enabled the profile for {0}..
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusEnabled {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusEnabled", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copied {0} global flag(s) ({1} skipped). Save to apply them to this profile..
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusGlobalCopied {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusGlobalCopied", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are problems with the flags: {0}.
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusInvalid {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusInvalid", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not resolve the game name. Check the Place ID and your connection..
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusNameResolveFailed {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusNameResolveFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game name resolved: {0}.
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusNameResolved {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusNameResolved", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no saved profile for this Place ID..
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusNothingToDelete {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusNothingToDelete", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved the profile for {0}..
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusSaved {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusSaved", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No problems found. {0} flag(s) will be applied..
+        /// </summary>
         public static string Menu_PerGameFastFlags_StatusValid {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.StatusValid", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Per-Game FastFlags.
+        /// </summary>
         public static string Menu_PerGameFastFlags_Title {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Validate.
+        /// </summary>
         public static string Menu_PerGameFastFlags_Validate {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.Validate", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The flag '{0}' is listed more than once..
+        /// </summary>
         public static string Menu_PerGameFastFlags_ValidationDuplicateFlag {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.ValidationDuplicateFlag", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A flag value was entered without a flag name..
+        /// </summary>
         public static string Menu_PerGameFastFlags_ValidationEmptyFlagName {
             get {
                 return ResourceManager.GetString("Menu.PerGameFastFlags.ValidationEmptyFlagName", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account: {0}.
+        /// </summary>
         public static string Menu_PrivateServers_ActiveAccount {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.ActiveAccount", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Join private servers owned by or shared with the active account..
+        /// </summary>
         public static string Menu_PrivateServers_Description {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Description", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No private servers found for this account..
+        /// </summary>
         public static string Menu_PrivateServers_Empty {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Empty", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Place ID: {0}.
+        /// </summary>
         public static string Menu_PrivateServers_GameFallback {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.GameFallback", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The saved login for the active account is no longer valid. Please sign in again..
+        /// </summary>
         public static string Menu_PrivateServers_InvalidCookie {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.InvalidCookie", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Join.
+        /// </summary>
         public static string Menu_PrivateServers_Join {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Join", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not join the private server. Please try again..
+        /// </summary>
         public static string Menu_PrivateServers_JoinFailed {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.JoinFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Joining isn't available for this server..
+        /// </summary>
         public static string Menu_PrivateServers_JoinUnavailable {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.JoinUnavailable", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not load private servers. Check your connection and try again..
+        /// </summary>
         public static string Menu_PrivateServers_LoadFailed {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.LoadFailed", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading private servers….
+        /// </summary>
         public static string Menu_PrivateServers_Loading {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Loading", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No account is selected. Add or select an account first..
+        /// </summary>
         public static string Menu_PrivateServers_NoAccount {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.NoAccount", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Owned.
+        /// </summary>
         public static string Menu_PrivateServers_Owned {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Owned", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Owner: {0}.
+        /// </summary>
         public static string Menu_PrivateServers_Owner {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Owner", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Owner unknown.
+        /// </summary>
         public static string Menu_PrivateServers_OwnerUnknown {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.OwnerUnknown", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Some private servers could not be loaded, so this list may be incomplete..
+        /// </summary>
         public static string Menu_PrivateServers_PartialWarning {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.PartialWarning", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} / {1} players.
+        /// </summary>
         public static string Menu_PrivateServers_Players {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Players", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox is rate-limiting requests right now. Please wait a bit and refresh again..
+        /// </summary>
         public static string Menu_PrivateServers_RateLimited {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.RateLimited", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
         public static string Menu_PrivateServers_Refresh {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Refresh", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shared.
+        /// </summary>
         public static string Menu_PrivateServers_Shared {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Shared", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Private Servers.
+        /// </summary>
         public static string Menu_PrivateServers_Title {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unnamed server.
+        /// </summary>
         public static string Menu_PrivateServers_UnnamedServer {
             get {
                 return ResourceManager.GetString("Menu.PrivateServers.UnnamedServer", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} announced a new event: {1}.
+        /// </summary>
         public static string Notifications_FavoriteGameEvent_Message {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGameEvent.Message", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} announced a new event: {1} (starts {2}).
+        /// </summary>
         public static string Notifications_FavoriteGameEvent_MessageWithStart {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGameEvent.MessageWithStart", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New favorite game event.
+        /// </summary>
         public static string Notifications_FavoriteGameEvent_Title {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGameEvent.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Untitled event.
+        /// </summary>
         public static string Notifications_FavoriteGameEvent_UntitledEvent {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGameEvent.UntitledEvent", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is suddenly popular — {1} people are playing now..
+        /// </summary>
         public static string Notifications_FavoriteGamePlayingSpike_Message {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGamePlayingSpike.Message", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Favorite game is trending.
+        /// </summary>
         public static string Notifications_FavoriteGamePlayingSpike_Title {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGamePlayingSpike.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} was updated..
+        /// </summary>
         public static string Notifications_FavoriteGameUpdated_Message {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGameUpdated.Message", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Favorite game updated.
+        /// </summary>
         public static string Notifications_FavoriteGameUpdated_Title {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGameUpdated.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of your favorite games have updates or new events..
+        /// </summary>
         public static string Notifications_FavoriteGame_SummaryMessage {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGame.SummaryMessage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Favorite game updates.
+        /// </summary>
         public static string Notifications_FavoriteGame_SummaryTitle {
             get {
                 return ResourceManager.GetString("Notifications.FavoriteGame.SummaryTitle", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} switched to {1}..
+        /// </summary>
         public static string Notifications_FriendChangedGame_Message {
             get {
                 return ResourceManager.GetString("Notifications.FriendChangedGame.Message", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Friend changed games.
+        /// </summary>
         public static string Notifications_FriendChangedGame_Title {
             get {
                 return ResourceManager.GetString("Notifications.FriendChangedGame.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} started playing {1}..
+        /// </summary>
         public static string Notifications_FriendStartedPlaying_Message {
             get {
                 return ResourceManager.GetString("Notifications.FriendStartedPlaying.Message", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} friends started playing: {1}.
+        /// </summary>
         public static string Notifications_FriendStartedPlaying_SummaryMessage {
             get {
                 return ResourceManager.GetString("Notifications.FriendStartedPlaying.SummaryMessage", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Friends started playing.
+        /// </summary>
         public static string Notifications_FriendStartedPlaying_Title {
             get {
                 return ResourceManager.GetString("Notifications.FriendStartedPlaying.Title", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A friend.
+        /// </summary>
         public static string Notifications_FriendStartedPlaying_UnknownFriend {
             get {
                 return ResourceManager.GetString("Notifications.FriendStartedPlaying.UnknownFriend", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Play.
-        /// </summary>
-        public static string Menu_NavGroup_Play {
-            get {
-                return ResourceManager.GetString("Menu.NavGroup.Play", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Customize.
-        /// </summary>
-        public static string Menu_NavGroup_Customize {
-            get {
-                return ResourceManager.GetString("Menu.NavGroup.Customize", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Manage.
-        /// </summary>
-        public static string Menu_NavGroup_Manage {
-            get {
-                return ResourceManager.GetString("Menu.NavGroup.Manage", resourceCulture);
             }
         }
         
@@ -10164,22 +11733,5 @@ public static string Dialog_AddAccount_InvalidCookie {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to Group settings navigation.
-        /// </summary>
-        public static string Menu_Bloxstrap_GroupNavigation_Title {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.GroupNavigation.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Group the settings menu into Play, Customize, and Manage. Turn this off to restore the previous flat list. Search and pinned pages work either way..
-        /// </summary>
-        public static string Menu_Bloxstrap_GroupNavigation_Description {
-            get {
-                return ResourceManager.GetString("Menu.Bloxstrap.GroupNavigation.Description", resourceCulture);
-            }
-        }
     }
 }
