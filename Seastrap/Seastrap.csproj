@@ -7,7 +7,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <ApplicationIcon>App.ico</ApplicationIcon>
-    <Version>1.5.3</Version>
+    <Version>1.5.4</Version>
     <FileVersion>$(Version).0</FileVersion>
     <SatelliteResourceLanguages>ja</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -33,6 +33,7 @@
     <Resource Include="Resources\Manager\RobloxStudioIcon.png" />
     <Resource Include="Resources\Manager\RobloxVngIcon.png" />
     <Resource Include="Resources\Manager\RobloxClassicIcon.png" />
+    <Resource Include="Resources\Manager\RobloxClassicLowResIcon.png" />
     <Resource Include="Resources\WordmarkDark.png" />
     <Resource Include="Resources\AppIcon.png" />
   </ItemGroup>
@@ -46,7 +47,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\ClassicVcRuntimes.zip" />
     <EmbeddedResource Include="Resources\CustomBootstrapperSchema.json" />
     <EmbeddedResource Include="Resources\CustomBootstrapperTemplate_Blank.xml" />
     <EmbeddedResource Include="Resources\CustomBootstrapperTemplate_Simple.xml" />

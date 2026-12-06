@@ -2,6 +2,8 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Windows;
 
+using Seastrap.UI.Elements.Dialogs;
+
 namespace Seastrap
 {
     /// <summary>
@@ -158,6 +160,12 @@ namespace Seastrap
         public static async Task CheckForUpdatesAsync()
         {
             string? downloadLocation = null;
+            ManualUpdateProgressDialog? progress = null;
+
+            // checklist indices, in CreateAutomatic's order: downloading,
+            // SHA-256, signature, replacing, restarting (the last two are
+            // reported by the downloaded process after the hand-off)
+            int currentPhase = 0;
 
             try
             {
@@ -264,6 +272,17 @@ namespace Seastrap
                         return;
                     }
 
+                    // the phase checklist shared with the downloaded
+                    // process, which continues it from the signature
+                    // phase after the hand-off
+                    progress = Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        var dialog = ManualUpdateProgressDialog.CreateAutomatic(App.Version, feed.Version!);
+                        dialog.SetPhase(0);
+                        dialog.Show();
+                        return dialog;
+                    });
+
                     // download the update, verifying its size and SHA-256
                     try
                     {
@@ -290,6 +309,60 @@ namespace Seastrap
                             int read;
                             long totalRead = 0;
 
+                            long downloadTotal = feed.Size > 0
+                                ? feed.Size
+                                : downloadResponse.Content.Headers.ContentLength ?? 0;
+
+                            var downloadStarted = Stopwatch.StartNew();
+                            var lastReport = Stopwatch.StartNew();
+                            long lastReportedBytes = 0;
+                            double speedBytesPerSecond = 0;
+
+                            void ReportDownloadProgress(bool force)
+                            {
+                                if (!force && lastReport.ElapsedMilliseconds < 100)
+                                    return;
+
+                                double elapsedSeconds = lastReport.Elapsed.TotalSeconds;
+
+                                if (elapsedSeconds > 0 && totalRead > lastReportedBytes)
+                                {
+                                    double instantSpeed = (totalRead - lastReportedBytes) / elapsedSeconds;
+                                    speedBytesPerSecond = speedBytesPerSecond <= 0
+                                        ? instantSpeed
+                                        : speedBytesPerSecond * 0.7 + instantSpeed * 0.3;
+                                }
+                                else if (speedBytesPerSecond <= 0 && downloadStarted.Elapsed.TotalSeconds > 0)
+                                {
+                                    speedBytesPerSecond = totalRead / downloadStarted.Elapsed.TotalSeconds;
+                                }
+
+                                lastReportedBytes = totalRead;
+                                lastReport.Restart();
+
+                                const double megabyte = 1024 * 1024;
+
+                                string detail = downloadTotal > 0
+                                    ? String.Format(
+                                        CultureInfo.CurrentCulture,
+                                        Strings.UpdateProgress_DownloadDetail,
+                                        totalRead / megabyte,
+                                        downloadTotal / megabyte,
+                                        speedBytesPerSecond / megabyte)
+                                    : String.Format(
+                                        CultureInfo.CurrentCulture,
+                                        Strings.UpdateProgress_DownloadDetailUnknownTotal,
+                                        totalRead / megabyte,
+                                        speedBytesPerSecond / megabyte);
+
+                                progress?.SetPhaseProgress(
+                                    0,
+                                    downloadTotal > 0 ? (double)totalRead / downloadTotal : 0,
+                                    detail);
+                            }
+
+                            ReportDownloadProgress(force: true);
+
                             while ((read = await contentStream.ReadAsync(buffer, downloadCts.Token)) > 0)
                             {
                                 totalRead += read;
@@ -302,8 +375,18 @@ namespace Seastrap
 
                                 hash.AppendData(buffer, 0, read);
                                 await fileStream.WriteAsync(buffer.AsMemory(0, read), downloadCts.Token);
+
+                                ReportDownloadProgress(force: false);
                             }
+
+                            ReportDownloadProgress(force: true);
                         }
+
+                        // the digest was accumulated while downloading;
+                        // this phase is the comparison against the feed
+                        currentPhase = 1;
+                        progress?.CompletePhase(0);
+                        progress?.SetPhase(1);
 
                         if (feed.Size > 0 && new FileInfo(downloadLocation).Length != feed.Size)
                             throw new InvalidDataException("Downloaded update size does not match the feed");
@@ -334,13 +417,24 @@ namespace Seastrap
                             downloadLocation = null;
                         }
 
+                        progress?.FailPhase(currentPhase);
+
                         Frontend.ShowMessageBox(String.Format(Strings.Bootstrapper_AutoUpdateFailed, feed.Version), MessageBoxImage.Error);
+
+                        progress?.CloseFromAnyThread();
+                        progress = null;
+
                         RegisterFailure();
                         return;
                     }
 
+                    progress?.CompletePhase(1);
+
                     // the signature is the final gate: the downloaded executable
                     // must be signed by the same signer as the running one
+                    currentPhase = 2;
+                    progress?.SetPhase(2);
+
                     if (!SignatureVerifier.IsSignedBySameSignerAs(downloadLocation, Paths.Process))
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Downloaded update failed signature verification, deleting it and aborting the update");
@@ -349,12 +443,26 @@ namespace Seastrap
                         catch (Exception deleteEx) { App.Logger.WriteLine(LOG_IDENT, $"Could not delete the rejected update download {downloadLocation}: {deleteEx.Message}"); }
                         downloadLocation = null;
 
+                        progress?.FailPhase(currentPhase);
+
                         Frontend.ShowMessageBox(String.Format(Strings.Bootstrapper_AutoUpdateFailed, feed.Version), MessageBoxImage.Error);
+
+                        progress?.CloseFromAnyThread();
+                        progress = null;
+
                         RegisterFailure();
                         return;
                     }
 
+                    progress?.CompletePhase(2);
+
                     App.Logger.WriteLine(LOG_IDENT, $"Starting update to {feed.Version}...");
+
+                    // the replacement itself happens in the downloaded
+                    // process, which reopens this same checklist on the
+                    // signature phase; this window closes at the hand-off
+                    currentPhase = 3;
+                    progress?.SetPhase(3, detail: Strings.UpdateProgress_HandoffDetail);
 
                     Application.Current.Dispatcher.Invoke(() =>
                     {
@@ -375,6 +483,9 @@ namespace Seastrap
 
                     Process.Start(startInfo);
 
+                    progress?.CloseFromAnyThread();
+                    progress = null;
+
                     App.Terminate();
                 }
                 finally
@@ -391,6 +502,13 @@ namespace Seastrap
                 {
                     try { File.Delete(downloadLocation); }
                     catch (Exception deleteEx) { App.Logger.WriteLine(LOG_IDENT, $"Could not delete the update download {downloadLocation}: {deleteEx.Message}"); }
+                }
+
+                if (progress is not null)
+                {
+                    progress.FailPhase(currentPhase);
+                    progress.CloseFromAnyThread();
+                    progress = null;
                 }
 
                 RegisterFailure();

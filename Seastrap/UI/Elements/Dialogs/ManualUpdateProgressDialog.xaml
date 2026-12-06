@@ -10,7 +10,7 @@
         mc:Ignorable="d"
         Title="{x:Static resources:Strings.ManualUpdate_ProgressTitle}"
         MinHeight="0"
-        Width="420"
+        Width="460"
         SizeToContent="Height"
         ResizeMode="NoResize"
         Background="{ui:ThemeResource ApplicationBackgroundBrush}"
@@ -26,12 +26,43 @@
 
         <ui:TitleBar Grid.Row="0" Padding="8" Title="{x:Static resources:Strings.ManualUpdate_ProgressTitle}" ShowMinimize="False" ShowMaximize="False" CanMaximize="False" KeyboardNavigation.TabNavigation="None" />
 
-        <StackPanel Grid.Row="1" Margin="16" Orientation="Horizontal" VerticalAlignment="Center">
-            <ui:ProgressRing IsIndeterminate="True" Width="32" Height="32" />
-            <TextBlock x:Name="StatusText" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="1" Margin="20,14,20,18">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                    <TextBlock x:Name="HeadingText" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock x:Name="StatusText" Margin="0,3,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <TextBlock x:Name="OverallPercentText" Grid.Column="1" VerticalAlignment="Top" FontSize="16" FontWeight="SemiBold" Text="0%" />
+            </Grid>
+
+            <ui:ProgressBar x:Name="OverallProgressBar"
+                            Margin="0,14,0,0"
+                            Height="6"
+                            Minimum="0"
+                            Maximum="100"
+                            Value="0" />
+
+            <TextBlock x:Name="DetailText"
+                       Margin="0,8,0,0"
+                       MinHeight="18"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       TextWrapping="Wrap" />
+
+            <Border Margin="0,12,0,0"
+                    Padding="8,6"
+                    CornerRadius="6"
+                    Background="{ui:ThemeResource SolidBackgroundFillColorSecondaryBrush}">
+                <StackPanel x:Name="PhaseList" />
+            </Border>
         </StackPanel>
 
-        <Border Grid.Row="2" Margin="0,10,0,0" Padding="15" Background="{ui:ThemeResource SolidBackgroundFillColorSecondaryBrush}">
+        <Border x:Name="FooterBorder" Grid.Row="2" Padding="15" Background="{ui:ThemeResource SolidBackgroundFillColorSecondaryBrush}">
             <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" HorizontalAlignment="Right">
                 <Button x:Name="CancelButton" MinWidth="100" Content="{x:Static resources:Strings.Common_Cancel}" Click="CancelButton_Click" />
             </StackPanel>

@@ -1,9 +1,11 @@
-using System.Net.NetworkInformation;
+﻿using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using System.Web;
+using System.Xml.Linq;
 using System.Windows.Media.Imaging;
 
+using ICSharpCode.SharpZipLib.Checksums;
 using ICSharpCode.SharpZipLib.Zip;
 
 namespace Seastrap
@@ -214,6 +216,13 @@ namespace Seastrap
         /// Extracts the installed client's own player icon into the poster
         /// cache. Called after a successful install; best effort, never
         /// throws.
+        ///
+        /// Only icons the exe genuinely stores at poster quality (at
+        /// least 128px) are cached: the shell's 256px jumbo canvas would
+        /// otherwise cache an upscale of a small icon (March 2007 stores
+        /// 48px) and the Manager would show that blur instead of the
+        /// bundled high-resolution era emblem. A stale cache from an
+        /// older Tide version is removed for the same reason.
         /// </summary>
         public static void CacheClientIcon(string code)
         {
@@ -224,9 +233,20 @@ namespace Seastrap
                 if (exePath is null)
                     return;
 
-                var icon = IconExtractor.GetJumboIcon(exePath);
+                if (IconExtractor.GetGenuineIconResolution(exePath) < 128)
+                {
+                    string cachePath = ClientIconCachePath(code);
 
-                if (icon is not null)
+                    if (File.Exists(cachePath))
+                        File.Delete(cachePath);
+
+                    return;
+                }
+
+                var icon = IconExtractor.GetLargestStoredIcon(exePath)
+                    ?? IconExtractor.GetJumboIcon(exePath);
+
+                if (icon is not null && icon.PixelWidth >= 128)
                     SaveClientIconCache(code, icon);
             }
             catch (Exception ex)
@@ -623,32 +643,226 @@ namespace Seastrap
 
             // Era clients need the Visual C++ 2005/2008 runtimes, which the
             // archive packages do not ship and modern Windows does not have.
-            EnsureClassicRuntimes(code);
+            // They are downloaded from Microsoft once and cached; a failure
+            // here fails the install with a clear message instead of
+            // leaving a client that cannot start.
+            await EnsureClassicRuntimesAsync(code, status, ct);
 
             // The client's own exe icon is its genuine era artwork: cache it
             // now so the Manager posters show the real thing from the start.
             CacheClientIcon(code);
         }
 
+        // The assembly versions era executables ask for by default: the
+        // Visual Studio redistributable folders ship manifests with these
+        // base identities even though the DLLs inside are newer servicing
+        // builds, and publisher policy in WinSxS redirects the request
+        // when the redistributable is installed system-wide. A private
+        // deployment has no publisher policy, so the deployed manifest
+        // must carry the exact identity the executable requests.
+        private static readonly Dictionary<string, string> ClassicRuntimeBaseVersions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Microsoft.VC80.ATL"] = "8.0.50608.0",
+            ["Microsoft.VC80.CRT"] = "8.0.50608.0",
+            ["Microsoft.VC80.MFC"] = "8.0.50608.0",
+            ["Microsoft.VC80.MFCLOC"] = "8.0.50608.0",
+            ["Microsoft.VC90.ATL"] = "9.0.21022.8",
+            ["Microsoft.VC90.CRT"] = "9.0.21022.8",
+            ["Microsoft.VC90.MFC"] = "9.0.21022.8",
+            ["Microsoft.VC90.MFCLOC"] = "9.0.21022.8"
+        };
+
+        private const string ClassicRuntimePublicKeyToken = "1fc8b3b9a1e18e3b";
+
+        private sealed class ClassicRuntimeFile
+        {
+            public string Name { get; init; } = String.Empty;
+            public long Size { get; init; }
+            public uint Crc32 { get; init; }
+        }
+
+        private sealed class ClassicRuntimeAssembly
+        {
+            public string Generation { get; init; } = String.Empty;
+            public ClassicRuntimeFile[] Files { get; init; } = Array.Empty<ClassicRuntimeFile>();
+        }
+
+        private sealed class ClassicRuntimePackage
+        {
+            public string Generation { get; init; } = String.Empty;
+            public string Url { get; init; } = String.Empty;
+            public string Sha256 { get; init; } = String.Empty;
+            public long Size { get; init; }
+            public string PayloadVersion { get; init; } = String.Empty;
+        }
+
+        // The official Microsoft redistributable packages the runtime
+        // assemblies are taken from. The download is pinned by size and
+        // SHA-256 and verified before anything is extracted, so a changed
+        // or substituted package is rejected instead of deployed.
+        private static readonly ClassicRuntimePackage[] ClassicRuntimePackages =
+        {
+            new()
+            {
+                Generation = "2005",
+                Url = "https://download.microsoft.com/download/8/B/4/8B42259F-5D70-43F4-AC2E-4B208FD8D66A/vcredist_x86.EXE",
+                Sha256 = "8648c5fc29c44b9112fe52f9a33f80e7fc42d10f3b5b42b2121542a13e44adfd",
+                Size = 2710520,
+                PayloadVersion = "8.0.50727.6195"
+            },
+            new()
+            {
+                Generation = "2008",
+                Url = "https://download.microsoft.com/download/5/D/8/5D8C65CB-C849-4025-8E95-C3966CAFD8AE/vcredist_x86.exe",
+                Sha256 = "8742bcbf24ef328a72d2a27b693cc7071e38d3bb4b9b44dec42aa3d2c8d61d92",
+                Size = 4483040,
+                PayloadVersion = "9.0.30729.6161"
+            }
+        };
+
+        // The assemblies of each generation and the exact files (size and
+        // CRC-32) the pinned packages contain, so the cache and every
+        // deployment can be verified byte for byte.
+        private static readonly Dictionary<string, ClassicRuntimeAssembly> ClassicRuntimeAssemblies = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Microsoft.VC80.ATL"] = new()
+            {
+                Generation = "2005",
+                Files = new[]
+                {
+                    new ClassicRuntimeFile { Name = "ATL80.dll", Size = 97280, Crc32 = 0x997d7e1e }
+                }
+            },
+            ["Microsoft.VC80.CRT"] = new()
+            {
+                Generation = "2005",
+                Files = new[]
+                {
+                    new ClassicRuntimeFile { Name = "msvcr80.dll", Size = 632656, Crc32 = 0x83346ab8 },
+                    new ClassicRuntimeFile { Name = "msvcp80.dll", Size = 554832, Crc32 = 0xf4257bb1 },
+                    new ClassicRuntimeFile { Name = "msvcm80.dll", Size = 479232, Crc32 = 0x356177b1 }
+                }
+            },
+            ["Microsoft.VC80.MFC"] = new()
+            {
+                Generation = "2005",
+                Files = new[]
+                {
+                    new ClassicRuntimeFile { Name = "mfc80.dll", Size = 1101824, Crc32 = 0x3deea009 },
+                    new ClassicRuntimeFile { Name = "mfc80u.dll", Size = 1093120, Crc32 = 0x9b4b06c6 },
+                    new ClassicRuntimeFile { Name = "mfcm80.dll", Size = 69632, Crc32 = 0xf1ddfb40 },
+                    new ClassicRuntimeFile { Name = "mfcm80u.dll", Size = 57856, Crc32 = 0x1370ec78 }
+                }
+            },
+            ["Microsoft.VC80.MFCLOC"] = new()
+            {
+                Generation = "2005",
+                Files = new[]
+                {
+                    new ClassicRuntimeFile { Name = "mfc80CHS.dll", Size = 40960, Crc32 = 0xf8798117 },
+                    new ClassicRuntimeFile { Name = "mfc80CHT.dll", Size = 45056, Crc32 = 0xcfb8dd2d },
+                    new ClassicRuntimeFile { Name = "mfc80DEU.dll", Size = 65536, Crc32 = 0x40376b03 },
+                    new ClassicRuntimeFile { Name = "mfc80ENU.dll", Size = 57344, Crc32 = 0xfff94112 },
+                    new ClassicRuntimeFile { Name = "mfc80ESP.dll", Size = 61440, Crc32 = 0x616a5adc },
+                    new ClassicRuntimeFile { Name = "mfc80FRA.dll", Size = 61440, Crc32 = 0x548ed3b },
+                    new ClassicRuntimeFile { Name = "mfc80ITA.dll", Size = 61440, Crc32 = 0xe4a07faa },
+                    new ClassicRuntimeFile { Name = "mfc80JPN.dll", Size = 49152, Crc32 = 0x4a04d635 },
+                    new ClassicRuntimeFile { Name = "mfc80KOR.dll", Size = 49152, Crc32 = 0x39209475 }
+                }
+            },
+            ["Microsoft.VC90.ATL"] = new()
+            {
+                Generation = "2008",
+                Files = new[]
+                {
+                    new ClassicRuntimeFile { Name = "atl90.dll", Size = 159048, Crc32 = 0xe95d37f9 }
+                }
+            },
+            ["Microsoft.VC90.CRT"] = new()
+            {
+                Generation = "2008",
+                Files = new[]
+                {
+                    new ClassicRuntimeFile { Name = "msvcr90.dll", Size = 653136, Crc32 = 0x15571c55 },
+                    new ClassicRuntimeFile { Name = "msvcp90.dll", Size = 569680, Crc32 = 0xb340e0b4 },
+                    new ClassicRuntimeFile { Name = "msvcm90.dll", Size = 225280, Crc32 = 0x61699264 }
+                }
+            },
+            ["Microsoft.VC90.MFC"] = new()
+            {
+                Generation = "2008",
+                Files = new[]
+                {
+                    new ClassicRuntimeFile { Name = "mfc90.dll", Size = 3766600, Crc32 = 0xa226965d },
+                    new ClassicRuntimeFile { Name = "mfc90u.dll", Size = 3781960, Crc32 = 0x39a27e89 },
+                    new ClassicRuntimeFile { Name = "mfcm90.dll", Size = 59904, Crc32 = 0x665a457f },
+                    new ClassicRuntimeFile { Name = "mfcm90u.dll", Size = 59904, Crc32 = 0x64389f84 }
+                }
+            },
+            ["Microsoft.VC90.MFCLOC"] = new()
+            {
+                Generation = "2008",
+                Files = new[]
+                {
+                    new ClassicRuntimeFile { Name = "mfc90chs.dll", Size = 35664, Crc32 = 0x3406dba0 },
+                    new ClassicRuntimeFile { Name = "mfc90cht.dll", Size = 36688, Crc32 = 0xd2c99ffb },
+                    new ClassicRuntimeFile { Name = "mfc90deu.dll", Size = 63312, Crc32 = 0xb2e6614e },
+                    new ClassicRuntimeFile { Name = "mfc90enu.dll", Size = 53584, Crc32 = 0xd37c0a2a },
+                    new ClassicRuntimeFile { Name = "mfc90esn.dll", Size = 61776, Crc32 = 0x4cff76d5 },
+                    new ClassicRuntimeFile { Name = "mfc90esp.dll", Size = 61776, Crc32 = 0xb619774f },
+                    new ClassicRuntimeFile { Name = "mfc90fra.dll", Size = 62800, Crc32 = 0xdac9cc99 },
+                    new ClassicRuntimeFile { Name = "mfc90ita.dll", Size = 61264, Crc32 = 0x6973141c },
+                    new ClassicRuntimeFile { Name = "mfc90jpn.dll", Size = 43344, Crc32 = 0x5383b4d3 },
+                    new ClassicRuntimeFile { Name = "mfc90kor.dll", Size = 42832, Crc32 = 0x6dc38323 },
+                    new ClassicRuntimeFile { Name = "mfc90rus.dll", Size = 59728, Crc32 = 0xa996e9df }
+                }
+            }
+        };
+
+        private static readonly SemaphoreSlim _runtimeGate = new(1, 1);
+
+        public static string RuntimesDirectory => Path.Combine(Paths.Classic, "runtimes");
+
         /// <summary>
-        /// Deploys the Visual C++ 2005/2008 runtime assemblies (Microsoft's
-        /// own binaries from the official VC++ redistributable packages,
-        /// bundled as the embedded ClassicVcRuntimes.zip) as private
+        /// Makes sure the Visual C++ 2005/2008 runtime assemblies the
+        /// client's executables request are deployed as private
         /// side-by-side assemblies next to every executable of the client.
         ///
         /// Era clients were built against Microsoft.VC80.CRT/.MFC (2007) or
         /// Microsoft.VC90.CRT/.MFC (2008-2013) and fail to start with
         /// ERROR_SXS_CANT_START on a modern machine because neither the
         /// archive packages nor Windows itself provides those assemblies.
-        /// As private assemblies they only bind when an executable's own
-        /// manifest actually requests them, so assemblies a client does not
-        /// need sit inert. Runs at install time and again before every
-        /// launch (clients installed by older Tide versions get them on
-        /// their next launch), and never throws: a deployment failure is
-        /// logged and the launch proceeds, surfacing the original error.
+        /// The assemblies are Microsoft's own binaries, downloaded once
+        /// from the official redistributable packages above (pinned by
+        /// SHA-256, extracted without running the installer) and cached
+        /// under the Classic folder, so Tide.exe itself stays light and
+        /// later clients reuse the cache. Runs at install time and again
+        /// before every launch, so clients installed by older Tide
+        /// versions are repaired on their next launch. When the runtimes
+        /// cannot be obtained or deployed this throws a Japanese error
+        /// instead of letting the launch fail with the raw SxS error, and
+        /// the next install or launch attempt retries from scratch.
+        ///
+        /// The identity version written into each deployed manifest is the
+        /// exact version the folder's executables request (read from their
+        /// own manifests), falling back to the era base version above.
+        /// This matters: March 2007 requests 8.0.50608.0, while the
+        /// MFC Security Update payload's own manifest says 8.0.50727.6195,
+        /// and side-by-side private-assembly probing requires an exact
+        /// identity match, so deploying the payload manifest unchanged
+        /// left the client unable to start (14001) even though every DLL
+        /// was present. An application configuration file cannot fix this
+        /// either: per-application redirection is ignored unless the
+        /// application compatibility database enables it. Existing
+        /// deployments are verified byte for byte and repaired (missing
+        /// or corrupt DLLs are restored, a wrong-version manifest is
+        /// rewritten), so a client installed by an older Tide starts
+        /// without reinstalling.
         /// </summary>
-        private static void EnsureClassicRuntimes(string code)
+        private static async Task EnsureClassicRuntimesAsync(string code, IProgress<string>? status, CancellationToken ct)
         {
+            await _runtimeGate.WaitAsync(ct);
+
             try
             {
                 string clientDir = ClientDirectory(code);
@@ -658,67 +872,893 @@ namespace Seastrap
 
                 // the folders that hold executables: the client root itself
                 // and its first-level subfolders (Player, Studio, ...)
-                var targets = new List<string>();
+                var targets = new List<(string Directory, List<string> Executables)>();
 
-                if (Directory.EnumerateFiles(clientDir, "*.exe").Any())
-                    targets.Add(clientDir);
+                var rootExecutables = Directory.EnumerateFiles(clientDir, "*.exe").ToList();
+
+                if (rootExecutables.Count > 0)
+                    targets.Add((clientDir, rootExecutables));
 
                 foreach (string sub in Directory.EnumerateDirectories(clientDir))
                 {
-                    if (Directory.EnumerateFiles(sub, "*.exe").Any())
-                        targets.Add(sub);
+                    var executables = Directory.EnumerateFiles(sub, "*.exe").ToList();
+
+                    if (executables.Count > 0)
+                        targets.Add((sub, executables));
                 }
 
-                if (targets.Count == 0)
-                    return;
+                // what each folder needs: every assembly of each requested
+                // generation, under the exact identity its executables ask
+                // for (or the era base identity when they do not ask)
+                var plan = new List<(string Target, string Assembly, string DesiredVersion)>();
 
-                using var stream = Resource.GetStream("ClassicVcRuntimes.zip");
-                using var zipFile = new ZipFile(stream);
-
-                var assemblyNames = new List<string>();
-
-                foreach (ZipEntry entry in zipFile)
+                foreach (var (target, executables) in targets)
                 {
-                    string top = entry.Name.Split('/')[0];
+                    var requestedVersions = CollectRequestedRuntimeVersions(executables);
 
-                    if (!assemblyNames.Contains(top))
-                        assemblyNames.Add(top);
-                }
+                    var generations = new HashSet<string>(
+                        requestedVersions.Keys
+                            .Select(assembly => ClassicRuntimeAssemblies.TryGetValue(assembly, out var info) ? info.Generation : null)
+                            .Where(generation => generation is not null)
+                            .Select(generation => generation!),
+                        StringComparer.OrdinalIgnoreCase);
 
-                foreach (string target in targets)
-                {
-                    string targetFullPath = Path.GetFullPath(target).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-
-                    foreach (string assembly in assemblyNames)
+                    foreach (var (assembly, info) in ClassicRuntimeAssemblies)
                     {
-                        // the manifest's presence marks a completed deploy
-                        if (File.Exists(Path.Combine(target, assembly, assembly + ".manifest")))
+                        if (!generations.Contains(info.Generation))
                             continue;
 
-                        foreach (ZipEntry entry in zipFile)
-                        {
-                            if (entry.IsDirectory || !entry.Name.StartsWith(assembly + "/", StringComparison.Ordinal))
-                                continue;
+                        string desiredVersion = requestedVersions.TryGetValue(assembly, out string? requested)
+                            ? requested
+                            : ClassicRuntimeBaseVersions[assembly];
 
-                            string destinationPath = Path.GetFullPath(Path.Combine(target, entry.Name.Replace('/', Path.DirectorySeparatorChar)));
-
-                            if (!destinationPath.StartsWith(targetFullPath, StringComparison.OrdinalIgnoreCase))
-                                throw new InvalidDataException($"The runtime entry '{entry.Name}' points outside the classic folder.");
-
-                            Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
-
-                            using var input = zipFile.GetInputStream(entry);
-                            using var output = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
-                            input.CopyTo(output);
-                        }
-
-                        App.Logger.WriteLine(LOG_IDENT, $"Deployed the {assembly} private assembly next to the classic executables in {target}");
+                        plan.Add((target, assembly, desiredVersion));
                     }
+                }
+
+                if (plan.Count == 0)
+                    return;
+
+                var missing = plan
+                    .Where(step => !IsRuntimeDeploymentCurrent(step.Target, step.Assembly, step.DesiredVersion))
+                    .ToList();
+
+                if (missing.Count == 0)
+                    return;
+
+                var neededGenerations = missing
+                    .Select(step => ClassicRuntimeAssemblies[step.Assembly].Generation)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                await EnsureRuntimeCacheAsync(neededGenerations, status, ct);
+
+                foreach (var step in missing)
+                    DeployClassicRuntimeAssembly(step.Assembly, step.Target, step.DesiredVersion);
+
+                var stillMissing = plan
+                    .Where(step => !IsRuntimeDeploymentCurrent(step.Target, step.Assembly, step.DesiredVersion))
+                    .ToList();
+
+                if (stillMissing.Count > 0)
+                {
+                    throw new InvalidDataException(
+                        "The Visual C++ runtime deployment is still incomplete: "
+                        + String.Join(", ", stillMissing.Select(step => $"{step.Assembly} {step.DesiredVersion} in {step.Target}")));
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to prepare the classic Visual C++ runtimes");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                throw new InvalidOperationException(
+                    String.Format(Strings.Menu_Manager_Classic_RuntimeDownloadFailed, ex.Message), ex);
+            }
+            finally
+            {
+                _runtimeGate.Release();
+            }
+        }
+
+        /// <summary>
+        /// The VC80/VC90 assembly versions the executables in one folder
+        /// request, by assembly name. When executables in the same folder
+        /// disagree (only one private manifest can exist per assembly),
+        /// the player executable's request wins, as that is the one Tide
+        /// launches; the conflict is logged.
+        /// </summary>
+        private static Dictionary<string, string> CollectRequestedRuntimeVersions(List<string> executables)
+        {
+            var requests = new Dictionary<string, List<(string Executable, string Version)>>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string executable in executables)
+            {
+                foreach (var (assembly, version) in ReadRequestedRuntimeVersions(executable))
+                {
+                    if (!requests.TryGetValue(assembly, out var list))
+                    {
+                        list = new List<(string, string)>();
+                        requests[assembly] = list;
+                    }
+
+                    list.Add((executable, version));
+                }
+            }
+
+            var chosen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (assembly, list) in requests)
+            {
+                var distinctVersions = list.Select(x => x.Version).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+                if (distinctVersions.Count == 1)
+                {
+                    chosen[assembly] = distinctVersions[0];
+                    continue;
+                }
+
+                var preferred = list.FirstOrDefault(x =>
+                {
+                    string name = Path.GetFileName(x.Executable);
+                    return name.Equals("Roblox.exe", StringComparison.OrdinalIgnoreCase)
+                        || name.Contains("Player", StringComparison.OrdinalIgnoreCase);
+                });
+
+                chosen[assembly] = preferred.Version ?? list[0].Version;
+
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Executables request conflicting {assembly} versions ({String.Join(", ", distinctVersions)}); deploying {chosen[assembly]} for the player executable");
+            }
+
+            return chosen;
+        }
+
+        /// <summary>
+        /// Reads the Microsoft.VC80.*/VC90.* dependent-assembly identities
+        /// from an executable's embedded manifest (plain XML in the file)
+        /// and any external .manifest beside it. Only x86 identities with
+        /// the Visual C++ public key token are returned.
+        /// </summary>
+        private static List<(string Assembly, string Version)> ReadRequestedRuntimeVersions(string executablePath)
+        {
+            var found = new List<(string, string)>();
+
+            try
+            {
+                string embeddedText = Encoding.UTF8.GetString(File.ReadAllBytes(executablePath));
+
+                // an embedded manifest makes the loader ignore any
+                // external .manifest beside the executable, so the
+                // external file is only consulted when the executable
+                // carries no manifest of its own
+                if (Regex.IsMatch(embeddedText, @"<assembly\b", RegexOptions.IgnoreCase))
+                {
+                    ParseRequestedRuntimeVersions(embeddedText, found);
+                }
+                else
+                {
+                    string externalManifest = executablePath + ".manifest";
+
+                    if (File.Exists(externalManifest))
+                        ParseRequestedRuntimeVersions(File.ReadAllText(externalManifest), found);
                 }
             }
             catch (Exception ex)
             {
-                App.Logger.WriteLine(LOG_IDENT, "Failed to deploy the classic Visual C++ runtimes");
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to read the runtime requests of {executablePath}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+
+            return found;
+        }
+
+        private static void ParseRequestedRuntimeVersions(string text, List<(string Assembly, string Version)> found)
+        {
+            foreach (Match tag in Regex.Matches(text, @"<assemblyIdentity\b[^>]*>", RegexOptions.IgnoreCase))
+            {
+                var attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (Match attribute in Regex.Matches(tag.Value, @"(\w+)=""([^""]*)"""))
+                    attributes[attribute.Groups[1].Value] = attribute.Groups[2].Value;
+
+                if (!attributes.TryGetValue("name", out string? name) || name is null)
+                    continue;
+
+                if (!name.StartsWith("Microsoft.VC80.", StringComparison.OrdinalIgnoreCase)
+                    && !name.StartsWith("Microsoft.VC90.", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (!attributes.TryGetValue("version", out string? version) || version is null
+                    || !Regex.IsMatch(version, @"^\d+\.\d+\.\d+\.\d+$"))
+                    continue;
+
+                if (attributes.TryGetValue("processorArchitecture", out string? architecture)
+                    && !String.Equals(architecture, "x86", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (attributes.TryGetValue("publicKeyToken", out string? token)
+                    && !String.Equals(token, ClassicRuntimePublicKeyToken, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (attributes.TryGetValue("type", out string? type)
+                    && !String.Equals(type, "win32", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (!found.Contains((name, version)))
+                    found.Add((name, version));
+            }
+        }
+
+        /// <summary>
+        /// Whether one private assembly is already deployed exactly as
+        /// required: the manifest carries the requested identity and lists
+        /// every file without stale hash data, and every DLL matches the
+        /// pinned size and CRC-32.
+        /// </summary>
+        private static bool IsRuntimeDeploymentCurrent(string target, string assembly, string desiredVersion)
+        {
+            try
+            {
+                string assemblyDirectory = Path.Combine(target, assembly);
+                string manifestPath = Path.Combine(assemblyDirectory, assembly + ".manifest");
+
+                if (!File.Exists(manifestPath)
+                    || !IsRuntimeManifestCurrent(File.ReadAllText(manifestPath), assembly, desiredVersion))
+                    return false;
+
+                foreach (var file in ClassicRuntimeAssemblies[assembly].Files)
+                {
+                    string path = Path.Combine(assemblyDirectory, file.Name);
+
+                    if (!File.Exists(path)
+                        || new FileInfo(path).Length != file.Size
+                        || ComputeFileCrc32(path) != file.Crc32)
+                        return false;
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to verify the {assembly} deployment in {target}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Deploys or repairs one private assembly in one folder from the
+        /// runtime cache: every DLL is verified against the pinned size
+        /// and CRC-32 and restored when missing or different, and the
+        /// manifest is written with the exact identity version the
+        /// folder's executables request.
+        /// </summary>
+        private static void DeployClassicRuntimeAssembly(string assembly, string target, string desiredVersion)
+        {
+            var info = ClassicRuntimeAssemblies[assembly];
+            string cacheDirectory = Path.Combine(RuntimesDirectory, assembly);
+            string cacheManifestPath = Path.Combine(cacheDirectory, assembly + ".manifest");
+
+            if (!File.Exists(cacheManifestPath))
+                throw new InvalidDataException($"The cached runtime payload has no manifest for {assembly}.");
+
+            string payloadManifestXml = File.ReadAllText(cacheManifestPath);
+            string payloadVersion = ReadManifestIdentity(payloadManifestXml)?.Version ?? "";
+
+            if (Version.TryParse(desiredVersion, out Version? desired)
+                && Version.TryParse(payloadVersion, out Version? payload)
+                && desired is not null && payload is not null && desired > payload)
+            {
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"{assembly} version {desiredVersion} was requested but the downloaded payload is {payloadVersion}; deploying the payload under the requested identity");
+            }
+
+            string assemblyDirectory = Path.Combine(target, assembly);
+            Directory.CreateDirectory(assemblyDirectory);
+
+            bool repaired = false;
+
+            foreach (var file in info.Files)
+            {
+                string destinationPath = Path.Combine(assemblyDirectory, file.Name);
+
+                if (File.Exists(destinationPath)
+                    && new FileInfo(destinationPath).Length == file.Size
+                    && ComputeFileCrc32(destinationPath) == file.Crc32)
+                    continue;
+
+                string cachePath = Path.Combine(cacheDirectory, file.Name);
+                File.Copy(cachePath, destinationPath, true);
+                repaired = true;
+            }
+
+            string manifestPath = Path.Combine(assemblyDirectory, assembly + ".manifest");
+            bool manifestCurrent = false;
+
+            if (File.Exists(manifestPath))
+            {
+                try
+                {
+                    manifestCurrent = IsRuntimeManifestCurrent(
+                        File.ReadAllText(manifestPath), assembly, desiredVersion);
+                }
+                catch
+                {
+                    manifestCurrent = false;
+                }
+            }
+
+            if (!manifestCurrent)
+            {
+                string desiredManifestXml = BuildRuntimeManifestXml(payloadManifestXml, assembly, desiredVersion);
+                File.WriteAllText(manifestPath, desiredManifestXml, new UTF8Encoding(false));
+                repaired = true;
+            }
+
+            if (repaired)
+                App.Logger.WriteLine(LOG_IDENT, $"Deployed the {assembly} {desiredVersion} private assembly next to the classic executables in {target}");
+        }
+
+        private static (string Name, string Version)? ReadManifestIdentity(string manifestXml)
+        {
+            try
+            {
+                var document = XDocument.Parse(manifestXml);
+                var identity = document.Descendants().FirstOrDefault(x => x.Name.LocalName == "assemblyIdentity");
+                string? name = identity?.Attribute("name")?.Value;
+                string? version = identity?.Attribute("version")?.Value;
+
+                if (name is null || version is null)
+                    return null;
+
+                return (name, version);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// The payload manifest with its identity rewritten to the
+        /// requested version. The file list is completed from the pinned
+        /// file table and all hash data is dropped, so the newer
+        /// servicing DLLs bind under the older requested identity exactly
+        /// as publisher policy would redirect them in WinSxS.
+        /// </summary>
+        private static string BuildRuntimeManifestXml(string payloadManifestXml, string assembly, string desiredVersion)
+        {
+            var document = XDocument.Parse(payloadManifestXml);
+            var root = document.Root ?? throw new InvalidDataException($"The downloaded {assembly} manifest has no root element.");
+            XNamespace ns = root.Name.Namespace;
+
+            var identity = root.Elements().FirstOrDefault(x => x.Name.LocalName == "assemblyIdentity");
+
+            if (identity is null)
+            {
+                identity = new XElement(ns + "assemblyIdentity");
+                root.AddFirst(identity);
+            }
+
+            identity.SetAttributeValue("type", "win32");
+            identity.SetAttributeValue("name", assembly);
+            identity.SetAttributeValue("version", desiredVersion);
+            identity.SetAttributeValue("processorArchitecture", "x86");
+            identity.SetAttributeValue("publicKeyToken", ClassicRuntimePublicKeyToken);
+
+            var listedFiles = new HashSet<string>(
+                root.Elements().Where(x => x.Name.LocalName == "file")
+                    .Select(x => x.Attribute("name")?.Value ?? ""),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var file in root.Elements().Where(x => x.Name.LocalName == "file"))
+            {
+                file.Attribute("hash")?.Remove();
+                file.Attribute("hashalg")?.Remove();
+                file.Elements().Remove();
+            }
+
+            foreach (var file in ClassicRuntimeAssemblies[assembly].Files)
+            {
+                if (!listedFiles.Contains(file.Name))
+                    root.Add(new XElement(ns + "file", new XAttribute("name", file.Name)));
+            }
+
+            return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n" + root.ToString();
+        }
+
+        private static bool IsRuntimeManifestCurrent(string manifestXml, string assembly, string desiredVersion)
+        {
+            var document = XDocument.Parse(manifestXml);
+            var root = document.Root;
+
+            if (root is null)
+                return false;
+
+            var identity = root.Elements().FirstOrDefault(x => x.Name.LocalName == "assemblyIdentity");
+
+            if (identity is null
+                || !String.Equals(identity.Attribute("type")?.Value, "win32", StringComparison.OrdinalIgnoreCase)
+                || !String.Equals(identity.Attribute("name")?.Value, assembly, StringComparison.OrdinalIgnoreCase)
+                || !String.Equals(identity.Attribute("version")?.Value, desiredVersion, StringComparison.OrdinalIgnoreCase)
+                || !String.Equals(identity.Attribute("processorArchitecture")?.Value, "x86", StringComparison.OrdinalIgnoreCase)
+                || !String.Equals(identity.Attribute("publicKeyToken")?.Value, ClassicRuntimePublicKeyToken, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var fileElements = root.Elements().Where(x => x.Name.LocalName == "file").ToList();
+
+            // stale hash data from the payload manifest must not survive:
+            // it describes the payload identity, not the requested one
+            if (fileElements.Any(x => x.Attribute("hash") is not null
+                    || x.Attribute("hashalg") is not null
+                    || x.Elements().Any()))
+                return false;
+
+            var listedFiles = new HashSet<string>(
+                fileElements.Select(x => x.Attribute("name")?.Value ?? ""),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var file in ClassicRuntimeAssemblies[assembly].Files)
+            {
+                if (!listedFiles.Contains(file.Name))
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static uint ComputeFileCrc32(string path)
+        {
+            var crc = new Crc32();
+            byte[] buffer = new byte[81920];
+
+            using var stream = File.OpenRead(path);
+            int read;
+
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+                crc.Update(buffer, 0, read);
+
+            return (uint)crc.Value;
+        }
+
+        /// <summary>
+        /// Whether the extracted runtime set of one generation is fully
+        /// cached: every assembly manifest carries the payload identity
+        /// and every DLL matches the pinned size and CRC-32.
+        /// </summary>
+        private static bool IsRuntimeCacheComplete(string generation)
+        {
+            try
+            {
+                var package = ClassicRuntimePackages.First(x => x.Generation == generation);
+
+                foreach (var (assembly, info) in ClassicRuntimeAssemblies)
+                {
+                    if (info.Generation != generation)
+                        continue;
+
+                    string cacheDirectory = Path.Combine(RuntimesDirectory, assembly);
+                    string manifestPath = Path.Combine(cacheDirectory, assembly + ".manifest");
+
+                    if (!File.Exists(manifestPath))
+                        return false;
+
+                    var identity = ReadManifestIdentity(File.ReadAllText(manifestPath));
+
+                    if (identity is null
+                        || !String.Equals(identity.Value.Name, assembly, StringComparison.OrdinalIgnoreCase)
+                        || identity.Value.Version != package.PayloadVersion)
+                        return false;
+
+                    foreach (var file in info.Files)
+                    {
+                        string path = Path.Combine(cacheDirectory, file.Name);
+
+                        if (!File.Exists(path)
+                            || new FileInfo(path).Length != file.Size
+                            || ComputeFileCrc32(path) != file.Crc32)
+                            return false;
+                    }
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to verify the cached Visual C++ {generation} runtimes");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Downloads and caches the runtime set of each missing
+        /// generation. The cache is only promoted once the whole set has
+        /// been extracted and verified, so an interrupted download is
+        /// retried cleanly on the next attempt.
+        /// </summary>
+        private static async Task EnsureRuntimeCacheAsync(
+            List<string> generations, IProgress<string>? status, CancellationToken ct)
+        {
+            Directory.CreateDirectory(RuntimesDirectory);
+
+            foreach (string generation in generations)
+            {
+                if (IsRuntimeCacheComplete(generation))
+                    continue;
+
+                var package = ClassicRuntimePackages.First(x => x.Generation == generation);
+                string packagePath = await DownloadRuntimePackageAsync(package, status, ct);
+                string stagingDirectory = Path.Combine(
+                    RuntimesDirectory, ".staging-" + Guid.NewGuid().ToString("N"));
+
+                try
+                {
+                    ExtractRuntimePackage(packagePath, package, stagingDirectory, ct);
+
+                    foreach (var (assembly, info) in ClassicRuntimeAssemblies)
+                    {
+                        if (info.Generation != generation)
+                            continue;
+
+                        string staged = Path.Combine(stagingDirectory, "harvest", assembly);
+                        string destination = Path.Combine(RuntimesDirectory, assembly);
+
+                        if (Directory.Exists(destination))
+                            Directory.Delete(destination, true);
+
+                        Directory.Move(staged, destination);
+                    }
+
+                    if (!IsRuntimeCacheComplete(generation))
+                        throw new InvalidDataException($"The extracted Visual C++ {generation} runtime set did not verify.");
+
+                    App.Logger.WriteLine(LOG_IDENT, $"Cached the Visual C++ {generation} runtimes from Microsoft's redistributable package");
+                }
+                finally
+                {
+                    TryDeleteFile(packagePath);
+                    TryDeleteDirectory(stagingDirectory);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Downloads one pinned Microsoft redistributable package,
+        /// verifying its exact size and SHA-256 while streaming. Returns
+        /// the temporary file path; the caller deletes it.
+        /// </summary>
+        private static async Task<string> DownloadRuntimePackageAsync(
+            ClassicRuntimePackage package, IProgress<string>? status, CancellationToken ct)
+        {
+            string tempPath = Path.Combine(
+                RuntimesDirectory, ".download-" + Guid.NewGuid().ToString("N") + ".tmp");
+
+            try
+            {
+                status?.Report(String.Format(
+                    Strings.Menu_Manager_Classic_RuntimeDownloading, package.Generation, 0));
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Downloading the Visual C++ {package.Generation} redistributable from Microsoft...");
+
+                using var response = await App.HttpClient.GetAsync(
+                    package.Url, HttpCompletionOption.ResponseHeadersRead, ct);
+                response.EnsureSuccessStatusCode();
+
+                if (response.RequestMessage?.RequestUri is Uri finalUri
+                    && finalUri.Scheme != Uri.UriSchemeHttps)
+                    throw new InvalidDataException("The runtime download was redirected away from HTTPS.");
+
+                await using var source = await response.Content.ReadAsStreamAsync(ct);
+                await using var destination = new FileStream(
+                    tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+
+                var buffer = new byte[81920];
+                long totalBytes = 0;
+                long lastReportedMb = -1;
+                int bytesRead;
+
+                while ((bytesRead = await source.ReadAsync(buffer, ct)) > 0)
+                {
+                    totalBytes += bytesRead;
+
+                    if (totalBytes > package.Size)
+                        throw new InvalidDataException(
+                            $"The Visual C++ {package.Generation} package is larger than the pinned size and was discarded.");
+
+                    await destination.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
+                    sha256.AppendData(buffer, 0, bytesRead);
+
+                    long megabytes = totalBytes / (1024 * 1024);
+
+                    if (megabytes != lastReportedMb)
+                    {
+                        lastReportedMb = megabytes;
+                        status?.Report(String.Format(
+                            Strings.Menu_Manager_Classic_RuntimeDownloading, package.Generation, megabytes));
+                    }
+                }
+
+                await destination.FlushAsync(ct);
+
+                byte[] actualHash = sha256.GetHashAndReset();
+                byte[] expectedHash = Convert.FromHexString(package.Sha256);
+
+                if (totalBytes != package.Size
+                    || !CryptographicOperations.FixedTimeEquals(actualHash, expectedHash))
+                {
+                    throw new InvalidDataException(
+                        $"The downloaded Visual C++ {package.Generation} package did not match the pinned SHA-256 and was discarded.");
+                }
+
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Downloaded and verified the Visual C++ {package.Generation} redistributable ({totalBytes} bytes)");
+
+                return tempPath;
+            }
+            catch
+            {
+                TryDeleteFile(tempPath);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Extracts the needed assemblies from a verified redistributable
+        /// package without running its installer: the package is a
+        /// cabinet archive wrapping an MSI and/or a second cabinet, and
+        /// the assemblies live in cabinets inside those. Every embedded
+        /// cabinet is carved out and unpacked with Windows' own
+        /// expand.exe, then the pinned files are harvested by name, size
+        /// and CRC-32 into the staging harvest folder.
+        /// </summary>
+        private static void ExtractRuntimePackage(
+            string packagePath, ClassicRuntimePackage package, string stagingDirectory, CancellationToken ct)
+        {
+            string extractDirectory = Path.Combine(stagingDirectory, "extract");
+            string cabinetDirectory = Path.Combine(stagingDirectory, "cabinets");
+            string harvestDirectory = Path.Combine(stagingDirectory, "harvest");
+            Directory.CreateDirectory(extractDirectory);
+            Directory.CreateDirectory(cabinetDirectory);
+            Directory.CreateDirectory(harvestDirectory);
+
+            var pending = new Queue<string>();
+            pending.Enqueue(packagePath);
+            var scanned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int cabinetCount = 0;
+            int round = 0;
+
+            while (pending.Count > 0 && round < 4)
+            {
+                round++;
+                int inRound = pending.Count;
+
+                for (int i = 0; i < inRound; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    string candidate = pending.Dequeue();
+
+                    if (!scanned.Add(Path.GetFullPath(candidate)) || !File.Exists(candidate))
+                        continue;
+
+                    foreach (var (offset, length) in FindEmbeddedCabinets(candidate))
+                    {
+                        string cabinetPath = Path.Combine(cabinetDirectory, $"cabinet{cabinetCount}.cab");
+                        string cabinetExtract = Path.Combine(extractDirectory, cabinetCount.ToString());
+                        cabinetCount++;
+                        Directory.CreateDirectory(cabinetExtract);
+
+                        using (var source = new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.Read))
+                        using (var destination = new FileStream(cabinetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                        {
+                            source.Seek(offset, SeekOrigin.Begin);
+                            var buffer = new byte[81920];
+                            long remaining = length;
+
+                            while (remaining > 0)
+                            {
+                                int read = source.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining));
+
+                                if (read == 0)
+                                    break;
+
+                                destination.Write(buffer, 0, read);
+                                remaining -= read;
+                            }
+                        }
+
+                        if (!RunExpand(cabinetPath, cabinetExtract, ct))
+                            continue;
+
+                        foreach (string extracted in Directory.EnumerateFiles(
+                            cabinetExtract, "*", SearchOption.AllDirectories))
+                        {
+                            string extension = Path.GetExtension(extracted);
+
+                            if (extension.Equals(".cab", StringComparison.OrdinalIgnoreCase)
+                                || extension.Equals(".msi", StringComparison.OrdinalIgnoreCase))
+                                pending.Enqueue(extracted);
+                        }
+                    }
+                }
+            }
+
+            var extractedFiles = Directory.Exists(extractDirectory)
+                ? Directory.EnumerateFiles(extractDirectory, "*", SearchOption.AllDirectories).ToList()
+                : new List<string>();
+
+            foreach (var (assembly, info) in ClassicRuntimeAssemblies)
+            {
+                if (info.Generation != package.Generation)
+                    continue;
+
+                string assemblyHarvest = Path.Combine(harvestDirectory, assembly);
+                Directory.CreateDirectory(assemblyHarvest);
+
+                string? manifestSource = extractedFiles.FirstOrDefault(path =>
+                {
+                    string name = Path.GetFileName(path);
+
+                    if (!name.StartsWith("manifest.", StringComparison.OrdinalIgnoreCase))
+                        return false;
+
+                    try
+                    {
+                        var identity = ReadManifestIdentity(File.ReadAllText(path));
+                        return identity is not null
+                            && String.Equals(identity.Value.Name, assembly, StringComparison.OrdinalIgnoreCase)
+                            && identity.Value.Version == package.PayloadVersion;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                });
+
+                if (manifestSource is null)
+                    throw new InvalidDataException($"The Visual C++ {package.Generation} package contains no {assembly} manifest.");
+
+                File.Copy(manifestSource, Path.Combine(assemblyHarvest, assembly + ".manifest"), true);
+
+                foreach (var file in info.Files)
+                {
+                    string? source = extractedFiles.FirstOrDefault(path =>
+                        Path.GetFileName(path).StartsWith(file.Name + ".", StringComparison.OrdinalIgnoreCase)
+                        && new FileInfo(path).Length == file.Size
+                        && ComputeFileCrc32(path) == file.Crc32);
+
+                    if (source is null)
+                        throw new InvalidDataException($"The Visual C++ {package.Generation} package contains no verified {file.Name}.");
+
+                    File.Copy(source, Path.Combine(assemblyHarvest, file.Name), true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Locates cabinet archives embedded in a file (the
+        /// redistributable executable and its MSI both carry them) by
+        /// their MSCF signature and a sane cabinet header.
+        /// </summary>
+        private static List<(long Offset, long Length)> FindEmbeddedCabinets(string path)
+        {
+            var cabinets = new List<(long, long)>();
+            byte[] data = File.ReadAllBytes(path);
+
+            for (int i = 0; i + 36 <= data.Length; i++)
+            {
+                if (data[i] != (byte)'M' || data[i + 1] != (byte)'S'
+                    || data[i + 2] != (byte)'C' || data[i + 3] != (byte)'F')
+                    continue;
+
+                uint cabinetSize = BitConverter.ToUInt32(data, i + 8);
+                uint filesOffset = BitConverter.ToUInt32(data, i + 16);
+                byte versionMinor = data[i + 24];
+                byte versionMajor = data[i + 25];
+                ushort folderCount = BitConverter.ToUInt16(data, i + 26);
+                ushort fileCount = BitConverter.ToUInt16(data, i + 28);
+
+                if (versionMajor != 1 || versionMinor != 3
+                    || cabinetSize < 36 || i + (long)cabinetSize > data.Length
+                    || filesOffset < 36 || filesOffset >= cabinetSize
+                    || folderCount < 1 || folderCount > 64
+                    || fileCount < 1 || fileCount > 2048)
+                    continue;
+
+                cabinets.Add((i, cabinetSize));
+                i += (int)cabinetSize - 1;
+            }
+
+            return cabinets;
+        }
+
+        /// <summary>
+        /// Unpacks one cabinet with Windows' built-in expand.exe, which
+        /// handles the LZX compression these packages use. Returns false
+        /// when the cabinet could not be unpacked; the harvest step
+        /// decides whether anything essential is missing.
+        /// </summary>
+        private static bool RunExpand(string cabinetPath, string destinationDirectory, CancellationToken ct)
+        {
+            string expandPath = Path.Combine(Environment.SystemDirectory, "expand.exe");
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = expandPath,
+                Arguments = $"\"{cabinetPath}\" -F:* \"{destinationDirectory}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+
+            using var process = Process.Start(startInfo);
+
+            if (process is null)
+                return false;
+
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            var errorTask = process.StandardError.ReadToEndAsync();
+
+            try
+            {
+                if (!process.WaitForExit(120000))
+                {
+                    try { process.Kill(true); } catch { }
+                    App.Logger.WriteLine(LOG_IDENT, $"expand.exe timed out on {cabinetPath}");
+                    return false;
+                }
+            }
+            catch
+            {
+                try { process.Kill(true); } catch { }
+                throw;
+            }
+
+            ct.ThrowIfCancellationRequested();
+
+            string output = outputTask.GetAwaiter().GetResult();
+            string error = errorTask.GetAwaiter().GetResult();
+
+            if (process.ExitCode != 0)
+            {
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"expand.exe failed on {cabinetPath} with exit code {process.ExitCode}: {error.Trim()} {output.Trim()}");
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void TryDeleteFile(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to delete the temporary file {path}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        private static void TryDeleteDirectory(string path)
+        {
+            try
+            {
+                if (Directory.Exists(path))
+                    Directory.Delete(path, true);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to delete the temporary folder {path}");
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
         }
@@ -1138,8 +2178,10 @@ namespace Seastrap
             string playerExecutable = ResolveExecutable(clientDir, "Player", config.Player.ExecutableName);
 
             // clients installed before the runtime deployment existed get
-            // their Visual C++ assemblies here, on their next launch
-            EnsureClassicRuntimes(code);
+            // their Visual C++ assemblies here, on their next launch; if
+            // they cannot be obtained the launch stops with a clear
+            // message instead of the raw side-by-side error
+            await EnsureClassicRuntimesAsync(code, status, ct);
 
             if (!HasAspNetCoreRuntime())
                 throw new InvalidOperationException(Strings.Menu_Manager_Classic_RuntimeMissing);

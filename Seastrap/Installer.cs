@@ -417,18 +417,94 @@ namespace Seastrap
 
             // being launched from the temp/updates folder is not proof of legitimacy:
             // a silent overwrite is only allowed when the running executable is signed
-            // by the same signer as the installed executable, with an intact signature
-            if (!SignatureVerifier.IsSignedBySameSignerAs(Paths.Process, Paths.Application))
-            {
-                App.Logger.WriteLine(LOG_IDENT, "Auto-upgrade aborted: the running executable is not signed by the same signer as the installed executable");
+            // by the same signer as the installed executable, with an intact signature.
+            // The downloaded process continues the same phase checklist the
+            // downloading process showed: download and SHA-256 are already
+            // done, so it opens on the signature phase and then reports the
+            // replacement and restart phases.
+            var progress = ManualUpdateProgressDialog.CreateAutomatic(existingVer ?? "", currentVer ?? "");
+            progress.SetPhase(2);
+            progress.Show();
 
+            var swapTask = Task.Run(() => RunAutoUpgradeSwap(progress, existingVer, currentVer));
+
+            // pump window messages while the swap runs on a background
+            // thread, so the spinner and progress bar keep animating even
+            // though this thread waits here
+            var frame = new DispatcherFrame();
+            swapTask.ContinueWith(_ => progress.Dispatcher.BeginInvoke(new Action(() => frame.Continue = false)));
+            Dispatcher.PushFrame(frame);
+
+            AutoUpgradeOutcome outcome;
+
+            try
+            {
+                outcome = swapTask.GetAwaiter().GetResult();
+            }
+            catch
+            {
+                progress.AllowClose = true;
+                progress.Close();
+                throw;
+            }
+
+            if (outcome == AutoUpgradeOutcome.SignerMismatch)
+            {
                 Frontend.ShowMessageBox(
                     string.Format(Strings.Bootstrapper_AutoUpdateFailed, currentVer),
                     MessageBoxImage.Error
                 );
-
-                return;
             }
+            else if (outcome == AutoUpgradeOutcome.Success)
+            {
+                progress.CompleteAll();
+                PumpDispatcher(TimeSpan.FromMilliseconds(350));
+            }
+            else
+            {
+                // leave the failed phase's X on screen briefly; these
+                // failures were silent before and stay silent apart from
+                // the progress window itself
+                PumpDispatcher(TimeSpan.FromMilliseconds(700));
+            }
+
+            progress.AllowClose = true;
+            progress.Close();
+        }
+
+        private enum AutoUpgradeOutcome
+        {
+            Success,
+            SignerMismatch,
+            LockFailed,
+            BackupFailed,
+            CopyFailed
+        }
+
+        /// <summary>
+        /// The automatic-upgrade swap, run on a background thread so the
+        /// progress window can animate: re-verify the signature, take the
+        /// deployment lock, back the installed executable up, copy the
+        /// downloaded executable into place (restoring the backup if the
+        /// copy fails), and finish the install. The order, gates and
+        /// failure behaviour are exactly the ones this flow always had;
+        /// only the phase reporting is new. The lock is acquired and
+        /// released on this thread, and the install-finishing step is
+        /// marshalled back to the UI thread while the lock is still held.
+        /// </summary>
+        private static AutoUpgradeOutcome RunAutoUpgradeSwap(ManualUpdateProgressDialog progress, string? existingVer, string? currentVer)
+        {
+            const string LOG_IDENT = "Installer::HandleUpgrade";
+
+            if (!SignatureVerifier.IsSignedBySameSignerAs(Paths.Process, Paths.Application))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Auto-upgrade aborted: the running executable is not signed by the same signer as the installed executable");
+                progress.FailPhase(2);
+                return AutoUpgradeOutcome.SignerMismatch;
+            }
+
+            progress.CompletePhase(2);
+            progress.SetPhase(3);
 
             App.Logger.WriteLine(LOG_IDENT, "Doing upgrade");
 
@@ -443,68 +519,103 @@ namespace Seastrap
                 if (!ipl.IsAcquired)
                 {
                     App.Logger.WriteLine(LOG_IDENT, "Failed to update! (Could not obtain singleton mutex)");
-                    return;
+                    progress.FailPhase(3);
+                    return AutoUpgradeOutcome.LockFailed;
                 }
 
-            // safety backup of the installed executable, so a failed copy
-            // can be rolled back instead of leaving a broken install behind
-            string bakPath = Paths.Application + ".bak";
-            bool backupCreated = false;
+                // safety backup of the installed executable, so a failed copy
+                // can be rolled back instead of leaving a broken install behind
+                string bakPath = Paths.Application + ".bak";
+                bool backupCreated = false;
 
-            try
-            {
-                if (File.Exists(Paths.Application))
+                try
                 {
-                    File.Copy(Paths.Application, bakPath, true);
-                    backupCreated = true;
-                    App.Logger.WriteLine(LOG_IDENT, $"Backed up the installed executable to {bakPath}");
-                }
-            }
-            catch (Exception ex)
-            {
-                App.Logger.WriteLine(LOG_IDENT, "Failed to back up the installed executable");
-                App.Logger.WriteException(LOG_IDENT, ex);
-            }
-
-            // without a safety backup there is no way back from a failed
-            // copy: leave the installed executable untouched in that case
-            if (!backupCreated && File.Exists(Paths.Application))
-            {
-                App.Logger.WriteLine(LOG_IDENT, "Auto-upgrade aborted: the safety backup failed, leaving the installed executable untouched");
-                return;
-            }
-
-            if (!CopyExecutableIntoPlace())
-            {
-                if (backupCreated)
-                {
-                    try
+                    if (File.Exists(Paths.Application))
                     {
-                        File.Copy(bakPath, Paths.Application, true);
-                        App.Logger.WriteLine(LOG_IDENT, "Restored the installed executable from the safety backup");
-                    }
-                    catch (Exception ex)
-                    {
-                        App.Logger.WriteLine(LOG_IDENT, "Failed to restore the installed executable from the safety backup");
-                        App.Logger.WriteException(LOG_IDENT, ex);
+                        File.Copy(Paths.Application, bakPath, true);
+                        backupCreated = true;
+                        App.Logger.WriteLine(LOG_IDENT, $"Backed up the installed executable to {bakPath}");
                     }
                 }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to back up the installed executable");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
 
-                return;
+                // without a safety backup there is no way back from a failed
+                // copy: leave the installed executable untouched in that case
+                if (!backupCreated && File.Exists(Paths.Application))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Auto-upgrade aborted: the safety backup failed, leaving the installed executable untouched");
+                    progress.FailPhase(3);
+                    return AutoUpgradeOutcome.BackupFailed;
+                }
+
+                if (!CopyExecutableIntoPlace(progress))
+                {
+                    progress.FailPhase(3, Strings.UpdateProgress_RestoringDetail);
+
+                    if (backupCreated)
+                    {
+                        try
+                        {
+                            File.Copy(bakPath, Paths.Application, true);
+                            App.Logger.WriteLine(LOG_IDENT, "Restored the installed executable from the safety backup");
+                        }
+                        catch (Exception ex)
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, "Failed to restore the installed executable from the safety backup");
+                            App.Logger.WriteException(LOG_IDENT, ex);
+                        }
+                    }
+
+                    return AutoUpgradeOutcome.CopyFailed;
+                }
+
+                progress.CompletePhase(3);
+                progress.SetPhase(4, detail: Strings.UpdateProgress_HandoffDetail);
+
+                // finishing the install touches settings and the registry
+                // exactly as it did when this whole flow ran on the UI
+                // thread, so marshal it back there; the deployment lock
+                // stays held by this thread throughout
+                progress.Dispatcher.Invoke(() =>
+                {
+                    FinishUpgradeInstall(existingVer, currentVer, true);
+
+                    // record the backup for the same stale-.bak cleanup the manual
+                    // path gets, so an auto-upgrade backup does not linger forever.
+                    // App.Version is stored (not the ProductVersion string) because
+                    // the cleanup check compares against App.Version.
+                    if (backupCreated)
+                    {
+                        App.State.Prop.PendingBakCleanupVersion = App.Version;
+                        App.State.Save();
+                    }
+                });
+
+                return AutoUpgradeOutcome.Success;
             }
+        }
 
-            FinishUpgradeInstall(existingVer, currentVer, isAutoUpgrade);
+        /// <summary>
+        /// Lets the UI thread render for a short while (progress-bar
+        /// animation, a failed phase's X) without blocking it.
+        /// </summary>
+        private static void PumpDispatcher(TimeSpan duration)
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = duration };
 
-            // record the backup for the same stale-.bak cleanup the manual
-            // path gets, so an auto-upgrade backup does not linger forever.
-            // App.Version is stored (not the ProductVersion string) because
-            // the cleanup check compares against App.Version.
-            if (backupCreated)
+            timer.Tick += (_, _) =>
             {
-                App.State.Prop.PendingBakCleanupVersion = App.Version;
-                App.State.Save();
-            }
-            }
+                timer.Stop();
+                frame.Continue = false;
+            };
+
+            timer.Start();
+            Dispatcher.PushFrame(frame);
         }
 
         /// <summary>
@@ -512,7 +623,7 @@ namespace Seastrap
         /// for a few seconds while the installed file is still locked.
         /// Returns false when the copy never succeeded.
         /// </summary>
-        private static bool CopyExecutableIntoPlace()
+        private static bool CopyExecutableIntoPlace(ManualUpdateProgressDialog progress)
         {
             const string LOG_IDENT = "Installer::HandleUpgrade";
 
@@ -522,7 +633,14 @@ namespace Seastrap
             {
                 try
                 {
-                    File.Copy(Paths.Process, Paths.Application, true);
+                    CopyFileWithProgress(Paths.Process, Paths.Application, FileMode.Create, (copied, total) =>
+                    {
+                        progress.SetPhaseProgress(
+                            3,
+                            total > 0 ? (double)copied / total : 0,
+                            FormatCopyDetail(copied, total));
+                    });
+
                     return true;
                 }
                 catch (Exception ex)
@@ -543,6 +661,52 @@ namespace Seastrap
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Streams a file copy in chunks, reporting copied/total bytes as
+        /// it goes (throttled, plus a final report) so the progress window
+        /// can show a real percentage instead of an indeterminate bar.
+        /// </summary>
+        private static void CopyFileWithProgress(string sourcePath, string destinationPath, FileMode destinationMode, Action<long, long> report)
+        {
+            long total = new FileInfo(sourcePath).Length;
+            long copied = 0;
+            var lastReport = Stopwatch.StartNew();
+
+            report(0, total);
+
+            using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var destination = new FileStream(destinationPath, destinationMode, FileAccess.Write, FileShare.None);
+
+            byte[] buffer = new byte[81920];
+            int read;
+
+            while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                destination.Write(buffer, 0, read);
+                copied += read;
+
+                if (copied == total || lastReport.ElapsedMilliseconds >= 100)
+                {
+                    report(copied, total);
+                    lastReport.Restart();
+                }
+            }
+
+            destination.Flush();
+            report(copied, total);
+        }
+
+        private static string FormatCopyDetail(long copied, long total)
+        {
+            const double megabyte = 1024 * 1024;
+
+            return String.Format(
+                CultureInfo.CurrentCulture,
+                Strings.UpdateProgress_CopyDetail,
+                copied / megabyte,
+                total / megabyte);
         }
 
         /// <summary>
@@ -671,7 +835,7 @@ namespace Seastrap
 
             string bakPath = Paths.Application + ".bak";
 
-            var progress = new ManualUpdateProgressDialog();
+            var progress = ManualUpdateProgressDialog.CreateManual(installedVersion, runningVersion);
             progress.Show();
 
             var replaceTask = RunManualReplaceAsync(progress, bakPath, forwardedStartInfo);
@@ -717,21 +881,35 @@ namespace Seastrap
             if (outcome != ManualReplaceOutcome.Success)
                 return; // the replace already reported the failure and terminated
 
-            FinishUpgradeInstall(existingVer, currentVer, false);
+            // the progress window stays up through the launching phase:
+            // it only closes once the installed copy has been started
+            try
+            {
+                FinishUpgradeInstall(existingVer, currentVer, false);
 
-            // all three markers are compared against App.Version (or the
-            // update feed's version, which uses the same format), so store
-            // App.Version rather than the FileVersionInfo ProductVersion
-            // string, whose format can differ (e.g. a trailing ".0") and
-            // would leave every marker unmatched forever
-            App.State.Prop.LastManualUpdateVersion = App.Version;
-            App.State.Prop.PendingUpdateNoticeVersion = App.Version;
-            App.State.Prop.PendingBakCleanupVersion = App.Version;
-            App.State.Save();
+                // all three markers are compared against App.Version (or the
+                // update feed's version, which uses the same format), so store
+                // App.Version rather than the FileVersionInfo ProductVersion
+                // string, whose format can differ (e.g. a trailing ".0") and
+                // would leave every marker unmatched forever
+                App.State.Prop.LastManualUpdateVersion = App.Version;
+                App.State.Prop.PendingUpdateNoticeVersion = App.Version;
+                App.State.Prop.PendingBakCleanupVersion = App.Version;
+                App.State.Save();
 
-            App.Logger.WriteLine(LOG_IDENT, $"Manual update from v{installedVersion} to v{runningVersion} finished, launching the installed copy");
+                App.Logger.WriteLine(LOG_IDENT, $"Manual update from v{installedVersion} to v{runningVersion} finished, launching the installed copy");
 
-            StartInstalledCopy(forwardedStartInfo);
+                StartInstalledCopy(forwardedStartInfo);
+
+                progress.CompleteAll(Strings.ManualUpdate_StageLaunching);
+                PumpDispatcher(TimeSpan.FromMilliseconds(350));
+            }
+            finally
+            {
+                progress.AllowClose = true;
+                progress.Close();
+            }
+
             App.Terminate();
         }
 
@@ -858,11 +1036,17 @@ namespace Seastrap
 
             var token = progress.CancelSource.Token;
 
+            // checklist indices, in CreateManual's order: waiting,
+            // closing, backup, copying, verifying, launching
+            int currentPhase = 0;
+
             try
             {
                 // wait for any deployment or background update to finish:
                 // replacing the executable underneath one would corrupt it
-                progress.SetStatus(Strings.ManualUpdate_StageWaiting);
+                currentPhase = 0;
+                progress.SetPhase(0, Strings.ManualUpdate_StageWaiting,
+                    String.Format(CultureInfo.CurrentCulture, Strings.UpdateProgress_WaitingDetail, 0));
 
                 string[] deploymentMutexes =
                 {
@@ -876,7 +1060,14 @@ namespace Seastrap
                 var waitStarted = Stopwatch.StartNew();
 
                 while (deploymentMutexes.Any(Utilities.DoesMutexExist) && waitStarted.Elapsed < TimeSpan.FromSeconds(30))
+                {
+                    progress.SetPhaseDetail(0, String.Format(
+                        CultureInfo.CurrentCulture,
+                        Strings.UpdateProgress_WaitingDetail,
+                        (int)waitStarted.Elapsed.TotalSeconds));
+
                     await Task.Delay(500, token);
+                }
 
                 if (deploymentMutexes.Any(Utilities.DoesMutexExist))
                 {
@@ -889,19 +1080,36 @@ namespace Seastrap
                     );
 
                     if (result != MessageBoxResult.Yes)
+                    {
+                        progress.Show();
+                        progress.CancelPhase(currentPhase);
+                        await Task.Delay(450);
                         return ManualReplaceOutcome.Cancelled;
+                    }
 
                     progress.Show();
                 }
 
                 if (token.IsCancellationRequested)
+                {
+                    progress.CancelPhase(currentPhase);
+                    await Task.Delay(450);
                     return ManualReplaceOutcome.Cancelled;
+                }
+
+                progress.CompletePhase(0);
 
                 // close the other Tide instances still holding the
                 // installed executable open
-                progress.SetStatus(Strings.ManualUpdate_StageClosing);
+                currentPhase = 1;
+                progress.SetPhase(1, Strings.ManualUpdate_StageClosing);
 
                 var otherInstances = GetOtherInstalledInstances();
+
+                progress.SetPhaseDetail(1, String.Format(
+                    CultureInfo.CurrentCulture,
+                    Strings.UpdateProgress_ClosingDetail,
+                    otherInstances.Count));
 
                 foreach (var process in otherInstances)
                 {
@@ -932,6 +1140,11 @@ namespace Seastrap
                         }
                     });
 
+                    progress.SetPhaseDetail(1, String.Format(
+                        CultureInfo.CurrentCulture,
+                        Strings.UpdateProgress_ClosingDetail,
+                        otherInstances.Count));
+
                     if (otherInstances.Count == 0)
                         break;
 
@@ -949,7 +1162,12 @@ namespace Seastrap
                     );
 
                     if (result != MessageBoxResult.Yes)
+                    {
+                        progress.Show();
+                        progress.CancelPhase(currentPhase);
+                        await Task.Delay(450);
                         return ManualReplaceOutcome.Cancelled;
+                    }
 
                     progress.Show();
 
@@ -971,10 +1189,18 @@ namespace Seastrap
                     process.Dispose();
 
                 if (token.IsCancellationRequested)
+                {
+                    progress.CancelPhase(currentPhase);
+                    await Task.Delay(450);
                     return ManualReplaceOutcome.Cancelled;
+                }
+
+                progress.CompletePhase(1, "");
             }
             catch (OperationCanceledException)
             {
+                progress.CancelPhase(currentPhase);
+                await Task.Delay(450);
                 return ManualReplaceOutcome.Cancelled;
             }
             catch (UnauthorizedAccessException ex)
@@ -982,6 +1208,9 @@ namespace Seastrap
                 // nothing has been replaced yet, so there is nothing to
                 // restore: just report and exit
                 App.Logger.WriteException(LOG_IDENT, ex);
+
+                progress.FailPhase(currentPhase);
+                await Task.Delay(450);
 
                 progress.AllowClose = true;
                 progress.Close();
@@ -996,6 +1225,9 @@ namespace Seastrap
                 App.Logger.WriteLine(LOG_IDENT, "Manual update failed before the replace started");
                 App.Logger.WriteException(LOG_IDENT, ex);
 
+                progress.FailPhase(currentPhase);
+                await Task.Delay(450);
+
                 progress.AllowClose = true;
                 progress.Close();
 
@@ -1007,7 +1239,8 @@ namespace Seastrap
 
             try
             {
-                progress.SetStatus(Strings.ManualUpdate_StageBackup);
+                currentPhase = 2;
+                progress.SetPhase(2, Strings.ManualUpdate_StageBackup);
 
                 if (File.Exists(bakPath))
                     File.Delete(bakPath);
@@ -1017,23 +1250,62 @@ namespace Seastrap
                 // from here on the install is in pieces on disk, so the
                 // update can no longer be cancelled
                 progress.SetCancellable(false);
+                progress.CompletePhase(2);
 
-                progress.SetStatus(Strings.ManualUpdate_StageCopying);
-                File.Copy(Paths.Process, Paths.Application);
+                // copy and verify on a background thread so the spinner
+                // and the byte-level progress keep animating; the work
+                // itself (streamed copy, then SHA-256 of both files) is
+                // the same as before
+                currentPhase = 3;
 
-                progress.SetStatus(Strings.ManualUpdate_StageVerifying);
+                await Task.Run(() =>
+                {
+                    progress.SetPhase(3, Strings.ManualUpdate_StageCopying);
 
-                byte[] sourceHash = ComputeSha256(Paths.Process);
-                byte[] copiedHash = ComputeSha256(Paths.Application);
+                    CopyFileWithProgress(Paths.Process, Paths.Application, FileMode.CreateNew, (copied, total) =>
+                    {
+                        progress.SetPhaseProgress(
+                            3,
+                            total > 0 ? (double)copied / total : 0,
+                            FormatCopyDetail(copied, total));
+                    });
 
-                if (!CryptographicOperations.FixedTimeEquals(sourceHash, copiedHash))
-                    throw new InvalidDataException("The copied executable does not match the running executable.");
+                    long fileSize = new FileInfo(Paths.Process).Length;
+                    progress.CompletePhase(3, FormatCopyDetail(fileSize, fileSize));
 
-                progress.SetStatus(Strings.ManualUpdate_StageLaunching);
+                    currentPhase = 4;
+                    progress.SetPhase(4, Strings.ManualUpdate_StageVerifying);
 
-                progress.AllowClose = true;
-                progress.Close();
+                    // hashing both files: the source is the first half of
+                    // the phase, the copy the second half
+                    byte[] sourceHash = ComputeSha256(Paths.Process, (hashed, total) =>
+                    {
+                        progress.SetPhaseProgress(
+                            4,
+                            total > 0 ? hashed / (2.0 * total) : 0,
+                            FormatCopyDetail(hashed, 2 * total));
+                    });
 
+                    byte[] copiedHash = ComputeSha256(Paths.Application, (hashed, total) =>
+                    {
+                        progress.SetPhaseProgress(
+                            4,
+                            total > 0 ? 0.5 + hashed / (2.0 * total) : 0.5,
+                            FormatCopyDetail(total + hashed, 2 * total));
+                    });
+
+                    if (!CryptographicOperations.FixedTimeEquals(sourceHash, copiedHash))
+                        throw new InvalidDataException("The copied executable does not match the running executable.");
+
+                    progress.CompletePhase(4, FormatCopyDetail(2 * fileSize, 2 * fileSize));
+                });
+
+                currentPhase = 5;
+                progress.SetPhase(5, Strings.ManualUpdate_StageLaunching,
+                    Strings.UpdateProgress_HandoffDetail);
+
+                // the caller finishes the install, starts the installed
+                // copy, and only then closes this window
                 return ManualReplaceOutcome.Success;
             }
             catch (Exception ex)
@@ -1041,8 +1313,7 @@ namespace Seastrap
                 App.Logger.WriteLine(LOG_IDENT, "Manual update failed during the replace, restoring the previous version");
                 App.Logger.WriteException(LOG_IDENT, ex);
 
-                progress.AllowClose = true;
-                progress.Close();
+                progress.FailPhase(currentPhase, Strings.UpdateProgress_RestoringDetail);
 
                 bool restored = false;
 
@@ -1062,6 +1333,13 @@ namespace Seastrap
                     App.Logger.WriteLine(LOG_IDENT, "Failed to restore the previous version");
                     App.Logger.WriteException(LOG_IDENT, restoreEx);
                 }
+
+                // keep the failed phase's X visible for a moment before
+                // the error dialogs take over
+                await Task.Delay(600);
+
+                progress.AllowClose = true;
+                progress.Close();
 
                 if (restored)
                 {
@@ -1094,12 +1372,39 @@ namespace Seastrap
             }
         }
 
-        private static byte[] ComputeSha256(string filePath)
+        /// <summary>
+        /// SHA-256 of a file, streamed in chunks with byte progress so the
+        /// verifying phase can show a real percentage.
+        /// </summary>
+        private static byte[] ComputeSha256(string filePath, Action<long, long>? report = null)
         {
-            using var stream = File.OpenRead(filePath);
-            using var sha256 = SHA256.Create();
+            long total = new FileInfo(filePath).Length;
+            long hashed = 0;
+            var lastReport = Stopwatch.StartNew();
 
-            return sha256.ComputeHash(stream);
+            report?.Invoke(0, total);
+
+            using var stream = File.OpenRead(filePath);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+
+            byte[] buffer = new byte[81920];
+            int read;
+
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                hash.AppendData(buffer, 0, read);
+                hashed += read;
+
+                if (report is not null && (hashed == total || lastReport.ElapsedMilliseconds >= 100))
+                {
+                    report(hashed, total);
+                    lastReport.Restart();
+                }
+            }
+
+            report?.Invoke(hashed, total);
+
+            return hash.GetHashAndReset();
         }
 
         /// <summary>

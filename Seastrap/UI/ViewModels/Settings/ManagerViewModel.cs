@@ -906,19 +906,40 @@ namespace Seastrap.UI.ViewModels.Settings
             return image;
         }
 
+        // the smallest genuinely stored icon resolution that still looks
+        // sharp at poster size; below this the shell's 256px jumbo canvas
+        // is just an upscale and the bundled official art wins
+        private const int MinimumPosterIconResolution = 128;
+
         /// <summary>
-        /// Poster artwork for an entry: prefer the genuine 256px icon of the
-        /// installed client exe itself; fall back to the bundled official
-        /// logo when there is no exe or extraction fails.
+        /// Poster artwork for an entry: prefer the genuine icon of the
+        /// installed client exe itself, but only when the exe genuinely
+        /// stores it at poster quality (at least 128px) and the shell
+        /// hands back a canvas of that size. When the stored icon is
+        /// below poster quality (or cannot be decoded at that size), the
+        /// bundled official art is used instead of a blurry upscale.
         /// </summary>
         private static ImageSource GetPosterIcon(ManagerProduct product, string? exePath)
         {
             if (!String.IsNullOrEmpty(exePath) && File.Exists(exePath))
             {
-                var extracted = IconExtractor.GetJumboIcon(exePath);
+                int genuineResolution = IconExtractor.GetGenuineIconResolution(exePath);
 
-                if (extracted is not null)
-                    return extracted;
+                if (genuineResolution >= MinimumPosterIconResolution)
+                {
+                    // decode the stored icon directly first: the shell
+                    // jumbo canvas can hold an upscale even when the exe
+                    // stores a large icon
+                    var extracted = IconExtractor.GetLargestStoredIcon(exePath)
+                        ?? IconExtractor.GetJumboIcon(exePath);
+
+                    if (extracted is not null && extracted.PixelWidth >= MinimumPosterIconResolution)
+                        return extracted;
+                }
+                else
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"The {product} exe stores its icon at {genuineResolution}px, below poster quality; using the bundled official art");
+                }
             }
 
             return GetFallbackIcon(product);
@@ -937,6 +958,24 @@ namespace Seastrap.UI.ViewModels.Settings
             lock (_fallbackIconLock)
             {
                 return _classicFallbackIcon ??= LoadBundledIcon("RobloxClassicIcon.png");
+            }
+        }
+
+        private static BitmapSource? _classicLowResFallbackIcon;
+
+        /// <summary>
+        /// The high-resolution era R emblem used when a classic client's
+        /// own exe icon is stored below poster quality (March 2007 stores
+        /// only 48px, which stretches into a blur full-bleed). This is the
+        /// genuine 2007 wordmark's R, isolated from a 3000px rendering of
+        /// the official logo; it matches the 2007E exe icon's design
+        /// exactly (white fill, thick red outline, red-outlined counter).
+        /// </summary>
+        private static BitmapSource GetClassicLowResFallbackIcon()
+        {
+            lock (_fallbackIconLock)
+            {
+                return _classicLowResFallbackIcon ??= LoadBundledIcon("RobloxClassicLowResIcon.png");
             }
         }
 
@@ -966,9 +1005,31 @@ namespace Seastrap.UI.ViewModels.Settings
         /// it was installed), then a live extraction for clients installed
         /// before the cache existed (which also backfills the cache), then
         /// the bundled genuine classic emblem.
+        ///
+        /// The cache and the live extraction are only trusted when the exe
+        /// genuinely stores its icon at poster quality (at least 128px):
+        /// the shell's jumbo canvas is 256px either way, so a client like
+        /// March 2007 (48px stored) would otherwise cache and show an
+        /// upscale. Those clients get the bundled high-resolution era R
+        /// emblem instead, ahead of any stale blurry cache.
         /// </summary>
         private static ImageSource GetClassicPosterIcon(string code, bool isInstalled)
         {
+            string? exePath = isInstalled
+                ? Seastrap.ClassicClients.GetClientPlayerExePath(code)
+                : null;
+
+            if (!String.IsNullOrEmpty(exePath) && File.Exists(exePath))
+            {
+                int genuineResolution = IconExtractor.GetGenuineIconResolution(exePath);
+
+                if (genuineResolution < MinimumPosterIconResolution)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Classic client {code} stores its icon at {genuineResolution}px, below poster quality; using the bundled era emblem");
+                    return GetClassicLowResFallbackIcon();
+                }
+            }
+
             try
             {
                 string cachePath = Seastrap.ClassicClients.ClientIconCachePath(code);
@@ -977,7 +1038,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 {
                     var cached = LoadFileIcon(cachePath);
 
-                    if (cached is not null)
+                    if (cached is not null && cached.PixelWidth >= MinimumPosterIconResolution)
                         return cached;
                 }
             }
@@ -987,19 +1048,15 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
 
-            if (isInstalled)
+            if (!String.IsNullOrEmpty(exePath))
             {
-                string? exePath = Seastrap.ClassicClients.GetClientPlayerExePath(code);
+                var extracted = IconExtractor.GetLargestStoredIcon(exePath)
+                    ?? IconExtractor.GetJumboIcon(exePath);
 
-                if (!String.IsNullOrEmpty(exePath))
+                if (extracted is not null && extracted.PixelWidth >= MinimumPosterIconResolution)
                 {
-                    var extracted = IconExtractor.GetJumboIcon(exePath);
-
-                    if (extracted is not null)
-                    {
-                        Seastrap.ClassicClients.SaveClientIconCache(code, extracted);
-                        return extracted;
-                    }
+                    Seastrap.ClassicClients.SaveClientIconCache(code, extracted);
+                    return extracted;
                 }
             }
 

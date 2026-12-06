@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -483,6 +483,66 @@
   </data>
   <data name="ManualUpdate.VersionLabel" xml:space="preserve">
     <value>バージョン</value>
+  </data>
+  <data name="UpdateProgress.Phase.WaitingForOperations" xml:space="preserve">
+    <value>他の処理の完了待ち</value>
+  </data>
+  <data name="UpdateProgress.Phase.ClosingRunning" xml:space="preserve">
+    <value>起動中の Tide を終了</value>
+  </data>
+  <data name="UpdateProgress.Phase.Backup" xml:space="preserve">
+    <value>現在のバージョンをバックアップ</value>
+  </data>
+  <data name="UpdateProgress.Phase.Copying" xml:space="preserve">
+    <value>新しいバージョンをコピー</value>
+  </data>
+  <data name="UpdateProgress.Phase.VerifyingCopy" xml:space="preserve">
+    <value>コピーを照合</value>
+  </data>
+  <data name="UpdateProgress.Phase.Launching" xml:space="preserve">
+    <value>更新した Tide を起動</value>
+  </data>
+  <data name="UpdateProgress.Phase.Downloading" xml:space="preserve">
+    <value>更新ファイルをダウンロード</value>
+  </data>
+  <data name="UpdateProgress.Phase.VerifyingHash" xml:space="preserve">
+    <value>SHA-256 を照合</value>
+  </data>
+  <data name="UpdateProgress.Phase.VerifyingSignature" xml:space="preserve">
+    <value>署名を確認</value>
+  </data>
+  <data name="UpdateProgress.Phase.Replacing" xml:space="preserve">
+    <value>Tide を入れ替え</value>
+  </data>
+  <data name="UpdateProgress.Phase.Restarting" xml:space="preserve">
+    <value>Tide を再起動</value>
+  </data>
+  <data name="UpdateProgress.OverallPercent" xml:space="preserve">
+    <value>{0:0}%</value>
+  </data>
+  <data name="UpdateProgress.DownloadDetail" xml:space="preserve">
+    <value>{0:0.0} MB / {1:0.0} MB · {2:0.0} MB/s</value>
+  </data>
+  <data name="UpdateProgress.DownloadDetailUnknownTotal" xml:space="preserve">
+    <value>{0:0.0} MB · {1:0.0} MB/s</value>
+  </data>
+  <data name="UpdateProgress.CopyDetail" xml:space="preserve">
+    <value>{0:0.0} MB / {1:0.0} MB</value>
+  </data>
+  <data name="UpdateProgress.WaitingDetail" xml:space="preserve">
+    <value>{0} 秒経過</value>
+  </data>
+  <data name="UpdateProgress.ClosingDetail" xml:space="preserve">
+    <value>{0} 件の Tide の終了を待っています</value>
+  </data>
+  <data name="UpdateProgress.HandoffDetail" xml:space="preserve">
+    <value>新しいバージョンへ引き継いでいます…</value>
+  </data>
+  <data name="UpdateProgress.RestoringDetail" xml:space="preserve">
+    <value>旧バージョンを復元しています…</value>
+  </data>
+  <data name="UpdateProgress.VersionHeading" xml:space="preserve">
+    <value>Tide {0} → {1}</value>
   </data>
   <data name="Menu.About.BuildInformation" xml:space="preserve">
     <value>ビルド情報</value>
@@ -1213,7 +1273,13 @@
     <value>クラシッククライアントを起動できませんでした：{0}</value>
   </data>
   <data name="Menu.Manager.Classic.SideBySideFailed" xml:space="preserve">
-    <value>実行に必要な古い Visual C++ ランタイムを読み込めなかったため、起動できませんでした。クライアントを入れ直すと直る場合があります。</value>
+    <value>実行に必要な古い Visual C++ ランタイムを読み込めなかったため、起動できませんでした。ランタイムは Tide が自動で用意するので、インターネット接続を確認してもう一度起動してみてください。</value>
+  </data>
+  <data name="Menu.Manager.Classic.RuntimeDownloading" xml:space="preserve">
+    <value>Visual C++ {0} ランタイムを Microsoft からダウンロード中...（{1} MB）</value>
+  </data>
+  <data name="Menu.Manager.Classic.RuntimeDownloadFailed" xml:space="preserve">
+    <value>Visual C++ ランタイムを Microsoft から取得できなかったため、クラシッククライアントを起動できません。インターネット接続を確認して、もう一度お試しください。（詳細：{0}）</value>
   </data>
   <data name="Menu.Manager.Classic.RuntimeMissing" xml:space="preserve">
     <value>ローカル復活サーバーには .NET 6（以降）の ASP.NET Core ランタイムが必要ですが、このPCでは見つかりませんでした。</value>
