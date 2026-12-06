@@ -67,8 +67,6 @@
                     <ui:NavigationHeader Text="{x:Static resources:Strings.Menu_NavGroup_Play}" Margin="16,10,0,4" />
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Games_Title}" PageType="{x:Type pages:GamesPage}" Icon="Games24" Tag="games" />
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_GameExplorer_Title}" PageType="{x:Type pages:GameExplorerPage}" Icon="Search24" Tag="gameexplorer" />
-                    <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Profile_Title}" PageType="{x:Type pages:ProfilePage}" Icon="Person24" Tag="profile" />
-                    <ui:NavigationItem Content="{x:Static resources:Strings.Menu_AccountAssets_Title}" PageType="{x:Type pages:AssetsPage}" Icon="Apps28" Tag="assets" />
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Media_Title}" PageType="{x:Type pages:MediaPage}" Icon="Folder24" Tag="media" />
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Statistics_Title}" PageType="{x:Type pages:StatisticsPage}" Icon="ChartMultiple24" Tag="statistics" />
 

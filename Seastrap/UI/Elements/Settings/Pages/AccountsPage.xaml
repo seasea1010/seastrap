@@ -10,46 +10,65 @@
       mc:Ignorable="d"
       d:DesignHeight="600" d:DesignWidth="800"
       Title="AccountsPage"
-      Scrollable="True">
+      Scrollable="False">
 
-    <StackPanel Margin="0,0,14,14">
-        <TextBlock Margin="0,0,0,8" Text="{x:Static resources:Strings.Menu_Accounts_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+    <!-- Account management, profile and Robux/inventory used to be
+         three separate navigation entries. They now live in tabs on
+         this single account page; the profile and assets pages are
+         hosted unchanged in the frames below and created lazily by
+         the code-behind when their tab is first selected. -->
+    <TabControl x:Name="AccountTabs" Margin="0,0,14,14" SelectionChanged="AccountTabs_SelectionChanged">
+        <TabItem x:Name="ManagementTab" Header="{x:Static resources:Strings.Menu_Accounts_ManagementTab}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,12,14,0">
+                    <TextBlock Margin="0,0,0,8" Text="{x:Static resources:Strings.Menu_Accounts_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
-        <TextBlock Margin="0,0,0,8" Text="{Binding ProtectionStatusText, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding ProtectionStatusVisibility, Mode=OneWay}" />
+                    <TextBlock Margin="0,0,0,8" Text="{Binding ProtectionStatusText, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding ProtectionStatusVisibility, Mode=OneWay}" />
 
-        <ui:Button Margin="0,8,0,0" Icon="Add28" Content="{x:Static resources:Strings.Menu_Accounts_Add}" Command="{Binding AddAccountCommand}" />
+                    <ui:Button Margin="0,8,0,0" Icon="Add28" Content="{x:Static resources:Strings.Menu_Accounts_Add}" Command="{Binding AddAccountCommand}" />
 
-        <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Accounts_Empty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding EmptyVisibility, Mode=OneWay}" />
+                    <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Accounts_Empty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding EmptyVisibility, Mode=OneWay}" />
 
-        <ItemsControl ItemsSource="{Binding Accounts}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <ui:Card Margin="0,8,0,0" Padding="16,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                    <ItemsControl ItemsSource="{Binding Accounts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ui:Card Margin="0,8,0,0" Padding="16,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding DisplayName}" FontSize="16" FontWeight="Medium" />
-                                    <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="{Binding ActiveBadgeVisibility, Mode=OneWay}">
-                                        <TextBlock Text="{x:Static resources:Strings.Menu_Accounts_Active}" FontSize="11" Foreground="White" />
-                                    </Border>
-                                </StackPanel>
-                                <TextBlock Text="{Binding Username}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                            </StackPanel>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="16" FontWeight="Medium" />
+                                                <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="{Binding ActiveBadgeVisibility, Mode=OneWay}">
+                                                    <TextBlock Text="{x:Static resources:Strings.Menu_Accounts_Active}" FontSize="11" Foreground="White" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Username}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
 
-                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Accounts_Launch}" Command="{Binding DataContext.LaunchAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
-                            <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Accounts_SetActive}" Command="{Binding DataContext.SetActiveAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding SetActiveVisibility, Mode=OneWay}" />
-                            <ui:Button Grid.Column="3" Margin="8,0,0,0" Icon="Delete28" Content="{x:Static resources:Strings.Menu_Accounts_Remove}" Command="{Binding DataContext.RemoveAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
-                        </Grid>
-                    </ui:Card>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-    </StackPanel>
+                                        <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Accounts_Launch}" Command="{Binding DataContext.LaunchAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                        <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Accounts_SetActive}" Command="{Binding DataContext.SetActiveAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding SetActiveVisibility, Mode=OneWay}" />
+                                        <ui:Button Grid.Column="3" Margin="8,0,0,0" Icon="Delete28" Content="{x:Static resources:Strings.Menu_Accounts_Remove}" Command="{Binding DataContext.RemoveAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </ui:Card>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem x:Name="ProfileTab" Header="{x:Static resources:Strings.Menu_Profile_Title}">
+            <Frame x:Name="ProfileFrame" Margin="0,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
+        </TabItem>
+
+        <TabItem x:Name="AssetsTab" Header="{x:Static resources:Strings.Menu_AccountAssets_Title}">
+            <Frame x:Name="AssetsFrame" Margin="0,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
+        </TabItem>
+    </TabControl>
 </ui:UiPage>

@@ -3062,6 +3062,15 @@ public static string Dialog_AddAccount_InvalidCookie {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Account management.
+        /// </summary>
+        public static string Menu_Accounts_ManagementTab {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.ManagementTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Remove.
         /// </summary>
         public static string Menu_Accounts_Remove {

@@ -634,6 +634,9 @@
   <data name="Menu.Accounts.LaunchFailed" xml:space="preserve">
     <value>このアカウントでの起動に失敗しました。保存されたログイン Cookie の有効期限が切れているか、Roblox に接続できなかった可能性があります。</value>
   </data>
+  <data name="Menu.Accounts.ManagementTab" xml:space="preserve">
+    <value>アカウント管理</value>
+  </data>
   <data name="Menu.Accounts.Remove" xml:space="preserve">
     <value>削除</value>
   </data>

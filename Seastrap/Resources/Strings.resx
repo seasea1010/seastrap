@@ -635,6 +635,9 @@ Would you like to upgrade your currently installed version?</value>
   <data name="Menu.Accounts.LaunchFailed" xml:space="preserve">
     <value>Failed to launch with this account. The saved login cookie may have expired, or Roblox could not be reached.</value>
   </data>
+  <data name="Menu.Accounts.ManagementTab" xml:space="preserve">
+    <value>Account management</value>
+  </data>
   <data name="Menu.Accounts.Remove" xml:space="preserve">
     <value>Remove</value>
   </data>

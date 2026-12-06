@@ -144,11 +144,15 @@ namespace Seastrap.Models.Persistable
 
             // drop null/blank/duplicate pin tags, keeping pin order;
             // unknown tags are kept (a newer build may know them) and
-            // simply ignored by the navigation
+            // simply ignored by the navigation. The profile/assets
+            // pages were consolidated into the account page in
+            // v1.5.10, so pins for them map onto "accounts" (and
+            // dedupe against an existing accounts pin).
             var seenPins = new HashSet<string>(StringComparer.Ordinal);
             PinnedSettingsPages = PinnedSettingsPages
                 .Where(tag => !String.IsNullOrWhiteSpace(tag))
                 .Select(tag => tag.Trim())
+                .Select(tag => tag is "profile" or "assets" ? "accounts" : tag)
                 .Where(tag => seenPins.Add(tag))
                 .ToList();
 

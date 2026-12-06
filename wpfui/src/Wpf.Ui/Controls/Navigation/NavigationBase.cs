@@ -576,7 +576,25 @@ public abstract class NavigationBase : System.Windows.Controls.Control, INavigat
     protected virtual void OnNavigationCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (IsLoaded)
+        {
             UpdateServiceItems();
+
+            // Reordering/inserting/removing items shifts page ids;
+            // keep the reported selection in sync with the service.
+            if (_navigationService != null)
+                SelectedPageIndex = _navigationService.GetCurrentId();
+        }
+
+        // Remove before adding: a Move reports the same item in both
+        // OldItems and NewItems, so adding first and removing second
+        // (the previous order) stripped the click handler from every
+        // reordered item and left it unable to navigate. Removing
+        // first and then adding leaves moved items with exactly one
+        // handler, and replaced items correctly detached/attached.
+        if (e.OldItems != null)
+            foreach (var deletedItem in e.OldItems)
+                if (deletedItem is INavigationItem navigationItem)
+                    navigationItem.Click -= OnNavigationItemClicked;
 
         if (e.NewItems != null)
             foreach (var addedItem in e.NewItems)
@@ -585,13 +603,6 @@ public abstract class NavigationBase : System.Windows.Controls.Control, INavigat
                     ((INavigationItem)addedItem).Click -= OnNavigationItemClicked; // Unsafe - Remove duplicates
                     ((INavigationItem)addedItem).Click += OnNavigationItemClicked;
                 }
-
-        if (e.OldItems == null)
-            return;
-
-        foreach (var deletedItem in e.OldItems)
-            if (deletedItem is INavigationItem navigationItem)
-                navigationItem.Click -= OnNavigationItemClicked;
     }
 
     /// <summary>

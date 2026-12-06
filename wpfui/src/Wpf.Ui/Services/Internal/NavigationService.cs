@@ -343,6 +343,64 @@ internal sealed class NavigationService : IDisposable
                 serviceItemCollection.Add(NavigationServiceItem.Create(navigationItem));
             }
 
+        // Preserve cached page instances and remap the current /
+        // previous / history indexes across the rebuild. This runs
+        // on every Items/Footer collection change (reorder, pin
+        // insert/remove), and rebuilding from scratch used to drop
+        // cached pages and leave _currentPageIndex pointing at
+        // whichever item landed on the old index -- clicking that
+        // item was then skipped as "already current". Matching is
+        // by tag/type/source in occurrence order, so duplicate
+        // entries for the same page (pinned copies) keep their
+        // relative identity.
+        var oldItems = _navigationServiceItems;
+        var oldToNewIndex = new Dictionary<int, int>();
+        var consumedOldIndexes = new HashSet<int>();
+
+        for (int newIndex = 0; newIndex < serviceItemCollection.Count; newIndex++)
+        {
+            var newItem = serviceItemCollection[newIndex];
+
+            for (int oldIndex = 0; oldIndex < oldItems.Length; oldIndex++)
+            {
+                if (consumedOldIndexes.Contains(oldIndex))
+                    continue;
+
+                var oldItem = oldItems[oldIndex];
+
+                if (oldItem.Tag != newItem.Tag
+                    || oldItem.Type != newItem.Type
+                    || !object.Equals(oldItem.Source, newItem.Source))
+                {
+                    continue;
+                }
+
+                consumedOldIndexes.Add(oldIndex);
+                oldToNewIndex[oldIndex] = newIndex;
+                newItem.Instance = oldItem.Instance;
+                break;
+            }
+        }
+
+        int RemapIndex(int index) =>
+            index >= 0 && oldToNewIndex.TryGetValue(index, out int mapped) ? mapped : -1;
+
+        if (oldItems.Length > 0)
+        {
+            _currentPageIndex = RemapIndex(_currentPageIndex);
+            _previousPageIndex = RemapIndex(_previousPageIndex);
+
+            for (int i = _history.Count - 1; i >= 0; i--)
+            {
+                int mapped = RemapIndex(_history[i]);
+
+                if (mapped < 0)
+                    _history.RemoveAt(i);
+                else
+                    _history[i] = mapped;
+            }
+        }
+
         _navigationServiceItems = serviceItemCollection.ToArray();
 
         // Should we precache here? It can be intensive cause the update can be fired multiple times during initialization

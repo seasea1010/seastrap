@@ -27,7 +27,7 @@ namespace Seastrap.UI.Elements.Settings
         // FrameworkElement.Tag values declared in MainWindow.xaml.
         private static readonly string[][] NavGroups =
         {
-            new[] { "games", "gameexplorer", "profile", "assets", "media", "statistics" },
+            new[] { "games", "gameexplorer", "media", "statistics" },
             new[] { "appearance", "mods", "fastflags", "shortcuts" },
             new[] { "accounts", "manager", "bootstrapper", "integrations", "pcspecs" },
         };
@@ -37,7 +37,7 @@ namespace Seastrap.UI.Elements.Settings
         private static readonly string[] NavLegacyOrder =
         {
             "integrations", "bootstrapper", "accounts", "games", "gameexplorer",
-            "profile", "assets", "mods", "fastflags", "appearance", "shortcuts",
+            "mods", "fastflags", "appearance", "shortcuts",
             "statistics", "manager", "media", "pcspecs",
         };
 
@@ -48,11 +48,12 @@ namespace Seastrap.UI.Elements.Settings
         {
             ["integrations"] = new[] { "Menu.Integrations." },
             ["bootstrapper"] = new[] { "Menu.Behaviour." },
-            ["accounts"] = new[] { "Menu.Accounts." },
+            // The account page hosts management, profile and
+            // Robux/inventory tabs, so all three string families
+            // search-match the single accounts entry.
+            ["accounts"] = new[] { "Menu.Accounts.", "Menu.Profile.", "Menu.AccountAssets." },
             ["games"] = new[] { "Menu.Games." },
             ["gameexplorer"] = new[] { "Menu.GameExplorer.", "Menu.PrivateServers." },
-            ["profile"] = new[] { "Menu.Profile." },
-            ["assets"] = new[] { "Menu.AccountAssets." },
             ["mods"] = new[] { "Menu.Mods.", "Menu.GithubPackages." },
             ["fastflags"] = new[] { "Menu.FastFlags.", "Menu.PerGameFastFlags.", "Menu.FastFlagEditor." },
             ["appearance"] = new[] { "Menu.Appearance.", "Menu.GithubPackages." },
