@@ -1,4 +1,4 @@
-namespace Seastrap.Models.APIs.Roblox
+﻿namespace Seastrap.Models.APIs.Roblox
 {
     /// <summary>
     /// Request body of POST https://presence.roblox.com/v1/presence/users
@@ -22,8 +22,14 @@ namespace Seastrap.Models.APIs.Roblox
         [JsonPropertyName("userPresenceType")]
         public int UserPresenceType { get; set; }
 
+        private string _lastLocation = string.Empty;
+
         [JsonPropertyName("lastLocation")]
-        public string LastLocation { get; set; } = string.Empty;
+        public string LastLocation
+        {
+            get => _lastLocation;
+            set => _lastLocation = value ?? string.Empty;
+        }
 
         [JsonPropertyName("placeId")]
         public long? PlaceId { get; set; }
@@ -46,7 +52,13 @@ namespace Seastrap.Models.APIs.Roblox
     /// </summary>
     public class PresenceUsersResponse
     {
+        private List<UserPresence> _userPresences = new();
+
         [JsonPropertyName("userPresences")]
-        public List<UserPresence> UserPresences { get; set; } = new();
+        public List<UserPresence> UserPresences
+        {
+            get => _userPresences;
+            set => _userPresences = value ?? new List<UserPresence>();
+        }
     }
 }

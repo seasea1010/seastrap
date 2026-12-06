@@ -27,6 +27,45 @@ namespace Seastrap
         {
             if (!Loaded)
                 Load();
+            else if (LoadFailed)
+                // retry quietly: the first failure may have been a
+                // transient read while another process was replacing the
+                // file, and latching it would leave the user with an empty
+                // account list (and mutations would risk overwriting the
+                // real store with defaults)
+                Load(false);
+
+            SanitizeStore();
+        }
+
+        /// <summary>
+        /// Drop entries that cannot be real accounts (nulls, non-positive
+        /// ids, duplicates from a hand-edited file) and repair an active id
+        /// that points at no registered account, which would otherwise
+        /// make friends/launch report "no account" while accounts exist.
+        /// In-memory only; the next successful Save() persists the cleanup.
+        /// </summary>
+        private void SanitizeStore()
+        {
+            var seen = new HashSet<long>();
+            int removed = Prop.Accounts.RemoveAll(x => x is null || x.UserId <= 0 || !seen.Add(x.UserId));
+
+            if (removed > 0)
+                App.Logger.WriteLine("AccountManager::SanitizeStore", $"Dropped {removed} invalid or duplicate account entries");
+
+            if (Prop.Accounts.All(x => x.UserId != Prop.ActiveUserId))
+                Prop.ActiveUserId = Prop.Accounts.FirstOrDefault()?.UserId ?? 0;
+        }
+
+        /// <summary>
+        /// Refuse to mutate a store that could not be read: the in-memory
+        /// values are defaults, and saving them would overwrite the
+        /// unreadable (but backed-up, possibly recoverable) accounts file.
+        /// </summary>
+        private void ThrowIfStoreUnreadable()
+        {
+            if (LoadFailed)
+                throw new InvalidOperationException("The saved accounts could not be loaded, so the account store was not modified");
         }
 
         public IReadOnlyList<StoredAccount> RegisteredAccounts
@@ -70,12 +109,19 @@ namespace Seastrap
         /// </summary>
         private static string SanitizeCookie(string input)
         {
-            string cookie = input.Trim();
+            string cookie = input.Trim().Trim('"', '\'');
 
-            int marker = cookie.IndexOf(".ROBLOSECURITY=", StringComparison.OrdinalIgnoreCase);
+            int marker = cookie.IndexOf(".ROBLOSECURITY", StringComparison.OrdinalIgnoreCase);
 
             if (marker != -1)
-                cookie = cookie[(marker + ".ROBLOSECURITY=".Length)..];
+            {
+                cookie = cookie[(marker + ".ROBLOSECURITY".Length)..].TrimStart();
+
+                // accept "name=value", "name: value" and a bare value that
+                // merely mentions the name in surrounding copied text
+                if (cookie.StartsWith("=") || cookie.StartsWith(":"))
+                    cookie = cookie[1..].TrimStart();
+            }
 
             // cut off anything after the value (e.g. "; other-cookie=..." or a newline)
             int end = cookie.IndexOfAny(new[] { ';', '\r', '\n', ' ', '\t', '"' });
@@ -205,8 +251,19 @@ namespace Seastrap
             var user = await FetchAuthenticatedUserAsync(cookie);
 
             EnsureLoaded();
+            ThrowIfStoreUnreadable();
+
+            // encrypt (with CookieVault's round-trip verification) before
+            // touching the store, so a protection failure leaves any
+            // previously stored cookie for this account intact
+            string encryptedCookie = EncryptCookie(cookie);
 
             var account = Prop.Accounts.FirstOrDefault(x => x.UserId == user.Id);
+            bool isNew = account is null;
+            long previousActiveUserId = Prop.ActiveUserId;
+            string previousUsername = account?.Username ?? string.Empty;
+            string previousDisplayName = account?.DisplayName ?? string.Empty;
+            string previousEncryptedCookie = account?.EncryptedCookie ?? string.Empty;
 
             if (account is null)
             {
@@ -221,12 +278,31 @@ namespace Seastrap
 
             account.Username = user.Name;
             account.DisplayName = user.DisplayName;
-            account.EncryptedCookie = EncryptCookie(cookie);
+            account.EncryptedCookie = encryptedCookie;
 
-            if (Prop.ActiveUserId == 0)
+            if (Prop.Accounts.All(x => x.UserId != Prop.ActiveUserId))
                 Prop.ActiveUserId = user.Id;
 
             Save();
+
+            if (!LastSaveSucceeded)
+            {
+                // Save() already told the user; roll the in-memory store
+                // back so the UI does not show an account (or a refreshed
+                // cookie) that will vanish on restart
+                if (isNew)
+                    Prop.Accounts.Remove(account);
+                else
+                {
+                    account.Username = previousUsername;
+                    account.DisplayName = previousDisplayName;
+                    account.EncryptedCookie = previousEncryptedCookie;
+                }
+
+                Prop.ActiveUserId = previousActiveUserId;
+
+                throw new IOException("The account could not be saved");
+            }
 
             App.Logger.WriteLine(LOG_IDENT, $"Registered account with user id {user.Id}");
 
@@ -236,13 +312,25 @@ namespace Seastrap
         public void RemoveAccount(long userId)
         {
             EnsureLoaded();
+            ThrowIfStoreUnreadable();
 
-            Prop.Accounts.RemoveAll(x => x.UserId == userId);
+            var snapshot = Prop.Accounts.ToList();
+            long previousActiveUserId = Prop.ActiveUserId;
+
+            if (Prop.Accounts.RemoveAll(x => x.UserId == userId) == 0)
+                return;
 
             if (Prop.ActiveUserId == userId)
                 Prop.ActiveUserId = Prop.Accounts.FirstOrDefault()?.UserId ?? 0;
 
             Save();
+
+            if (!LastSaveSucceeded)
+            {
+                Prop.Accounts = snapshot;
+                Prop.ActiveUserId = previousActiveUserId;
+                throw new IOException("The account removal could not be saved");
+            }
 
             App.Logger.WriteLine("AccountManager::RemoveAccount", $"Removed account with user id {userId}");
         }
@@ -250,13 +338,27 @@ namespace Seastrap
         public void SetActiveAccount(long userId)
         {
             EnsureLoaded();
+            ThrowIfStoreUnreadable();
 
             if (Prop.Accounts.All(x => x.UserId != userId))
+            {
+                App.Logger.WriteLine("AccountManager::SetActiveAccount", $"No registered account with user id {userId}; active account unchanged");
+                return;
+            }
+
+            if (Prop.ActiveUserId == userId)
                 return;
 
+            long previousActiveUserId = Prop.ActiveUserId;
             Prop.ActiveUserId = userId;
 
             Save();
+
+            if (!LastSaveSucceeded)
+            {
+                Prop.ActiveUserId = previousActiveUserId;
+                throw new IOException("The active account change could not be saved");
+            }
         }
 
         /// <summary>
@@ -284,7 +386,7 @@ namespace Seastrap
 
             startInfo.ArgumentList.Add(launchUri);
 
-            Process.Start(startInfo);
+            using var launchedProcess = Process.Start(startInfo);
 
             App.Logger.WriteLine(LOG_IDENT, $"Launched Roblox for account with user id {account.UserId}");
         }

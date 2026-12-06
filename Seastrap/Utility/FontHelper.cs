@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 
 using FontFamily = System.Windows.Media.FontFamily;
@@ -35,8 +36,12 @@ namespace Seastrap.Utility
 
         /// <summary>
         /// Apply the configured app font (Settings.AppFontFamilyName) to a
-        /// window. Does nothing when no custom font is configured, so default
-        /// windows are left untouched.
+        /// window. When no custom font is configured (or it cannot be
+        /// resolved), any font previously applied here is cleared so
+        /// resetting to the default also reaches already-open windows.
+        /// No window sets FontFamily locally in XAML (checked every
+        /// window root), so clearing the local value cannot remove a
+        /// window's own font.
         /// </summary>
         public static void ApplyToWindow(Window window)
         {
@@ -46,6 +51,8 @@ namespace Seastrap.Utility
 
                 if (fontFamily is not null)
                     window.FontFamily = fontFamily;
+                else
+                    window.ClearValue(Control.FontFamilyProperty);
             }
             catch (Exception ex)
             {

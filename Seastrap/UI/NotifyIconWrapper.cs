@@ -1,4 +1,4 @@
-﻿using Seastrap.Integrations;
+using Seastrap.Integrations;
 using Seastrap.UI.Elements.About;
 using Seastrap.UI.Elements.ContextMenu;
 
@@ -28,7 +28,7 @@ namespace Seastrap.UI
 
             _notifyIcon = new(new System.ComponentModel.Container())
             {
-                Icon = Properties.Resources.IconBloxstrap,
+                Icon = BootstrapperIcon.IconBloxstrap.GetIcon(),
                 Text = App.ProjectName,
                 Visible = true
             };
@@ -56,9 +56,24 @@ namespace Seastrap.UI
         #region Activity handlers
         public async void OnGameJoin(object? sender, EventArgs e)
         {
+            // async void event handler: nothing may escape, or it takes
+            // the watcher process down
+            try
+            {
+                await OnGameJoinAsync();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("NotifyIconWrapper::OnGameJoin", "Failed to show the server location alert");
+                App.Logger.WriteException("NotifyIconWrapper::OnGameJoin", ex);
+            }
+        }
+
+        private async Task OnGameJoinAsync()
+        {
             if (_activityWatcher is null)
                 return;
-            
+
             string? serverLocation = await _activityWatcher.Data.QueryServerLocation();
 
             if (string.IsNullOrEmpty(serverLocation))
@@ -112,12 +127,13 @@ namespace Seastrap.UI
             _alertClickHandler = clickHandler;
             _notifyIcon.BalloonTipClicked += clickHandler;
 
-            _notifyIcon.ShowBalloonTip(duration);
+            // ShowBalloonTip takes milliseconds; duration here is seconds
+            _notifyIcon.ShowBalloonTip(duration * 1000);
 
-            Task.Run(async () =>
+            _ = Task.Run(async () =>
             {
                 await Task.Delay(duration * 1000);
-             
+
                 _notifyIcon.BalloonTipClicked -= clickHandler;
 
                 App.Logger.WriteLine(LOG_IDENT, "Duration over, erasing current click handler");
@@ -138,7 +154,11 @@ namespace Seastrap.UI
 
             App.Logger.WriteLine("NotifyIconWrapper::Dispose", "Disposing NotifyIcon");
 
+            if (_activityWatcher is not null)
+                _activityWatcher.OnGameJoin -= OnGameJoin;
+
             _menuContainer.Dispatcher.Invoke(_menuContainer.Close);
+            _notifyIcon.Visible = false;
             _notifyIcon.Dispose();
 
             GC.SuppressFinalize(this);

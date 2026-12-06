@@ -340,19 +340,77 @@ namespace Seastrap
 
                     App.Logger.WriteLine(LOG_IDENT, $"Background updater running: {backgroundUpdaterMutexOpen}");
 
+                    AsyncMutex? backgroundUpdaterHold = null;
+
                     if (backgroundUpdaterMutexOpen && _mustUpgrade)
                     {
-                        // I am Forced Upgrade, killer of Background Updates
+                        // I am Forced Upgrade, killer of Background Updates.
+                        // Setting the kill event is not enough on its own:
+                        // the background process may still be extracting
+                        // into (or deleting) the very version directory
+                        // this upgrade is about to rebuild, so wait for it
+                        // to actually go away, then hold its mutex for the
+                        // duration of the upgrade so a fresh background
+                        // updater cannot start deploying underneath us.
                         Utilities.KillBackgroundUpdater();
+
+                        var killWaitStarted = Stopwatch.StartNew();
+
+                        while (Utilities.DoesMutexExist(BackgroundUpdaterMutexName)
+                            && killWaitStarted.Elapsed < TimeSpan.FromSeconds(15)
+                            && !_cancelTokenSource.IsCancellationRequested)
+                        {
+                            await Task.Delay(100);
+                        }
+
+                        if (Utilities.DoesMutexExist(BackgroundUpdaterMutexName))
+                            App.Logger.WriteLine(LOG_IDENT, "Background updater did not stop in time, upgrading anyway");
+                        else
+                        {
+                            backgroundUpdaterHold = new AsyncMutex(false, BackgroundUpdaterMutexName);
+
+                            try
+                            {
+                                await backgroundUpdaterHold.AcquireAsync(_cancelTokenSource.Token);
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                await backgroundUpdaterHold.DisposeAsync();
+                                backgroundUpdaterHold = null;
+                            }
+                        }
+
                         backgroundUpdaterMutexOpen = false;
                     }
-                   
-                    if (!backgroundUpdaterMutexOpen)
+
+                    try
                     {
-                        if (IsEligibleForBackgroundUpdate())
-                            StartBackgroundUpdater();
-                        else
-                            await UpgradeRoblox();
+                        if (!backgroundUpdaterMutexOpen)
+                        {
+                            if (IsEligibleForBackgroundUpdate())
+                                StartBackgroundUpdater();
+                            else
+                            {
+                                try
+                                {
+                                    await UpgradeRoblox();
+                                }
+                                catch
+                                {
+                                    // a failed upgrade must not leave the
+                                    // installing flag set: Cancel() would
+                                    // then delete the version directory of
+                                    // an install that is no longer running
+                                    _isInstalling = false;
+                                    throw;
+                                }
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        if (backgroundUpdaterHold is not null)
+                            await backgroundUpdaterHold.DisposeAsync();
                     }
                 }
 
@@ -495,6 +553,20 @@ namespace Seastrap
             return true;
         }
 
+        private static bool IsUsablePackageName(string? value)
+        {
+            if (String.IsNullOrEmpty(value) || value.Length > 128 || value is "." or "..")
+                return false;
+
+            foreach (char c in value)
+            {
+                if (!Char.IsLetterOrDigit(c) && c is not '-' and not '_' and not '.')
+                    return false;
+            }
+
+            return true;
+        }
+
         /// <summary>
         /// Will throw whatever HttpClient can throw
         /// </summary>
@@ -540,6 +612,13 @@ namespace Seastrap
                 if (!UseVng)
                     UpdateChannelRegistry();
 
+                // the GUID becomes a directory name that is later deleted
+                // recursively, so a malformed value from the deployment
+                // service must be rejected exactly like a malformed
+                // version flag instead of being trusted as a path
+                if (!IsUsableVersionGuid(clientVersion.VersionGuid))
+                    throw new InvalidDataException($"Deployment service returned an unusable version GUID '{clientVersion.VersionGuid}'");
+
                 newVersionGuid = clientVersion.VersionGuid;
                 newVersion = Utilities.ParseVersionSafe(clientVersion.Version);
             }
@@ -561,6 +640,15 @@ namespace Seastrap
                 var pkgManifestData = await App.HttpClient.GetStringAsync(pkgManifestUrl);
 
                 _versionPackageManifest = new(pkgManifestData);
+
+                // package names go into download URLs and signatures become
+                // file names under the downloads folder; neither may carry
+                // path separators or traversal from a malformed manifest
+                foreach (var package in _versionPackageManifest)
+                {
+                    if (!IsUsablePackageName(package.Name) || !IsUsablePackageName(package.Signature))
+                        throw new InvalidDataException($"Package manifest contains an unusable package entry '{package.Name}' / '{package.Signature}'");
+                }
             }
 
             // this can happen if version is set through arguments
@@ -734,14 +822,14 @@ namespace Seastrap
             if (!Directory.Exists(rbxLogDir))
                 Directory.CreateDirectory(rbxLogDir);
 
-            var logWatcher = new FileSystemWatcher()
+            using var logWatcher = new FileSystemWatcher()
             {
                 Path = rbxLogDir,
                 Filter = "*.log",
                 EnableRaisingEvents = true
             };
 
-            var logCreatedEvent = new AutoResetEvent(false);
+            using var logCreatedEvent = new AutoResetEvent(false);
 
             logWatcher.Created += (_, e) =>
             {
@@ -803,7 +891,7 @@ namespace Seastrap
 
                 try
                 {
-                    var process = Process.Start(new ProcessStartInfo
+                    using var process = Process.Start(new ProcessStartInfo
                     {
                         FileName = integration.Location,
                         Arguments = integration.LaunchArgs.Replace("\r\n", " "),
@@ -823,9 +911,17 @@ namespace Seastrap
                     autoclosePids.Add(pid);
             }
 
-            if (App.Settings.Prop.EnableActivityTracking || App.LaunchSettings.TestModeFlag.Active || autoclosePids.Any())
+            // the watcher is also the durable holder of the multi-instance
+            // singleton mutex, so it has to run whenever multi-instance is
+            // on, not only when activity tracking or autoclose need it
+            if (App.Settings.Prop.EnableActivityTracking || App.Settings.Prop.EnableMultiInstance || App.LaunchSettings.TestModeFlag.Active || autoclosePids.Any())
             {
-                using var ipl = new InterProcessLock("Watcher", TimeSpan.FromSeconds(5));
+                // zero timeout: when a watcher is already running (e.g. a
+                // second multi-instance launch) waiting here would stall
+                // this launch for the whole timeout and then give up
+                // anyway; the watcher itself waits to acquire the lock, so
+                // a duplicate spawn racing the first watcher is harmless
+                using var ipl = new InterProcessLock("Watcher", TimeSpan.Zero);
 
                 var watcherData = new WatcherData 
                 { 
@@ -842,7 +938,19 @@ namespace Seastrap
                     args += " -testmode";
 
                 if (ipl.IsAcquired)
-                    Process.Start(Paths.Process, args);
+                {
+                    try
+                    {
+                        using var watcherProcess = Process.Start(Paths.Process, args);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Roblox is already running at this point; failing
+                        // to spawn its watcher must not fail the launch
+                        App.Logger.WriteLine(LOG_IDENT, "Failed to start the watcher process");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
             }
 
             // allow for window to show, since the log is created pretty far beforehand
@@ -885,8 +993,14 @@ namespace Seastrap
             {
                 try
                 {
-                    // clean up install
-                    if (Directory.Exists(_latestVersionDirectory))
+                    // clean up the partial install, but never the live
+                    // version directory: a forced reinstall of the current
+                    // version installs into that very directory, and
+                    // deleting it would destroy the working install
+                    bool isLiveDirectory = !String.IsNullOrEmpty(_latestVersionGuid)
+                        && String.Equals(_latestVersionGuid, AppData.DistributionState.VersionGuid, StringComparison.OrdinalIgnoreCase);
+
+                    if (!isLiveDirectory && Directory.Exists(_latestVersionDirectory))
                         Directory.Delete(_latestVersionDirectory, true);
                 }
                 catch (Exception ex)
@@ -1055,15 +1169,48 @@ namespace Seastrap
                     App.Logger.WriteException(LOG_IDENT, ex);
                 }
             }
+
+            // Kill only signals the process; the version directory is
+            // deleted and rebuilt right after this, so wait (bounded) for
+            // the processes to actually exit and release their file locks
+            var waitStarted = Stopwatch.StartNew();
+
+            foreach (Process process in processes)
+            {
+                try
+                {
+                    int remaining = (int)(TimeSpan.FromSeconds(10) - waitStarted.Elapsed).TotalMilliseconds;
+
+                    if (remaining > 0)
+                        process.WaitForExit(remaining);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Failed to wait for process {process.Id} to exit");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+            }
         }
 
         private async Task GracefullyCloseRobloxInstances()
         {
             const string LOG_IDENT = "Bootstrapper::GracefullyCloseRobloxInstances";
 
-            while (true)
+            // bounded wait: a Studio window that never closes (unsaved
+            // work prompt, no main window at all) must not hang the
+            // upgrade forever; after the timeout the upgrade proceeds
+            // into the new version directory and leaves the running
+            // instance on the old one
+            var closeStarted = Stopwatch.StartNew();
+
+            while (closeStarted.Elapsed < TimeSpan.FromSeconds(30))
             {
                 Process[] processes = Process.GetProcessesByName(AppData.ProcessName);
+
                 if (processes.Length == 0)
                     break;
 
@@ -1078,6 +1225,10 @@ namespace Seastrap
                         App.Logger.WriteLine(LOG_IDENT, $"Failed to close process {process.Id}");
                         App.Logger.WriteException(LOG_IDENT, ex);
                     }
+                    finally
+                    {
+                        process.Dispose();
+                    }
                 }
 
                 try
@@ -1089,6 +1240,9 @@ namespace Seastrap
                     return;
                 }
             }
+
+            if (Process.GetProcessesByName(AppData.ProcessName).Length > 0)
+                App.Logger.WriteLine(LOG_IDENT, "Roblox instances are still running after the graceful-close timeout, continuing the upgrade anyway");
         }
 
         private async Task UpgradeRoblox()
@@ -1113,8 +1267,13 @@ namespace Seastrap
                 if (_cancelTokenSource.IsCancellationRequested)
                     return;
 
-                // get a fully clean install
-                if (Directory.Exists(_latestVersionDirectory))
+                // get a fully clean install, unless this is a reinstall
+                // of the version that is already current: deleting the
+                // live directory first would leave no working install at
+                // all if the deployment then fails, so extract over it
+                bool isLiveDirectory = String.Equals(_latestVersionGuid, AppData.DistributionState.VersionGuid, StringComparison.OrdinalIgnoreCase);
+
+                if (!isLiveDirectory && Directory.Exists(_latestVersionDirectory))
                 {
                     try
                     {
@@ -1138,11 +1297,13 @@ namespace Seastrap
             var cachedPackageHashes = Directory.GetFiles(Paths.Downloads).Select(x => Path.GetFileName(x));
 
             // package manifest states packed size and uncompressed size in exact bytes
-            int totalSizeRequired = 0;
+            long totalSizeRequired = 0;
 
             // packed size only matters if we don't already have the package cached on disk
-            totalSizeRequired += _versionPackageManifest.Where(x => !cachedPackageHashes.Contains(x.Signature)).Sum(x => x.PackedSize);
-            totalSizeRequired += _versionPackageManifest.Sum(x => x.Size);
+            // (long sums: a full Studio deployment is multiple gigabytes and
+            // int sums overflow into a negative requirement)
+            totalSizeRequired += _versionPackageManifest.Where(x => !cachedPackageHashes.Contains(x.Signature)).Sum(x => (long)x.PackedSize);
+            totalSizeRequired += _versionPackageManifest.Sum(x => (long)x.Size);
             
             if (Filesystem.GetFreeDiskSpace(Paths.Base) < totalSizeRequired)
             {
@@ -1159,7 +1320,7 @@ namespace Seastrap
                 Dialog.ProgressMaximum = ProgressBarMaximum;
 
                 // compute total bytes to download
-                int totalPackedSize = _versionPackageManifest.Sum(package => package.PackedSize);
+                long totalPackedSize = _versionPackageManifest.Sum(package => (long)package.PackedSize);
                 _progressIncrement = (double)ProgressBarMaximum / totalPackedSize;
 
                 if (Dialog is WinFormsDialogBase)
@@ -1242,13 +1403,28 @@ namespace Seastrap
 
                         if (package is null)
                         {
-                            App.Logger.WriteLine(LOG_IDENT, "Aborted runtime install because package does not exist, has WebView2 been added in this Roblox version yet?");
-                            return;
+                            // only the optional runtime install is
+                            // skipped; returning here would abandon the
+                            // whole deployment before the new version is
+                            // recorded as current, silently launching the
+                            // old version instead
+                            App.Logger.WriteLine(LOG_IDENT, "Skipped runtime install because package does not exist, has WebView2 been added in this Roblox version yet?");
                         }
-
+                        else
+                        {
                         string baseDirectory = Path.Combine(_latestVersionDirectory, AppData.PackageDirectoryMap[package.Name]);
 
-                        ExtractPackage(package);
+                        bool extractionSuccessBefore = _packageExtractionSuccess;
+
+                        if (!ExtractPackage(package))
+                        {
+                            // the optional runtime failing to extract is
+                            // not a deployment failure
+                            _packageExtractionSuccess = extractionSuccessBefore;
+                            App.Logger.WriteLine(LOG_IDENT, "Skipped runtime install because the installer package could not be extracted");
+                        }
+                        else
+                        {
 
                         SetStatus(Strings.Bootstrapper_Status_InstallingWebView2);
 
@@ -1263,7 +1439,13 @@ namespace Seastrap
 
                         App.Logger.WriteLine(LOG_IDENT, "Finished installing runtime");
 
-                        Directory.Delete(baseDirectory, true);
+                        // only ever delete the installer's own folder,
+                        // never the version directory itself
+                        if (!String.Equals(baseDirectory, _latestVersionDirectory, StringComparison.OrdinalIgnoreCase)
+                            && Directory.Exists(baseDirectory))
+                            Directory.Delete(baseDirectory, true);
+                        }
+                        }
                     }
                 }
             }
@@ -1288,6 +1470,11 @@ namespace Seastrap
 
             foreach (var package in _versionPackageManifest)
                 AppData.DistributionState.PackageHashes.Add(package.Name, package.Signature);
+
+            // record the new version as current on disk before cleanup
+            // deletes the old one: a crash in between must not leave the
+            // saved state pointing at a version folder that is gone
+            AppData.DistributionStateManager.Save();
 
             CleanupVersionsFolder();
 
@@ -1362,6 +1549,18 @@ namespace Seastrap
 
             bool success = true;
 
+            // modifications belong in the version that is about to run.
+            // That is the latest directory only for the background updater
+            // (which has just made it current) or when it already is the
+            // current version; when a background update was merely
+            // started, the latest directory is a not-yet-current
+            // deployment and writing mods there both misses the launching
+            // version and pollutes the pending one
+            string targetDirectory = App.LaunchSettings.BackgroundUpdaterFlag.Active
+                || String.IsNullOrEmpty(AppData.DistributionState.VersionGuid)
+                ? _latestVersionDirectory
+                : AppData.Directory;
+
             SetStatus(Strings.Bootstrapper_Status_ApplyingModifications);
 
             // handle file mods
@@ -1394,7 +1593,7 @@ namespace Seastrap
                 string boldFontAsset = appliedBoldFont is null ? regularFontAsset : "rbxasset://fonts/" + Path.GetFileName(appliedBoldFont);
 
                 // lets make sure the content/fonts/families path exists in the version directory
-                string contentFolder = Path.Combine(_latestVersionDirectory, "content");
+                string contentFolder = Path.Combine(targetDirectory, "content");
                 Directory.CreateDirectory(contentFolder);
 
                 string fontsFolder = Path.Combine(contentFolder, "fonts");
@@ -1556,7 +1755,7 @@ namespace Seastrap
                 modFolderFiles.Add(relativeFile);
 
                 string fileModFolder = Path.Combine(Paths.Modifications, relativeFile);
-                string fileVersionFolder = Path.Combine(_latestVersionDirectory, relativeFile);
+                string fileVersionFolder = Path.Combine(targetDirectory, relativeFile);
 
                 if (File.Exists(fileVersionFolder) && MD5Hash.FromFile(fileModFolder) == MD5Hash.FromFile(fileVersionFolder))
                 {
@@ -1592,6 +1791,17 @@ namespace Seastrap
                 if (modFolderFiles.Contains(fileLocation))
                     continue;
 
+                // manifest entries come from a state file on disk and are
+                // combined into paths that get deleted from or restored
+                // into; a rooted or traversing entry must never reach
+                // outside the version folder
+                if (Path.IsPathRooted(fileLocation)
+                    || fileLocation.Split(new char[] { '/', '\\' }).Any(segment => segment == ".."))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Ignoring unusable mod manifest entry '{fileLocation}'");
+                    continue;
+                }
+
                 var packageMapEntry = AppData.PackageDirectoryMap.SingleOrDefault(x => !String.IsNullOrEmpty(x.Value) && fileLocation.StartsWith(x.Value));
                 string packageName = packageMapEntry.Key;
 
@@ -1600,7 +1810,7 @@ namespace Seastrap
                 {
                     App.Logger.WriteLine(LOG_IDENT, $"{fileLocation} was removed as a mod but does not belong to a package");
 
-                    string versionFileLocation = Path.Combine(_latestVersionDirectory, fileLocation);
+                    string versionFileLocation = Path.Combine(targetDirectory, fileLocation);
 
                     if (File.Exists(versionFileLocation))
                         File.Delete(versionFileLocation);
@@ -1627,8 +1837,25 @@ namespace Seastrap
                     if (_cancelTokenSource.IsCancellationRequested)
                         return true;
 
-                    await DownloadPackage(package);
-                    ExtractPackage(package, entry.Value);
+                    try
+                    {
+                        await DownloadPackage(package);
+
+                        if (!ExtractPackage(package, entry.Value, targetDirectory))
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, $"Failed to restore files from {package.Name}");
+                            success = false;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // a failed restore leaves a modded or missing
+                        // file behind; report it through the result
+                        // instead of aborting the launch or hiding it
+                        App.Logger.WriteLine(LOG_IDENT, $"Failed to restore files from {package.Name}");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                        success = false;
+                    }
                 }
             }
 
@@ -1742,7 +1969,12 @@ namespace Seastrap
 
                 try
                 {
-                    var response = await DownloadHttpClient.GetAsync(packageUrl, HttpCompletionOption.ResponseHeadersRead, _cancelTokenSource.Token);
+                    using var response = await DownloadHttpClient.GetAsync(packageUrl, HttpCompletionOption.ResponseHeadersRead, _cancelTokenSource.Token);
+
+                    // without this an error page body is downloaded and
+                    // then reported as a fatal checksum failure instead
+                    // of a retryable HTTP error
+                    response.EnsureSuccessStatusCode();
                     await using var stream = await response.Content.ReadAsStreamAsync(_cancelTokenSource.Token);
                     await using var fileStream = new FileStream(package.DownloadPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Delete);
 
@@ -1778,6 +2010,14 @@ namespace Seastrap
                 }
                 catch (Exception ex)
                 {
+                    if (_cancelTokenSource.IsCancellationRequested)
+                    {
+                        if (File.Exists(package.DownloadPath))
+                            File.Delete(package.DownloadPath);
+
+                        return;
+                    }
+
                     App.Logger.WriteLine(LOG_IDENT, $"An exception occurred after downloading {totalBytesRead} bytes. ({i}/{maxTries})");
                     App.Logger.WriteException(LOG_IDENT, ex);
 
@@ -1803,8 +2043,10 @@ namespace Seastrap
                     _totalDownloadedBytes -= totalBytesRead;
                     UpdateProgressBar();
 
-                    // never downgrade to HTTP: fail over to another HTTPS mirror instead
-                    if (ex is IOException)
+                    // never downgrade to HTTP: fail over to another HTTPS
+                    // mirror instead, for connection failures as well as
+                    // mid-download IO failures
+                    if (ex is IOException or HttpRequestException)
                     {
                         string resource = $"/{_latestVersionGuid}-{package.Name}";
 
@@ -1822,7 +2064,7 @@ namespace Seastrap
             }
         }
 
-        private bool ExtractPackage(Package package, List<string>? files = null)
+        private bool ExtractPackage(Package package, List<string>? files = null, string? targetDirectory = null)
         {
             const string LOG_IDENT = "Bootstrapper::ExtractPackage";
 
@@ -1849,7 +2091,7 @@ namespace Seastrap
                 return false;
             }
 
-            string packageFolder = Path.Combine(_latestVersionDirectory, packageDir);
+            string packageFolder = Path.Combine(targetDirectory ?? _latestVersionDirectory, packageDir);
             string? fileFilter = null;
 
             // for sharpziplib, each file in the filter needs to be a regex
@@ -1858,7 +2100,13 @@ namespace Seastrap
                 var regexList = new List<string>();
 
                 foreach (string file in files)
-                    regexList.Add("^" + file.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)") + "$");
+                {
+                    // Roblox entries may carry a leading separator and may
+                    // use either separator character; the restore list
+                    // uses Windows separators without a leading one
+                    string pattern = Regex.Escape(file).Replace("\\\\", "[\\\\/]");
+                    regexList.Add("^[\\\\/]?" + pattern + "$");
+                }
 
                 fileFilter = String.Join(';', regexList);
             }
@@ -1869,7 +2117,22 @@ namespace Seastrap
             fastZip.RestoreDateTimeOnExtract = false;
             fastZip.RestoreAttributesOnExtract = false;
 
-            fastZip.ExtractZip(package.DownloadPath, packageFolder, fileFilter);
+            try
+            {
+                fastZip.ExtractZip(package.DownloadPath, packageFolder, fileFilter);
+            }
+            catch (Exception ex)
+            {
+                // extraction runs in parallel via Task.WhenAll; letting this
+                // throw would surface only the first failure while sibling
+                // extractions keep writing into the version folder, racing
+                // the caller's cleanup. Report as a failed package instead
+                // so every task finishes and the aggregate check decides.
+                App.Logger.WriteLine(LOG_IDENT, $"Package {package.Name} failed to extract");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                _packageExtractionSuccess = false;
+                return false;
+            }
 
             App.Logger.WriteLine(LOG_IDENT, $"Finished extracting {package.Name}");
 
@@ -1882,6 +2145,22 @@ namespace Seastrap
                     App.Logger.WriteLine(LOG_IDENT, $"Package {package.Name} produced no files in {packageFolder}");
                     _packageExtractionSuccess = false;
                     return false;
+                }
+            }
+
+            if (files is not null)
+            {
+                // a filter that matches nothing extracts nothing and
+                // SharpZipLib reports no error, so verify the restored
+                // files actually landed on disk
+                foreach (string file in files)
+                {
+                    if (!File.Exists(Path.Combine(packageFolder, file)))
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Package {package.Name} did not restore {file}");
+                        _packageExtractionSuccess = false;
+                        return false;
+                    }
                 }
             }
 

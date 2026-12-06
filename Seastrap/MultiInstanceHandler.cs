@@ -40,6 +40,30 @@ namespace Seastrap
 
             if (_singletonMutex is not null)
             {
+                if (!_ownsSingletonMutex)
+                {
+                    // a previous attempt found another process owning the
+                    // mutex; that owner may have exited since, so retry
+                    // instead of reporting failure for the rest of this
+                    // process' lifetime
+                    try
+                    {
+                        _ownsSingletonMutex = _singletonMutex.WaitOne(0);
+                    }
+                    catch (AbandonedMutexException)
+                    {
+                        _ownsSingletonMutex = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Failed to retry acquiring the Roblox singleton mutex");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+
+                    if (_ownsSingletonMutex)
+                        App.Logger.WriteLine(LOG_IDENT, "Acquired ownership of the Roblox singleton mutex for multi-instance launching on retry");
+                }
+
                 App.Logger.WriteLine(LOG_IDENT, $"Already holding a handle to the Roblox singleton mutex (owned={_ownsSingletonMutex})");
                 return _ownsSingletonMutex;
             }

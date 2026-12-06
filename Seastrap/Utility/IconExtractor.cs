@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -44,6 +44,31 @@ namespace Seastrap.Utility
         private static readonly ConcurrentDictionary<string, int> _resolutionCache = new();
 
         private static readonly ConcurrentDictionary<string, BitmapSource> _storedIconCache = new();
+
+        // The largest stored icon payload, shared by the resolution check
+        // and the decode so the (potentially 100 MB+) executable is read
+        // from disk once, not once per question.
+        private static readonly ConcurrentDictionary<string, (byte[] Payload, int Resolution)> _payloadCache = new();
+
+        private static (byte[]? Payload, int Resolution) GetLargestPayloadCached(string exePath, string key)
+        {
+            if (_payloadCache.TryGetValue(key, out var cached))
+                return cached;
+
+            var (payload, resolution) = ReadLargestIconPayload(exePath);
+
+            // only cache a real payload: a failure (locked or half-written
+            // exe during an install) must be retried next time, not pinned
+            if (payload is not null && resolution > 0)
+            {
+                if (_payloadCache.Count > 64)
+                    _payloadCache.Clear();
+
+                _payloadCache[key] = (payload, resolution);
+            }
+
+            return (payload, resolution);
+        }
 
         /// <summary>
         /// Gets the jumbo (256px) icon for the given executable, or null if
@@ -100,8 +125,14 @@ namespace Seastrap.Utility
                 if (_resolutionCache.TryGetValue(key, out int cached))
                     return cached;
 
-                int resolution = ReadLargestIconPayload(exePath).Resolution;
-                _resolutionCache[key] = resolution;
+                int resolution = GetLargestPayloadCached(exePath, key).Resolution;
+
+                // 0 means "could not determine" (locked/half-written exe);
+                // caching it pinned the bundled fallback art until the exe
+                // changed size or timestamp
+                if (resolution > 0)
+                    _resolutionCache[key] = resolution;
+
                 return resolution;
             }
             catch (Exception ex)
@@ -134,7 +165,7 @@ namespace Seastrap.Utility
                 if (_storedIconCache.TryGetValue(key, out var cached))
                     return cached;
 
-                var (payload, _) = ReadLargestIconPayload(exePath);
+                var (payload, _) = GetLargestPayloadCached(exePath, key);
 
                 if (payload is null)
                     return null;
@@ -192,6 +223,12 @@ namespace Seastrap.Utility
             if (bitCount != 32 && bitCount != 24 && bitCount != 8)
                 return null;
 
+            // colorsUsed comes from the file: an absurd value must not
+            // overflow the offset arithmetic below into a small/negative
+            // pixel offset that then reads out of bounds
+            if (bitCount <= 8 && (colorsUsed < 0 || colorsUsed > 256))
+                return null;
+
             int paletteEntries = bitCount <= 8
                 ? (colorsUsed > 0 ? colorsUsed : 1 << bitCount)
                 : 0;
@@ -201,7 +238,7 @@ namespace Seastrap.Utility
             int maskOffset = pixelOffset + rowStride * height;
             int maskStride = ((width + 31) / 32) * 4;
 
-            if (pixelOffset > payload.Length || maskOffset > payload.Length)
+            if (pixelOffset < 0 || pixelOffset > payload.Length || maskOffset < pixelOffset || maskOffset > payload.Length)
                 return null;
 
             var pixels = new byte[width * height * 4];

@@ -254,7 +254,9 @@ namespace Seastrap.UI.ViewModels.Settings
         private bool _isLoading;
         private bool _classicCatalogLoaded;
         private bool _isLoadingClassic;
+        private bool _classicReloadQueued;
         private bool _classicLoadFailed;
+        private bool _classicRedirectWarning;
         private bool _switchingSelection;
         private readonly HashSet<string> _classicBusyCodes = new(StringComparer.OrdinalIgnoreCase);
 
@@ -436,6 +438,60 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility ClassicRetryVisibility => ClassicLoadFailed ? Visibility.Visible : Visibility.Collapsed;
 
+        /// <summary>
+        /// A stale classic host redirect could not be cleared without
+        /// administrator rights, so roblox.com still points at this PC.
+        /// Surfaced with a button instead of only being logged.
+        /// </summary>
+        public bool ClassicRedirectWarning
+        {
+            get => _classicRedirectWarning;
+            private set
+            {
+                _classicRedirectWarning = value;
+                OnPropertyChanged(nameof(ClassicRedirectWarning));
+                OnPropertyChanged(nameof(ClassicRedirectWarningVisibility));
+            }
+        }
+
+        public Visibility ClassicRedirectWarningVisibility => ClassicRedirectWarning ? Visibility.Visible : Visibility.Collapsed;
+
+        public ICommand ClearClassicRedirectCommand => new AsyncRelayCommand(ClearClassicRedirectAsync);
+
+        private async Task ClearClassicRedirectAsync()
+        {
+            try
+            {
+                ClassicSetupMode.DeleteStaleResult();
+
+                var setup = Process.Start(new ProcessStartInfo(Paths.Process, "-classic-setup -classic-clear")
+                {
+                    Verb = "runas",
+                    UseShellExecute = true
+                });
+
+                if (setup is not null)
+                    await setup.WaitForExitAsync();
+
+                var failures = ClassicSetupMode.ReadFailures();
+
+                if (failures.Count > 0)
+                    throw new InvalidOperationException(String.Join("\n", failures));
+
+                ClassicRedirectWarning = ClassicHostRedirect.HasAnyMarker();
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                // user declined the elevation prompt; keep the warning
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to clear the classic host redirect");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                ShowActionFailed(ex);
+            }
+        }
+
         public bool HasGithubApiToken => GithubApi.HasToken;
 
         public string GithubApiTokenStatusText => HasGithubApiToken
@@ -497,7 +553,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand DeleteCommand => new AsyncRelayCommand(DeleteAsync);
 
-        public ICommand InstallClassicCommand => new AsyncRelayCommand<ClassicClientEntryViewModel>(InstallClassicAsync);
+        public ICommand InstallClassicCommand => new AsyncRelayCommand<ClassicClientEntryViewModel>(entry => InstallClassicAsync(entry));
+
+        public ICommand RepairClassicCommand => new AsyncRelayCommand<ClassicClientEntryViewModel>(entry => InstallClassicAsync(entry, forceReinstall: true));
 
         public ICommand ClassicCardActionCommand => new AsyncRelayCommand<ClassicClientEntryViewModel>(SelectAndActClassicAsync);
 
@@ -545,7 +603,23 @@ namespace Seastrap.UI.ViewModels.Settings
 
             try
             {
-                ClassicHostRedirect.CleanupStale();
+                // Off the UI thread (hosts read + process scan + DNS flush
+                // can take seconds), and never while a classic operation
+                // is in flight: clearing the redirect mid-launch would
+                // send the player to the real site.
+                if (_classicBusyCodes.Count == 0)
+                {
+                    _ = Task.Run(() =>
+                    {
+                        var cleanup = ClassicHostRedirect.CleanupStale();
+
+                        if (cleanup.Kind == ClassicRedirectResultKind.ElevationRequired)
+                        {
+                            Application.Current?.Dispatcher.BeginInvoke(() => ClassicRedirectWarning = true);
+                        }
+                    });
+                }
+
                 _ = LoadClassicAsync(force: forceClassicRefresh);
             }
             catch (Exception ex)
@@ -561,11 +635,18 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 if (httpEx.StatusCode is HttpStatusCode status)
                 {
+                    // GitHub uses 403 for both a bad token and rate
+                    // limiting; the headers captured by GithubApi decide,
+                    // not merely whether a token happens to be saved
+                    if (httpEx is GithubApiRequestException { IsRateLimited: true }
+                        || status == HttpStatusCode.TooManyRequests)
+                        return Strings.Menu_Manager_Classic_LoadFailedRateLimit;
+
                     if (status == HttpStatusCode.Unauthorized
                         || (status == HttpStatusCode.Forbidden && GithubApi.HasToken))
                         return Strings.Menu_Manager_Classic_LoadFailedInvalidGithubApiKey;
 
-                    if (status == HttpStatusCode.Forbidden || status == HttpStatusCode.TooManyRequests)
+                    if (status == HttpStatusCode.Forbidden)
                         return Strings.Menu_Manager_Classic_LoadFailedRateLimit;
 
                     return String.Format(Strings.Menu_Manager_Classic_LoadFailedDetail, $"HTTP {(int)status}");
@@ -616,7 +697,15 @@ namespace Seastrap.UI.ViewModels.Settings
         private async Task LoadClassicAsync(bool force = false)
         {
             if (IsLoadingClassic)
+            {
+                // A refresh requested during a load (e.g. right after saving
+                // a GitHub API key) used to be dropped, leaving the result
+                // of the old-token load in place. Queue one more pass.
+                if (force)
+                    _classicReloadQueued = true;
+
                 return;
+            }
 
             if (ClassicCatalogLoaded && !force)
                 return;
@@ -742,6 +831,12 @@ namespace Seastrap.UI.ViewModels.Settings
             finally
             {
                 IsLoadingClassic = false;
+
+                if (_classicReloadQueued)
+                {
+                    _classicReloadQueued = false;
+                    _ = LoadClassicAsync(force: true);
+                }
             }
         }
 
@@ -767,7 +862,11 @@ namespace Seastrap.UI.ViewModels.Settings
                         ClassicMaps.Add(map);
                 }
 
-                SelectedClassicMap = ClassicMaps.Count > 0 ? ClassicMaps[0] : null;
+                // keep the user's map when it exists for this client too;
+                // resetting to the first map on every refresh silently
+                // changed what the next launch would load
+                if (SelectedClassicMap is null || !ClassicMaps.Contains(SelectedClassicMap))
+                    SelectedClassicMap = ClassicMaps.Count > 0 ? ClassicMaps[0] : null;
             }
             catch (Exception ex)
             {
@@ -815,10 +914,18 @@ namespace Seastrap.UI.ViewModels.Settings
                 current.IsBusy = false;
         }
 
-        private async Task InstallClassicAsync(ClassicClientEntryViewModel? entry)
+        private async Task InstallClassicAsync(ClassicClientEntryViewModel? entry, bool forceReinstall = false)
         {
             if (entry is null || entry.IsBusy || _classicBusyCodes.Count > 0)
                 return;
+
+            if (forceReinstall && Seastrap.ClassicClients.IsWebServerRunning())
+            {
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Manager_RunningWarning, entry.Name),
+                    MessageBoxImage.Warning);
+                return;
+            }
 
             entry.IsBusy = true;
             _classicBusyCodes.Add(entry.Code);
@@ -826,7 +933,11 @@ namespace Seastrap.UI.ViewModels.Settings
             try
             {
                 var progress = new Progress<string>(text => ActionStatusText = text);
-                await Seastrap.ClassicClients.InstallClientAsync(entry.Code, progress);
+
+                // extraction, CRC checks and expand.exe are synchronous
+                // work; running them on the UI thread froze the page for
+                // the whole install
+                await Task.Run(() => Seastrap.ClassicClients.InstallClientAsync(entry.Code, progress, default, forceReinstall));
                 ActionStatusText = String.Empty;
                 RefreshClassicEntry(entry);
             }
@@ -856,6 +967,7 @@ namespace Seastrap.UI.ViewModels.Settings
             try
             {
                 await LaunchClassicCoreAsync(entry, allowElevationRetry: true);
+                ActionStatusText = String.Empty;
             }
             catch (Exception ex)
             {
@@ -883,21 +995,49 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             try
             {
-                await Seastrap.ClassicClients.LaunchAsync(entry.Code, SelectedClassicMap);
+                string? map = SelectedClassicMap;
+                var progress = new Progress<string>(text => ActionStatusText = text);
+
+                // runtime deployment and server startup include
+                // synchronous work that must not freeze the page
+                await Task.Run(() => Seastrap.ClassicClients.LaunchAsync(entry.Code, map, progress));
             }
             catch (ClassicAdminRequiredException) when (allowElevationRetry)
             {
                 if (Frontend.ShowMessageBox(Strings.Menu_Manager_Classic_AdminPrompt, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                     return;
 
-                var setup = Process.Start(new ProcessStartInfo(Paths.Process, "-classic-setup")
+                ClassicSetupMode.DeleteStaleResult();
+
+                Process? setup;
+
+                try
                 {
-                    Verb = "runas",
-                    UseShellExecute = true
-                });
+                    setup = Process.Start(new ProcessStartInfo(Paths.Process, "-classic-setup")
+                    {
+                        Verb = "runas",
+                        UseShellExecute = true
+                    });
+                }
+                catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+                {
+                    // user declined the elevation prompt: not an error
+                    return;
+                }
 
                 if (setup is not null)
                     await setup.WaitForExitAsync();
+
+                // The setup process reports hosts/urlacl failures in its
+                // result file; ignoring it turned a failed setup into a
+                // confusing second failure (or a silent wrong state).
+                var failures = ClassicSetupMode.ReadFailures();
+
+                if (failures.Count > 0)
+                {
+                    throw new InvalidOperationException(String.Format(
+                        Strings.Menu_Manager_Classic_SetupFailed, String.Join("\n", failures)));
+                }
 
                 await LaunchClassicCoreAsync(entry, allowElevationRetry: false);
             }
@@ -909,6 +1049,14 @@ namespace Seastrap.UI.ViewModels.Settings
 
             if (entry is null || !entry.IsInstalled || entry.IsBusy || _classicBusyCodes.Count > 0)
                 return;
+
+            if (Seastrap.ClassicClients.IsWebServerRunning())
+            {
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Manager_RunningWarning, entry.Name),
+                    MessageBoxImage.Warning);
+                return;
+            }
 
             string message = String.Format(Strings.Menu_Manager_Classic_DeleteConfirm, entry.Name, entry.SizeText);
 
@@ -1387,11 +1535,20 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 string path = entry.DirectoryPath;
 
-                long size = await Task.Run(() => ComputeDirectorySize(path));
+                try
+                {
+                    long size = await Task.Run(() => ComputeDirectorySize(path));
 
-                entry.SizeBytes = size;
-                entry.SizeText = FormatSize(size);
-                entry.OnPropertyChanged(nameof(ManagerInstallEntryViewModel.SizeBytes));
+                    entry.SizeBytes = size;
+                    entry.SizeText = FormatSize(size);
+                    entry.OnPropertyChanged(nameof(ManagerInstallEntryViewModel.SizeBytes));
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Failed to compute the size of {path}");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                    entry.SizeText = String.Empty;
+                }
             }
         }
 
@@ -1472,6 +1629,12 @@ namespace Seastrap.UI.ViewModels.Settings
                 {
                     string latest = await FetchLatestGuidAsync(entry.Product);
 
+                    if (String.IsNullOrWhiteSpace(latest)
+                        || !Regex.IsMatch(latest, @"^version-[0-9a-zA-Z-]+$"))
+                    {
+                        throw new InvalidDataException($"The update check returned an invalid version GUID: {latest}");
+                    }
+
                     entry.LatestGuid = latest;
                     entry.Status = String.Equals(latest, entry.VersionGuid, StringComparison.OrdinalIgnoreCase)
                         ? ManagerInstallStatus.UpToDate
@@ -1539,7 +1702,17 @@ namespace Seastrap.UI.ViewModels.Settings
 
             try
             {
-                return Process.GetProcessesByName(entry.ProcessName).Length > 0;
+                var processes = Process.GetProcessesByName(entry.ProcessName);
+
+                try
+                {
+                    return processes.Length > 0;
+                }
+                finally
+                {
+                    foreach (var process in processes)
+                        process.Dispose();
+                }
             }
             catch
             {
@@ -1618,7 +1791,7 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             var entry = SelectedInstall;
 
-            if (entry is null)
+            if (entry is null || entry.IsBusy)
                 return;
 
             try
@@ -1650,8 +1823,41 @@ namespace Seastrap.UI.ViewModels.Settings
                     args = $"{prefix}{flag} -version {entry.VersionGuid} -force -nolaunch";
                 }
 
-                Process.Start(Paths.Process, args);
+                var deployment = Process.Start(Paths.Process, args);
                 ActionStatusText = Strings.Menu_Manager_DeploymentStarted;
+
+                if (deployment is not null)
+                {
+                    // Keep the card busy until the deployment process
+                    // exits: the old code left every action enabled, so a
+                    // second click spawned a second deployment and Delete
+                    // could remove the folder mid-deploy.
+                    entry.IsBusy = true;
+                    OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
+                    OnPropertyChanged(nameof(CanDeleteSelected));
+
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await deployment.WaitForExitAsync();
+                        }
+                        catch
+                        {
+                            // process already gone
+                        }
+                        finally
+                        {
+                            deployment.Dispose();
+                            Application.Current?.Dispatcher.BeginInvoke(() =>
+                            {
+                                entry.IsBusy = false;
+                                OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
+                                OnPropertyChanged(nameof(CanDeleteSelected));
+                            });
+                        }
+                    });
+                }
             }
             catch (Exception ex)
             {
@@ -1669,6 +1875,24 @@ namespace Seastrap.UI.ViewModels.Settings
             if (IsProductRunning(entry))
             {
                 Frontend.ShowMessageBox(String.Format(Strings.Menu_Manager_RunningWarning, entry.ProductName), MessageBoxImage.Warning);
+                return;
+            }
+
+            // The folder name ultimately comes from the saved state file.
+            // Only ever delete a direct child of the versions roots with a
+            // well-formed version GUID name: a corrupted state value such
+            // as "." or "..\..\something" must not turn Delete into an
+            // arbitrary directory removal.
+            string versionsRoot = entry.Product == ManagerProduct.Vng ? Paths.VersionsVng : Paths.Versions;
+            string fullPath = Path.GetFullPath(entry.DirectoryPath);
+            string rootFullPath = Path.GetFullPath(versionsRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+            if (!fullPath.StartsWith(rootFullPath, StringComparison.OrdinalIgnoreCase)
+                || !Regex.IsMatch(Path.GetFileName(fullPath), @"^version-[0-9a-zA-Z-]+$"))
+            {
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Manager_InvalidInstallPath, entry.DirectoryPath),
+                    MessageBoxImage.Error);
                 return;
             }
 
@@ -1727,23 +1951,33 @@ namespace Seastrap.UI.ViewModels.Settings
             // Only clear the state of the product that owned this folder:
             // VNG can share the regular player's GUID, and clearing every
             // state by GUID would wipe the other product's install record.
+            bool stateCleared;
+
             if (entry.Product == ManagerProduct.Vng)
-                ClearStateForGuid(() => App.VngState, folderName);
+                stateCleared = ClearStateForGuid(() => App.VngState, folderName);
             else if (entry.Product == ManagerProduct.Studio)
-                ClearStateForGuid(() => App.StudioState, folderName);
+                stateCleared = ClearStateForGuid(() => App.StudioState, folderName);
             else
-                ClearStateForGuid(() => App.PlayerState, folderName);
+                stateCleared = ClearStateForGuid(() => App.PlayerState, folderName);
 
             if (entry.IsSharedFolder)
             {
-                ClearStateForGuid(() => App.PlayerState, folderName);
-                ClearStateForGuid(() => App.StudioState, folderName);
+                stateCleared &= ClearStateForGuid(() => App.PlayerState, folderName);
+                stateCleared &= ClearStateForGuid(() => App.StudioState, folderName);
             }
 
             Load();
+
+            if (!stateCleared)
+            {
+                // the folder is gone but the saved state still points at
+                // it, so the entry reappears as broken; say so instead of
+                // reporting a clean delete
+                ActionStatusText = Strings.Menu_Manager_DeleteStateNotCleared;
+            }
         }
 
-        private static void ClearStateForGuid(Func<LazyJsonManager<DistributionState>> getState, string folderName)
+        private static bool ClearStateForGuid(Func<LazyJsonManager<DistributionState>> getState, string folderName)
         {
             try
             {
@@ -1757,11 +1991,14 @@ namespace Seastrap.UI.ViewModels.Settings
                     state.Prop.Size = 0;
                     state.Save();
                 }
+
+                return true;
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Failed to clear the distribution state after a delete");
                 App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
             }
         }
     }

@@ -1,12 +1,15 @@
-﻿using Seastrap.AppData;
+using Seastrap.AppData;
 using System.ComponentModel;
 
 namespace Seastrap
 {
     static class Utilities
     {
-        public static void ShellExecute(string website)
+        public static void ShellExecute(string? website)
         {
+            if (String.IsNullOrWhiteSpace(website))
+                return;
+
             try
             {
                 Process.Start(new ProcessStartInfo 
@@ -25,7 +28,9 @@ namespace Seastrap
                 Process.Start(new ProcessStartInfo
                 {
                     FileName = "rundll32.exe",
-                    Arguments = $"shell32,OpenAs_RunDLL {website}"
+                    // quoted: an unquoted URL/path with spaces would be
+                    // split into extra rundll32 arguments
+                    Arguments = "shell32,OpenAs_RunDLL \"" + website.Replace("\"", "") + "\""
                 });
             }
         }

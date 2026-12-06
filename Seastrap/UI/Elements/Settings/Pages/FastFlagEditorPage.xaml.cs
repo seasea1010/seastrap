@@ -22,7 +22,7 @@ namespace Seastrap.UI.Elements.Settings.Pages
         private readonly ObservableCollection<FastFlag> _fastFlagList = new();
         private readonly List<string> _validPrefixes = new()
         {
-            "FFlag", "DFFlag", "SFFlag", "FInt", "DFInt", "FString", "DFString", "FLog", "DFLog"
+            "FFlag", "DFFlag", "SFFlag", "FInt", "DFInt", "SFInt", "FString", "DFString", "SFString", "FLog", "DFLog"
         };
 
         // values must match the entire string to avoid cases where half the string
@@ -55,11 +55,14 @@ namespace Seastrap.UI.Elements.Settings.Pages
                 if (!pair.Key.ToLower().Contains(_searchFilter.ToLower()))
                     continue;
 
+                if (pair.Value is null)
+                    continue;
+
                 var entry = new FastFlag
                 {
                     // Enabled = true,
                     Name = pair.Key,
-                    Value = pair.Value.ToString()!
+                    Value = pair.Value.ToString() ?? ""
                 };
 
                 /* if (entry.Name.StartsWith("Disable"))
@@ -273,13 +276,18 @@ namespace Seastrap.UI.Elements.Settings.Pages
                 errorMessage = Strings.Menu_FastFlagEditor_InvalidPrefix;
             else if (!name.All(x => char.IsLetterOrDigit(x) || x == '_'))
                 errorMessage = Strings.Menu_FastFlagEditor_InvalidCharacter;
-            
-            if (name.EndsWith("_PlaceFilter") || name.EndsWith("_DataCenterFilter"))
-                errorMessage = !ValidateFilter(name, value) ? Strings.Menu_FastFlagEditor_InvalidPlaceFilter : ""; 
-            else if ((name.StartsWith("FInt") || name.StartsWith("DFInt")) && !Int32.TryParse(value, out _))
-                errorMessage = Strings.Menu_FastFlagEditor_InvalidNumberValue;
-            else if ((name.StartsWith("FFlag") || name.StartsWith("DFFlag")) && lowerValue != "true" && lowerValue != "false")
-                errorMessage = Strings.Menu_FastFlagEditor_InvalidBoolValue;
+
+            // a name error is final: the value checks below must not
+            // overwrite it (or clear it when the value happens to pass)
+            if (String.IsNullOrEmpty(errorMessage))
+            {
+                if (name.EndsWith("_PlaceFilter") || name.EndsWith("_DataCenterFilter"))
+                    errorMessage = !ValidateFilter(name, value) ? Strings.Menu_FastFlagEditor_InvalidPlaceFilter : "";
+                else if ((name.StartsWith("FInt") || name.StartsWith("DFInt") || name.StartsWith("SFInt")) && !Int32.TryParse(value, out _))
+                    errorMessage = Strings.Menu_FastFlagEditor_InvalidNumberValue;
+                else if ((name.StartsWith("FFlag") || name.StartsWith("DFFlag") || name.StartsWith("SFFlag")) && lowerValue != "true" && lowerValue != "false")
+                    errorMessage = Strings.Menu_FastFlagEditor_InvalidBoolValue;
+            }
             
             if (!String.IsNullOrEmpty(errorMessage))
             { 
@@ -292,11 +300,11 @@ namespace Seastrap.UI.Elements.Settings.Pages
 
         private bool ValidateFilter(string name, string value)
         {
-            if(name.StartsWith("FFlag") || name.StartsWith("DFFlag"))
+            if(name.StartsWith("FFlag") || name.StartsWith("DFFlag") || name.StartsWith("SFFlag"))
                 return _boolFilterPattern.IsMatch(value);
-            if (name.StartsWith("FInt") || name.StartsWith("DFInt"))
+            if (name.StartsWith("FInt") || name.StartsWith("DFInt") || name.StartsWith("SFInt"))
                 return _intFilterPattern.IsMatch(value);
-            if (name.StartsWith("FString") || name.StartsWith("DFString") || name.StartsWith("FLog") || name.StartsWith("DFLog"))
+            if (name.StartsWith("FString") || name.StartsWith("DFString") || name.StartsWith("SFString") || name.StartsWith("FLog") || name.StartsWith("DFLog"))
                 return _stringFilterPattern.IsMatch(value);
             
             return false;
@@ -317,10 +325,20 @@ namespace Seastrap.UI.Elements.Settings.Pages
             {
                 case "Name":
                     string oldName = entry.Name;
-                    string newName = textbox.Text;
+                    string newName = textbox.Text.Trim();
 
                     if (newName == oldName)
                         return;
+
+                    // renames go through the same validation as adding:
+                    // an empty or malformed name must not reach the
+                    // flag store
+                    if (!ValidateFlagEntry(newName, entry.Value))
+                    {
+                        e.Cancel = true;
+                        textbox.Text = oldName;
+                        return;
+                    }
 
                     if (App.FastFlags.GetValue(newName) is not null)
                     {
@@ -390,8 +408,24 @@ namespace Seastrap.UI.Elements.Settings.Pages
 
         private void ExportJSONButton_Click(object sender, RoutedEventArgs e)
         {
-            string json = JsonSerializer.Serialize(App.FastFlags.Prop, new JsonSerializerOptions { WriteIndented = true });
-            Clipboard.SetDataObject(json);
+            try
+            {
+                string json = JsonSerializer.Serialize(App.FastFlags.Prop, new JsonSerializerOptions { WriteIndented = true });
+                Clipboard.SetDataObject(json);
+            }
+            catch (Exception ex)
+            {
+                // the clipboard can be locked by another process; that
+                // must not crash the settings window
+                App.Logger.WriteLine("FastFlagEditorPage::ExportJSONButton_Click", "Failed to copy the fast flags JSON to the clipboard");
+                App.Logger.WriteException("FastFlagEditorPage::ExportJSONButton_Click", ex);
+
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_FastFlagEditor_ClipboardCopyFailed, ex.Message),
+                    MessageBoxImage.Error);
+                return;
+            }
+
             Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_JsonCopiedToClipboard, MessageBoxImage.Information);
         }
 

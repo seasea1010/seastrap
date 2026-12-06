@@ -137,6 +137,14 @@ namespace Seastrap.UI.ViewModels.Settings
         private void DeleteCustomThemeStructure(string name)
         {
             string dir = Path.Combine(Paths.CustomThemes, name);
+
+            // the selected name can come from Settings.json, so verify
+            // the normalized path is strictly inside the custom themes
+            // folder before recursively deleting it (".." would resolve
+            // to the install folder itself)
+            if (!PathValidator.IsContainedUnder(Paths.CustomThemes, dir))
+                throw new InvalidOperationException($"Custom theme name '{name}' resolves outside the custom themes folder.");
+
             Directory.Delete(dir, true);
         }
 
@@ -144,6 +152,11 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             string oldDir = Path.Combine(Paths.CustomThemes, oldName);
             string newDir = Path.Combine(Paths.CustomThemes, newName);
+
+            if (!PathValidator.IsContainedUnder(Paths.CustomThemes, oldDir)
+                || !PathValidator.IsContainedUnder(Paths.CustomThemes, newDir))
+                throw new InvalidOperationException($"Custom theme rename '{oldName}' -> '{newName}' resolves outside the custom themes folder.");
+
             Directory.Move(oldDir, newDir);
         }
 
@@ -186,9 +199,18 @@ namespace Seastrap.UI.ViewModels.Settings
             if (CustomThemes.Any())
             {
                 SelectedCustomThemeIndex = CustomThemes.Count - 1;
-                OnPropertyChanged(nameof(SelectedCustomThemeIndex));
+            }
+            else
+            {
+                // nothing left to select: clear the selection instead of
+                // leaving the deleted theme recorded as selected
+                SelectedCustomThemeIndex = -1;
+                SelectedCustomTheme = null;
+                SelectedCustomThemeName = "";
+                OnPropertyChanged(nameof(SelectedCustomThemeName));
             }
 
+            OnPropertyChanged(nameof(SelectedCustomThemeIndex));
             OnPropertyChanged(nameof(IsCustomThemeSelected));
         }
 
@@ -338,12 +360,20 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (idx != -1)
                 {
                     SelectedCustomThemeIndex = idx;
-                    OnPropertyChanged(nameof(SelectedCustomThemeIndex));
+                    SelectedCustomThemeName = selected;
                 }
                 else
                 {
                     SelectedCustomTheme = null;
+                    SelectedCustomThemeIndex = -1;
                 }
+            }
+            else
+            {
+                // no theme was selected: keep it that way. The index
+                // defaults to -1 so merely opening this page does not
+                // select (and record) the first theme.
+                SelectedCustomThemeIndex = -1;
             }
         }
 
@@ -355,7 +385,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public string SelectedCustomThemeName { get; set; } = "";
 
-        public int SelectedCustomThemeIndex { get; set; }
+        // -1 = nothing selected; defaulting to 0 made the ListBox select
+        // the first theme on page open and record it as the selection
+        public int SelectedCustomThemeIndex { get; set; } = -1;
 
         public ObservableCollection<string> CustomThemes { get; set; } = new();
         public bool IsCustomThemeSelected => SelectedCustomTheme is not null;

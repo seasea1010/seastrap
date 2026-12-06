@@ -1,4 +1,4 @@
-namespace Seastrap.Models.Persistable
+﻿namespace Seastrap.Models.Persistable
 {
     /// <summary>
     /// One finished game session, persisted to the activity history file so that
@@ -11,12 +11,24 @@ namespace Seastrap.Models.Persistable
 
         public long UniverseId { get; set; } = 0;
 
-        public string JobId { get; set; } = string.Empty;
+        private string _jobId = string.Empty;
+
+        public string JobId
+        {
+            get => _jobId;
+            set => _jobId = value ?? string.Empty;
+        }
 
         /// <summary>
         /// Only set if the server joined was a private server.
         /// </summary>
-        public string AccessCode { get; set; } = string.Empty;
+        private string _accessCode = string.Empty;
+
+        public string AccessCode
+        {
+            get => _accessCode;
+            set => _accessCode = value ?? string.Empty;
+        }
 
         public ServerType ServerType { get; set; } = ServerType.Public;
 

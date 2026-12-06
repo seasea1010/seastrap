@@ -71,6 +71,13 @@ namespace Seastrap.UI.Elements.Dialogs
         {
             string dir = Path.Combine(Paths.CustomThemes, name);
 
+            // defense in depth behind the name validation: never
+            // recursively delete anything that is not strictly inside
+            // the custom themes folder (a name like ".." would resolve
+            // to the install folder itself)
+            if (!PathValidator.IsContainedUnder(Paths.CustomThemes, dir))
+                throw new InvalidOperationException($"Custom theme name '{name}' resolves outside the custom themes folder.");
+
             if (Directory.Exists(dir))
                 Directory.Delete(dir, true);
             Directory.CreateDirectory(dir);
@@ -132,7 +139,7 @@ namespace Seastrap.UI.Elements.Dialogs
 
             string filename = Path.GetFileName(_viewModel.FilePath);
 
-            if (!filename.EndsWith(".zip"))
+            if (!filename.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {
                 _viewModel.FileError = Strings.CustomTheme_Add_Errors_FileNotZip;
                 return false;
@@ -171,9 +178,11 @@ namespace Seastrap.UI.Elements.Dialogs
 
                 return true;
             }
-            catch (InvalidDataException ex)
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
             {
-                App.Logger.WriteLine(LOG_IDENT, "Got invalid data");
+                // invalid archive, or the file vanished / became
+                // unreadable between picking and validating it
+                App.Logger.WriteLine(LOG_IDENT, "Could not read the theme archive");
                 App.Logger.WriteException(LOG_IDENT, ex);
 
                 _viewModel.FileError = Strings.CustomTheme_Add_Errors_ZipInvalidData;
@@ -186,7 +195,18 @@ namespace Seastrap.UI.Elements.Dialogs
             if (!ValidateCreateNew())
                 return;
 
-            CreateCustomTheme(_viewModel.Name, _viewModel.Template);
+            try
+            {
+                CreateCustomTheme(_viewModel.Name, _viewModel.Template);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("AddCustomThemeDialog::CreateNew", "Failed to create the custom theme");
+                App.Logger.WriteException("AddCustomThemeDialog::CreateNew", ex);
+
+                _viewModel.NameError = Strings.CustomTheme_Add_Errors_Unknown;
+                return;
+            }
 
             Created = true;
             ThemeName = _viewModel.Name;
@@ -214,12 +234,44 @@ namespace Seastrap.UI.Elements.Dialogs
             string name = GetUniqueName(fileName);
 
             string directory = Path.Combine(Paths.CustomThemes, name);
-            if (Directory.Exists(directory))
-                Directory.Delete(directory, true);
-            Directory.CreateDirectory(directory);
 
-            var fastZip = new ICSharpCode.SharpZipLib.Zip.FastZip();
-            fastZip.ExtractZip(_viewModel.FilePath, directory, null);
+            // the name comes from the archive's file name, so apply the
+            // same containment check as theme creation before deleting
+            // or extracting anything
+            if (!PathValidator.IsContainedUnder(Paths.CustomThemes, directory))
+            {
+                _viewModel.FileError = Strings.CustomTheme_Add_Errors_ZipInvalidData;
+                return;
+            }
+
+            try
+            {
+                if (Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+                Directory.CreateDirectory(directory);
+
+                var fastZip = new ICSharpCode.SharpZipLib.Zip.FastZip();
+                fastZip.ExtractZip(_viewModel.FilePath, directory, null);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to extract the theme archive");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                // do not leave a half-extracted theme behind
+                try
+                {
+                    if (Directory.Exists(directory))
+                        Directory.Delete(directory, true);
+                }
+                catch
+                {
+                    // best effort cleanup only
+                }
+
+                _viewModel.FileError = Strings.CustomTheme_Add_Errors_ZipInvalidData;
+                return;
+            }
 
             Created = true;
             ThemeName = name;

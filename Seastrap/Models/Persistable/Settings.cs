@@ -49,5 +49,58 @@ namespace Seastrap.Models.Persistable
 
         // mod preset configuration
         public bool UseDisableAppPatch { get; set; } = false;
+
+        /// <summary>
+        /// Repair values a hand-edited or partially written Settings.json
+        /// can produce but the rest of the app assumes impossible: null
+        /// strings (e.g. Locale, which startup looks up in a dictionary),
+        /// undefined enum values (e.g. "Theme": 99, which would build a
+        /// style path that does not exist and throw on every window),
+        /// and null collections. Called once after load, before anything
+        /// reads the settings.
+        /// </summary>
+        public void Normalize()
+        {
+            if (!Enum.IsDefined(BootstrapperStyle))
+                BootstrapperStyle = BootstrapperStyle.FluentDialog;
+
+            if (!Enum.IsDefined(BootstrapperIcon))
+                BootstrapperIcon = BootstrapperIcon.IconBloxstrap;
+
+            if (!Enum.IsDefined(Theme))
+                Theme = Theme.Default;
+
+            if (!Enum.IsDefined(WebEnvironment))
+                WebEnvironment = WebEnvironment.Production;
+
+            BootstrapperTitle ??= App.ProjectName;
+            BootstrapperIconCustomLocation ??= "";
+            AutoUpdatePassword ??= "";
+            GithubApiToken ??= "";
+            AppFontFamilyName ??= "";
+
+            if (String.IsNullOrEmpty(Locale))
+                Locale = "nil";
+
+            // SelectedCustomTheme is legitimately null (no theme picked),
+            // but an empty name can only be corruption
+            if (SelectedCustomTheme == "")
+                SelectedCustomTheme = null;
+
+            CustomIntegrations ??= new();
+
+            for (int i = CustomIntegrations.Count - 1; i >= 0; i--)
+            {
+                if (CustomIntegrations[i] is null)
+                    CustomIntegrations.RemoveAt(i);
+            }
+
+            foreach (var integration in CustomIntegrations)
+            {
+                integration.Name ??= "";
+                integration.Location ??= "";
+                integration.LaunchArgs ??= "";
+            }
+        }
     }
 }

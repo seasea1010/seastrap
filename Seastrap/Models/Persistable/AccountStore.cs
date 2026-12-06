@@ -1,4 +1,4 @@
-namespace Seastrap.Models.Persistable
+﻿namespace Seastrap.Models.Persistable
 {
     /// <summary>
     /// A Roblox account registered with Tide for account switching.
@@ -9,9 +9,23 @@ namespace Seastrap.Models.Persistable
     {
         public long UserId { get; set; }
 
-        public string Username { get; set; } = string.Empty;
+        private string _username = string.Empty;
 
-        public string DisplayName { get; set; } = string.Empty;
+        // JSON nulls (hand-edited/corrupt store) must not turn into null
+        // reference crashes in the UI; coalesce them to empty
+        public string Username
+        {
+            get => _username;
+            set => _username = value ?? string.Empty;
+        }
+
+        private string _displayName = string.Empty;
+
+        public string DisplayName
+        {
+            get => _displayName;
+            set => _displayName = value ?? string.Empty;
+        }
 
         /// <summary>
         /// The account's .ROBLOSECURITY cookie, encrypted by CookieVault
@@ -20,14 +34,26 @@ namespace Seastrap.Models.Persistable
         /// base64-encoded. Never log or display this value, and never log or
         /// display the decrypted cookie either.
         /// </summary>
-        public string EncryptedCookie { get; set; } = string.Empty;
+        private string _encryptedCookie = string.Empty;
+
+        public string EncryptedCookie
+        {
+            get => _encryptedCookie;
+            set => _encryptedCookie = value ?? string.Empty;
+        }
 
         public DateTime DateAdded { get; set; }
     }
 
     public class AccountStore
     {
-        public List<StoredAccount> Accounts { get; set; } = new();
+        private List<StoredAccount> _accounts = new();
+
+        public List<StoredAccount> Accounts
+        {
+            get => _accounts;
+            set => _accounts = value ?? new List<StoredAccount>();
+        }
 
         /// <summary>
         /// User id of the account marked as active, or 0 if none is.

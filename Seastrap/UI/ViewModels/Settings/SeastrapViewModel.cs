@@ -403,6 +403,173 @@ namespace Seastrap.UI.ViewModels.Settings
             Process.Start("explorer.exe", $"/select,\"{dialog.FileName}\"");
         }
 
+        #region Settings transfer (export / import)
+
+        public ICommand ExportSettingsCommand => new RelayCommand(ExportSettings);
+
+        public ICommand ImportSettingsCommand => new RelayCommand(ImportSettings);
+
+        public ICommand ImportFromBloxstrapCommand => new RelayCommand(() => ImportFromForeignLauncher(voidstrap: false));
+
+        public ICommand ImportFromVoidstrapCommand => new RelayCommand(() => ImportFromForeignLauncher(voidstrap: true));
+
+        private void ExportSettings()
+        {
+            string timestamp = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'");
+
+            var dialog = new SaveFileDialog
+            {
+                FileName = $"tide-settings-{timestamp}.json",
+                Filter = $"{Strings.FileTypes_JSONFiles}|*.json"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                // secrets (auto-update password, GitHub API key) are
+                // stripped by SettingsTransfer and never written out
+                var node = SettingsTransfer.BuildExportObject(App.Settings.Prop);
+                File.WriteAllText(dialog.FileName, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("SeastrapViewModel::ExportSettings", "Failed to export settings");
+                App.Logger.WriteException("SeastrapViewModel::ExportSettings", ex);
+                Frontend.ShowMessageBox(string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_ExportFailed, ex.Message), MessageBoxImage.Error);
+                return;
+            }
+
+            Frontend.ShowMessageBox(string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_ExportSuccess, dialog.FileName), MessageBoxImage.Information);
+        }
+
+        private void ImportSettings()
+        {
+            var dialog = new OpenFileDialog
+            {
+                Filter = $"{Strings.FileTypes_JSONFiles}|*.json"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            ImportSettingsFrom(dialog.FileName, Path.GetFileName(dialog.FileName));
+        }
+
+        private void ImportFromForeignLauncher(bool voidstrap)
+        {
+            string appName = voidstrap ? "Voidstrap" : "Bloxstrap";
+            var candidatePaths = SettingsTransfer.GetForeignSettingsPaths(voidstrap);
+            string? settingsPath = candidatePaths.FirstOrDefault(File.Exists);
+
+            if (settingsPath is null)
+            {
+                Frontend.ShowMessageBox(
+                    string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_NotFound, appName, String.Join("\n", candidatePaths)),
+                    MessageBoxImage.Warning);
+                return;
+            }
+
+            ImportSettingsFrom(settingsPath, appName);
+        }
+
+        private void ImportSettingsFrom(string path, string sourceDisplayName)
+        {
+            SettingsTransfer.ImportPlan plan;
+
+            try
+            {
+                var node = SettingsTransfer.ReadSettingsFile(path);
+                plan = SettingsTransfer.PrepareImport(node, App.Settings.Prop);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("SeastrapViewModel::ImportSettingsFrom", $"Failed to read settings from '{path}'");
+                App.Logger.WriteException("SeastrapViewModel::ImportSettingsFrom", ex);
+                Frontend.ShowMessageBox(string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_InvalidFile, ex.Message), MessageBoxImage.Error);
+                return;
+            }
+
+            if (plan.ImportedKeys.Count == 0)
+            {
+                Frontend.ShowMessageBox(
+                    string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_NothingImported, plan.SkippedKeys.Count),
+                    MessageBoxImage.Warning);
+                return;
+            }
+
+            // nothing is applied until the user confirms; stored secrets
+            // are never overwritten by an import either way
+            var confirmation = Frontend.ShowMessageBox(
+                string.Format(
+                    Strings.Menu_Bloxstrap_SettingsTransfer_ConfirmMessage,
+                    sourceDisplayName,
+                    plan.ImportedKeys.Count,
+                    plan.SkippedKeys.Count),
+                MessageBoxImage.Question,
+                MessageBoxButton.YesNo,
+                MessageBoxResult.No);
+
+            if (confirmation != MessageBoxResult.Yes)
+                return;
+
+            bool saved;
+
+            try
+            {
+                SettingsTransfer.ApplyTo(App.Settings.Prop, plan.Merged);
+                App.Settings.Save();
+                saved = App.Settings.LastSaveSucceeded;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("SeastrapViewModel::ImportSettingsFrom", "Failed to apply imported settings");
+                App.Logger.WriteException("SeastrapViewModel::ImportSettingsFrom", ex);
+                saved = false;
+            }
+
+            RefreshAfterImport();
+
+            if (!saved)
+            {
+                // the imported values are live in memory but did not
+                // reach disk; do not claim the import succeeded
+                Frontend.ShowMessageBox(Strings.Menu_Bloxstrap_SettingsTransfer_SaveFailed, MessageBoxImage.Error);
+                return;
+            }
+
+            Frontend.ShowMessageBox(
+                string.Format(
+                    Strings.Menu_Bloxstrap_SettingsTransfer_ResultMessage,
+                    plan.ImportedKeys.Count,
+                    plan.SkippedKeys.Count) + "\n\n" + Strings.Menu_Bloxstrap_SettingsTransfer_RestartNote,
+                MessageBoxImage.Information);
+        }
+
+        private void RefreshAfterImport()
+        {
+            // the auto-update toggle caches its value in a field
+            _autoUpdateEnabled = App.Settings.Prop.AutoUpdateEnabled;
+
+            // empty property name re-reads every binding on this page;
+            // other pages read App.Settings.Prop directly through their
+            // getters, and the settings object was mutated in place
+            OnPropertyChanged(String.Empty);
+
+            try
+            {
+                FontHelper.ApplyToAllWindows();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("SeastrapViewModel::RefreshAfterImport", "Failed to re-apply the app font after import");
+                App.Logger.WriteException("SeastrapViewModel::RefreshAfterImport", ex);
+            }
+        }
+
+        #endregion
+
         private string? TryCreateSanitizedSettingsCopy()
         {
             const string LOG_IDENT = "SeastrapViewModel::TryCreateSanitizedSettingsCopy";

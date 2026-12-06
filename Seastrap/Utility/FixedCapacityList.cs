@@ -1,9 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace Seastrap.Utility
 {
     internal class FixedSizeList<T> : List<T>
@@ -17,8 +11,15 @@ namespace Seastrap.Utility
 
         public new void Add(T item)
         {
-            if (Count >= MaxSize)
-                RemoveAt(Count - 1);
+            if (MaxSize <= 0)
+                return;
+
+            // evict the oldest entry; the previous code removed the
+            // newest one (Count - 1), so the first MaxSize - 1 entries
+            // were pinned forever and the cache never refreshed
+            while (Count >= MaxSize)
+                RemoveAt(0);
+
             base.Add(item);
         }
     }

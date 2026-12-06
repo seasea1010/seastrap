@@ -21,6 +21,12 @@ namespace Seastrap.Utility
         /// </summary>
         public static bool ValidateArchive(string zipPath, int maxEntries, long maxTotalUncompressedBytes, string logIdent, bool allowLeadingRootSeparator = false)
         {
+            if (maxEntries <= 0 || maxTotalUncompressedBytes <= 0)
+            {
+                App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: invalid validation limits");
+                return false;
+            }
+
             try
             {
                 using var zipFile = new ZipFile(zipPath);
@@ -67,25 +73,36 @@ namespace Seastrap.Utility
                         return false;
                     }
 
-                    bool hasParentSegment = entryName
-                        .Split(new char[] { '/', '\\' }, StringSplitOptions.None)
-                        .Any(segment => segment == "..");
+                    string[] segments = entryName.Split(new char[] { '/', '\\' }, StringSplitOptions.None);
 
-                    if (hasParentSegment)
+                    if (segments.Any(segment => segment == ".."))
                     {
                         App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' contains a '..' path segment");
                         return false;
                     }
 
+                    // a ':' inside a segment is an NTFS alternate data
+                    // stream ("file.txt:hidden") or a drive reference;
+                    // neither can appear in a legitimate Windows package
+                    // entry name, and extraction must never create one
+                    if (segments.Any(segment => segment.Contains(':')))
+                    {
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' contains a ':' in a path segment");
+                        return false;
+                    }
+
                     if (entry.Size > 0)
                     {
-                        totalUncompressedBytes += entry.Size;
-
-                        if (totalUncompressedBytes > maxTotalUncompressedBytes)
+                        // compare before adding: a crafted entry size near
+                        // long.MaxValue would overflow the running total
+                        // back under the limit
+                        if (entry.Size > maxTotalUncompressedBytes - totalUncompressedBytes)
                         {
                             App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: total uncompressed size exceeds the limit of {maxTotalUncompressedBytes} bytes");
                             return false;
                         }
+
+                        totalUncompressedBytes += entry.Size;
                     }
                 }
 

@@ -1,4 +1,3 @@
-﻿using System.Security.Cryptography;
 using System.Windows.Markup;
 
 namespace Seastrap.Models.Entities
@@ -23,7 +22,10 @@ namespace Seastrap.Models.Entities
             ResourceIdentifier = resource;
 
             using var stream = ResourceStream;
-            ResourceHash = App.MD5Provider.ComputeHash(stream);
+            // a fresh MD5 per call: HashAlgorithm instances are not
+            // thread-safe, and the old shared App.MD5Provider could be
+            // used from several setting tasks at once
+            ResourceHash = MD5Hash.BytesFromStream(stream);
         }
 
         public bool HashMatches()
@@ -32,7 +34,7 @@ namespace Seastrap.Models.Entities
                 return false;
 
             using var fileStream = FileStream;
-            var fileHash = App.MD5Provider.ComputeHash(fileStream);
+            var fileHash = MD5Hash.BytesFromStream(fileStream);
 
             return fileHash.SequenceEqual(ResourceHash);
         }

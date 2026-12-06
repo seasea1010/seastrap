@@ -1411,6 +1411,15 @@ namespace Seastrap.Resources {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to add-account error (ErrorStoreUnreadable).
+        /// </summary>
+        public static string Dialog_AddAccount_ErrorStoreUnreadable {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ErrorStoreUnreadable", resourceCulture);
+            }
+        }
+        
 public static string Dialog_AddAccount_InvalidCookie {
             get {
                 return ResourceManager.GetString("Dialog.AddAccount.InvalidCookie", resourceCulture);
@@ -5997,6 +6006,191 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Manager_StatusBroken {
             get {
                 return ResourceManager.GetString("Menu.Manager.StatusBroken", resourceCulture);
+            }
+        }
+        public static string Menu_Manager_Classic_RedirectStillSet {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.RedirectStillSet", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_ClearRedirect {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.ClearRedirect", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_SetupFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.SetupFailed", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_PortInUse {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.PortInUse", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_ServerTimeout {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.ServerTimeout", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_PlayerClosed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.PlayerClosed", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_MapMissing {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.MapMissing", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_ConfigMissing {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.ConfigMissing", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_NotInCatalog {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.NotInCatalog", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_ArchiveUnsafe {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.ArchiveUnsafe", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_AssetHashMissing {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.AssetHashMissing", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Classic_SettingsWriteFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.SettingsWriteFailed", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_GithubApiKey_Invalid {
+            get {
+                return ResourceManager.GetString("Menu.Manager.GithubApiKey.Invalid", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_InvalidInstallPath {
+            get {
+                return ResourceManager.GetString("Menu.Manager.InvalidInstallPath", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_DeleteStateNotCleared {
+            get {
+                return ResourceManager.GetString("Menu.Manager.DeleteStateNotCleared", resourceCulture);
+            }
+        }
+
+        public static string Menu_FastFlagEditor_ClipboardCopyFailed {
+            get {
+                return ResourceManager.GetString("Menu.FastFlagEditor.ClipboardCopyFailed", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_Title {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.Title", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_Description {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.Description", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_ExportToFile {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ExportToFile", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_ImportFromFile {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ImportFromFile", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_ImportFromBloxstrap {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ImportFromBloxstrap", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_ImportFromVoidstrap {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ImportFromVoidstrap", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_ExportSuccess {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ExportSuccess", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_ExportFailed {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ExportFailed", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_InvalidFile {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.InvalidFile", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_NotFound {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.NotFound", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_NothingImported {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.NothingImported", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_ConfirmMessage {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ConfirmMessage", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_ResultMessage {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ResultMessage", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_RestartNote {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.RestartNote", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_SaveFailed {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.SaveFailed", resourceCulture);
             }
         }
 

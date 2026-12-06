@@ -6,7 +6,11 @@ namespace Seastrap
 {
     public class Watcher : IDisposable
     {
-        private readonly InterProcessLock _lock = new("Watcher");
+        // wait briefly for the lock: the bootstrapper holds it while
+        // spawning this process, so a zero-timeout attempt races the
+        // bootstrapper releasing it and can lose, leaving the launch
+        // with no watcher at all
+        private readonly InterProcessLock _lock = new("Watcher", TimeSpan.FromSeconds(10));
 
         private readonly WatcherData? _watcherData;
         
@@ -137,13 +141,43 @@ namespace Seastrap
 
             ActivityWatcher?.Start();
 
+            // remember when the player process started so a recycled PID
+            // is not mistaken for the player still running (which would
+            // keep this watcher, its singleton mutex and the autoclose
+            // list waiting on an unrelated process)
+            DateTime? playerStartTime = null;
+
+            try
+            {
+                using var playerProcess = Process.GetProcessById(_watcherData.ProcessId);
+                playerStartTime = playerProcess.StartTime;
+            }
+            catch (Exception)
+            {
+                // already exited before the watcher got going
+                playerStartTime = null;
+            }
+
             // GetProcessesSafe returns fresh Process objects on every call;
             // dispose each snapshot after checking it, otherwise this loop
             // leaks a full process table's worth of handles every second
-            while (true)
+            while (playerStartTime is not null)
             {
                 var processes = Utilities.GetProcessesSafe();
-                bool playerRunning = processes.Any(x => x.Id == _watcherData.ProcessId);
+                bool playerRunning = processes.Any(x =>
+                {
+                    if (x.Id != _watcherData.ProcessId)
+                        return false;
+
+                    try
+                    {
+                        return x.StartTime == playerStartTime.Value;
+                    }
+                    catch (Exception)
+                    {
+                        return false;
+                    }
+                });
 
                 foreach (var process in processes)
                     process.Dispose();

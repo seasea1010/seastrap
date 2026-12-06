@@ -105,20 +105,38 @@ namespace Seastrap
                 return (false, 0, PlaceIdParseFailure.Malformed);
             }
 
+            // only follow Roblox share-link hosts: following an arbitrary
+            // pasted URL would make Tide issue a GET to whatever host the
+            // text names, including LAN/localhost addresses
+            string host = uri.Host;
+
+            if (!String.Equals(host, "roblox.com", StringComparison.OrdinalIgnoreCase)
+                && !host.EndsWith(".roblox.com", StringComparison.OrdinalIgnoreCase)
+                && !String.Equals(host, "ro.blox.com", StringComparison.OrdinalIgnoreCase))
+            {
+                return (false, 0, PlaceIdParseFailure.UnresolvableShareLink);
+            }
+
             try
             {
-                using var response = await App.HttpClient.GetAsync(uri, cancellationToken);
+                // headers only: the redirect target is all we need, and
+                // downloading the body of an arbitrary pasted URL could be
+                // arbitrarily large
+                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                using var response = await App.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
                 var finalUri = response.RequestMessage?.RequestUri;
 
                 if (finalUri is not null && TryExtractPlaceIdFromUri(finalUri, out placeId))
                     return (true, placeId, PlaceIdParseFailure.None);
 
-                App.Logger.WriteLine(LOG_IDENT, $"Share link {uri} resolved to {finalUri}, which is not a game page");
+                // log without the query string: share links carry a code
+                // that does not belong in the log file
+                App.Logger.WriteLine(LOG_IDENT, $"Share link {uri.GetLeftPart(UriPartial.Path)} resolved to {finalUri?.GetLeftPart(UriPartial.Path)}, which is not a game page");
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
-                App.Logger.WriteLine(LOG_IDENT, $"Failed to resolve share link {uri}");
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to resolve share link {uri.GetLeftPart(UriPartial.Path)}");
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
 
@@ -147,7 +165,7 @@ namespace Seastrap
             {
                 var details = await Http.GetJson<List<PlaceDetailsResponse>>($"https://games.roblox.com/v1/games/multiget-place-details?placeIds={placeId}", cancellationToken);
 
-                var match = details.FirstOrDefault(x => x.PlaceId == placeId);
+                var match = details?.FirstOrDefault(x => x is not null && x.PlaceId == placeId);
 
                 if (match is not null && !String.IsNullOrEmpty(match.Name))
                 {

@@ -153,6 +153,7 @@ namespace Seastrap
 
         private static OrcManifest? _catalogCache;
         private static Dictionary<string, string>? _assetHashCache;
+        private static Dictionary<string, long>? _assetSizeCache;
         private static DateTimeOffset? _catalogFetchedAt;
         private static bool _catalogIsFromDiskCache;
 
@@ -180,16 +181,57 @@ namespace Seastrap
 
         public static string WebServerPath => Path.Combine(Paths.Classic, WebServerExeName);
 
+        public static bool IsWebServerRunning()
+        {
+            try
+            {
+                var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(WebServerExeName));
+
+                try
+                {
+                    return processes.Length > 0;
+                }
+                finally
+                {
+                    foreach (var process in processes)
+                        process.Dispose();
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static string PrivateKeyPath => Path.Combine(Paths.Classic, "data", "PrivateKey.pem");
 
         public static string MapsDirectory => Path.Combine(Paths.Classic, "maps");
 
         public static string ClientsDirectory => Path.Combine(Paths.Classic, "data", "clients");
 
+        private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "CON", "PRN", "AUX", "NUL",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+        };
+
         public static bool IsSafeClientCode(string? code)
-            => !String.IsNullOrEmpty(code) && code.Length <= 64
-               && code is not "." and not ".."
-               && code.All(c => Char.IsLetterOrDigit(c) || c is '-' or '_' or '.');
+        {
+            if (String.IsNullOrEmpty(code) || code.Length > 64
+                || code is "." or ".."
+                // Windows strips trailing dots from a path component, so
+                // "..." would resolve to the clients folder itself (and a
+                // delete would take every client with it)
+                || code.EndsWith('.')
+                || !code.All(c => Char.IsLetterOrDigit(c) || c is '-' or '_' or '.'))
+            {
+                return false;
+            }
+
+            string baseName = code.Split('.')[0];
+            return !ReservedDeviceNames.Contains(baseName);
+        }
 
         public static string ClientDirectory(string code)
         {
@@ -246,10 +288,27 @@ namespace Seastrap
             {
                 Directory.CreateDirectory(IconCacheDirectory);
 
-                using var stream = new FileStream(ClientIconCachePath(code), FileMode.Create, FileAccess.Write, FileShare.None);
-                var encoder = new PngBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(icon));
-                encoder.Save(stream);
+                // write to a temp file first: truncating the existing
+                // cache before encoding left a corrupt PNG behind when
+                // encoding or the write failed midway
+                string cachePath = ClientIconCachePath(code);
+                string tempPath = cachePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+
+                try
+                {
+                    using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    {
+                        var encoder = new PngBitmapEncoder();
+                        encoder.Frames.Add(BitmapFrame.Create(icon));
+                        encoder.Save(stream);
+                    }
+
+                    File.Move(tempPath, cachePath, overwrite: true);
+                }
+                finally
+                {
+                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                }
             }
             catch (Exception ex)
             {
@@ -381,7 +440,6 @@ namespace Seastrap
                 return null;
 
             _catalogCache = cache.Manifest;
-            _assetHashCache = cache.AssetHashes;
             _catalogFetchedAt = cache.FetchedAt;
             _catalogIsFromDiskCache = true;
 
@@ -406,6 +464,7 @@ namespace Seastrap
             {
                 var release = await GithubApi.GetJsonAsync<GithubReleaseInfo>(ReleaseApiUrl, ct);
                 var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var sizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var asset in release.Assets)
                 {
@@ -424,9 +483,20 @@ namespace Seastrap
                     }
 
                     hashes[asset.Name] = digest.ToLowerInvariant();
+
+                    if (asset.Size > 0)
+                        sizes[asset.Name] = asset.Size;
                 }
 
+                // An empty/incomplete hash set (e.g. the release briefly
+                // publishing no digests) must not be pinned in memory for
+                // the whole session: every later install then failed with
+                // "no hash published" without ever asking GitHub again.
+                if (hashes.Count == 0 || !hashes.ContainsKey(ManifestAssetName))
+                    throw new InvalidDataException("The archive release does not publish usable asset hashes.");
+
                 _assetHashCache = hashes;
+                _assetSizeCache = sizes;
                 return hashes;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -464,7 +534,6 @@ namespace Seastrap
                 if (diskCache is not null && DateTimeOffset.Now - diskCache.FetchedAt < TimeSpan.FromHours(6))
                 {
                     _catalogCache = diskCache.Manifest;
-                    _assetHashCache = diskCache.AssetHashes;
                     _catalogFetchedAt = diskCache.FetchedAt;
                     _catalogIsFromDiskCache = true;
 
@@ -482,7 +551,10 @@ namespace Seastrap
                 // A forced refresh must not be short-circuited by the
                 // in-memory hashes from an earlier (possibly cached) load.
                 if (forceRefresh)
+                {
                     _assetHashCache = null;
+                    _assetSizeCache = null;
+                }
 
                 var hashes = await FetchReleaseHashesAsync(ct);
 
@@ -491,7 +563,8 @@ namespace Seastrap
 
                 using var manifestTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 manifestTimeout.CancelAfter(TimeSpan.FromSeconds(30));
-                byte[] manifestBytes = await DownloadClient.GetByteArrayAsync(DownloadBaseUrl + ManifestAssetName, manifestTimeout.Token);
+                byte[] manifestBytes = await DownloadBytesCappedAsync(
+                    DownloadBaseUrl + ManifestAssetName, 16L * 1024 * 1024, manifestTimeout.Token);
                 string actualHash = Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant();
 
                 if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actualHash), Convert.FromHexString(expectedHash)))
@@ -503,8 +576,21 @@ namespace Seastrap
                 var manifest = JsonSerializer.Deserialize<OrcManifest>(manifestBytes, JsonOptions)
                     ?? throw new InvalidDataException("The classic client catalog could not be read.");
 
-                if (manifest.Clients is null)
+                if (manifest.Clients is null || manifest.Clients.Count == 0)
                     throw new InvalidDataException("The classic client catalog could not be read.");
+
+                // A fresh catalog gets the same code check the disk cache
+                // already had: an unsafe code must never reach the UI,
+                // where install/delete would turn it into a path.
+                var safeClients = manifest.Clients.Where(c => IsSafeClientCode(c.Code)).ToList();
+
+                if (safeClients.Count != manifest.Clients.Count)
+                    App.Logger.WriteLine(LOG_IDENT, $"Dropped {manifest.Clients.Count - safeClients.Count} catalog entries with unsafe client codes");
+
+                if (safeClients.Count == 0)
+                    throw new InvalidDataException("The classic client catalog could not be read.");
+
+                manifest.Clients = safeClients;
 
                 var fetchedAt = DateTimeOffset.Now;
                 _catalogCache = manifest;
@@ -525,8 +611,51 @@ namespace Seastrap
                 if (cached is not null)
                     return cached;
 
+                // A catalog already in memory is still better than an
+                // error page, but it must be reported as cached with the
+                // refresh error, not silently presented as fresh on the
+                // next load.
+                if (_catalogCache is not null)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Keeping the in-memory classic catalog because refreshing it failed");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                    _catalogIsFromDiskCache = true;
+
+                    return new ClassicCatalogResult
+                    {
+                        Manifest = _catalogCache,
+                        FetchedAt = _catalogFetchedAt,
+                        IsFromCache = true,
+                        RefreshError = ex
+                    };
+                }
+
                 throw;
             }
+        }
+
+        private static async Task<byte[]> DownloadBytesCappedAsync(string url, long maxBytes, CancellationToken ct)
+        {
+            using var response = await DownloadClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+            response.EnsureSuccessStatusCode();
+
+            if (response.Content.Headers.ContentLength is long contentLength && contentLength > maxBytes)
+                throw new InvalidDataException("The downloaded file is larger than expected and was discarded.");
+
+            await using var stream = await response.Content.ReadAsStreamAsync(ct);
+            using var buffer = new MemoryStream();
+            var chunk = new byte[81920];
+            int read;
+
+            while ((read = await stream.ReadAsync(chunk, ct)) > 0)
+            {
+                if (buffer.Length + read > maxBytes)
+                    throw new InvalidDataException("The downloaded file is larger than expected and was discarded.");
+
+                buffer.Write(chunk, 0, read);
+            }
+
+            return buffer.ToArray();
         }
 
         public static async Task<OrcManifest> FetchCatalogAsync(CancellationToken ct = default)
@@ -631,10 +760,43 @@ namespace Seastrap
             }
         }
 
+        private static bool HasPlayerFile(string code)
+        {
+            try
+            {
+                var config = LoadClientConfig(code);
+
+                if (config is null)
+                    return false;
+
+                ResolveExecutable(ClientDirectory(code), "Player", config.Player.ExecutableName);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsInstalledWithLedger(string code, Dictionary<string, InstalledAssetRecord> ledger)
+        {
+            if (!Directory.Exists(ClientDirectory(code)) || FindClientConfigPath(code) is null)
+                return false;
+
+            if (HasPlayableClientFiles(code))
+                return true;
+
+            // The ledger alone used to be enough, so a client whose player
+            // executable was deleted (or whose extraction was interrupted
+            // after the config landed) still showed as installed and then
+            // failed every launch. The ledger now only covers clients
+            // whose server executable layout HasPlayableClientFiles does
+            // not recognise, and only while the player itself exists.
+            return ledger.ContainsKey(code + ".zip") && HasPlayerFile(code);
+        }
+
         public static bool IsClientInstalled(string code) =>
-            Directory.Exists(ClientDirectory(code))
-            && FindClientConfigPath(code) is not null
-            && (LoadLedger().ContainsKey(code + ".zip") || HasPlayableClientFiles(code));
+            IsInstalledWithLedger(code, LoadLedger());
 
         /// <summary>
         /// Returns the subset of <paramref name="codes"/> that is installed,
@@ -669,12 +831,8 @@ namespace Seastrap
                     if (String.IsNullOrEmpty(code))
                         continue;
 
-                    if (Directory.Exists(ClientDirectory(code))
-                        && FindClientConfigPath(code) is not null
-                        && (ledger.ContainsKey(code + ".zip") || HasPlayableClientFiles(code)))
-                    {
+                    if (IsInstalledWithLedger(code, ledger))
                         installed.Add(code);
-                    }
                 }
                 catch (Exception ex)
                 {
@@ -709,10 +867,10 @@ namespace Seastrap
 
                     try
                     {
-                        if (String.IsNullOrEmpty(code) || FindClientConfigPath(code) is null)
+                        if (String.IsNullOrEmpty(code) || !IsSafeClientCode(code))
                             continue;
 
-                        if (!ledger.ContainsKey(code + ".zip") && !HasPlayableClientFiles(code))
+                        if (!IsInstalledWithLedger(code, ledger))
                             continue;
 
                         var config = LoadClientConfig(code);
@@ -794,6 +952,10 @@ namespace Seastrap
         public static List<string> AvailableMaps(string code)
         {
             var names = new List<string>();
+
+            if (!IsSafeClientCode(code))
+                return names;
+
             string folder = Path.Combine(MapsDirectory, "Base", code);
 
             if (!Directory.Exists(folder))
@@ -827,12 +989,21 @@ namespace Seastrap
 
         public static async Task InstallAssetAsync(string assetFileName, IProgress<string>? status = null, CancellationToken ct = default)
         {
+            // the asset name comes from the catalog: it must be a plain
+            // file name, never a path or URL fragment
+            if (String.IsNullOrWhiteSpace(assetFileName)
+                || !String.Equals(Path.GetFileName(assetFileName), assetFileName, StringComparison.Ordinal)
+                || assetFileName.IndexOfAny(new[] { '/', '\\', '#', '?', ':' }) >= 0)
+            {
+                throw new InvalidDataException(String.Format(Strings.Menu_Manager_Classic_AssetHashMissing, assetFileName));
+            }
+
             Directory.CreateDirectory(Paths.Classic);
 
             var hashes = await FetchReleaseHashesAsync(ct);
 
             if (!hashes.TryGetValue(assetFileName, out string? expectedHash))
-                throw new FileNotFoundException($"The archive release does not publish a hash for {assetFileName}.", assetFileName);
+                throw new FileNotFoundException(String.Format(Strings.Menu_Manager_Classic_AssetHashMissing, assetFileName), assetFileName);
 
             string tempPath = Path.Combine(Paths.Classic, ".download-" + Guid.NewGuid().ToString("N") + ".tmp");
 
@@ -844,11 +1015,31 @@ namespace Seastrap
                 status?.Report(String.Format(Strings.Menu_Manager_Classic_Downloading, assetFileName, 0));
                 App.Logger.WriteLine(LOG_IDENT, $"Downloading {assetFileName}...");
 
-                using (var response = await DownloadClient.GetAsync(DownloadBaseUrl + assetFileName, HttpCompletionOption.ResponseHeadersRead, ct))
+                // a stalled connection must not hang the install forever:
+                // the shared download client has no timeout of its own, so
+                // cancel when no data arrives for a minute
+                using var stallTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                stallTimeout.CancelAfter(TimeSpan.FromMinutes(1));
+
+                using (var response = await DownloadClient.GetAsync(
+                    DownloadBaseUrl + Uri.EscapeDataString(assetFileName),
+                    HttpCompletionOption.ResponseHeadersRead, stallTimeout.Token))
                 {
                     response.EnsureSuccessStatusCode();
 
-                    await using var source = await response.Content.ReadAsStreamAsync(ct);
+                    // refuse a body larger than the asset size GitHub
+                    // publishes, instead of filling the disk and only then
+                    // failing the hash check (the catalog's own size fields
+                    // are not used: their unit is not documented)
+                    long sizeCap = _assetSizeCache is not null
+                        && _assetSizeCache.TryGetValue(assetFileName, out long assetSize) && assetSize > 0
+                        ? assetSize + 1024 * 1024
+                        : 4L * 1024 * 1024 * 1024;
+
+                    if (response.Content.Headers.ContentLength is long contentLength && contentLength > sizeCap)
+                        throw new InvalidDataException(String.Format(Strings.Menu_Manager_Classic_HashMismatch, assetFileName));
+
+                    await using var source = await response.Content.ReadAsStreamAsync(stallTimeout.Token);
                     await using var destination = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
                     using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
@@ -856,11 +1047,16 @@ namespace Seastrap
                     long lastReportedMb = -1;
                     int bytesRead;
 
-                    while ((bytesRead = await source.ReadAsync(buffer, ct)) > 0)
+                    while ((bytesRead = await source.ReadAsync(buffer, stallTimeout.Token)) > 0)
                     {
-                        await destination.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
-                        sha256.AppendData(buffer, 0, bytesRead);
+                        stallTimeout.CancelAfter(TimeSpan.FromMinutes(1));
                         totalBytes += bytesRead;
+
+                        if (totalBytes > sizeCap)
+                            throw new InvalidDataException(String.Format(Strings.Menu_Manager_Classic_HashMismatch, assetFileName));
+
+                        await destination.WriteAsync(buffer.AsMemory(0, bytesRead), stallTimeout.Token);
+                        sha256.AppendData(buffer, 0, bytesRead);
 
                         long megabytes = totalBytes / (1024 * 1024);
 
@@ -871,7 +1067,7 @@ namespace Seastrap
                         }
                     }
 
-                    await destination.FlushAsync(ct);
+                    await destination.FlushAsync(stallTimeout.Token);
 
                     status?.Report(String.Format(Strings.Menu_Manager_Classic_Verifying, assetFileName));
 
@@ -889,8 +1085,12 @@ namespace Seastrap
                 status?.Report(String.Format(Strings.Menu_Manager_Classic_Extracting, assetFileName));
                 App.Logger.WriteLine(LOG_IDENT, $"Extracting {assetFileName}...");
 
-                if (!ZipSafety.ValidateArchive(tempPath, 100000, 16L * 1024 * 1024 * 1024, LOG_IDENT))
-                    throw new InvalidDataException($"The archive {assetFileName} failed the safety check and was not extracted.");
+                // allowLeadingRootSeparator: Windows-made archives (like
+                // Roblox's own packages) carry entries such as "\folder\";
+                // ExtractArchive normalises those to relative paths and
+                // still refuses anything that would land outside the root
+                if (!ZipSafety.ValidateArchive(tempPath, 100000, 16L * 1024 * 1024 * 1024, LOG_IDENT, allowLeadingRootSeparator: true))
+                    throw new InvalidDataException(String.Format(Strings.Menu_Manager_Classic_ArchiveUnsafe, assetFileName));
 
                 ExtractArchive(tempPath, Paths.Classic);
 
@@ -927,7 +1127,26 @@ namespace Seastrap
 
             foreach (ZipEntry entry in zipFile)
             {
-                string destinationPath = Path.GetFullPath(Path.Combine(destinationRoot, entry.Name.Replace('/', Path.DirectorySeparatorChar)));
+                // Normalise the entry name segment by segment. Windows-made
+                // archives use backslashes and may carry a leading
+                // separator ("\folder\file") or "." segments; those are
+                // legitimate relative entries, not zip-slip. Only ".."
+                // segments and drive/UNC roots are refused, and the final
+                // path must still land inside the destination root.
+                string[] segments = entry.Name.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Where(segment => segment != ".")
+                    .ToArray();
+
+                if (segments.Length == 0)
+                    continue;
+
+                if (segments.Any(segment => segment == ".." || segment.Contains(':')))
+                {
+                    throw new InvalidDataException($"The archive entry '{entry.Name}' points outside the classic folder.");
+                }
+
+                string destinationPath = Path.GetFullPath(Path.Combine(
+                    new[] { destinationRoot }.Concat(segments).ToArray()));
 
                 if (!destinationPath.StartsWith(rootFullPath, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException($"The archive entry '{entry.Name}' points outside the classic folder.");
@@ -946,25 +1165,47 @@ namespace Seastrap
             }
         }
 
-        public static async Task InstallClientAsync(string code, IProgress<string>? status = null, CancellationToken ct = default)
+        // Serialises classic install/delete so two operations can never
+        // extract over, or delete, the same files at once (the Manager
+        // already guards its own buttons; this covers every caller).
+        private static readonly SemaphoreSlim _classicOperationGate = new(1, 1);
+
+        public static async Task InstallClientAsync(string code, IProgress<string>? status = null, CancellationToken ct = default, bool forceReinstall = false)
         {
-            bool needsDownload = !IsEngineInstalled || !IsMapsInstalled || !IsClientInstalled(code);
+            await _classicOperationGate.WaitAsync(ct);
+
+            try
+            {
+                await InstallClientCoreAsync(code, status, ct, forceReinstall);
+            }
+            finally
+            {
+                _classicOperationGate.Release();
+            }
+        }
+
+        private static async Task InstallClientCoreAsync(string code, IProgress<string>? status, CancellationToken ct, bool forceReinstall)
+        {
+            bool needsDownload = forceReinstall || !IsEngineInstalled || !IsMapsInstalled || !IsClientInstalled(code);
 
             if (needsDownload)
             {
                 var catalog = await FetchCatalogAsync(ct);
                 var client = catalog.Clients.FirstOrDefault(x => String.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new InvalidOperationException($"The classic client {code} is not in the archive catalog.");
+                    ?? throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_NotInCatalog, code));
 
-                if (!IsEngineInstalled)
+                // A repair redoes the shared engine/maps too: their
+                // "installed" checks are presence-based, so a partial
+                // extraction would otherwise survive every repair.
+                if (forceReinstall || !IsEngineInstalled)
                     await InstallAssetAsync(EngineAssetName, status, ct);
 
-                if (!IsMapsInstalled)
+                if (forceReinstall || !IsMapsInstalled)
                     await InstallAssetAsync(MapsAssetName, status, ct);
 
-                if (!IsClientInstalled(code))
+                if (forceReinstall || !IsClientInstalled(code))
                 {
-                    string assetFileName = Path.GetFileName(client.File.Replace('/', Path.DirectorySeparatorChar));
+                    string assetFileName = Path.GetFileName((client.File ?? String.Empty).Replace('/', Path.DirectorySeparatorChar));
                     await InstallAssetAsync(assetFileName, status, ct);
                 }
             }
@@ -1390,8 +1631,10 @@ namespace Seastrap
             {
                 var attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-                foreach (Match attribute in Regex.Matches(tag.Value, @"(\w+)=""([^""]*)"""))
-                    attributes[attribute.Groups[1].Value] = attribute.Groups[2].Value;
+                foreach (Match attribute in Regex.Matches(tag.Value, @"(\w+)\s*=\s*(?:""([^""]*)""|'([^']*)')"))
+                    attributes[attribute.Groups[1].Value] = attribute.Groups[2].Success
+                        ? attribute.Groups[2].Value
+                        : attribute.Groups[3].Value;
 
                 if (!attributes.TryGetValue("name", out string? name) || name is null)
                     continue;
@@ -1401,11 +1644,16 @@ namespace Seastrap
                     continue;
 
                 if (!attributes.TryGetValue("version", out string? version) || version is null
-                    || !Regex.IsMatch(version, @"^\d+\.\d+\.\d+\.\d+$"))
+                    || !Regex.IsMatch(version, @"^\d+\.\d+\.\d+\.\d+$")
+                    // side-by-side identity components are 16-bit; a larger
+                    // value can never bind, so fall back to the era base
+                    // identity instead of deploying an invalid manifest
+                    || version.Split('.').Any(part => !UInt16.TryParse(part, out _)))
                     continue;
 
                 if (attributes.TryGetValue("processorArchitecture", out string? architecture)
-                    && !String.Equals(architecture, "x86", StringComparison.OrdinalIgnoreCase))
+                    && !String.Equals(architecture, "x86", StringComparison.OrdinalIgnoreCase)
+                    && architecture != "*")
                     continue;
 
                 if (attributes.TryGetValue("publicKeyToken", out string? token)
@@ -1668,7 +1916,7 @@ namespace Seastrap
         /// cached: every assembly manifest carries the payload identity
         /// and every DLL matches the pinned size and CRC-32.
         /// </summary>
-        private static bool IsRuntimeCacheComplete(string generation)
+        private static bool IsRuntimeCacheComplete(string generation, string? rootDirectory = null)
         {
             try
             {
@@ -1679,7 +1927,7 @@ namespace Seastrap
                     if (info.Generation != generation)
                         continue;
 
-                    string cacheDirectory = Path.Combine(RuntimesDirectory, assembly);
+                    string cacheDirectory = Path.Combine(rootDirectory ?? RuntimesDirectory, assembly);
                     string manifestPath = Path.Combine(cacheDirectory, assembly + ".manifest");
 
                     if (!File.Exists(manifestPath))
@@ -1738,6 +1986,14 @@ namespace Seastrap
                 {
                     ExtractRuntimePackage(packagePath, package, stagingDirectory, ct);
 
+                    // verify the staged set before touching the existing
+                    // cache, so a bad extraction cannot destroy a working
+                    // cache and then fail
+                    string harvestDirectory = Path.Combine(stagingDirectory, "harvest");
+
+                    if (!IsRuntimeCacheComplete(generation, harvestDirectory))
+                        throw new InvalidDataException($"The extracted Visual C++ {generation} runtime set did not verify.");
+
                     foreach (var (assembly, info) in ClassicRuntimeAssemblies)
                     {
                         if (info.Generation != generation)
@@ -1783,15 +2039,18 @@ namespace Seastrap
                 App.Logger.WriteLine(LOG_IDENT,
                     $"Downloading the Visual C++ {package.Generation} redistributable from Microsoft...");
 
+                using var stallTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                stallTimeout.CancelAfter(TimeSpan.FromMinutes(1));
+
                 using var response = await DownloadClient.GetAsync(
-                    package.Url, HttpCompletionOption.ResponseHeadersRead, ct);
+                    package.Url, HttpCompletionOption.ResponseHeadersRead, stallTimeout.Token);
                 response.EnsureSuccessStatusCode();
 
                 if (response.RequestMessage?.RequestUri is Uri finalUri
                     && finalUri.Scheme != Uri.UriSchemeHttps)
                     throw new InvalidDataException("The runtime download was redirected away from HTTPS.");
 
-                await using var source = await response.Content.ReadAsStreamAsync(ct);
+                await using var source = await response.Content.ReadAsStreamAsync(stallTimeout.Token);
                 await using var destination = new FileStream(
                     tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
                 using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -1801,15 +2060,16 @@ namespace Seastrap
                 long lastReportedMb = -1;
                 int bytesRead;
 
-                while ((bytesRead = await source.ReadAsync(buffer, ct)) > 0)
+                while ((bytesRead = await source.ReadAsync(buffer, stallTimeout.Token)) > 0)
                 {
+                    stallTimeout.CancelAfter(TimeSpan.FromMinutes(1));
                     totalBytes += bytesRead;
 
                     if (totalBytes > package.Size)
                         throw new InvalidDataException(
                             $"The Visual C++ {package.Generation} package is larger than the pinned size and was discarded.");
 
-                    await destination.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
+                    await destination.WriteAsync(buffer.AsMemory(0, bytesRead), stallTimeout.Token);
                     sha256.AppendData(buffer, 0, bytesRead);
 
                     long megabytes = totalBytes / (1024 * 1024);
@@ -1822,7 +2082,7 @@ namespace Seastrap
                     }
                 }
 
-                await destination.FlushAsync(ct);
+                await destination.FlushAsync(stallTimeout.Token);
 
                 byte[] actualHash = sha256.GetHashAndReset();
                 byte[] expectedHash = Convert.FromHexString(package.Sha256);
@@ -2103,6 +2363,20 @@ namespace Seastrap
 
         public static void DeleteClient(string code)
         {
+            _classicOperationGate.Wait();
+
+            try
+            {
+                DeleteClientCore(code);
+            }
+            finally
+            {
+                _classicOperationGate.Release();
+            }
+        }
+
+        private static void DeleteClientCore(string code)
+        {
             string path = ClientDirectory(code);
             Exception? lastError = null;
             bool deleted = !Directory.Exists(path);
@@ -2158,26 +2432,50 @@ namespace Seastrap
 
         private static bool HasAspNetCoreRuntime()
         {
-            string[] roots =
+            // the standard install roots, plus a per-user / DOTNET_ROOT
+            // install, which the web server would happily use but the old
+            // check reported as "runtime missing"
+            var sharedFolders = new List<string>();
+
+            foreach (string root in new[]
             {
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)
-            };
-
-            foreach (string root in roots)
+            })
             {
-                if (String.IsNullOrEmpty(root))
-                    continue;
+                if (!String.IsNullOrEmpty(root))
+                    sharedFolders.Add(Path.Combine(root, "dotnet", "shared", "Microsoft.AspNetCore.App"));
+            }
 
-                string sharedFolder = Path.Combine(root, "dotnet", "shared", "Microsoft.AspNetCore.App");
+            foreach (string? root in new[]
+            {
+                Environment.GetEnvironmentVariable("DOTNET_ROOT"),
+                Environment.GetEnvironmentVariable("DOTNET_ROOT_X64"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".dotnet")
+            })
+            {
+                if (!String.IsNullOrEmpty(root))
+                    sharedFolders.Add(Path.Combine(root, "shared", "Microsoft.AspNetCore.App"));
+            }
 
-                if (!Directory.Exists(sharedFolder))
-                    continue;
+            foreach (string sharedFolder in sharedFolders)
+            {
 
-                foreach (string dir in Directory.GetDirectories(sharedFolder))
+                try
                 {
-                    if (Version.TryParse(Path.GetFileName(dir), out Version? version) && version is not null && version.Major >= 6)
-                        return true;
+                    if (!Directory.Exists(sharedFolder))
+                        continue;
+
+                    foreach (string dir in Directory.GetDirectories(sharedFolder))
+                    {
+                        if (Version.TryParse(Path.GetFileName(dir), out Version? version) && version is not null && version.Major >= 6)
+                            return true;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Could not inspect the ASP.NET Core runtime folder {sharedFolder}");
+                    App.Logger.WriteException(LOG_IDENT, ex);
                 }
             }
 
@@ -2264,21 +2562,27 @@ namespace Seastrap
             int playerId = 0;
             string playerName = String.Empty;
             string existingPath = Path.Combine(UserSettingsFolder, "UserSettings.json");
+            JsonObject? existingRoot = null;
 
             try
             {
                 if (File.Exists(existingPath)
-                    && JsonNode.Parse(File.ReadAllText(existingPath)) is JsonObject existing
-                    && existing["Player"] is JsonObject existingPlayer)
+                    && JsonNode.Parse(File.ReadAllText(existingPath)) is JsonObject existing)
                 {
-                    playerId = existingPlayer["Id"]?.GetValue<int>() ?? 0;
-                    playerName = existingPlayer["Name"]?.GetValue<string>() ?? String.Empty;
+                    existingRoot = existing;
+
+                    if (existing["Player"] is JsonObject existingPlayer)
+                    {
+                        playerId = existingPlayer["Id"]?.GetValue<int>() ?? 0;
+                        playerName = existingPlayer["Name"]?.GetValue<string>() ?? String.Empty;
+                    }
                 }
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Could not read the previous classic user settings");
                 App.Logger.WriteException(LOG_IDENT, ex);
+                existingRoot = null;
             }
 
             if (playerId <= 0)
@@ -2287,64 +2591,77 @@ namespace Seastrap
             if (String.IsNullOrWhiteSpace(playerName))
                 playerName = "Player";
 
-            var root = new JsonObject
+            // Merge into the previous settings instead of replacing the
+            // whole file: the old code reset Character/Inventory/
+            // OutfitPreferences (and every Launch option the user or the
+            // server had changed) on every single launch.
+            var root = existingRoot ?? new JsonObject();
+
+            if (root["Launch"] is not JsonObject launch)
             {
-                ["Launch"] = new JsonObject
-                {
-                    ["SelectedMap"] = String.IsNullOrEmpty(mapRelativePath) ? null : JsonValue.Create(mapRelativePath),
-                    ["SelectedClient"] = code,
-                    ["PreferredStudioType"] = "MFC",
-                    ["BootstrapperLaunchType"] = 2,
-                    ["AutoSaveEnabled"] = true,
-                    ["ExperimentalPlayerlistEnabled"] = false,
-                    ["CustomGraphicsApi"] = 0,
-                    ["EggHuntMode"] = false,
-                    ["AutoSaveDebug"] = false,
-                    ["AutoSaveChangesPerPlayer"] = 100,
-                    ["AutoSaveCheckInterval"] = 1800,
-                    ["AutoSaveCooldown"] = 900,
-                    ["ClientLargerPlayerListNameLength"] = true,
-                    ["ClientLegacyUIDarkMode"] = false,
-                    ["ClientHigherQualityScreenshots"] = true,
-                    ["DebugShowWebServerWindow"] = false,
-                    ["CustomInGameApisEnabled"] = false,
-                    ["FPSCap"] = 60,
-                    ["FPSCapOlder"] = 30,
-                    ["TTSEnabled"] = false,
-                    ["TTSType"] = "SAPI5",
-                    ["TTSVoice"] = "",
-                    ["CustomMapsDirectory"] = "",
-                    ["DisplayPort"] = -1,
-                    ["DisplayIP"] = "",
-                    ["SelectedMembershipButton"] = "None",
-                    ["MembershipDebt"] = 0.0,
-                    ["ServerNo3D"] = true,
-                    ["OptimisedClientStartup"] = true,
-                    ["RemoveUploadDialogs"] = true,
-                    ["DisabledAssetPacks"] = new JsonArray()
-                },
-                ["Player"] = new JsonObject
-                {
-                    ["Id"] = playerId,
-                    ["Name"] = playerName,
-                    ["Membership"] = 0
-                },
-                ["Character"] = new JsonObject
-                {
-                    ["Head"] = 24,
-                    ["Torso"] = 23,
-                    ["RightArm"] = 24,
-                    ["LeftArm"] = 24,
-                    ["RightLeg"] = 119,
-                    ["LeftLeg"] = 119,
-                    ["Equipped"] = new JsonObject(),
-                    ["FigureCharacterType"] = 1
-                },
-                ["Inventory"] = new JsonArray(),
-                ["OutfitPreferences"] = new JsonObject()
-            };
+                launch = new JsonObject();
+                root["Launch"] = launch;
+            }
+
+            launch["SelectedMap"] = String.IsNullOrEmpty(mapRelativePath) ? null : JsonValue.Create(mapRelativePath);
+            launch["SelectedClient"] = code;
+            SetDefault(launch, "PreferredStudioType", () => JsonValue.Create("MFC"));
+            SetDefault(launch, "BootstrapperLaunchType", () => JsonValue.Create(2));
+            SetDefault(launch, "AutoSaveEnabled", () => JsonValue.Create(true));
+            SetDefault(launch, "ExperimentalPlayerlistEnabled", () => JsonValue.Create(false));
+            SetDefault(launch, "CustomGraphicsApi", () => JsonValue.Create(0));
+            SetDefault(launch, "EggHuntMode", () => JsonValue.Create(false));
+            SetDefault(launch, "AutoSaveDebug", () => JsonValue.Create(false));
+            SetDefault(launch, "AutoSaveChangesPerPlayer", () => JsonValue.Create(100));
+            SetDefault(launch, "AutoSaveCheckInterval", () => JsonValue.Create(1800));
+            SetDefault(launch, "AutoSaveCooldown", () => JsonValue.Create(900));
+            SetDefault(launch, "ClientLargerPlayerListNameLength", () => JsonValue.Create(true));
+            SetDefault(launch, "ClientLegacyUIDarkMode", () => JsonValue.Create(false));
+            SetDefault(launch, "ClientHigherQualityScreenshots", () => JsonValue.Create(true));
+            SetDefault(launch, "DebugShowWebServerWindow", () => JsonValue.Create(false));
+            SetDefault(launch, "CustomInGameApisEnabled", () => JsonValue.Create(false));
+            SetDefault(launch, "FPSCap", () => JsonValue.Create(60));
+            SetDefault(launch, "FPSCapOlder", () => JsonValue.Create(30));
+            SetDefault(launch, "TTSEnabled", () => JsonValue.Create(false));
+            SetDefault(launch, "TTSType", () => JsonValue.Create("SAPI5"));
+            SetDefault(launch, "TTSVoice", () => JsonValue.Create(""));
+            SetDefault(launch, "CustomMapsDirectory", () => JsonValue.Create(""));
+            SetDefault(launch, "DisplayPort", () => JsonValue.Create(-1));
+            SetDefault(launch, "DisplayIP", () => JsonValue.Create(""));
+            SetDefault(launch, "SelectedMembershipButton", () => JsonValue.Create("None"));
+            SetDefault(launch, "MembershipDebt", () => JsonValue.Create(0.0));
+            SetDefault(launch, "ServerNo3D", () => JsonValue.Create(true));
+            SetDefault(launch, "OptimisedClientStartup", () => JsonValue.Create(true));
+            SetDefault(launch, "RemoveUploadDialogs", () => JsonValue.Create(true));
+            SetDefault(launch, "DisabledAssetPacks", () => new JsonArray());
+
+            if (root["Player"] is not JsonObject player)
+            {
+                player = new JsonObject();
+                root["Player"] = player;
+            }
+
+            player["Id"] = playerId;
+            player["Name"] = playerName;
+            SetDefault(player, "Membership", () => JsonValue.Create(0));
+
+            SetDefault(root, "Character", () => new JsonObject
+            {
+                ["Head"] = 24,
+                ["Torso"] = 23,
+                ["RightArm"] = 24,
+                ["LeftArm"] = 24,
+                ["RightLeg"] = 119,
+                ["LeftLeg"] = 119,
+                ["Equipped"] = new JsonObject(),
+                ["FigureCharacterType"] = 1
+            });
+            SetDefault(root, "Inventory", () => new JsonArray());
+            SetDefault(root, "OutfitPreferences", () => new JsonObject());
 
             string json = root.ToJsonString();
+            int written = 0;
+            Exception? lastError = null;
 
             foreach (string folder in new[] { UserSettingsFolder, WebServerSettingsFolder })
             {
@@ -2352,13 +2669,30 @@ namespace Seastrap
                 {
                     Directory.CreateDirectory(folder);
                     File.WriteAllText(Path.Combine(folder, "UserSettings.json"), json);
+                    written++;
                 }
                 catch (Exception ex)
                 {
+                    lastError = ex;
                     App.Logger.WriteLine(LOG_IDENT, $"Failed to write the classic user settings to {folder}");
                     App.Logger.WriteException(LOG_IDENT, ex);
                 }
             }
+
+            // Proceeding with stale settings would launch the previous
+            // client/map while the UI says otherwise; fail loudly instead.
+            if (written == 0)
+            {
+                throw new InvalidOperationException(
+                    String.Format(Strings.Menu_Manager_Classic_SettingsWriteFailed, lastError?.Message ?? String.Empty),
+                    lastError);
+            }
+        }
+
+        private static void SetDefault(JsonObject obj, string key, Func<JsonNode?> valueFactory)
+        {
+            if (!obj.ContainsKey(key))
+                obj[key] = valueFactory();
         }
 
         private static string ResolveExecutable(string clientDir, string sectionFolder, string executableName)
@@ -2391,17 +2725,23 @@ namespace Seastrap
             return template.Replace("{domain}", domainValue).Replace("{0}", url);
         }
 
-        private static bool IsWebServerAnswering(string? domain = "")
+        private static async Task<bool> IsWebServerAnsweringAsync(string? domain, CancellationToken ct)
         {
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1/game/host.ashx?serverPort={DefaultPort}");
                 request.Headers.Host = ResolveHost(domain);
 
-                using var response = ProbeClient.Send(request, HttpCompletionOption.ResponseContentRead);
-                string body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                // fully async: the old synchronous Send + GetResult blocked
+                // the UI thread for up to the probe timeout on every poll
+                using var response = await ProbeClient.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct);
+                string body = await response.Content.ReadAsStringAsync(ct);
 
                 return response.IsSuccessStatusCode && body.Contains("loadfile(", StringComparison.Ordinal);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
             }
             catch
             {
@@ -2411,7 +2751,7 @@ namespace Seastrap
 
         private static async Task EnsureWebServerRunningAsync(string code, string? domain, CancellationToken ct)
         {
-            if (IsWebServerAnswering(domain))
+            if (await IsWebServerAnsweringAsync(domain, ct))
             {
                 App.Logger.WriteLine(LOG_IDENT, "The local revival server is already answering");
                 return;
@@ -2434,24 +2774,68 @@ namespace Seastrap
             App.Logger.WriteLine(LOG_IDENT, $"Starting the local revival server for client {code}");
 
             var process = Process.Start(startInfo)
-                ?? throw new InvalidOperationException("Windows did not start the local revival server.");
+                ?? throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_ServerStartFailed, -1));
 
+            _webServerProcess?.Dispose();
             _webServerProcess = process;
 
-            for (int i = 0; i < 40; i++)
+            try
             {
-                ct.ThrowIfCancellationRequested();
+                // overall deadline, not just a poll count: a probe can take
+                // up to its own 5-second timeout, so 40 polls alone could
+                // stretch the wait to minutes
+                var deadline = DateTimeOffset.UtcNow.AddSeconds(20);
 
-                if (process.HasExited)
-                    throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_ServerStartFailed, process.ExitCode));
+                while (DateTimeOffset.UtcNow < deadline)
+                {
+                    ct.ThrowIfCancellationRequested();
 
-                if (IsWebServerAnswering(domain))
-                    return;
+                    if (process.HasExited)
+                        throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_ServerStartFailed, process.ExitCode));
 
-                await Task.Delay(250, ct);
+                    if (await IsWebServerAnsweringAsync(domain, ct))
+                        return;
+
+                    await Task.Delay(250, ct);
+                }
+            }
+            catch
+            {
+                // do not leave a half-started server holding port 80: the
+                // next launch would either reuse a broken instance or fail
+                // to bind with no explanation
+                try
+                {
+                    if (!process.HasExited)
+                        process.Kill(true);
+                }
+                catch
+                {
+                    // already gone
+                }
+
+                if (ReferenceEquals(_webServerProcess, process))
+                    _webServerProcess = null;
+
+                process.Dispose();
+                throw;
             }
 
-            throw new TimeoutException("The local revival server did not answer within 10 seconds.");
+            try
+            {
+                if (!process.HasExited)
+                    process.Kill(true);
+            }
+            catch
+            {
+                // already gone
+            }
+
+            if (ReferenceEquals(_webServerProcess, process))
+                _webServerProcess = null;
+
+            process.Dispose();
+            throw new TimeoutException(Strings.Menu_Manager_Classic_ServerTimeout);
         }
 
         private static bool IsUdpPortAvailable(int port)
@@ -2473,22 +2857,33 @@ namespace Seastrap
             {
                 ct.ThrowIfCancellationRequested();
 
-                if (!IsUdpPortAvailable(DefaultPort))
-                    return;
-
+                // check the host first: if it exited while some other
+                // process holds the port, the old order reported "ready"
+                // and the player joined whatever that process was
                 if (host.HasExited)
                     throw new InvalidOperationException(Strings.Menu_Manager_Classic_HostExited);
+
+                if (!IsUdpPortAvailable(DefaultPort))
+                    return;
 
                 await Task.Delay(500, ct);
             }
 
-            throw new TimeoutException("The classic server did not become ready within 60 seconds.");
+            throw new TimeoutException(Strings.Menu_Manager_Classic_ServerTimeout);
         }
 
         private static string? ResolveSelectedMapPath(string code, string? mapName)
         {
             if (String.IsNullOrEmpty(mapName))
                 return null;
+
+            // the map name must be a plain file name from the maps folder,
+            // never a path that escapes it
+            if (!String.Equals(Path.GetFileName(mapName), mapName, StringComparison.Ordinal)
+                || mapName is "." or "..")
+            {
+                throw new FileNotFoundException(String.Format(Strings.Menu_Manager_Classic_MapMissing, mapName), mapName);
+            }
 
             string folder = Path.Combine(MapsDirectory, "Base", code);
 
@@ -2500,7 +2895,7 @@ namespace Seastrap
                     return Path.Combine("Base", code, candidate);
             }
 
-            throw new FileNotFoundException("The selected classic map is missing.", Path.Combine(folder, mapName));
+            throw new FileNotFoundException(String.Format(Strings.Menu_Manager_Classic_MapMissing, mapName), Path.Combine(folder, mapName));
         }
 
         public static async Task LaunchAsync(string code, string? mapName = null, IProgress<string>? status = null, CancellationToken ct = default)
@@ -2509,7 +2904,7 @@ namespace Seastrap
                 throw new InvalidOperationException(Strings.Menu_Manager_Classic_EngineRequired);
 
             var config = LoadClientConfig(code)
-                ?? throw new InvalidOperationException($"The configuration of the classic client {code} is missing or could not be read.");
+                ?? throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_ConfigMissing, code));
 
             string clientDir = ClientDirectory(code);
             string hostExecutable = ResolveExecutable(clientDir, config.Server.Directory, config.Server.ExecutableName);
@@ -2524,6 +2919,20 @@ namespace Seastrap
             if (!HasAspNetCoreRuntime())
                 throw new InvalidOperationException(Strings.Menu_Manager_Classic_RuntimeMissing);
 
+            // Validate everything that can fail cheaply BEFORE switching
+            // the hosts redirect: the old order set the redirect first and
+            // left roblox.com pointing at this PC when a later step (map,
+            // settings, server) failed.
+            string? mapRelativePath = ResolveSelectedMapPath(code, mapName);
+            string domainValue = String.IsNullOrWhiteSpace(config.Domain) ? "roblox.com" : config.Domain.Trim();
+            string hostUrl = CreateHostUrl(DefaultPort, config.Domain);
+            string hostArguments = BuildLaunchArguments(config.Server.LaunchArguments, hostUrl, domainValue);
+            hostArguments = (hostArguments + " -ih").Trim();
+
+            if (!IsUdpPortAvailable(DefaultPort))
+                throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_PortInUse, DefaultPort));
+
+            bool redirectWasSet = ClassicHostRedirect.IsSet();
             var redirect = ClassicHostRedirect.Set();
 
             if (redirect.Kind == ClassicRedirectResultKind.ElevationRequired)
@@ -2532,63 +2941,78 @@ namespace Seastrap
             if (redirect.Kind == ClassicRedirectResultKind.Failed)
                 throw new InvalidOperationException(redirect.Message);
 
-            string? mapRelativePath = ResolveSelectedMapPath(code, mapName);
-
-            WriteUserSettings(code, mapRelativePath);
-
-            await EnsureWebServerRunningAsync(code, config.Domain, ct);
-
-            string domainValue = String.IsNullOrWhiteSpace(config.Domain) ? "roblox.com" : config.Domain.Trim();
-
-            string hostUrl = CreateHostUrl(DefaultPort, config.Domain);
-            string hostArguments = BuildLaunchArguments(config.Server.LaunchArguments, hostUrl, domainValue);
-            hostArguments = (hostArguments + " -ih").Trim();
-
-            App.Logger.WriteLine(LOG_IDENT, $"Starting the classic server for {code}: {hostExecutable} {hostArguments}");
-
-            var host = Process.Start(new ProcessStartInfo
-            {
-                FileName = hostExecutable,
-                WorkingDirectory = Path.GetDirectoryName(hostExecutable)!,
-                Arguments = hostArguments,
-                UseShellExecute = false
-            }) ?? throw new InvalidOperationException("The classic server process could not be started.");
-
             try
             {
-                await WaitForHostReadyAsync(host, ct);
+                WriteUserSettings(code, mapRelativePath);
 
-                string joinUrl = CreateJoinUrl("127.0.0.1", DefaultPort, config.Domain);
-                string playerArguments = BuildLaunchArguments(config.Player.LaunchArguments, joinUrl, domainValue);
+                await EnsureWebServerRunningAsync(code, config.Domain, ct);
 
-                if (!config.Player.Sensitive)
-                    playerArguments = (playerArguments + " -ip").Trim();
+                App.Logger.WriteLine(LOG_IDENT, $"Starting the classic server for {code}: {hostExecutable} {hostArguments}");
 
-                App.Logger.WriteLine(LOG_IDENT, $"Starting the classic player for {code}: {playerExecutable} {playerArguments}");
-
-                var player = Process.Start(new ProcessStartInfo
+                var host = Process.Start(new ProcessStartInfo
                 {
-                    FileName = playerExecutable,
-                    WorkingDirectory = Path.GetDirectoryName(playerExecutable)!,
-                    Arguments = playerArguments,
+                    FileName = hostExecutable,
+                    WorkingDirectory = Path.GetDirectoryName(hostExecutable)!,
+                    Arguments = hostArguments,
                     UseShellExecute = false
-                }) ?? throw new InvalidOperationException("The classic player process could not be started.");
+                }) ?? throw new InvalidOperationException(Strings.Menu_Manager_Classic_HostExited);
 
-                await Task.Delay(2000, ct);
-
-                if (player.HasExited)
-                    throw new InvalidOperationException("The classic player closed during startup.");
-            }
-            catch
-            {
                 try
                 {
-                    if (!host.HasExited)
-                        host.Kill();
+                    await WaitForHostReadyAsync(host, ct);
+
+                    string joinUrl = CreateJoinUrl("127.0.0.1", DefaultPort, config.Domain);
+                    string playerArguments = BuildLaunchArguments(config.Player.LaunchArguments, joinUrl, domainValue);
+
+                    if (!config.Player.Sensitive)
+                        playerArguments = (playerArguments + " -ip").Trim();
+
+                    App.Logger.WriteLine(LOG_IDENT, $"Starting the classic player for {code}: {playerExecutable} {playerArguments}");
+
+                    using var player = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = playerExecutable,
+                        WorkingDirectory = Path.GetDirectoryName(playerExecutable)!,
+                        Arguments = playerArguments,
+                        UseShellExecute = false
+                    }) ?? throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_PlayerClosed, -1));
+
+                    await Task.Delay(2000, ct);
+
+                    if (player.HasExited)
+                        throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_PlayerClosed, player.ExitCode));
                 }
                 catch
                 {
-                    // the host is already gone
+                    try
+                    {
+                        if (!host.HasExited)
+                            host.Kill();
+                    }
+                    catch
+                    {
+                        // the host is already gone
+                    }
+
+                    host.Dispose();
+                    throw;
+                }
+
+                // the host keeps running for the session; its Process
+                // handle is intentionally not disposed here
+            }
+            catch
+            {
+                // Roll the redirect back when this launch set it and then
+                // failed, so a failed launch cannot break the real
+                // roblox.com until the next cleanup. A redirect that was
+                // already set before (a session in progress) is left alone.
+                if (!redirectWasSet)
+                {
+                    var cleared = ClassicHostRedirect.Clear();
+
+                    if (cleared.Kind != ClassicRedirectResultKind.Success)
+                        App.Logger.WriteLine(LOG_IDENT, $"Could not roll back the classic host redirect after a failed launch: {cleared.Kind} {cleared.Message}");
                 }
 
                 throw;

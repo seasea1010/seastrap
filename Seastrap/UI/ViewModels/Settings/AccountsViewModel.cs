@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Net;
 using System.Net.Http;
 using System.Windows;
@@ -120,8 +120,18 @@ namespace Seastrap.UI.ViewModels.Settings
             _ => 0
         };
 
+        private bool _addInProgress;
+
         private async void AddAccount()
         {
+            // the dialog is modal, but the page is interactive again while
+            // the cookie is being validated; a second add (or a remove /
+            // set-active) racing the first would interleave store mutations
+            if (_addInProgress)
+                return;
+
+            _addInProgress = true;
+
             // async void: everything, including the dialog and the final
             // Refresh(), stays inside a try/catch so a failure surfaces as
             // an error dialog instead of crashing the app
@@ -146,6 +156,10 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException("AccountsViewModel::AddAccount", ex);
 
                 Frontend.ShowMessageBox(Strings.Dialog_AddAccount_InvalidCookie, MessageBoxImage.Error);
+            }
+            finally
+            {
+                _addInProgress = false;
             }
         }
 
@@ -174,8 +188,32 @@ namespace Seastrap.UI.ViewModels.Settings
                 Frontend.ShowMessageBox(Strings.Dialog_AddAccount_ErrorNetwork, MessageBoxImage.Error);
                 return;
             }
-            catch (Exception)
+            catch (InvalidOperationException ex)
             {
+                // the account store could not be read and was deliberately
+                // left untouched; that is not a cookie problem
+                App.Logger.WriteLine("AccountsViewModel::AddAccountWithCookie", "Account store unreadable, account not added");
+                App.Logger.WriteException("AccountsViewModel::AddAccountWithCookie", ex);
+
+                Frontend.ShowMessageBox(Strings.Dialog_AddAccount_ErrorStoreUnreadable, MessageBoxImage.Error);
+                Refresh();
+                return;
+            }
+            catch (IOException ex)
+            {
+                // JsonManager already showed the save failure; the store
+                // was rolled back, so just resync the list
+                App.Logger.WriteLine("AccountsViewModel::AddAccountWithCookie", "Account could not be saved");
+                App.Logger.WriteException("AccountsViewModel::AddAccountWithCookie", ex);
+
+                Refresh();
+                return;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("AccountsViewModel::AddAccountWithCookie", "Failed to add an account");
+                App.Logger.WriteException("AccountsViewModel::AddAccountWithCookie", ex);
+
                 Frontend.ShowMessageBox(Strings.Dialog_AddAccount_InvalidCookie, MessageBoxImage.Error);
                 return;
             }
@@ -185,7 +223,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void RemoveAccount(AccountEntryViewModel? entry)
         {
-            if (entry is null)
+            if (entry is null || _addInProgress)
                 return;
 
             var result = Frontend.ShowMessageBox(Strings.Menu_Accounts_RemoveConfirm, MessageBoxImage.Warning, MessageBoxButton.YesNo);
@@ -193,17 +231,41 @@ namespace Seastrap.UI.ViewModels.Settings
             if (result != MessageBoxResult.Yes)
                 return;
 
-            App.Accounts.RemoveAccount(entry.Account.UserId);
+            try
+            {
+                App.Accounts.RemoveAccount(entry.Account.UserId);
+            }
+            catch (Exception ex)
+            {
+                // save failures were already reported by JsonManager and
+                // rolled back; an unreadable store needs its own message
+                App.Logger.WriteLine("AccountsViewModel::RemoveAccount", "Failed to remove an account");
+                App.Logger.WriteException("AccountsViewModel::RemoveAccount", ex);
+
+                if (ex is InvalidOperationException)
+                    Frontend.ShowMessageBox(Strings.Dialog_AddAccount_ErrorStoreUnreadable, MessageBoxImage.Error);
+            }
 
             Refresh();
         }
 
         private void SetActiveAccount(AccountEntryViewModel? entry)
         {
-            if (entry is null)
+            if (entry is null || _addInProgress)
                 return;
 
-            App.Accounts.SetActiveAccount(entry.Account.UserId);
+            try
+            {
+                App.Accounts.SetActiveAccount(entry.Account.UserId);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("AccountsViewModel::SetActiveAccount", "Failed to set the active account");
+                App.Logger.WriteException("AccountsViewModel::SetActiveAccount", ex);
+
+                if (ex is InvalidOperationException)
+                    Frontend.ShowMessageBox(Strings.Dialog_AddAccount_ErrorStoreUnreadable, MessageBoxImage.Error);
+            }
 
             Refresh();
         }

@@ -26,11 +26,18 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void OpenModsFolder() => Process.Start("explorer.exe", Paths.Modifications);
 
-        private readonly Dictionary<string, byte[]> FontHeaders = new()
+        // known single-font magic bytes, accepted regardless of the
+        // file extension: a TrueType-outline .otf starts with
+        // 0x00010000, older TrueType files with 'true'/'typ1', and an
+        // .ttf can carry CFF outlines ('OTTO'). Same set
+        // GoogleFontsService.IsFontFile accepts. The 'ttcf' collection
+        // magic is deliberately absent.
+        private readonly byte[][] FontHeaders = new[]
         {
-            { "ttf", new byte[4] { 0x00, 0x01, 0x00, 0x00 } },
-            { "otf", new byte[4] { 0x4F, 0x54, 0x54, 0x4F } },
-            { "ttc", new byte[4] { 0x74, 0x74, 0x63, 0x66 } } 
+            new byte[4] { 0x00, 0x01, 0x00, 0x00 },
+            new byte[4] { 0x4F, 0x54, 0x54, 0x4F }, // OTTO
+            new byte[4] { 0x74, 0x72, 0x75, 0x65 }, // true
+            new byte[4] { 0x74, 0x79, 0x70, 0x31 }  // typ1
         };
 
         private void ManageCustomFont()
@@ -62,28 +69,25 @@ namespace Seastrap.UI.ViewModels.Settings
                     return;
                 }
 
-                // the header must match the file's own extension exactly,
-                // and only the first four bytes are read; an unreadable
-                // file gets the same invalid-font error instead of
-                // crashing this command handler
+                // any known font magic is accepted whatever the
+                // extension says (see FontHeaders); only the first four
+                // bytes are read, and an unreadable file gets the same
+                // invalid-font error instead of crashing this handler
                 bool valid = false;
 
-                if (FontHeaders.TryGetValue(type, out byte[]? expectedHeader))
+                try
                 {
-                    try
-                    {
-                        using var stream = new FileStream(dialog.FileName, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using var stream = new FileStream(dialog.FileName, FileMode.Open, FileAccess.Read, FileShare.Read);
 
-                        byte[] header = new byte[4];
+                    byte[] header = new byte[4];
 
-                        valid = stream.Read(header, 0, header.Length) == header.Length
-                            && header.SequenceEqual(expectedHeader);
-                    }
-                    catch (Exception ex)
-                    {
-                        App.Logger.WriteLine("ModsViewModel::ManageCustomFont", $"Could not read the header of '{dialog.FileName}'");
-                        App.Logger.WriteException("ModsViewModel::ManageCustomFont", ex);
-                    }
+                    valid = stream.Read(header, 0, header.Length) == header.Length
+                        && FontHeaders.Any(x => header.SequenceEqual(x));
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine("ModsViewModel::ManageCustomFont", $"Could not read the header of '{dialog.FileName}'");
+                    App.Logger.WriteException("ModsViewModel::ManageCustomFont", ex);
                 }
 
                 if (!valid)

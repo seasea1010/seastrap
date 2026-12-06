@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 
 namespace Seastrap.UI.ViewModels.Settings
@@ -45,7 +45,28 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             const string LOG_IDENT = "StatisticsViewModel::LoadAsync";
 
-            var entries = ActivityHistoryManager.GetEntries();
+            try
+            {
+                await LoadCoreAsync();
+            }
+            catch (Exception ex)
+            {
+                // fire-and-forget from the constructor: a failure must show
+                // as an empty statistics page, not an unobserved exception
+                App.Logger.WriteLine(LOG_IDENT, "Failed to load play statistics");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        private async Task LoadCoreAsync()
+        {
+            const string LOG_IDENT = "StatisticsViewModel::LoadAsync";
+
+            // GetEntries takes an inter-process lock (up to 5s) and reads
+            // the history file; keep that off the UI thread. The awaits in
+            // this method capture the UI context, so collection updates
+            // below still happen on it.
+            var entries = await Task.Run(ActivityHistoryManager.GetEntries);
 
             if (entries.Count == 0)
             {
@@ -56,6 +77,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
             EmptyVisibility = Visibility.Collapsed;
             ContentVisibility = Visibility.Visible;
+            OnPropertyChanged(nameof(EmptyVisibility));
+            OnPropertyChanged(nameof(ContentVisibility));
 
             var totalPlayTime = entries.Aggregate(TimeSpan.Zero, (sum, x) => sum + x.Duration);
 

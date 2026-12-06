@@ -44,6 +44,7 @@ namespace Seastrap
         private static bool _initialized = false;
         private static int _checkInProgress = 0;
         private static int _consecutiveFailures = 0;
+        private static string? _declinedVersion;
 
         private class UpdateFeedInfo
         {
@@ -251,6 +252,24 @@ namespace Seastrap
                         return;
                     }
 
+                    bool digestUsable = false;
+
+                    try
+                    {
+                        digestUsable = Convert.FromHexString(feed.Sha256 ?? "").Length == 32;
+                    }
+                    catch (Exception)
+                    {
+                        digestUsable = false;
+                    }
+
+                    if (feed.Size <= 0 || !digestUsable)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Update feed contained an unusable size or SHA-256 digest, aborting update");
+                        RegisterFailure();
+                        return;
+                    }
+
                     if (!Uri.TryCreate(feed.Url, UriKind.Absolute, out var downloadUri)
                         || downloadUri.Scheme != Uri.UriSchemeHttps
                         || !String.Equals(downloadUri.Host, new Uri(FeedBaseUrl).Host, StringComparison.OrdinalIgnoreCase))
@@ -264,11 +283,20 @@ namespace Seastrap
                         ? String.Format(Strings.Dialog_UpdateAvailable_MessageNoNotes, feed.Version)
                         : String.Format(Strings.Dialog_UpdateAvailable_Message, feed.Version, feed.Notes);
 
+                    // do not re-prompt for the same version on every
+                    // periodic check after the user already declined it
+                    if (String.Equals(feed.Version, _declinedVersion, StringComparison.OrdinalIgnoreCase))
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Version {feed.Version} was already declined in this session, skipping");
+                        return;
+                    }
+
                     var result = Frontend.ShowMessageBox(message, MessageBoxImage.Question, MessageBoxButton.YesNo);
 
                     if (result != MessageBoxResult.Yes)
                     {
                         App.Logger.WriteLine(LOG_IDENT, "User declined the available update");
+                        _declinedVersion = feed.Version;
                         return;
                     }
 
@@ -464,12 +492,6 @@ namespace Seastrap
                     currentPhase = 3;
                     progress?.SetPhase(3, detail: Strings.UpdateProgress_HandoffDetail);
 
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        foreach (var window in Application.Current.Windows.Cast<Window>().ToList())
-                            window.Close();
-                    });
-
                     App.Settings.Save();
 
                     ProcessStartInfo startInfo = new() { FileName = downloadLocation };
@@ -481,7 +503,16 @@ namespace Seastrap
                             startInfo.ArgumentList.Add(arg);
                     }
 
-                    Process.Start(startInfo);
+                    // start the replacement first: closing every window
+                    // before this point would leave the user with no UI
+                    // at all if the start then failed
+                    using (Process.Start(startInfo)) { }
+
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        foreach (var window in Application.Current.Windows.Cast<Window>().ToList())
+                            window.Close();
+                    });
 
                     progress?.CloseFromAnyThread();
                     progress = null;

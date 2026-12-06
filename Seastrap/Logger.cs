@@ -1,147 +1,240 @@
-﻿namespace Seastrap
+namespace Seastrap
 {
-    // https://stackoverflow.com/a/53873141/11852173
-
     public class Logger
     {
-        private readonly SemaphoreSlim _semaphore = new(1, 1);
+        // All state below is guarded by _lock. Log lines are written
+        // synchronously under that lock: the previous async-void writer
+        // could lose the tail of the log on Environment.Exit (exactly the
+        // lines that explain a crash), let FlushAsync race the next write
+        // on the same FileStream, and crash the process if a write failed
+        // (an exception escaping async void is unhandled). History was
+        // also mutated and enumerated from arbitrary threads without any
+        // synchronisation.
+        private readonly object _lock = new();
         private FileStream? _filestream;
+        private bool _writeFailed = false;
+
+        private const int MaxHistoryLines = 20000;
 
         public readonly List<string> History = new();
         public bool Initialized = false;
         public bool NoWriteMode = false;
         public string? FileLocation;
 
-        public string AsDocument => String.Join('\n', History);
+        public string AsDocument
+        {
+            get
+            {
+                lock (_lock)
+                    return String.Join('\n', History);
+            }
+        }
 
         public void Initialize(bool useTempDir = false)
         {
             const string LOG_IDENT = "Logger::Initialize";
 
-            string directory = useTempDir ? Path.Combine(Paths.TempLogs) : Path.Combine(Paths.Base, "Logs");
+            string directory = useTempDir ? Paths.TempLogs : Path.Combine(Paths.Base, "Logs");
             string timestamp = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'");
             string filename = $"{App.ProjectName}_{timestamp}.log";
             string location = Path.Combine(directory, filename);
 
-            WriteLine(LOG_IDENT, $"Initializing at {location}");
+            bool showNoWriteDialog = false;
 
-            if (Initialized)
+            lock (_lock)
             {
-                WriteLine(LOG_IDENT, "Failed to initialize because logger is already initialized");
+                WriteLineLocked(LOG_IDENT, $"Initializing at {location}");
+
+                if (Initialized)
+                {
+                    WriteLineLocked(LOG_IDENT, "Failed to initialize because logger is already initialized");
+                    return;
+                }
+
+                try
+                {
+                    Directory.CreateDirectory(directory);
+
+                    // second-resolution timestamps collide when two Tide
+                    // processes start in the same second; fall back to a
+                    // suffixed name instead of giving up on file logging
+                    // (App treats an uninitialized logger as a duplicate
+                    // launch and terminates)
+                    for (int attempt = 0; ; attempt++)
+                    {
+                        try
+                        {
+                            _filestream = new FileStream(location, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+                            break;
+                        }
+                        catch (IOException) when (attempt < 2 && File.Exists(location))
+                        {
+                            string suffix = attempt == 0
+                                ? Environment.ProcessId.ToString(CultureInfo.InvariantCulture)
+                                : Guid.NewGuid().ToString("N")[..8];
+                            location = Path.Combine(directory, $"{App.ProjectName}_{timestamp}-{suffix}.log");
+                        }
+                    }
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    if (NoWriteMode)
+                        return;
+
+                    WriteLineLocked(LOG_IDENT, $"Failed to initialize because cannot write to {directory}");
+                    NoWriteMode = true;
+                    showNoWriteDialog = true;
+                }
+                catch (Exception ex)
+                {
+                    // a logger that cannot open its file must not take
+                    // startup down with it; History still works
+                    WriteLineLocked(LOG_IDENT, "Failed to initialize log file");
+                    WriteExceptionLocked(LOG_IDENT, ex);
+                    return;
+                }
+
+                if (showNoWriteDialog)
+                {
+                    // shown after releasing the lock below
+                }
+                else
+                {
+                    FileLocation = location;
+                    Initialized = true;
+                    _writeFailed = false;
+
+                    if (History.Count > 0)
+                        WriteToLogLocked(string.Join("\r\n", History));
+
+                    WriteLineLocked(LOG_IDENT, "Finished initializing!");
+                }
+            }
+
+            if (showNoWriteDialog)
+            {
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Logger_NoWriteMode, directory),
+                    System.Windows.MessageBoxImage.Warning,
+                    System.Windows.MessageBoxButton.OK
+                );
                 return;
             }
 
-            Directory.CreateDirectory(directory);
+            CleanupOldLogs();
+        }
 
-            if (File.Exists(location))
-            {
-                WriteLine(LOG_IDENT, "Failed to initialize because log file already exists");
+        private void CleanupOldLogs()
+        {
+            const string LOG_IDENT = "Logger::Initialize";
+
+            // delete older logs if there are more than 15; only ever
+            // consider Tide's own log files, never anything else the
+            // user may have put in the Logs folder
+            if (!Paths.Initialized || !Directory.Exists(Paths.Logs))
                 return;
-            }
+
+            const int maxLogs = 15;
+
+            FileInfo[] logs;
 
             try
             {
-                _filestream = File.Open(location, FileMode.Create, FileAccess.Write, FileShare.Read);
+                logs = new DirectoryInfo(Paths.Logs).GetFiles($"{App.ProjectName}_*.log");
             }
-            catch (IOException)
+            catch (Exception ex)
             {
-                WriteLine(LOG_IDENT, "Failed to initialize because log file already exists");
+                WriteLine(LOG_IDENT, "Failed to list old log files for cleanup");
+                WriteException(LOG_IDENT, ex);
                 return;
             }
-            catch (UnauthorizedAccessException)
-            {
-                if (NoWriteMode)
-                    return;
 
-                WriteLine(LOG_IDENT, $"Failed to initialize because cannot write to {directory}");
-
-                Frontend.ShowMessageBox(
-                    String.Format(Strings.Logger_NoWriteMode, directory), 
-                    System.Windows.MessageBoxImage.Warning, 
-                    System.Windows.MessageBoxButton.OK
-                );
-
-                NoWriteMode = true;
-
+            if (logs.Length <= maxLogs)
                 return;
-            }
-            
 
-            Initialized = true;
-
-            if (History.Count > 0)
-                WriteToLog(string.Join("\r\n", History));
-
-            WriteLine(LOG_IDENT, "Finished initializing!");
-
-            FileLocation = location;
-
-            // delete older logs if there are more than 15
-            if (Paths.Initialized && Directory.Exists(Paths.Logs))
+            foreach (FileInfo log in logs.OrderByDescending(log => log.LastWriteTimeUtc).Skip(maxLogs))
             {
-                const int maxLogs = 15;
-                FileInfo[] logs = new DirectoryInfo(Paths.Logs).GetFiles();
+                if (String.Equals(log.FullName, FileLocation, StringComparison.OrdinalIgnoreCase))
+                    continue;
 
-                if (logs.Length <= maxLogs)
-                    return;
+                WriteLine(LOG_IDENT, $"Cleaning up old log file '{log.Name}'");
 
-                foreach (FileInfo log in logs.OrderByDescending(log => log.LastWriteTimeUtc).Skip(maxLogs))
+                try
                 {
-                    WriteLine(LOG_IDENT, $"Cleaning up old log file '{log.Name}'");
-
-                    try
-                    {
-                       log.Delete();
-                    }
-                    catch (Exception ex)
-                    {
-                        WriteLine(LOG_IDENT, "Failed to delete log!");
-                        WriteException(LOG_IDENT, ex);
-                    }
+                    log.Delete();
+                }
+                catch (Exception ex)
+                {
+                    WriteLine(LOG_IDENT, "Failed to delete log!");
+                    WriteException(LOG_IDENT, ex);
                 }
             }
         }
 
-        private void WriteLine(string message)
+        private void WriteLineLocked(string identifier, string message)
         {
             string timestamp = DateTime.UtcNow.ToString("s") + "Z";
-            string outcon = $"{timestamp} {message}";
+            string outcon = $"{timestamp} [{identifier}] {message}";
             string outlog = outcon.Replace(Paths.UserProfile, "%UserProfile%", StringComparison.InvariantCultureIgnoreCase);
 
             Debug.WriteLine(outcon);
-            WriteToLog(outlog);
 
             History.Add(outlog);
+
+            if (History.Count > MaxHistoryLines)
+                History.RemoveRange(0, History.Count - MaxHistoryLines);
+
+            WriteToLogLocked(outlog);
         }
 
-        public void WriteLine(string identifier, string message) => WriteLine($"[{identifier}] {message}");
+        public void WriteLine(string identifier, string message)
+        {
+            lock (_lock)
+                WriteLineLocked(identifier, message);
+        }
+
+        private void WriteExceptionLocked(string identifier, Exception ex)
+        {
+            var previousCulture = Thread.CurrentThread.CurrentUICulture;
+
+            try
+            {
+                Thread.CurrentThread.CurrentUICulture = CultureInfo.InvariantCulture;
+
+                string hresult = "0x" + ex.HResult.ToString("X8");
+
+                WriteLineLocked(identifier, $"({hresult}) {ex}");
+            }
+            finally
+            {
+                Thread.CurrentThread.CurrentUICulture = previousCulture;
+            }
+        }
 
         public void WriteException(string identifier, Exception ex)
         {
-            Thread.CurrentThread.CurrentUICulture = CultureInfo.InvariantCulture;
-
-            string hresult = "0x" + ex.HResult.ToString("X8");
-
-            WriteLine($"[{identifier}] ({hresult}) {ex}");
-
-            Thread.CurrentThread.CurrentUICulture = Locale.CurrentCulture;
+            lock (_lock)
+                WriteExceptionLocked(identifier, ex);
         }
 
-        private async void WriteToLog(string message)
+        private void WriteToLogLocked(string message)
         {
-            if (!Initialized)
+            if (!Initialized || _writeFailed || _filestream is null)
                 return;
 
             try
             {
-                await _semaphore.WaitAsync();
-                await _filestream!.WriteAsync(Encoding.UTF8.GetBytes($"{message}\r\n"));
-
-                _ = _filestream.FlushAsync();
+                byte[] bytes = Encoding.UTF8.GetBytes($"{message}\r\n");
+                _filestream.Write(bytes, 0, bytes.Length);
+                _filestream.Flush();
             }
-            finally
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
             {
-                _semaphore.Release();
+                // stop trying to write to a broken stream (disk full,
+                // folder deleted, ...) instead of failing on every line;
+                // History keeps recording for the exception dialog
+                _writeFailed = true;
+                Debug.WriteLine($"Logger file write failed, continuing in memory only: {ex.Message}");
             }
         }
     }

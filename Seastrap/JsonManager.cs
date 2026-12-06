@@ -24,6 +24,26 @@
         /// </summary>
         public bool LoadFailed { get; private set; } = false;
 
+        /// <summary>
+        /// Whether the most recent Save() actually reached disk. Save()
+        /// reports IO failures with a message box instead of throwing (for
+        /// the settings-style callers), so callers that must not pretend a
+        /// mutation persisted check this immediately after Save().
+        /// </summary>
+        public bool LastSaveSucceeded { get; private set; } = true;
+
+        /// <summary>
+        /// Suppress the message box Save() shows on IO failure. For
+        /// background writers (activity history) where a modal dialog in a
+        /// watcher process would block recording; those callers log
+        /// LastSaveSucceeded themselves.
+        /// </summary>
+        public bool SuppressSaveFailureAlert { get; set; } = false;
+
+        // serialises Load/Save/Delete on this instance so two threads of
+        // the same process cannot interleave a read with a replace
+        private readonly object _ioLock = new();
+
         public virtual string ClassName { get; }
 
         public virtual string FileName => $"{ClassName}.json";
@@ -41,6 +61,14 @@
 
         public virtual bool Load(bool alertFailure = true)
         {
+            lock (_ioLock)
+            {
+                return LoadCore(alertFailure);
+            }
+        }
+
+        private bool LoadCore(bool alertFailure)
+        {
             string LOG_IDENT = $"{LOG_IDENT_CLASS}::Load";
 
             App.Logger.WriteLine(LOG_IDENT, $"Loading from {FileLocation}...");
@@ -49,7 +77,11 @@
             {
                 if (File.Exists(FileLocation))
                 {
-                    string contents = File.ReadAllText(FileLocation);
+                    byte[] bytes = File.ReadAllBytes(FileLocation);
+
+                    // tolerate a BOM from a hand-edited file; hash the raw
+                    // bytes so HasFileOnDiskChanged compares like with like
+                    string contents = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
 
                     T? settings = JsonSerializer.Deserialize<T>(contents);
 
@@ -58,7 +90,8 @@
 
                     _prop = settings;
                     Loaded = true;
-                    LastFileHash = MD5Hash.FromString(contents);
+                    LoadFailed = false;
+                    LastFileHash = MD5Hash.FromBytes(bytes);
 
                     App.Logger.WriteLine(LOG_IDENT, "Loaded successfully!");
 
@@ -67,7 +100,12 @@
                 else
                 {
                     App.Logger.WriteLine(LOG_IDENT, $"Could not find {FileLocation}.");
+                    // a missing file means defaults, not whatever a previous
+                    // load (or a Delete) left in memory
+                    _prop = new T();
                     Loaded = true;
+                    LoadFailed = false;
+                    LastFileHash = null;
 
                     return false;
                 }
@@ -101,16 +139,7 @@
                 // failure may just be a transient partial read while another
                 // process was writing, and the on-disk data may still be
                 // recoverable.
-                try
-                {
-                    if (File.Exists(FileLocation))
-                        File.Copy(FileLocation, FileLocation + ".bak", true);
-                }
-                catch (Exception copyEx)
-                {
-                    App.Logger.WriteLine(LOG_IDENT, $"Failed to create backup file: {FileLocation}.bak");
-                    App.Logger.WriteException(LOG_IDENT, copyEx);
-                }
+                BackupUnreadableFile(LOG_IDENT);
 
                 Loaded = true;
 
@@ -120,13 +149,21 @@
 
         public virtual void Save()
         {
+            lock (_ioLock)
+            {
+                SaveCore();
+            }
+        }
+
+        private void SaveCore()
+        {
+            LastSaveSucceeded = false;
+
             string LOG_IDENT = $"{LOG_IDENT_CLASS}::Save";
             
             App.Logger.WriteLine(LOG_IDENT, $"Saving to {FileLocation}...");
 
             string directory = Path.GetDirectoryName(FileLocation)!;
-
-            Directory.CreateDirectory(directory);
 
             // When the on-disk file could not be loaded this session, the
             // in-memory values are defaults, so saving would silently
@@ -135,16 +172,8 @@
             // original stays recoverable from the .bak file.
             if (LoadFailed && File.Exists(FileLocation))
             {
-                try
-                {
-                    File.Copy(FileLocation, FileLocation + ".bak", true);
-                    App.Logger.WriteLine(LOG_IDENT, "The file on disk could not be loaded this session; refreshed its .bak backup before overwriting");
-                }
-                catch (Exception backupEx)
-                {
-                    App.Logger.WriteLine(LOG_IDENT, "Failed to refresh the backup before overwriting an unreadable file");
-                    App.Logger.WriteException(LOG_IDENT, backupEx);
-                }
+                App.Logger.WriteLine(LOG_IDENT, "The file on disk could not be loaded this session; backing it up before overwriting");
+                BackupUnreadableFile(LOG_IDENT);
             }
 
             // write to a temp file in the same directory first, then replace
@@ -155,6 +184,11 @@
 
             try
             {
+                Directory.CreateDirectory(directory);
+
+                if (_prop is null)
+                    _prop = new T();
+
                 string contents = JsonSerializer.Serialize(Prop, new JsonSerializerOptions { WriteIndented = true });
 
                 File.WriteAllText(tempFileLocation, contents);
@@ -165,6 +199,12 @@
                     File.Move(tempFileLocation, FileLocation);
 
                 LastFileHash = MD5Hash.FromString(contents);
+                LastSaveSucceeded = true;
+
+                // the in-memory values are now what is on disk, so later
+                // saves must not keep refreshing the .bak backup over the
+                // preserved original
+                LoadFailed = false;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -181,8 +221,11 @@
                     // best effort cleanup only
                 }
 
-                string errorMessage = string.Format(Resources.Strings.Bootstrapper_JsonManagerSaveFailed, ClassName, ex.Message);
-                Frontend.ShowMessageBox(errorMessage, System.Windows.MessageBoxImage.Warning);
+                if (!SuppressSaveFailureAlert)
+                {
+                    string errorMessage = string.Format(Resources.Strings.Bootstrapper_JsonManagerSaveFailed, ClassName, ex.Message);
+                    Frontend.ShowMessageBox(errorMessage, System.Windows.MessageBoxImage.Warning);
+                }
 
                 return;
             }
@@ -211,7 +254,59 @@
             App.Logger.WriteLine(LOG_IDENT, "Save complete!");
         }
 
+        /// <summary>
+        /// Preserve the current on-disk file as FileLocation + ".bak",
+        /// unless that backup already holds a readable copy: overwriting a
+        /// good backup with the unreadable file would destroy the very
+        /// recovery path the backup exists for (e.g. repeated failed loads
+        /// of a corrupt file).
+        /// </summary>
+        private void BackupUnreadableFile(string logIdent)
+        {
+            try
+            {
+                if (!File.Exists(FileLocation))
+                    return;
+
+                string backupLocation = FileLocation + ".bak";
+
+                if (File.Exists(backupLocation))
+                {
+                    try
+                    {
+                        string backupContents = File.ReadAllText(backupLocation).TrimStart('\uFEFF');
+
+                        if (JsonSerializer.Deserialize<T>(backupContents) is not null)
+                        {
+                            App.Logger.WriteLine(logIdent, "Keeping the existing readable .bak backup instead of overwriting it with the unreadable file");
+                            return;
+                        }
+                    }
+                    catch
+                    {
+                        // the existing backup is unreadable too; replacing
+                        // it with the current file loses nothing
+                    }
+                }
+
+                File.Copy(FileLocation, backupLocation, true);
+            }
+            catch (Exception copyEx)
+            {
+                App.Logger.WriteLine(logIdent, $"Failed to create backup file: {FileLocation}.bak");
+                App.Logger.WriteException(logIdent, copyEx);
+            }
+        }
+
         public virtual void Delete()
+        {
+            lock (_ioLock)
+            {
+                DeleteCore();
+            }
+        }
+
+        private void DeleteCore()
         {
             string LOG_IDENT = $"{LOG_IDENT_CLASS}::Delete";
 
@@ -222,6 +317,9 @@
                     File.Delete(FileLocation);
 
                     Loaded = false;
+                    LoadFailed = false;
+                    LastFileHash = null;
+                    _prop = new T();
                     App.Logger.WriteLine(LOG_IDENT, "Delete complete!");
                 }
                 else
@@ -243,11 +341,23 @@
         /// </summary>
         public bool HasFileOnDiskChanged()
         {
+            if (!File.Exists(FileLocation))
+                return !string.IsNullOrEmpty(LastFileHash);
+
             // check if a file has been created since launch
-            if (string.IsNullOrEmpty(LastFileHash) && File.Exists(FileLocation))
+            if (string.IsNullOrEmpty(LastFileHash))
                 return true;
 
-            return LastFileHash != MD5Hash.FromFile(FileLocation);
+            try
+            {
+                return LastFileHash != MD5Hash.FromFile(FileLocation);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // deleted or locked between the check and the read; treat
+                // as changed rather than crashing the caller
+                return true;
+            }
         }
     }
 

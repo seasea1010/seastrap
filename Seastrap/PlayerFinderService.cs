@@ -43,7 +43,14 @@ namespace Seastrap
         /// </summary>
         public int ServersSkipped { get; set; }
 
-        public bool ScanIncomplete => ServersSkipped > 0;
+        /// <summary>
+        /// The target's reference headshot could not be fetched, so image
+        /// matching was disabled and only the auxiliary id check ran. A
+        /// NotFound result is then inconclusive.
+        /// </summary>
+        public bool ReferenceHeadshotMissing { get; set; }
+
+        public bool ScanIncomplete => ServersSkipped > 0 || ReferenceHeadshotMissing;
     }
 
     /// <summary>
@@ -123,7 +130,7 @@ namespace Seastrap
                     },
                     cancellationToken);
 
-                var user = lookup.Data.FirstOrDefault();
+                var user = lookup.Data.FirstOrDefault(x => x is not null && x.Id > 0);
 
                 if (user is null)
                 {
@@ -139,11 +146,15 @@ namespace Seastrap
                 // image matching and leaves only the auxiliary id check)
                 string? targetHeadshotUrl = await GetUserHeadshotUrlAsync(user.Id, cancellationToken);
 
+                result.ReferenceHeadshotMissing = targetHeadshotUrl is null;
+
                 var scan = new ScanState
                 {
-                    TargetUserId = user.Id,
-                    TargetHeadshotUrl = targetHeadshotUrl
+                    TargetUserId = user.Id
                 };
+
+                if (targetHeadshotUrl is not null)
+                    scan.TargetHeadshotUrls.Add(targetHeadshotUrl);
 
                 // step 3: walk the public server list page by page,
                 // sequentially so the API is not hammered. Each page's
@@ -171,6 +182,9 @@ namespace Seastrap
 
                     foreach (var server in serverList.Data)
                     {
+                        if (server is null)
+                            continue;
+
                         serversChecked++;
                         result.ServersChecked = serversChecked;
 
@@ -193,10 +207,14 @@ namespace Seastrap
 
                         string? refreshed = await GetUserHeadshotUrlAsync(user.Id, cancellationToken);
 
-                        if (refreshed is not null && refreshed != scan.TargetHeadshotUrl)
+                        if (refreshed is not null && !scan.TargetHeadshotUrls.Contains(refreshed))
                         {
-                            App.Logger.WriteLine(LOG_IDENT, "Reference headshot URL changed during the scan, using the refreshed URL");
-                            scan.TargetHeadshotUrl = refreshed;
+                            // keep the old URL too: servers already scanned
+                            // were matched against it, and a server list
+                            // page fetched before the avatar change may
+                            // still carry the old headshot
+                            App.Logger.WriteLine(LOG_IDENT, "Reference headshot URL changed during the scan, matching against both the old and refreshed URLs");
+                            scan.TargetHeadshotUrls.Add(refreshed);
                         }
                     }
 
@@ -256,7 +274,7 @@ namespace Seastrap
         {
             public long TargetUserId { get; set; }
 
-            public string? TargetHeadshotUrl { get; set; }
+            public List<string> TargetHeadshotUrls { get; } = new();
 
             public bool MismatchLogged { get; set; }
         }
@@ -264,10 +282,13 @@ namespace Seastrap
         /// <summary>
         /// Batch-resolve all player tokens of one server-list page (in
         /// chunks of at most ThumbnailBatchSize, the endpoint's limit) and
-        /// return the server the target player is on, or null. A chunk
-        /// that keeps failing marks its servers as skipped in the result
-        /// and never aborts the overall search; cancellation of the search
-        /// itself still propagates.
+        /// return the server the target player is on, or null. A server is
+        /// only "determined" when every one of its tokens resolved to a
+        /// final non-match: a chunk that keeps failing, a token the batch
+        /// response omits, or a headshot that never completes leaves its
+        /// server undetermined, and such servers are counted as skipped
+        /// (the scan is incomplete) rather than as "player absent".
+        /// Cancellation of the search itself still propagates.
         /// </summary>
         private static async Task<GameServerInstance?> ScanPageTokensAsync(Dictionary<string, GameServerInstance> tokenServers, List<GameServerInstance> pageServers, ScanState scan, PlayerFinderResult result, CancellationToken cancellationToken)
         {
@@ -280,7 +301,18 @@ namespace Seastrap
                 TargetId = 0
             }).ToList();
 
-            var determinedServers = new HashSet<GameServerInstance>();
+            var undeterminedServers = new HashSet<GameServerInstance>();
+
+            // a server whose tokens were all duplicates of another
+            // server's tokens has no request of its own and can never be
+            // determined from this page
+            var serversWithRequests = new HashSet<GameServerInstance>(tokenServers.Values);
+
+            foreach (var server in pageServers)
+            {
+                if (!serversWithRequests.Contains(server))
+                    undeterminedServers.Add(server);
+            }
 
             foreach (var chunk in requests.Chunk(ThumbnailBatchSize))
             {
@@ -288,21 +320,18 @@ namespace Seastrap
 
                 var requestServer = chunk.ToDictionary(r => r.RequestId, r => tokenServers[r.Token]);
 
-                var (found, resolvedServers) = await ResolveChunkAsync(chunk, requestServer, scan, cancellationToken);
+                var (found, unresolvedRequestIds) = await ResolveChunkAsync(chunk, requestServer, scan, cancellationToken);
 
                 if (found is not null)
                     return found;
 
-                foreach (var server in resolvedServers)
-                    determinedServers.Add(server);
+                foreach (string requestId in unresolvedRequestIds)
+                    undeterminedServers.Add(requestServer[requestId]);
             }
 
-            // any server of this page that no chunk could determine (batch
-            // kept failing, or headshots stayed Pending past the budget)
-            // counts as skipped, not as "player absent"
             foreach (var server in pageServers)
             {
-                if (!determinedServers.Contains(server))
+                if (undeterminedServers.Contains(server))
                 {
                     result.ServersSkipped++;
                     App.Logger.WriteLine(LOG_IDENT, $"Server {server.Id} could not be determined, counting it as skipped");
@@ -314,18 +343,19 @@ namespace Seastrap
 
         /// <summary>
         /// One thumbnails batch chunk: sends the requests, matches the
-        /// responses, and re-polls the still-Pending ones within
+        /// responses, and re-polls the still-rendering ones within
         /// PendingPollBudget. Returns the matched server (if any) plus the
-        /// set of servers whose tokens were all resolved to a final state.
-        /// Batch failures (after the bounded retry in SendJsonAsync) are
-        /// swallowed into an empty resolved set so the caller counts those
-        /// servers as skipped.
+        /// request ids that never resolved to a final state (batch
+        /// failure, omitted from the response, still rendering at the
+        /// deadline, or a non-Completed thumbnail state such as Error).
+        /// Batch failures (after the bounded retry in SendJsonAsync) mark
+        /// the whole chunk unresolved and never abort the overall search.
         /// </summary>
-        private static async Task<(GameServerInstance? Found, HashSet<GameServerInstance> ResolvedServers)> ResolveChunkAsync(IReadOnlyCollection<ThumbnailTokenRequest> chunk, Dictionary<string, GameServerInstance> requestServer, ScanState scan, CancellationToken cancellationToken)
+        private static async Task<(GameServerInstance? Found, HashSet<string> UnresolvedRequestIds)> ResolveChunkAsync(IReadOnlyCollection<ThumbnailTokenRequest> chunk, Dictionary<string, GameServerInstance> requestServer, ScanState scan, CancellationToken cancellationToken)
         {
             const string LOG_IDENT = "PlayerFinderService::ResolveChunkAsync";
 
-            var resolvedServers = new HashSet<GameServerInstance>();
+            var unresolved = new HashSet<string>(chunk.Select(r => r.RequestId));
             var pending = chunk.ToList();
             var deadline = DateTime.UtcNow + PendingPollBudget;
 
@@ -341,43 +371,50 @@ namespace Seastrap
 
                     var stillPending = new List<ThumbnailTokenRequest>();
 
-                    foreach (var item in batch.Data)
+                    foreach (var item in batch.Data ?? Array.Empty<ThumbnailResponse>())
                     {
-                        if (!requestServer.TryGetValue(item.RequestId, out var server))
+                        if (item is null || item.RequestId is null || !requestServer.TryGetValue(item.RequestId, out var server))
                             continue;
 
-                        if (item.State == "Pending")
+                        if (item.State is "Pending" or "InReview" or "TemporarilyUnavailable")
                         {
                             var original = pending.FirstOrDefault(r => r.RequestId == item.RequestId);
 
-                            if (original is not null)
+                            if (original is not null && !stillPending.Contains(original))
                                 stillPending.Add(original);
 
                             continue;
                         }
 
-                        resolvedServers.Add(server);
+                        if (item.State != "Completed")
+                        {
+                            // Error/Blocked/etc: this token's headshot is
+                            // unavailable, so the player could still be
+                            // behind it; leave it unresolved
+                            continue;
+                        }
 
                         if (ItemMatchesTarget(item, scan))
-                            return (server, resolvedServers);
+                            return (server, unresolved);
+
+                        // a Completed item with no image URL cannot rule
+                        // this token out; leave it unresolved
+                        if (!String.IsNullOrEmpty(item.ImageUrl))
+                            unresolved.Remove(item.RequestId);
                     }
 
+                    // requests the response omitted entirely stay
+                    // unresolved and are not re-polled: they were not
+                    // reported as rendering
                     if (stillPending.Count == 0)
-                        return (null, resolvedServers);
+                        return (null, unresolved);
 
                     pending = stillPending;
 
                     if (DateTime.UtcNow >= deadline)
                     {
-                        App.Logger.WriteLine(LOG_IDENT, $"{pending.Count} headshots still Pending after {(int)PendingPollBudget.TotalSeconds}s, leaving their servers undetermined");
-
-                        // servers with a token still Pending are not
-                        // determined, even if another of their tokens
-                        // resolved to a non-match
-                        foreach (var request in pending)
-                            resolvedServers.Remove(requestServer[request.RequestId]);
-
-                        return (null, resolvedServers);
+                        App.Logger.WriteLine(LOG_IDENT, $"{pending.Count} headshots still rendering after {(int)PendingPollBudget.TotalSeconds}s, leaving their servers undetermined");
+                        return (null, unresolved);
                     }
 
                     await Task.Delay(PendingPollInterval, cancellationToken);
@@ -388,7 +425,7 @@ namespace Seastrap
                 App.Logger.WriteLine(LOG_IDENT, "Thumbnail batch failed after retries, leaving its servers undetermined and continuing");
                 App.Logger.WriteException(LOG_IDENT, ex);
 
-                return (null, new HashSet<GameServerInstance>());
+                return (null, unresolved);
             }
         }
 
@@ -404,21 +441,25 @@ namespace Seastrap
         {
             const string LOG_IDENT = "PlayerFinderService::ItemMatchesTarget";
 
-            if (scan.TargetHeadshotUrl is not null && item.ImageUrl is not null)
+            if (item.ImageUrl is not null)
             {
-                if (String.Equals(item.ImageUrl, scan.TargetHeadshotUrl, StringComparison.OrdinalIgnoreCase))
-                    return true;
-
-                string targetHash = GetCdnHashSegment(scan.TargetHeadshotUrl);
                 string itemHash = GetCdnHashSegment(item.ImageUrl);
 
-                if (targetHash.Length > 0 && String.Equals(itemHash, targetHash, StringComparison.OrdinalIgnoreCase))
-                    return true;
+                foreach (string targetUrl in scan.TargetHeadshotUrls)
+                {
+                    if (String.Equals(item.ImageUrl, targetUrl, StringComparison.OrdinalIgnoreCase))
+                        return true;
 
-                if (!scan.MismatchLogged)
+                    string targetHash = GetCdnHashSegment(targetUrl);
+
+                    if (targetHash.Length > 0 && String.Equals(itemHash, targetHash, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+
+                if (scan.TargetHeadshotUrls.Count > 0 && !scan.MismatchLogged)
                 {
                     scan.MismatchLogged = true;
-                    App.Logger.WriteLine(LOG_IDENT, $"First non-matching headshot: expected {scan.TargetHeadshotUrl}, got {item.ImageUrl}");
+                    App.Logger.WriteLine(LOG_IDENT, $"First non-matching headshot: expected {scan.TargetHeadshotUrls[0]}, got {item.ImageUrl}");
                 }
             }
 
@@ -456,13 +497,31 @@ namespace Seastrap
 
             try
             {
-                var response = await SendJsonAsync<ApiArrayResponse<ThumbnailResponse>>(
-                    HttpMethod.Get,
-                    $"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={userId}&size=150x150&format=Png&isCircular=false",
-                    null,
-                    cancellationToken);
+                // a headshot that is still rendering returns no image URL;
+                // without a reference URL image matching is disabled and
+                // the scan would almost certainly miss the player, so poll
+                // briefly before giving up on it
+                for (int attempt = 0; attempt < 6; attempt++)
+                {
+                    var response = await SendJsonAsync<ApiArrayResponse<ThumbnailResponse>>(
+                        HttpMethod.Get,
+                        $"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={userId}&size=150x150&format=Png&isCircular=false",
+                        null,
+                        cancellationToken);
 
-                return response.Data.FirstOrDefault()?.ImageUrl;
+                    var entry = response.Data.FirstOrDefault(x => x is not null);
+
+                    if (!String.IsNullOrEmpty(entry?.ImageUrl))
+                        return entry.ImageUrl;
+
+                    if (entry?.State is not ("Pending" or "InReview" or "TemporarilyUnavailable"))
+                        return null;
+
+                    await Task.Delay(PendingPollInterval, cancellationToken);
+                }
+
+                App.Logger.WriteLine(LOG_IDENT, $"Headshot for user {userId} still rendering, continuing with the auxiliary id check only");
+                return null;
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
@@ -474,9 +533,11 @@ namespace Seastrap
         }
 
         /// <summary>
-        /// Send one JSON request, retrying rate-limit (429) and server
-        /// error (5xx) responses with bounded exponential backoff (at most
-        /// MaxSendAttempts attempts). Other failures are thrown at once.
+        /// Send one JSON request, retrying rate-limit (429), server error
+        /// (5xx), network-level and per-request-timeout failures with
+        /// bounded backoff (at most MaxSendAttempts attempts, honouring a
+        /// Retry-After header up to a cap). Other failures are thrown at
+        /// once; cancelling the search itself is never retried.
         /// </summary>
         private static async Task<T> SendJsonAsync<T>(HttpMethod method, string url, object? body, CancellationToken cancellationToken)
         {
@@ -484,6 +545,8 @@ namespace Seastrap
 
             for (int attempt = 1; ; attempt++)
             {
+                TimeSpan? retryDelay = null;
+
                 try
                 {
                     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -496,28 +559,71 @@ namespace Seastrap
 
                     using var response = await App.HttpClient.SendAsync(request, timeout.Token);
 
-                    response.EnsureSuccessStatusCode();
+                    if (!response.IsSuccessStatusCode
+                        && attempt < MaxSendAttempts
+                        && IsRetryableStatus(response.StatusCode))
+                    {
+                        retryDelay = GetRetryDelay(response, attempt);
 
-                    string json = await response.Content.ReadAsStringAsync(timeout.Token);
+                        App.Logger.WriteLine(LOG_IDENT, $"Request to {url} failed with {(int)response.StatusCode}, retrying in {retryDelay.Value.TotalSeconds:0}s (attempt {attempt}/{MaxSendAttempts})");
+                    }
+                    else
+                    {
+                        response.EnsureSuccessStatusCode();
 
-                    return JsonSerializer.Deserialize<T>(json)
-                        ?? throw new InvalidHTTPResponseException("Roblox API returned invalid data");
+                        string json = await response.Content.ReadAsStringAsync(timeout.Token);
+
+                        return JsonSerializer.Deserialize<T>(json)
+                            ?? throw new InvalidHTTPResponseException("Roblox API returned invalid data");
+                    }
                 }
                 catch (HttpRequestException ex) when (attempt < MaxSendAttempts && IsRetryable(ex))
                 {
-                    var delay = TimeSpan.FromMilliseconds(RetryBaseDelay.TotalMilliseconds * (1 << (attempt - 1)));
+                    retryDelay = BackoffDelay(attempt);
 
-                    App.Logger.WriteLine(LOG_IDENT, $"Request to {url} failed with {(int?)ex.StatusCode}, retrying in {delay.TotalSeconds:0}s (attempt {attempt}/{MaxSendAttempts})");
-
-                    await Task.Delay(delay, cancellationToken);
+                    App.Logger.WriteLine(LOG_IDENT, $"Request to {url} failed with {(int?)ex.StatusCode}, retrying in {retryDelay.Value.TotalSeconds:0}s (attempt {attempt}/{MaxSendAttempts})");
                 }
+                catch (OperationCanceledException) when (attempt < MaxSendAttempts && !cancellationToken.IsCancellationRequested)
+                {
+                    // the per-request timeout fired, not the user's cancel
+                    retryDelay = BackoffDelay(attempt);
+
+                    App.Logger.WriteLine(LOG_IDENT, $"Request to {url} timed out, retrying in {retryDelay.Value.TotalSeconds:0}s (attempt {attempt}/{MaxSendAttempts})");
+                }
+
+                await Task.Delay(retryDelay!.Value, cancellationToken);
             }
+        }
+
+        private static TimeSpan BackoffDelay(int attempt)
+            => TimeSpan.FromMilliseconds(RetryBaseDelay.TotalMilliseconds * (1 << (attempt - 1)));
+
+        private static TimeSpan GetRetryDelay(HttpResponseMessage response, int attempt)
+        {
+            var retryAfter = response.Headers.RetryAfter;
+
+            TimeSpan? delay = retryAfter?.Delta
+                ?? (retryAfter?.Date is DateTimeOffset date ? date - DateTimeOffset.UtcNow : null);
+
+            if (delay is null || delay.Value <= TimeSpan.Zero)
+                return BackoffDelay(attempt);
+
+            // honour the server's requested wait, but cap it so a hostile
+            // or broken header cannot stall the scan indefinitely
+            return delay.Value > TimeSpan.FromSeconds(15) ? TimeSpan.FromSeconds(15) : delay.Value;
+        }
+
+        private static bool IsRetryableStatus(HttpStatusCode statusCode)
+        {
+            return statusCode == HttpStatusCode.TooManyRequests
+                || (int)statusCode >= 500;
         }
 
         private static bool IsRetryable(HttpRequestException ex)
         {
-            return ex.StatusCode is HttpStatusCode.TooManyRequests
-                || (ex.StatusCode is not null && (int)ex.StatusCode >= 500);
+            // no status code means a network-level failure (DNS, reset,
+            // TLS), which is as transient as a 5xx
+            return ex.StatusCode is null || IsRetryableStatus(ex.StatusCode.Value);
         }
     }
 }

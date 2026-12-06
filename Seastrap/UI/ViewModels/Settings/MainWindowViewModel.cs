@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using Seastrap.UI.Elements.About;
 using CommunityToolkit.Mvvm.Input;
@@ -55,36 +55,97 @@ namespace Seastrap.UI.ViewModels.Settings
             // launch itself happens in the window's Closed handler, which
             // starts a fresh Tide process for it (see MainWindow.xaml.cs),
             // so the bootstrapper never has to run inside this dying
-            // settings process.
-            SaveSettings();
+            // settings process. a failed save must not launch with the
+            // old on-disk settings as if the new ones had applied.
+            if (!SaveSettings())
+                return;
 
             LaunchRobloxAfterClose = true;
 
             RequestCloseWindowEvent?.Invoke(this, EventArgs.Empty);
         }
 
-        private void SaveSettings()
+        /// <returns>
+        /// True only when every settings file reached disk and every
+        /// pending task completed. On failure the error has already
+        /// been shown (JsonManager's message box for IO failures, a
+        /// message box here for task failures) and the "saved" notice
+        /// is not raised.
+        /// </returns>
+        private bool SaveSettings()
         {
             const string LOG_IDENT = "MainWindowViewModel::SaveSettings";
 
-            App.Settings.Save();
-            App.State.Save();
-            App.FastFlags.Save();
+            try
+            {
+                App.Settings.Save();
+                if (!App.Settings.LastSaveSucceeded)
+                    return false;
 
-            foreach (var pair in App.PendingSettingTasks)
+                App.State.Save();
+                if (!App.State.LastSaveSucceeded)
+                    return false;
+
+                App.FastFlags.Save();
+                if (!App.FastFlags.LastSaveSucceeded)
+                    return false;
+            }
+            catch (Exception ex)
+            {
+                // non-IO save failures throw out of JsonManager.Save
+                // instead of showing its message box
+                App.Logger.WriteLine(LOG_IDENT, "Failed to save settings");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Bootstrapper_JsonManagerSaveFailed, nameof(Settings), ex.Message),
+                    MessageBoxImage.Warning);
+
+                return false;
+            }
+
+            // one failing task must not skip the remaining tasks, lose
+            // the pending list, or crash the settings window: log it,
+            // tell the user, and keep it pending so a later save retries
+            var completedTasks = new List<string>();
+            bool allTasksSucceeded = true;
+
+            foreach (var pair in App.PendingSettingTasks.ToList())
             {
                 var task = pair.Value;
 
-                if (task.Changed)
+                try
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"Executing pending task '{task}'");
-                    task.Execute();
+                    if (task.Changed)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Executing pending task '{task}'");
+                        task.Execute();
+                    }
+
+                    completedTasks.Add(pair.Key);
+                }
+                catch (Exception ex)
+                {
+                    allTasksSucceeded = false;
+
+                    App.Logger.WriteLine(LOG_IDENT, $"Pending task '{task}' failed");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+
+                    Frontend.ShowMessageBox(
+                        String.Format(Strings.Bootstrapper_JsonManagerSaveFailed, task, ex.Message),
+                        MessageBoxImage.Warning);
                 }
             }
 
-            App.PendingSettingTasks.Clear();
+            foreach (string key in completedTasks)
+                App.PendingSettingTasks.Remove(key);
+
+            if (!allTasksSucceeded)
+                return false;
 
             RequestSaveNoticeEvent?.Invoke(this, EventArgs.Empty);
+
+            return true;
         }
     }
 }

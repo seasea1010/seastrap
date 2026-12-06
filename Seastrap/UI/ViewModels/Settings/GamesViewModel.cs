@@ -136,46 +136,56 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             const string LOG_IDENT = "GamesViewModel::AddFavorite";
 
-            var dialog = new AddFavoriteDialog();
-            dialog.ShowDialog();
-
-            if (dialog.Result != MessageBoxResult.OK)
-                return;
-
-            var (parsed, placeId, parseFailure) = await RobloxPlaceInfo.ParsePlaceIdAsync(dialog.Input);
-
-            if (!parsed)
-            {
-                Frontend.ShowMessageBox(
-                    parseFailure == RobloxPlaceInfo.PlaceIdParseFailure.UnresolvableShareLink
-                        ? Strings.Menu_Games_ShareLinkUnresolved
-                        : Strings.Menu_Games_Favorites_InvalidInput,
-                    MessageBoxImage.Error);
-                return;
-            }
-
-            if (App.Favorites.Contains(placeId))
-            {
-                Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_AlreadyExists, MessageBoxImage.Information);
-                return;
-            }
-
+            // async void: the dialog, parsing and refresh all stay inside
+            // try/catch so a failure surfaces as a message, not a crash
             try
             {
+                var dialog = new AddFavoriteDialog();
+                dialog.ShowDialog();
+
+                if (dialog.Result != MessageBoxResult.OK)
+                    return;
+
+                var (parsed, placeId, parseFailure) = await RobloxPlaceInfo.ParsePlaceIdAsync(dialog.Input);
+
+                if (!parsed)
+                {
+                    Frontend.ShowMessageBox(
+                        parseFailure == RobloxPlaceInfo.PlaceIdParseFailure.UnresolvableShareLink
+                            ? Strings.Menu_Games_ShareLinkUnresolved
+                            : Strings.Menu_Games_Favorites_InvalidInput,
+                        MessageBoxImage.Error);
+                    return;
+                }
+
+                if (App.Favorites.Contains(placeId))
+                {
+                    Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_AlreadyExists, MessageBoxImage.Information);
+                    return;
+                }
+
                 var info = await RobloxPlaceInfo.ResolveAsync(placeId);
 
                 App.Favorites.Add(placeId, info.Name);
+
+                RefreshFavorites();
+            }
+            catch (IOException ex)
+            {
+                // JsonManager already showed the save failure and the store
+                // was rolled back; just resync the list
+                App.Logger.WriteLine(LOG_IDENT, "Favorite could not be saved");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                RefreshFavorites();
             }
             catch (Exception ex)
             {
-                App.Logger.WriteLine(LOG_IDENT, $"Failed to fetch game details for place {placeId}");
+                App.Logger.WriteLine(LOG_IDENT, "Failed to add a favorite");
                 App.Logger.WriteException(LOG_IDENT, ex);
 
                 Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_AddFailed, MessageBoxImage.Error);
-                return;
             }
-
-            RefreshFavorites();
         }
 
         private void RemoveFavorite(FavoriteGameEntryViewModel? entry)
@@ -183,9 +193,51 @@ namespace Seastrap.UI.ViewModels.Settings
             if (entry is null)
                 return;
 
-            App.Favorites.Remove(entry.PlaceId);
+            try
+            {
+                App.Favorites.Remove(entry.PlaceId);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("GamesViewModel::RemoveFavorite", $"Failed to remove favorite place {entry.PlaceId}");
+                App.Logger.WriteException("GamesViewModel::RemoveFavorite", ex);
+
+                if (ex is not IOException)
+                    Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_AddFailed, MessageBoxImage.Error);
+            }
 
             RefreshFavorites();
+        }
+
+        // a double-click (or clicking join on two rows) while the
+        // best-server query is still running would start two Tide
+        // processes; only one join at a time
+        private bool _joinInProgress;
+
+        private async Task<bool> TryJoinAsync(long placeId, string? gameInstanceId, string logIdent)
+        {
+            if (_joinInProgress)
+                return false;
+
+            _joinInProgress = true;
+
+            try
+            {
+                await GameLauncher.LaunchGameAsync(placeId, gameInstanceId);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(logIdent, $"Failed to launch place {placeId}");
+                App.Logger.WriteException(logIdent, ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_Games_JoinFailed, MessageBoxImage.Error);
+                return false;
+            }
+            finally
+            {
+                _joinInProgress = false;
+            }
         }
 
         private async void JoinFavorite(FavoriteGameEntryViewModel? entry)
@@ -193,17 +245,7 @@ namespace Seastrap.UI.ViewModels.Settings
             if (entry is null)
                 return;
 
-            try
-            {
-                await GameLauncher.LaunchGameAsync(entry.PlaceId);
-            }
-            catch (Exception ex)
-            {
-                App.Logger.WriteLine("GamesViewModel::JoinFavorite", $"Failed to launch place {entry.PlaceId}");
-                App.Logger.WriteException("GamesViewModel::JoinFavorite", ex);
-
-                Frontend.ShowMessageBox(Strings.Menu_Games_JoinFailed, MessageBoxImage.Error);
-            }
+            await TryJoinAsync(entry.PlaceId, null, "GamesViewModel::JoinFavorite");
         }
 
         private void CreateShortcut(FavoriteGameEntryViewModel? entry)
@@ -267,6 +309,17 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 NotifyFriendsChanged();
             }
+            catch (Exception ex)
+            {
+                // async void: an unexpected failure must show as a load
+                // error, not crash the settings window
+                App.Logger.WriteLine("GamesViewModel::RefreshFriends", "Failed to load in-game friends");
+                App.Logger.WriteException("GamesViewModel::RefreshFriends", ex);
+
+                FriendsStatusText = Strings.Menu_Games_Friends_LoadFailed;
+                FriendsListVisibility = Visibility.Collapsed;
+                NotifyFriendsChanged();
+            }
             finally
             {
                 _refreshingFriends = false;
@@ -285,19 +338,9 @@ namespace Seastrap.UI.ViewModels.Settings
             if (entry is null)
                 return;
 
-            try
-            {
-                // join the exact server the friend is on; when presence did
-                // not report an instance id this is a normal place join
-                await GameLauncher.LaunchGameAsync(entry.Friend.PlaceId, entry.Friend.GameInstanceId);
-            }
-            catch (Exception ex)
-            {
-                App.Logger.WriteLine("GamesViewModel::JoinFriend", $"Failed to join friend {entry.Friend.UserId} in place {entry.Friend.PlaceId}");
-                App.Logger.WriteException("GamesViewModel::JoinFriend", ex);
-
-                Frontend.ShowMessageBox(Strings.Menu_Games_JoinFailed, MessageBoxImage.Error);
-            }
+            // join the exact server the friend is on; when presence did
+            // not report an instance id this is a normal place join
+            await TryJoinAsync(entry.Friend.PlaceId, entry.Friend.GameInstanceId, "GamesViewModel::JoinFriend");
         }
 
         #endregion
@@ -317,13 +360,36 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            var (parsed, placeId, parseFailure) = await RobloxPlaceInfo.ParsePlaceIdAsync(FinderGameInput);
+            long placeId;
 
-            if (!parsed)
+            FinderIsSearching = true;
+            NotifyFinderChanged();
+
+            try
             {
-                SetFinderStatus(parseFailure == RobloxPlaceInfo.PlaceIdParseFailure.UnresolvableShareLink
-                    ? Strings.Menu_Games_ShareLinkUnresolved
-                    : Strings.Menu_Games_Finder_InvalidGame);
+                var (parsed, parsedPlaceId, parseFailure) = await RobloxPlaceInfo.ParsePlaceIdAsync(FinderGameInput);
+                placeId = parsedPlaceId;
+
+                if (!parsed)
+                {
+                    FinderIsSearching = false;
+                    NotifyFinderChanged();
+
+                    SetFinderStatus(parseFailure == RobloxPlaceInfo.PlaceIdParseFailure.UnresolvableShareLink
+                        ? Strings.Menu_Games_ShareLinkUnresolved
+                        : Strings.Menu_Games_Finder_InvalidGame);
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("GamesViewModel::FindPlayer", "Failed to parse the finder game input");
+                App.Logger.WriteException("GamesViewModel::FindPlayer", ex);
+
+                FinderIsSearching = false;
+                NotifyFinderChanged();
+
+                SetFinderStatus(Strings.Menu_Games_Finder_InvalidGame);
                 return;
             }
 
@@ -332,10 +398,8 @@ namespace Seastrap.UI.ViewModels.Settings
             FinderResultVisibility = Visibility.Collapsed;
 
             _finderCancellation?.Cancel();
+            _finderCancellation?.Dispose();
             _finderCancellation = new CancellationTokenSource();
-
-            FinderIsSearching = true;
-            NotifyFinderChanged();
 
             SetFinderStatus(String.Format(Strings.Menu_Games_Finder_Searching, 0));
 
@@ -347,6 +411,18 @@ namespace Seastrap.UI.ViewModels.Settings
             try
             {
                 result = await PlayerFinderService.FindPlayerAsync(username, placeId, progress, _finderCancellation.Token);
+            }
+            catch (Exception ex)
+            {
+                // async void: an unexpected finder failure shows as a
+                // failed search, not a crash
+                App.Logger.WriteLine("GamesViewModel::FindPlayer", "Player search failed unexpectedly");
+                App.Logger.WriteException("GamesViewModel::FindPlayer", ex);
+
+                FinderIsSearching = false;
+                NotifyFinderChanged();
+                SetFinderStatus(Strings.Menu_Games_Finder_Failed);
+                return;
             }
             finally
             {
@@ -400,18 +476,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (_finderResult is null || _finderResult.Status != PlayerFinderStatus.Found)
                 return;
 
-            try
-            {
-                // join the exact server the found player is on
-                await GameLauncher.LaunchGameAsync(_finderResult.PlaceId, _finderResult.GameInstanceId);
-            }
-            catch (Exception ex)
-            {
-                App.Logger.WriteLine("GamesViewModel::JoinFoundPlayer", $"Failed to join the found server in place {_finderResult.PlaceId}");
-                App.Logger.WriteException("GamesViewModel::JoinFoundPlayer", ex);
-
-                Frontend.ShowMessageBox(Strings.Menu_Games_JoinFailed, MessageBoxImage.Error);
-            }
+            // join the exact server the found player is on
+            await TryJoinAsync(_finderResult.PlaceId, _finderResult.GameInstanceId, "GamesViewModel::JoinFoundPlayer");
         }
 
         private void SetFinderStatus(string text)

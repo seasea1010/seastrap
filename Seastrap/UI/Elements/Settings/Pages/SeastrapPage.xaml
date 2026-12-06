@@ -109,5 +109,19 @@
                 <CheckBox Grid.Column="1" Name="ShouldExportLogs" Content="{x:Static resources:Strings.Menu_Bloxstrap_ExportData_ExportLogs}" IsChecked="{Binding ShouldExportLogs}" />
             </Grid>
         </ui:CardExpander>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+
+                <WrapPanel Margin="0,10,0,0">
+                    <ui:Button Margin="0,0,8,8" Icon="ArrowExportRtl24" Content="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_ExportToFile}" Command="{Binding ExportSettingsCommand}" />
+                    <ui:Button Margin="0,0,8,8" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_ImportFromFile}" Command="{Binding ImportSettingsCommand}" />
+                    <ui:Button Margin="0,0,8,8" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_ImportFromBloxstrap}" Command="{Binding ImportFromBloxstrapCommand}" />
+                    <ui:Button Margin="0,0,8,8" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_ImportFromVoidstrap}" Command="{Binding ImportFromVoidstrapCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </ui:Card>
     </StackPanel>
 </ui:UiPage>

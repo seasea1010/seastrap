@@ -1,9 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace Seastrap.Utility
 {
     internal static class PathValidator
@@ -16,12 +10,15 @@ namespace Seastrap.Utility
             ReservedDirectoryName
         }
 
-        private static readonly string[] _reservedNames = new string[]
+        private static readonly HashSet<string> _reservedNames = new(StringComparer.OrdinalIgnoreCase)
         {
             "CON",
             "PRN",
             "AUX",
             "NUL",
+            "CONIN$",
+            "CONOUT$",
+            "COM0",
             "COM1",
             "COM2",
             "COM3",
@@ -31,6 +28,7 @@ namespace Seastrap.Utility
             "COM7",
             "COM8",
             "COM9",
+            "LPT0",
             "LPT1",
             "LPT2",
             "LPT3",
@@ -62,41 +60,84 @@ namespace Seastrap.Utility
             return result;
         }
 
-        public static ValidationResult IsFileNameValid(string fileName)
+        // A single path segment is only a plain name when Windows will
+        // treat it as exactly that name: "." and ".." are navigation, a
+        // trailing dot or space is silently stripped by Windows (so
+        // "CON " or "foo." is not the name it looks like), and reserved
+        // device names are reserved with any extension, in any case.
+        // IsFileNameValid previously accepted "." and "..", which let a
+        // custom theme named ".." resolve to the Tide install folder
+        // itself, where CreateCustomTheme deletes the target directory
+        // recursively before recreating it.
+        private static ValidationResult ValidateSegment(string segment, bool isFileName)
         {
-            if (fileName.IndexOfAny(_invalidPathChars) != -1)
+            if (String.IsNullOrWhiteSpace(segment))
                 return ValidationResult.IllegalCharacter;
 
-            string fileNameNoExt = Path.GetFileNameWithoutExtension(fileName).ToUpperInvariant();
-            if (_reservedNames.Contains(fileNameNoExt))
-                return ValidationResult.ReservedFileName;
+            if (segment is "." or "..")
+                return ValidationResult.IllegalCharacter;
+
+            if (segment.EndsWith('.') || segment.EndsWith(' '))
+                return ValidationResult.IllegalCharacter;
+
+            if (segment.IndexOfAny(_invalidPathChars) != -1)
+                return ValidationResult.IllegalCharacter;
+
+            string segmentNoExt = Path.GetFileNameWithoutExtension(segment);
+
+            if (_reservedNames.Contains(segment) || _reservedNames.Contains(segmentNoExt))
+                return isFileName ? ValidationResult.ReservedFileName : ValidationResult.ReservedDirectoryName;
 
             return ValidationResult.Ok;
         }
 
+        public static ValidationResult IsFileNameValid(string fileName)
+        {
+            if (fileName is null)
+                return ValidationResult.IllegalCharacter;
+
+            return ValidateSegment(fileName, isFileName: true);
+        }
+
+        /// <summary>
+        /// Whether a candidate path resolves to somewhere strictly inside
+        /// a parent directory (not the parent itself, not a sibling whose
+        /// name merely shares a prefix). Callers about to recursively
+        /// delete or move a directory built from an untrusted name must
+        /// check this on the normalized full path, as defense in depth
+        /// behind name validation: a name like ".." must never be able
+        /// to turn a per-theme delete into a delete of the install folder.
+        /// </summary>
+        public static bool IsContainedUnder(string parentDirectory, string candidatePath)
+        {
+            if (String.IsNullOrWhiteSpace(parentDirectory) || String.IsNullOrWhiteSpace(candidatePath))
+                return false;
+
+            string root = Path.GetFullPath(parentDirectory)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+
+            return Path.GetFullPath(candidatePath).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        }
+
         public static ValidationResult IsPathValid(string path)
         {
+            if (String.IsNullOrWhiteSpace(path))
+                return ValidationResult.IllegalCharacter;
+
             string? pathRoot = Path.GetPathRoot(path);
             string pathNoRoot = pathRoot != null ? path[pathRoot.Length..] : path;
 
-            string[] pathParts = pathNoRoot.Split(_directorySeperatorDelimiters);
+            string[] pathParts = pathNoRoot.Split(_directorySeperatorDelimiters, StringSplitOptions.RemoveEmptyEntries);
 
-            foreach (var part in pathParts)
+            for (int i = 0; i < pathParts.Length; i++)
             {
-                if (part.IndexOfAny(_invalidPathChars) != -1)
-                    return ValidationResult.IllegalCharacter;
+                bool isLast = i == pathParts.Length - 1;
+                var result = ValidateSegment(pathParts[i], isFileName: isLast);
 
-                if (_reservedNames.Contains(part))
-                    return ValidationResult.ReservedDirectoryName;
+                if (result != ValidationResult.Ok)
+                    return result;
             }
-
-            string fileName = Path.GetFileName(path);
-            if (fileName.IndexOfAny(_invalidPathChars) != -1)
-                return ValidationResult.IllegalCharacter;
-
-            string fileNameNoExt = Path.GetFileNameWithoutExtension(path).ToUpperInvariant();
-            if (_reservedNames.Contains(fileNameNoExt))
-                return ValidationResult.ReservedFileName;
 
             return ValidationResult.Ok;
         }

@@ -1,4 +1,4 @@
-namespace Seastrap.Models.APIs.Roblox
+﻿namespace Seastrap.Models.APIs.Roblox
 {
     /// <summary>
     /// A single public game server instance, as returned by
@@ -6,8 +6,14 @@ namespace Seastrap.Models.APIs.Roblox
     /// </summary>
     public class GameServerInstance
     {
+        private string _id = string.Empty;
+
         [JsonPropertyName("id")]
-        public string Id { get; set; } = string.Empty;
+        public string Id
+        {
+            get => _id;
+            set => _id = value ?? string.Empty;
+        }
 
         [JsonPropertyName("maxPlayers")]
         public int MaxPlayers { get; set; }
@@ -24,8 +30,14 @@ namespace Seastrap.Models.APIs.Roblox
         /// (see PlayerFinderService); the server list itself does not expose
         /// user ids.
         /// </summary>
+        private List<string> _playerTokens = new();
+
         [JsonPropertyName("playerTokens")]
-        public List<string> PlayerTokens { get; set; } = new();
+        public List<string> PlayerTokens
+        {
+            get => _playerTokens;
+            set => _playerTokens = value ?? new List<string>();
+        }
     }
 
     /// <summary>
@@ -39,7 +51,13 @@ namespace Seastrap.Models.APIs.Roblox
         [JsonPropertyName("nextPageCursor")]
         public string? NextPageCursor { get; set; }
 
+        private List<GameServerInstance> _data = new();
+
         [JsonPropertyName("data")]
-        public List<GameServerInstance> Data { get; set; } = new();
+        public List<GameServerInstance> Data
+        {
+            get => _data;
+            set => _data = value ?? new List<GameServerInstance>();
+        }
     }
 }

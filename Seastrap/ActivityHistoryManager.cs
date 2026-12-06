@@ -15,10 +15,33 @@ namespace Seastrap
 
         private const int MaxEntries = 1000;
 
+        private static void Sanitize(List<ActivityHistoryEntry> entries)
+        {
+            entries.RemoveAll(x => x is null || x.PlaceId <= 0);
+        }
+
         /// <summary>
         /// All recorded sessions, newest first.
         /// </summary>
         public static List<ActivityHistoryEntry> GetEntries()
+        {
+            const string LOG_IDENT = "ActivityHistoryManager::GetEntries";
+
+            try
+            {
+                return GetEntriesCore();
+            }
+            catch (Exception ex)
+            {
+                // statistics/rejoin must degrade to "no history", never
+                // crash the settings or launch-menu window
+                App.Logger.WriteLine(LOG_IDENT, "Failed to read the activity history");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return new List<ActivityHistoryEntry>();
+            }
+        }
+
+        private static List<ActivityHistoryEntry> GetEntriesCore()
         {
             const string LOG_IDENT = "ActivityHistoryManager::GetEntries";
 
@@ -39,6 +62,11 @@ namespace Seastrap
             var manager = new ActivityHistoryManager();
             manager.Load(false);
 
+            if (manager.LoadFailed)
+                return new List<ActivityHistoryEntry>();
+
+            Sanitize(manager.Prop);
+
             return manager.Prop.OrderByDescending(x => x.TimeJoined).ToList();
         }
 
@@ -55,7 +83,24 @@ namespace Seastrap
         {
             const string LOG_IDENT = "ActivityHistoryManager::Record";
 
-            if (activity.PlaceId == 0 || activity.TimeLeft is null)
+            try
+            {
+                RecordCore(activity, isTeleport);
+            }
+            catch (Exception ex)
+            {
+                // recording runs on the watcher's log-parsing thread; a
+                // statistics failure must never take the watcher down
+                App.Logger.WriteLine(LOG_IDENT, "Failed to record the finished session");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        private static void RecordCore(ActivityData activity, bool isTeleport)
+        {
+            const string LOG_IDENT = "ActivityHistoryManager::Record";
+
+            if (activity.PlaceId <= 0 || activity.TimeLeft is null)
                 return;
 
             var entry = ActivityHistoryEntry.FromActivityData(activity);
@@ -69,7 +114,20 @@ namespace Seastrap
             }
 
             var manager = new ActivityHistoryManager();
+            manager.SuppressSaveFailureAlert = true;
             manager.Load(false);
+
+            if (manager.LoadFailed)
+            {
+                // in-memory values are defaults; saving them would replace
+                // the whole history with this one session. Losing one
+                // session is better than losing the file (the unreadable
+                // original is preserved as .bak by Load).
+                App.Logger.WriteLine(LOG_IDENT, "The activity history could not be loaded, skipping recording to avoid overwriting it");
+                return;
+            }
+
+            Sanitize(manager.Prop);
 
             bool duplicate = !String.IsNullOrEmpty(entry.JobId) && manager.Prop.Any(x =>
                 x.JobId == entry.JobId &&
@@ -93,13 +151,20 @@ namespace Seastrap
                 && last.UniverseId == entry.UniverseId
                 && (entry.TimeJoined - last.TimeLeft).TotalSeconds is >= -5 and <= 120)
             {
-                last.TimeLeft = entry.TimeLeft;
+                if (entry.TimeLeft > last.TimeLeft)
+                    last.TimeLeft = entry.TimeLeft;
                 last.PlaceId = entry.PlaceId;
                 last.JobId = entry.JobId;
                 last.AccessCode = entry.AccessCode;
                 last.ServerType = entry.ServerType;
 
                 manager.Save();
+
+                if (!manager.LastSaveSucceeded)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to save the merged session");
+                    return;
+                }
 
                 App.Logger.WriteLine(LOG_IDENT, $"Merged session into the previous entry for place {entry.PlaceId}");
                 return;
@@ -112,6 +177,12 @@ namespace Seastrap
                 manager.Prop = manager.Prop.OrderBy(x => x.TimeJoined).Skip(manager.Prop.Count - MaxEntries).ToList();
 
             manager.Save();
+
+            if (!manager.LastSaveSucceeded)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to save the recorded session");
+                return;
+            }
 
             App.Logger.WriteLine(LOG_IDENT, $"Recorded session for place {entry.PlaceId}");
         }

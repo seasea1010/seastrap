@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 
 namespace Seastrap.Utility
 {
@@ -8,6 +8,14 @@ namespace Seastrap.Utility
         {
             using MD5 md5 = MD5.Create();
             return Stringify(md5.ComputeHash(data));
+        }
+
+        public static byte[] BytesFromStream(Stream stream)
+        {
+            stream.Seek(0, SeekOrigin.Begin);
+
+            using MD5 md5 = MD5.Create();
+            return md5.ComputeHash(stream);
         }
 
         public static string FromStream(Stream stream)

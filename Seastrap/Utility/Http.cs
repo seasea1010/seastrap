@@ -29,7 +29,8 @@
 
             string json = await response.Content.ReadAsStringAsync(cancellationToken);
 
-            return JsonSerializer.Deserialize<T>(json)!;
+            return JsonSerializer.Deserialize<T>(json)
+                ?? throw new InvalidHTTPResponseException("Roblox API returned invalid data");
         }
     }
 }

@@ -89,7 +89,26 @@ namespace Seastrap
             {
                 lock (_lock)
                 {
-                    return ProtectBytes(plain);
+                    string stored = ProtectBytes(plain);
+
+                    // verify before this value is allowed to replace a
+                    // stored one: a blob that cannot be decrypted again
+                    // (transient TPM/DPAPI fault) must fail here, while the
+                    // previously stored value is still intact, instead of
+                    // being persisted over it
+                    byte[] roundTrip = DecryptStoredValue(stored);
+
+                    try
+                    {
+                        if (!roundTrip.SequenceEqual(plain))
+                            throw new CryptographicException("The protected cookie value failed verification");
+                    }
+                    finally
+                    {
+                        Array.Clear(roundTrip, 0, roundTrip.Length);
+                    }
+
+                    return stored;
                 }
             }
             finally
@@ -144,33 +163,7 @@ namespace Seastrap
 
             lock (_lock)
             {
-                byte[] plain;
-
-                switch (GetScheme(storedValue))
-                {
-                    case Scheme.Tpm:
-                        plain = TpmDecrypt(Convert.FromBase64String(storedValue[TpmPrefix.Length..]));
-                        break;
-
-                    case Scheme.DpapiEntropy:
-                    {
-                        byte[] entropy = GetEntropy()
-                            ?? throw new InvalidOperationException("The stored cookie entropy is unavailable");
-
-                        plain = ProtectedData.Unprotect(
-                            Convert.FromBase64String(storedValue[DpapiPrefix.Length..]),
-                            entropy,
-                            DataProtectionScope.CurrentUser);
-                        break;
-                    }
-
-                    default:
-                        plain = ProtectedData.Unprotect(
-                            Convert.FromBase64String(storedValue),
-                            null,
-                            DataProtectionScope.CurrentUser);
-                        break;
-                }
+                byte[] plain = DecryptStoredValue(storedValue);
 
                 string result;
 
@@ -188,6 +181,36 @@ namespace Seastrap
                 TryMigrateOnRead(storedValue, result);
 
                 return result;
+            }
+        }
+
+        /// <summary>
+        /// Decrypt a stored value with no migration side effects. Caller
+        /// must hold _lock.
+        /// </summary>
+        private static byte[] DecryptStoredValue(string storedValue)
+        {
+            switch (GetScheme(storedValue))
+            {
+                case Scheme.Tpm:
+                    return TpmDecrypt(Convert.FromBase64String(storedValue[TpmPrefix.Length..]));
+
+                case Scheme.DpapiEntropy:
+                {
+                    byte[] entropy = GetEntropy()
+                        ?? throw new InvalidOperationException("The stored cookie entropy is unavailable");
+
+                    return ProtectedData.Unprotect(
+                        Convert.FromBase64String(storedValue[DpapiPrefix.Length..]),
+                        entropy,
+                        DataProtectionScope.CurrentUser);
+                }
+
+                default:
+                    return ProtectedData.Unprotect(
+                        Convert.FromBase64String(storedValue),
+                        null,
+                        DataProtectionScope.CurrentUser);
             }
         }
 
@@ -212,7 +235,7 @@ namespace Seastrap
 
                 try
                 {
-                    foreach (var account in App.Accounts.RegisteredAccounts)
+                    foreach (var account in App.Accounts.RegisteredAccounts.ToList())
                     {
                         if (String.Equals(account.EncryptedCookie, storedValue, StringComparison.Ordinal))
                         {
@@ -222,7 +245,16 @@ namespace Seastrap
                     }
 
                     if (persisted)
+                    {
                         App.Accounts.Save();
+
+                        // Save() reports IO failures itself instead of
+                        // throwing; do not claim the migration persisted
+                        // when it did not. The migrated value stays in
+                        // memory (a later successful save persists it) and
+                        // the weaker value on disk is still valid.
+                        persisted = App.Accounts.LastSaveSucceeded;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -263,7 +295,17 @@ namespace Seastrap
                     if (GetScheme(storedValue) >= GetBestScheme())
                         return null;
 
-                    return Protect(plaintextCookie);
+                    string migrated = Protect(plaintextCookie);
+
+                    // Protect() falls back to a weaker scheme when the best
+                    // one fails (e.g. the TPM provider opens but key
+                    // operations keep failing). Persisting a same-or-weaker
+                    // result would re-encrypt and rewrite the account store
+                    // on every single read without ever upgrading.
+                    if (GetScheme(migrated) <= GetScheme(storedValue))
+                        return null;
+
+                    return migrated;
                 }
             }
             catch (Exception ex)
@@ -294,7 +336,7 @@ namespace Seastrap
             if (IsTpmAvailable())
                 return Scheme.Tpm;
 
-            if (GetEntropy() is not null)
+            if (GetEntropyForProtect() is not null)
                 return Scheme.DpapiEntropy;
 
             return Scheme.Legacy;
@@ -328,7 +370,7 @@ namespace Seastrap
                 }
             }
 
-            byte[]? entropy = GetEntropy();
+            byte[]? entropy = GetEntropyForProtect();
 
             if (entropy is not null)
             {
@@ -558,7 +600,10 @@ namespace Seastrap
 
             int wrappedLength = BitConverter.ToInt32(blob, 0);
 
-            if (wrappedLength <= 0 || blob.Length < 4 + wrappedLength + NonceSize + TagSize)
+            // compare without adding to wrappedLength: a corrupt length
+            // near Int32.MaxValue would overflow the addition and slip
+            // past the check into a huge allocation
+            if (wrappedLength <= 0 || wrappedLength > blob.Length - (4 + NonceSize + TagSize))
                 throw new CryptographicException("The stored cookie data is invalid");
 
             byte[] wrappedKey = new byte[wrappedLength];
@@ -744,7 +789,10 @@ namespace Seastrap
                 var credential = Marshal.PtrToStructure<CREDENTIAL>(credentialPtr);
 
                 if (credential.CredentialBlob == IntPtr.Zero || credential.CredentialBlobSize != EntropySize)
+                {
+                    App.Logger.WriteLine("CookieVault::ReadEntropy", $"The stored cookie entropy credential is malformed (blob size {credential.CredentialBlobSize})");
                     return null;
+                }
 
                 byte[] entropy = new byte[EntropySize];
                 Marshal.Copy(credential.CredentialBlob, entropy, 0, EntropySize);
@@ -772,6 +820,88 @@ namespace Seastrap
             }
 
             return Marshal.GetLastWin32Error() == ErrorNotFound;
+        }
+
+        /// <summary>
+        /// Entropy that is safe to encrypt NEW values with: unlike the
+        /// decrypt path (where the cached value must be used even if the
+        /// credential has since been deleted, or existing cookies become
+        /// unreadable), a new value must never be encrypted with entropy
+        /// that is not actually stored, or it would be orphaned on the
+        /// next restart when a fresh entropy is generated. If the stored
+        /// credential was deleted while this process was running, the
+        /// cached value is written back; if a different value is stored,
+        /// that stored value is adopted. Returns null when persistence
+        /// cannot be confirmed, so callers fall back to legacy DPAPI
+        /// instead of writing an orphaned DPAPI1 value.
+        /// </summary>
+        private static byte[]? GetEntropyForProtect()
+        {
+            const string LOG_IDENT = "CookieVault::GetEntropyForProtect";
+
+            byte[]? entropy = GetEntropy();
+
+            if (entropy is null)
+                return null;
+
+            byte[]? stored = ReadEntropy();
+
+            if (stored is not null)
+            {
+                if (stored.SequenceEqual(entropy))
+                    return entropy;
+
+                App.Logger.WriteLine(LOG_IDENT, "Adopting the cookie entropy currently stored in Credential Manager for new values");
+                _entropy = stored;
+                return stored;
+            }
+
+            if (!IsEntropyConfirmedMissing())
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not confirm the cookie entropy is still stored; not encrypting new values with it");
+                return null;
+            }
+
+            if (WriteEntropy(entropy))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Restored the cookie entropy credential, which had been deleted while Tide was running");
+                return entropy;
+            }
+
+            App.Logger.WriteLine(LOG_IDENT, "Could not restore the deleted cookie entropy credential; not encrypting new values with it");
+            return null;
+        }
+
+        private static bool WriteEntropy(byte[] entropy)
+        {
+            IntPtr blobPtr = Marshal.AllocHGlobal(EntropySize);
+
+            try
+            {
+                Marshal.Copy(entropy, 0, blobPtr, EntropySize);
+
+                var credential = new CREDENTIAL
+                {
+                    Type = CredTypeGeneric,
+                    TargetName = EntropyTargetName,
+                    CredentialBlobSize = EntropySize,
+                    CredentialBlob = blobPtr,
+                    Persist = CredPersistLocalMachine,
+                    UserName = Environment.UserName
+                };
+
+                if (!CredWrite(ref credential, 0))
+                {
+                    App.Logger.WriteLine("CookieVault::WriteEntropy", $"CredWrite for the cookie entropy failed with Win32 error {Marshal.GetLastWin32Error()}");
+                    return false;
+                }
+
+                return true;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(blobPtr);
+            }
         }
 
         /// <summary>
@@ -837,31 +967,10 @@ namespace Seastrap
                     rng.GetBytes(entropy);
                 }
 
-                IntPtr blobPtr = Marshal.AllocHGlobal(EntropySize);
-
-                try
+                if (!WriteEntropy(entropy))
                 {
-                    Marshal.Copy(entropy, 0, blobPtr, EntropySize);
-
-                    var credential = new CREDENTIAL
-                    {
-                        Type = CredTypeGeneric,
-                        TargetName = EntropyTargetName,
-                        CredentialBlobSize = EntropySize,
-                        CredentialBlob = blobPtr,
-                        Persist = CredPersistLocalMachine,
-                        UserName = Environment.UserName
-                    };
-
-                    if (!CredWrite(ref credential, 0))
-                    {
-                        Array.Clear(entropy, 0, entropy.Length);
-                        return null;
-                    }
-                }
-                finally
-                {
-                    Marshal.FreeHGlobal(blobPtr);
+                    Array.Clear(entropy, 0, entropy.Length);
+                    return null;
                 }
 
                 // read back what is actually stored and adopt it if another

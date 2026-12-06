@@ -1,4 +1,4 @@
-﻿using System.Web;
+using System.Web;
 using System.Windows;
 using System.Windows.Input;
 using Seastrap.AppData;
@@ -23,7 +23,7 @@ namespace Seastrap.Models.Entities
             set
             {
                 _universeId = value;
-                UniverseDetails.LoadFromCache(value);
+                UniverseDetails = UniverseDetails.LoadFromCache(value);
             }
         }
 
@@ -65,7 +65,7 @@ namespace Seastrap.Models.Entities
             {
                 string desc = string.Format(
                     "{0} • {1} {2} {3}", 
-                    UniverseDetails?.Data.Creator.Name,
+                    UniverseDetails?.Data?.Creator?.Name,
                     TimeJoined.ToString("t"), 
                     Locale.CurrentCulture.Name.StartsWith("ja") ? '~' : '-',
                     TimeLeft?.ToString("t")
@@ -92,7 +92,7 @@ namespace Seastrap.Models.Entities
             // extra deeplink parameters
             string deeplink = $"roblox://experiences/start?placeId={PlaceId}";
 
-            if (ServerType == ServerType.Private)
+            if (ServerType == ServerType.Private && !String.IsNullOrEmpty(AccessCode))
                 deeplink += "&accessCode=" + Uri.EscapeDataString(AccessCode);
             else if (Guid.TryParse(JobId, out _))
                 deeplink += "&gameInstanceId=" + Uri.EscapeDataString(JobId);
@@ -117,14 +117,13 @@ namespace Seastrap.Models.Entities
 
             await serverQuerySemaphore.WaitAsync();
 
-            if (GlobalCache.ServerLocation.TryGetValue(MachineAddress, out string? location))
-            {
-                serverQuerySemaphore.Release();
-                return location;
-            }
+            string? location = null;
 
             try
             {
+                if (GlobalCache.ServerLocation.TryGetValue(MachineAddress, out location))
+                    return location;
+
                 var ipInfo = await Http.GetJson<IPInfoResponse>($"https://ipinfo.io/{MachineAddress}/json");
 
                 if (string.IsNullOrEmpty(ipInfo.City))
@@ -136,15 +135,16 @@ namespace Seastrap.Models.Entities
                     location = $"{ipInfo.City}, {ipInfo.Region}, {ipInfo.Country}";
 
                 GlobalCache.ServerLocation[MachineAddress] = location;
-                serverQuerySemaphore.Release();
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Failed to get server location for {MachineAddress}");
                 App.Logger.WriteException(LOG_IDENT, ex);
 
-                GlobalCache.ServerLocation[MachineAddress] = location;
-                serverQuerySemaphore.Release();
+                // do not cache the failure: a transient ipinfo error
+                // would suppress this server's location for the whole
+                // process lifetime
+                location = null;
 
                 /*Frontend.ShowConnectivityDialog(
                     string.Format(Strings.Dialog_Connectivity_UnableToConnect, "ipinfo.io"),
@@ -153,17 +153,43 @@ namespace Seastrap.Models.Entities
                     ex
                 );*/
             }
+            finally
+            {
+                // released even if logging or the cache threw; a leaked
+                // semaphore would hang every later location query
+                serverQuerySemaphore.Release();
+            }
 
             return location;
         }
 
         public override string ToString() => $"{PlaceId}/{JobId}";
 
-        private void RejoinServer()
-        {
-            string playerPath = new RobloxPlayerData().ExecutablePath;
+        private void RejoinServer() => TryRejoinServer();
 
-            Process.Start(playerPath, GetInviteDeeplink(false));
+        /// <summary>
+        /// Start the player on this activity's server. Returns false (and
+        /// logs) instead of throwing when the player cannot be started, so
+        /// callers do not close their window as if the rejoin succeeded.
+        /// </summary>
+        public bool TryRejoinServer()
+        {
+            const string LOG_IDENT = "ActivityData::TryRejoinServer";
+
+            try
+            {
+                string playerPath = new RobloxPlayerData().ExecutablePath;
+
+                using var process = Process.Start(playerPath, GetInviteDeeplink(false));
+
+                return process is not null;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to rejoin place {PlaceId}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
+            }
         }
     }
 }

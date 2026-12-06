@@ -1,14 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace Seastrap.Utility
 {
     internal static class Thumbnails
     {
-        // TODO: remove requests from list once they're finished or failed
+        private static void LogResponseState(string logIdent, ThumbnailResponse item)
+        {
+            if (item.State == "Pending")
+                App.Logger.WriteLine(logIdent, $"{item.TargetId} is still pending");
+            else if (item.State == "Error")
+                App.Logger.WriteLine(logIdent, $"{item.TargetId} got error code {item.ErrorCode} ({item.ErrorMessage})");
+            else if (item.State != "Completed")
+                App.Logger.WriteLine(logIdent, $"{item.TargetId} got \"{item.State}\"");
+        }
+
         /// <remarks>
         /// Returned array may contain null values
         /// </remarks>
@@ -24,14 +27,15 @@ namespace Seastrap.Utility
             for (int i = 0; i < requests.Count; i++)
                 requests[i].RequestId = i.ToString();
 
-            var payload = new StringContent(JsonSerializer.Serialize(requests));
+            using var payload = new StringContent(JsonSerializer.Serialize(requests));
 
-            ThumbnailResponse[] response = null!;
+            ThumbnailResponse[] response = Array.Empty<ThumbnailResponse>();
 
             for (int i = 1; i <= RETRIES; i++)
             {
                 var json = await App.HttpClient.PostFromJsonWithRetriesAsync<ThumbnailBatchResponse>("https://thumbnails.roblox.com/v1/batch", payload, 3, token);
-                if (json == null)
+
+                if (json?.Data is null)
                     throw new InvalidHTTPResponseException("Deserialised ThumbnailBatchResponse is null");
 
                 response = json.Data;
@@ -48,14 +52,14 @@ namespace Seastrap.Utility
 
             foreach (var item in response)
             {
-                if (item.State == "Pending")
-                    App.Logger.WriteLine(LOG_IDENT, $"{item.TargetId} is still pending");
-                else if (item.State == "Error")
-                    App.Logger.WriteLine(LOG_IDENT, $"{item.TargetId} got error code {item.ErrorCode} ({item.ErrorMessage})");
-                else if (item.State != "Completed")
-                    App.Logger.WriteLine(LOG_IDENT, $"{item.TargetId} got \"{item.State}\"");
+                LogResponseState(LOG_IDENT, item);
 
-                urls[int.Parse(item.RequestId)] = item.ImageUrl;
+                // RequestId comes back from the server: never trust it
+                // as an array index without checking it first
+                if (Int32.TryParse(item.RequestId, out int index) && index >= 0 && index < urls.Length)
+                    urls[index] = item.ImageUrl;
+                else
+                    App.Logger.WriteLine(LOG_IDENT, $"Ignoring thumbnail response with out-of-range request id '{item.RequestId}'");
             }
 
             return urls;
@@ -69,15 +73,16 @@ namespace Seastrap.Utility
 
             request.RequestId = "0";
 
-            var payload = new StringContent(JsonSerializer.Serialize(new ThumbnailRequest[] { request }));
+            using var payload = new StringContent(JsonSerializer.Serialize(new ThumbnailRequest[] { request }));
 
-            ThumbnailResponse response = null!;
+            ThumbnailResponse? response = null;
 
             for (int i = 1; i <= RETRIES; i++)
             {
                 var json = await App.HttpClient.PostFromJsonWithRetriesAsync<ThumbnailBatchResponse>("https://thumbnails.roblox.com/v1/batch", payload, 3, token);
-                if (json == null)
-                    throw new InvalidHTTPResponseException("Deserialised ThumbnailBatchResponse is null");
+
+                if (json?.Data is null || json.Data.Length == 0)
+                    throw new InvalidHTTPResponseException("Deserialised ThumbnailBatchResponse is null or empty");
 
                 response = json.Data[0];
 
@@ -90,12 +95,10 @@ namespace Seastrap.Utility
                     await Task.Delay(RETRY_TIME_INCREMENT * i, token);
             }
 
-            if (response.State == "Pending")
-                App.Logger.WriteLine(LOG_IDENT, $"{response.TargetId} is still pending");
-            else if (response.State == "Error")
-                App.Logger.WriteLine(LOG_IDENT, $"{response.TargetId} got error code {response.ErrorCode} ({response.ErrorMessage})");
-            else if (response.State != "Completed")
-                App.Logger.WriteLine(LOG_IDENT, $"{response.TargetId} got \"{response.State}\"");
+            if (response is null)
+                return null;
+
+            LogResponseState(LOG_IDENT, response);
 
             return response.ImageUrl;
         }

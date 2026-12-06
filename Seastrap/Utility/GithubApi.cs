@@ -1,4 +1,4 @@
-using System.Net.Http.Headers;
+﻿using System.Net.Http.Headers;
 
 namespace Seastrap.Utility
 {
@@ -9,6 +9,23 @@ namespace Seastrap.Utility
     /// whose host is exactly api.github.com, never to release-asset
     /// downloads or any other host, and it is never logged.
     /// </summary>
+    /// <summary>
+    /// A non-success GitHub API response, carrying whether GitHub said the
+    /// request was rate limited. A bare 403 is ambiguous (bad token and
+    /// rate limit both use it), so the distinction has to come from the
+    /// rate-limit headers while they are still available.
+    /// </summary>
+    internal sealed class GithubApiRequestException : HttpRequestException
+    {
+        public bool IsRateLimited { get; }
+
+        public GithubApiRequestException(System.Net.HttpStatusCode statusCode, bool isRateLimited)
+            : base($"GitHub API request failed with HTTP {(int)statusCode}.", null, statusCode)
+        {
+            IsRateLimited = isRateLimited;
+        }
+    }
+
     internal static class GithubApi
     {
         private const string LOG_IDENT = "GithubApi";
@@ -19,8 +36,9 @@ namespace Seastrap.Utility
         {
             token = token.Trim();
 
-            if (String.IsNullOrEmpty(token) || token.Any(Char.IsWhiteSpace))
-                throw new ArgumentException("The GitHub API key is empty or contains whitespace.", nameof(token));
+            if (String.IsNullOrEmpty(token) || token.Length > 512
+                || token.Any(c => Char.IsWhiteSpace(c) || Char.IsControl(c)))
+                throw new ArgumentException(Strings.Menu_Manager_GithubApiKey_Invalid, nameof(token));
 
             App.Settings.Prop.GithubApiToken = CookieVault.Protect(token);
             App.Settings.Save();
@@ -73,10 +91,38 @@ namespace Seastrap.Utility
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             using var response = await App.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-            response.EnsureSuccessStatusCode();
 
-            string json = await response.Content.ReadAsStringAsync(ct);
-            return JsonSerializer.Deserialize<T>(json)
+            if (!response.IsSuccessStatusCode)
+            {
+                bool rateLimited = response.StatusCode == System.Net.HttpStatusCode.TooManyRequests
+                    || (response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining)
+                        && remaining.Any(value => value.Trim() == "0"))
+                    || response.Headers.RetryAfter is not null;
+
+                throw new GithubApiRequestException(response.StatusCode, rateLimited);
+            }
+
+            // the release response is small; cap the body so a broken or
+            // hostile response cannot exhaust memory
+            const long maxBodyBytes = 32L * 1024 * 1024;
+
+            if (response.Content.Headers.ContentLength is long contentLength && contentLength > maxBodyBytes)
+                throw new InvalidDataException("The GitHub API returned an unexpectedly large response.");
+
+            await using var stream = await response.Content.ReadAsStreamAsync(ct);
+            using var buffer = new MemoryStream();
+            var chunk = new byte[81920];
+            int read;
+
+            while ((read = await stream.ReadAsync(chunk, ct)) > 0)
+            {
+                if (buffer.Length + read > maxBodyBytes)
+                    throw new InvalidDataException("The GitHub API returned an unexpectedly large response.");
+
+                buffer.Write(chunk, 0, read);
+            }
+
+            return JsonSerializer.Deserialize<T>(buffer.ToArray())
                 ?? throw new InvalidDataException("The GitHub API returned an empty response.");
         }
     }

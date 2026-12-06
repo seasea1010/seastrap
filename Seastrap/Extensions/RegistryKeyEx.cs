@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 
 namespace Seastrap.Extensions
 {
@@ -23,7 +23,9 @@ namespace Seastrap.Extensions
             try
             {
                 App.Logger.WriteLine("RegistryKeyEx::DeleteValueSafe", $"Deleting {registryKey}\\{name}");
-                registryKey.DeleteValue(name);
+                // throwOnMissingValue: false - the value may already be
+                // gone, and that is not a registry write failure
+                registryKey.DeleteValue(name, false);
             }
             catch (UnauthorizedAccessException)
             {

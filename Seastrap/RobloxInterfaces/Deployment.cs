@@ -145,10 +145,12 @@
             }
             else
             {
-                string path = $"/v2/client-version/{BinaryType}";
+                // the channel can come from the registry or launch
+                // arguments; escape it so it stays a single path segment
+                string path = $"/v2/client-version/{Uri.EscapeDataString(BinaryType)}";
 
                 if (!isDefaultChannel)
-                    path = $"/v2/client-version/{BinaryType}/channel/{channel}";
+                    path = $"/v2/client-version/{Uri.EscapeDataString(BinaryType)}/channel/{Uri.EscapeDataString(channel)}";
 
                 try
                 {

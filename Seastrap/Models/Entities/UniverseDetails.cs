@@ -7,6 +7,11 @@
     {
         private static List<UniverseDetails> _cache { get; set; } = new();
 
+        // FetchBulk is called concurrently from statistics, server history,
+        // rich presence and place resolution; the cache list must not be
+        // mutated or enumerated unsynchronised
+        private static readonly object _cacheLock = new();
+
         public GameDetailResponse Data { get; set; } = null!;
 
         /// <summary>
@@ -16,12 +21,10 @@
 
         public static UniverseDetails? LoadFromCache(long id)
         {
-            var cacheQuery = _cache.Where(x => x.Data?.Id == id);
-
-            if (cacheQuery.Any())
-                return cacheQuery.First();
-
-            return null;
+            lock (_cacheLock)
+            {
+                return _cache.FirstOrDefault(x => x.Data?.Id == id);
+            }
         }
 
         public static Task FetchSingle(long id) => FetchBulk(id.ToString());
@@ -35,31 +38,44 @@
 
             var universeThumbnailResponse = await Http.GetJson<ApiArrayResponse<ThumbnailResponse>>($"https://thumbnails.roblox.com/v1/games/icons?universeIds={ids}&returnPolicy=PlaceHolder&size=128x128&format=Png&isCircular=false");
 
-            if (!universeThumbnailResponse.Data.Any())
-                throw new InvalidHTTPResponseException("Roblox API for Game Thumbnails returned invalid data");
+            // thumbnails are decorative: a missing/empty thumbnail
+            // response must not discard the game details already fetched
 
             foreach (string strId in ids.Split(','))
             {
-                long id = long.Parse(strId);
-
-                var data = gameDetailResponse.Data.Where(x => x.Id == id).FirstOrDefault();
-                var thumbnail = universeThumbnailResponse.Data.Where(x => x.TargetId == id).FirstOrDefault();
-
-                // one universe missing from either response must not
-                // abort the whole batch (and with it every name/icon)
-                if (data is null || thumbnail is null)
+                if (!long.TryParse(strId, out long id) || id <= 0)
                     continue;
 
-                // repeated fetches must not pile up duplicate entries:
-                // LoadFromCache returns the first match, so a duplicate
-                // would shadow the fresh data forever
-                if (LoadFromCache(id) is null)
+                var data = gameDetailResponse.Data.FirstOrDefault(x => x is not null && x.Id == id);
+                var thumbnail = universeThumbnailResponse.Data.FirstOrDefault(x => x is not null && x.TargetId == id);
+
+                // one universe missing from the details response must not
+                // abort the whole batch (and with it every name/icon); a
+                // missing thumbnail only loses the icon
+                if (data is null)
+                    continue;
+
+                lock (_cacheLock)
                 {
-                    _cache.Add(new UniverseDetails
+                    var existing = _cache.FirstOrDefault(x => x.Data?.Id == id);
+
+                    if (existing is null)
                     {
-                        Data = data,
-                        Thumbnail = thumbnail,
-                    });
+                        _cache.Add(new UniverseDetails
+                        {
+                            Data = data,
+                            Thumbnail = thumbnail!,
+                        });
+                    }
+                    else
+                    {
+                        // refresh in place instead of piling up duplicates
+                        // or serving the first fetch's name/icon forever
+                        existing.Data = data;
+
+                        if (thumbnail is not null)
+                            existing.Thumbnail = thumbnail;
+                    }
                 }
             }
         }

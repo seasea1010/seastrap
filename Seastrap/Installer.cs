@@ -50,7 +50,7 @@ namespace Seastrap
 
             Paths.Initialize(InstallLocation);
 
-            if (!IsImplicitInstall)
+            if (!IsImplicitInstall && !String.Equals(Paths.Process, Paths.Application, StringComparison.OrdinalIgnoreCase))
             {
                 Filesystem.AssertReadOnly(Paths.Application);
 
@@ -146,6 +146,11 @@ namespace Seastrap
 
         public bool CheckInstallLocation()
         {
+            // the same installer instance is reused across retries in the
+            // install page; a stale error from a previous attempt must not
+            // fail every later, corrected attempt
+            InstallLocationError = "";
+
             if (string.IsNullOrEmpty(InstallLocation))
             {
                 InstallLocationError = Strings.Menu_InstallLocation_NotSet;
@@ -179,7 +184,9 @@ namespace Seastrap
                 try
                 {
                     // check if we can write to the directory (a bit hacky but eh)
-                    string testFile = Path.Combine(InstallLocation, $"{App.ProjectName}WriteTest.txt");
+                    // unique name: a fixed one would delete a pre-existing
+                    // user file of that name in the chosen folder
+                    string testFile = Path.Combine(InstallLocation, $"{App.ProjectName}WriteTest-{Guid.NewGuid():N}.txt");
 
                     Directory.CreateDirectory(InstallLocation);
                     File.WriteAllText(testFile, "");
@@ -226,17 +233,21 @@ namespace Seastrap
                     return;
                 }
 
-                try
+                foreach (var process in processes)
                 {
-                    foreach (var process in processes)
+                    try
                     {
                         process.Kill();
-                        process.Close();
+                        process.WaitForExit(5000);
                     }
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.WriteLine(LOG_IDENT, $"Failed to close process! {ex}");
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Failed to close process! {ex}");
+                    }
+                    finally
+                    {
+                        process.Dispose();
+                    }
                 }
             }
 
@@ -291,16 +302,27 @@ namespace Seastrap
                 {
                     foreach (var file in Directory.GetFiles(Paths.Desktop).Where(x => x.EndsWith("lnk")))
                     {
-                        var shortcut = ShellLink.Shortcut.ReadFromFile(file);
+                        try
+                        {
+                            var shortcut = ShellLink.Shortcut.ReadFromFile(file);
 
-                        if (shortcut.ExtraData.EnvironmentVariableDataBlock?.TargetUnicode == Paths.Application)
-                            File.Delete(file);
+                            if (shortcut.ExtraData.EnvironmentVariableDataBlock?.TargetUnicode == Paths.Application)
+                                File.Delete(file);
+                        }
+                        catch (Exception ex)
+                        {
+                            // one unreadable shortcut must not stop the
+                            // remaining ones from being cleaned up
+                            App.Logger.WriteLine(LOG_IDENT, $"Failed to inspect shortcut {file}");
+                            App.Logger.WriteException(LOG_IDENT, ex);
+                        }
                     }
                 },
 
                 () => File.Delete(StartMenuShortcut),
 
                 () => Directory.Delete(Paths.Versions, true),
+                () => Directory.Delete(Paths.VersionsVng, true),
                 () => Directory.Delete(Paths.Downloads, true),
 
                 () => File.Delete(App.State.FileLocation)
@@ -316,11 +338,6 @@ namespace Seastrap
                     () => File.Delete(App.Settings.FileLocation)
                 });
             }
-
-            bool deleteFolder = Directory.GetFiles(Paths.Base).Length <= 3;
-
-            if (deleteFolder)
-                cleanupSequence.Add(() => Directory.Delete(Paths.Base, true));
 
             if (!playerStillInstalled && !studioStillInstalled && Directory.Exists(robloxFolder))
                 cleanupSequence.Add(() => Directory.Delete(robloxFolder, true));
@@ -339,6 +356,15 @@ namespace Seastrap
                     App.Logger.WriteException(LOG_IDENT, ex);
                 }
             }
+
+            // decide only after cleanup has run, and only when nothing
+            // but a few top-level files remains: counting files before
+            // cleanup (and ignoring subdirectories) let the delayed
+            // "del Base\*" below wipe kept data such as Settings.json
+            // even when the user chose to keep their data
+            bool deleteFolder = Directory.Exists(Paths.Base)
+                && Directory.GetFiles(Paths.Base).Length <= 3
+                && Directory.GetDirectories(Paths.Base).Length == 0;
 
             if (Directory.Exists(Paths.Base))
             {
@@ -552,7 +578,32 @@ namespace Seastrap
                     return AutoUpgradeOutcome.BackupFailed;
                 }
 
-                if (!CopyExecutableIntoPlace(progress))
+                bool copyVerified = CopyExecutableIntoPlace(progress);
+
+                if (copyVerified)
+                {
+                    // the source signature was verified, but a copy that
+                    // was silently corrupted on the way into place would
+                    // only be discovered at the next launch, when the
+                    // installed copy no longer runs at all
+                    try
+                    {
+                        copyVerified = CryptographicOperations.FixedTimeEquals(
+                            ComputeSha256(Paths.Process),
+                            ComputeSha256(Paths.Application));
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Failed to verify the copied executable");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                        copyVerified = false;
+                    }
+
+                    if (!copyVerified)
+                        App.Logger.WriteLine(LOG_IDENT, "The copied executable does not match the downloaded executable, restoring the backup");
+                }
+
+                if (!copyVerified)
                 {
                     progress.FailPhase(3, Strings.UpdateProgress_RestoringDetail);
 
@@ -927,6 +978,8 @@ namespace Seastrap
 
             foreach (var process in Process.GetProcesses())
             {
+                bool keep = false;
+
                 try
                 {
                     if (process.Id == Environment.ProcessId)
@@ -947,16 +1000,28 @@ namespace Seastrap
                     if (processPath is not null)
                     {
                         if (String.Equals(processPath, Paths.Application, StringComparison.OrdinalIgnoreCase))
+                        {
                             instances.Add(process);
+                            keep = true;
+                        }
                     }
                     else if (process.ProcessName == App.ProjectName)
                     {
                         instances.Add(process);
+                        keep = true;
                     }
                 }
                 catch (Exception ex)
                 {
                     App.Logger.WriteException(LOG_IDENT, ex);
+                }
+                finally
+                {
+                    // every process in the snapshot that is not handed to
+                    // the caller must be disposed here, or the whole
+                    // process table's handles leak
+                    if (!keep)
+                        process.Dispose();
                 }
             }
 
@@ -1035,6 +1100,20 @@ namespace Seastrap
             const string LOG_IDENT = "Installer::HandleUpgrade";
 
             var token = progress.CancelSource.Token;
+
+            using var replaceLock = new InterProcessLock("AutoUpdater", TimeSpan.FromSeconds(5));
+
+            if (!replaceLock.IsAcquired)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Manual update aborted: another update is already in progress");
+                progress.FailPhase(0);
+                await Task.Delay(450);
+                progress.AllowClose = true;
+                progress.Close();
+                Frontend.ShowMessageBox(String.Format(Strings.ManualUpdate_Failed, Strings.ManualUpdate_DeploymentBusy), MessageBoxImage.Error);
+                App.Terminate();
+                return ManualReplaceOutcome.Failed;
+            }
 
             // checklist indices, in CreateManual's order: waiting,
             // closing, backup, copying, verifying, launching
@@ -1237,6 +1316,8 @@ namespace Seastrap
                 return ManualReplaceOutcome.Failed;
             }
 
+            bool backupMoved = false;
+
             try
             {
                 currentPhase = 2;
@@ -1246,6 +1327,7 @@ namespace Seastrap
                     File.Delete(bakPath);
 
                 File.Move(Paths.Application, bakPath);
+                backupMoved = true;
 
                 // from here on the install is in pieces on disk, so the
                 // update can no longer be cancelled
@@ -1319,13 +1401,26 @@ namespace Seastrap
 
                 try
                 {
-                    if (File.Exists(Paths.Application))
-                        File.Delete(Paths.Application);
-
-                    if (File.Exists(bakPath))
+                    if (!backupMoved)
                     {
-                        File.Move(bakPath, Paths.Application);
-                        restored = true;
+                        // the failure happened before the installed
+                        // executable was moved (e.g. the backup move
+                        // itself failed): it is still intact in place,
+                        // and deleting it here would destroy a working
+                        // install with no backup to restore from
+                        restored = File.Exists(Paths.Application);
+                        App.Logger.WriteLine(LOG_IDENT, "The installed executable was never moved, leaving it untouched");
+                    }
+                    else
+                    {
+                        if (File.Exists(Paths.Application))
+                            File.Delete(Paths.Application);
+
+                        if (File.Exists(bakPath))
+                        {
+                            File.Move(bakPath, Paths.Application);
+                            restored = true;
+                        }
                     }
                 }
                 catch (Exception restoreEx)

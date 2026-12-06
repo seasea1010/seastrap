@@ -1,4 +1,4 @@
-using System.Web;
+﻿using System.Web;
 
 namespace Seastrap
 {
@@ -64,9 +64,12 @@ namespace Seastrap
         /// </summary>
         public static void CreateDesktopShortcut(FavoriteGame favorite)
         {
-            string fileName = String.Join("_", favorite.Name.Split(Path.GetInvalidFileNameChars())).Trim();
+            string fileName = String.Join("_", (favorite.Name ?? string.Empty).Split(Path.GetInvalidFileNameChars())).Trim().TrimEnd('.', ' ');
 
-            if (String.IsNullOrWhiteSpace(fileName))
+            // reserved device names and empty results cannot be written
+            string[] reserved = { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" };
+
+            if (String.IsNullOrWhiteSpace(fileName) || reserved.Contains(fileName, StringComparer.OrdinalIgnoreCase))
                 fileName = $"Roblox {favorite.PlaceId}";
 
             string path = Path.Combine(Paths.Desktop, fileName + ".url");
@@ -85,6 +88,9 @@ namespace Seastrap
         public static async Task LaunchGameAsync(long placeId, string? gameInstanceId = null)
         {
             const string LOG_IDENT = "GameLauncher::LaunchGameAsync";
+
+            if (placeId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(placeId));
 
             if (String.IsNullOrEmpty(gameInstanceId) && App.Settings.Prop.EnableBestServerSelection)
                 gameInstanceId = await ResolveBestServerInstanceAsync(placeId);
@@ -141,18 +147,35 @@ namespace Seastrap
                     if (!String.IsNullOrEmpty(cursor))
                         url += $"&cursor={HttpUtility.UrlEncode(cursor)}";
 
-                    using var response = await App.HttpClient.GetAsync(url, timeout.Token);
+                    GameServerListResponse? serverList;
 
-                    response.EnsureSuccessStatusCode();
+                    try
+                    {
+                        using var response = await App.HttpClient.GetAsync(url, timeout.Token);
 
-                    string json = await response.Content.ReadAsStringAsync(timeout.Token);
+                        response.EnsureSuccessStatusCode();
 
-                    var serverList = JsonSerializer.Deserialize<GameServerListResponse>(json);
+                        string json = await response.Content.ReadAsStringAsync(timeout.Token);
+
+                        serverList = JsonSerializer.Deserialize<GameServerListResponse>(json);
+                    }
+                    catch (Exception ex)
+                    {
+                        // a failure on a later page (timeout, 429) must not
+                        // discard the candidates already collected; rank
+                        // what we have instead of joining normally
+                        if (candidates.Count == 0)
+                            throw;
+
+                        App.Logger.WriteLine(LOG_IDENT, $"Server list page {page + 1} for place {placeId} failed, ranking the {candidates.Count} servers already collected");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                        break;
+                    }
 
                     if (serverList is null)
                         break;
 
-                    candidates.AddRange(serverList.Data);
+                    candidates.AddRange(serverList.Data.Where(x => x is not null));
 
                     cursor = serverList.NextPageCursor;
 
@@ -163,7 +186,9 @@ namespace Seastrap
                 // servers that cannot be joined (full, or with no player
                 // slots at all) are never candidates
                 var best = candidates
-                    .Where(x => x.MaxPlayers > 0 && x.Playing < x.MaxPlayers && !String.IsNullOrEmpty(x.Id))
+                    .Where(x => x.MaxPlayers > 0 && x.Playing >= 0 && x.Playing < x.MaxPlayers && !String.IsNullOrEmpty(x.Id))
+                    .GroupBy(x => x.Id)
+                    .Select(g => g.First())
                     .OrderByDescending(x => x.Fps)
                     .ThenByDescending(x => x.Playing)
                     .FirstOrDefault();

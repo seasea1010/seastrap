@@ -1,4 +1,4 @@
-﻿using System.Windows.Input;
+using System.Windows.Input;
 using System.Xml;
 
 using ICSharpCode.AvalonEdit.CodeCompletion;
@@ -63,7 +63,7 @@ namespace Seastrap.UI.Elements.Editor
                 if (_schema != null)
                     return;
 
-                _schema = JsonSerializer.Deserialize<Schema>(Resource.GetString("CustomBootstrapperSchema.json").Result);
+                _schema = JsonSerializer.Deserialize<Schema>(Resource.GetStringSync("CustomBootstrapperSchema.json"));
                 if (_schema == null)
                     throw new Exception("Deserialised CustomBootstrapperSchema is null");
 

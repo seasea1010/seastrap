@@ -50,7 +50,19 @@ namespace Seastrap
         {
             const string LOG_IDENT = "FriendsService::GetInGameFriendsAsync";
 
-            var account = App.Accounts.ActiveAccount;
+            StoredAccount? account;
+
+            try
+            {
+                account = App.Accounts.ActiveAccount;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to read the active account");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                return (FriendsLoadStatus.Error, new List<InGameFriend>());
+            }
 
             if (account is null)
                 return (FriendsLoadStatus.NoAccount, new List<InGameFriend>());
@@ -80,7 +92,13 @@ namespace Seastrap
                     null,
                     timeout.Token);
 
-                var friends = friendsResponse.Data.ToList();
+                // drop null/invalid/duplicate entries a malformed response
+                // could contain instead of failing the whole load on them
+                var friends = friendsResponse.Data
+                    .Where(x => x is not null && x.Id > 0)
+                    .GroupBy(x => x.Id)
+                    .Select(g => g.First())
+                    .ToList();
 
                 if (friends.Count == 0)
                     return (FriendsLoadStatus.Success, new List<InGameFriend>());
@@ -102,10 +120,12 @@ namespace Seastrap
                         new PresenceUsersRequest { UserIds = batch.Select(x => x.Id).ToList() },
                         batchTimeout.Token);
 
-                    presences.AddRange(presenceResponse.UserPresences);
+                    presences.AddRange(presenceResponse.UserPresences.Where(x => x is not null));
                 }
 
                 var inGame = new List<InGameFriend>();
+
+                var seenFriendIds = new HashSet<long>();
 
                 foreach (var presence in presences)
                 {
@@ -119,7 +139,7 @@ namespace Seastrap
 
                     var friend = friends.FirstOrDefault(x => x.Id == presence.UserId);
 
-                    if (friend is null)
+                    if (friend is null || !seenFriendIds.Add(friend.Id))
                         continue;
 
                     inGame.Add(new InGameFriend
@@ -134,10 +154,14 @@ namespace Seastrap
 
                 // resolve game names, one lookup per distinct place
                 // (best effort; a place id label is used if a name cannot
-                // be fetched). the lookups honour the same timeout token as
-                // the rest of this load: if it fires partway, the remaining
-                // places keep the fallback label and the friends fetched so
-                // far are still returned, never discarded
+                // be fetched). this phase gets its own timeout budget: the
+                // token used for the friends request started before the
+                // presence batches, so reusing it would leave name
+                // resolution with whatever time happened to remain. if the
+                // budget fires partway, the remaining places keep the
+                // fallback label and the friends fetched so far are still
+                // returned, never discarded
+                using var nameTimeout = new CancellationTokenSource(RequestTimeout);
                 bool nameResolutionAborted = false;
 
                 foreach (var placeGroup in inGame.GroupBy(x => x.PlaceId))
@@ -148,8 +172,10 @@ namespace Seastrap
                     {
                         try
                         {
-                            var info = await RobloxPlaceInfo.ResolveAsync(placeGroup.Key, timeout.Token);
-                            name = info.Name;
+                            var info = await RobloxPlaceInfo.ResolveAsync(placeGroup.Key, nameTimeout.Token);
+
+                            if (!String.IsNullOrEmpty(info.Name))
+                                name = info.Name;
                         }
                         catch (OperationCanceledException)
                         {

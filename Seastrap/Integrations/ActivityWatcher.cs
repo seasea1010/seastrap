@@ -56,9 +56,19 @@ namespace Seastrap.Integrations
                 LogLocation = logFile;
         }
 
+        private int _started = 0;
+
         public async void Start()
         {
             const string LOG_IDENT = "ActivityWatcher::Start";
+
+            // a second Start would tail the same log twice and double
+            // every event
+            if (Interlocked.Exchange(ref _started, 1) != 0)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Activity watcher already started, ignoring");
+                return;
+            }
 
             // okay, here's the process:
             //
@@ -71,7 +81,7 @@ namespace Seastrap.Integrations
             //
             // we'll tail the log file continuously, monitoring for any log entries that we need to determine the current game activity
             
-            FileInfo logFileInfo;
+            FileInfo logFileInfo = null!;
 
             if (String.IsNullOrEmpty(LogLocation))
             {
@@ -86,13 +96,27 @@ namespace Seastrap.Integrations
 
                 App.Logger.WriteLine(LOG_IDENT, "Opening Roblox log file...");
 
-                while (true)
+                while (!IsDisposed)
                 {
-                    var candidate = new DirectoryInfo(logDirectory)
-                        .GetFiles()
-                        .Where(x => x.Name.Contains("Player", StringComparison.OrdinalIgnoreCase) && x.CreationTime <= DateTime.Now)
-                        .OrderByDescending(x => x.CreationTime)
-                        .FirstOrDefault();
+                    FileInfo? candidate;
+
+                    try
+                    {
+                        candidate = new DirectoryInfo(logDirectory)
+                            .GetFiles()
+                            .Where(x => x.Name.Contains("Player", StringComparison.OrdinalIgnoreCase) && x.CreationTime <= DateTime.Now)
+                            .OrderByDescending(x => x.CreationTime)
+                            .FirstOrDefault();
+                    }
+                    catch (Exception ex)
+                    {
+                        // async void: an escaping exception here (log
+                        // folder deleted mid-wait, etc.) would take the
+                        // watcher process down
+                        App.Logger.WriteLine(LOG_IDENT, "Failed to list Roblox log files, stopping activity tracking");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                        return;
+                    }
 
                     // no matching log file exists yet (e.g. the folder was
                     // created ahead of the client): wait for one instead of
@@ -114,6 +138,9 @@ namespace Seastrap.Integrations
                     await Task.Delay(1000);
                 }
 
+                if (IsDisposed)
+                    return;
+
                 LogLocation = logFileInfo.FullName;
             }
             else
@@ -122,8 +149,21 @@ namespace Seastrap.Integrations
             }
 
             OnLogOpen?.Invoke(this, EventArgs.Empty);
-            
-            var logFileStream = logFileInfo.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+
+            FileStream logFileStream;
+
+            try
+            {
+                logFileStream = logFileInfo.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            }
+            catch (Exception ex)
+            {
+                // Start is async void: an escaping exception here would
+                // take the whole watcher process down with it
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to open the Roblox log file {LogLocation}, stopping activity tracking");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return;
+            }
 
             App.Logger.WriteLine(LOG_IDENT, $"Opened {LogLocation}");
 
@@ -131,12 +171,35 @@ namespace Seastrap.Integrations
 
             while (!IsDisposed)
             {
-                string? log = await streamReader.ReadLineAsync();
+                string? log;
+
+                try
+                {
+                    log = await streamReader.ReadLineAsync();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to read the Roblox log file, stopping activity tracking");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                    return;
+                }
 
                 if (log is null)
+                {
                     await Task.Delay(1000);
+                }
                 else
-                    ReadLogEntry(log);
+                {
+                    try
+                    {
+                        ReadLogEntry(log);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Failed to process a Roblox log entry");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
             }
         }
 
@@ -195,8 +258,14 @@ namespace Seastrap.Integrations
                         return;
                     }
 
+                    if (!Int64.TryParse(match.Groups[2].Value, out long placeId))
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Failed to parse place id from game join entry");
+                        return;
+                    }
+
                     InGame = false;
-                    Data.PlaceId = long.Parse(match.Groups[2].Value);
+                    Data.PlaceId = placeId;
                     Data.JobId = match.Groups[1].Value;
                     Data.MachineAddress = match.Groups[3].Value;
 
@@ -233,8 +302,15 @@ namespace Seastrap.Integrations
                         return;
                     }
 
-                    Data.UniverseId = Int64.Parse(match.Groups[1].Value);
-                    Data.UserId = Int64.Parse(match.Groups[2].Value);
+                    if (!Int64.TryParse(match.Groups[1].Value, out long universeId)
+                        || !Int64.TryParse(match.Groups[2].Value, out long userId))
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Failed to parse universe/user id from game join entry");
+                        return;
+                    }
+
+                    Data.UniverseId = universeId;
+                    Data.UserId = userId;
 
                     var loadTimeMatch = Regex.Match(logMessage, GameJoinReferralPattern);
 

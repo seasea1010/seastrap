@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -59,8 +59,15 @@ namespace Seastrap.UI.Elements.Settings
 
         private async void ShowAlreadyRunningSnackbar()
         {
-            await Task.Delay(500); // wait for everything to finish loading
-            AlreadyRunningSnackbar.Show();
+            try
+            {
+                await Task.Delay(500); // wait for everything to finish loading
+                AlreadyRunningSnackbar.Show();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("MainWindow::ShowAlreadyRunningSnackbar", ex);
+            }
         }
 
         #region INavigationWindow methods

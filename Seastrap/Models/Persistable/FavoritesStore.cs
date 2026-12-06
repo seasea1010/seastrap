@@ -1,4 +1,4 @@
-namespace Seastrap.Models.Persistable
+﻿namespace Seastrap.Models.Persistable
 {
     /// <summary>
     /// A Roblox game the user has bookmarked for quick launching.
@@ -7,13 +7,25 @@ namespace Seastrap.Models.Persistable
     {
         public long PlaceId { get; set; }
 
-        public string Name { get; set; } = string.Empty;
+        private string _name = string.Empty;
+
+        public string Name
+        {
+            get => _name;
+            set => _name = value ?? string.Empty;
+        }
 
         public DateTime DateAdded { get; set; }
     }
 
     public class FavoritesStore
     {
-        public List<FavoriteGame> Favorites { get; set; } = new();
+        private List<FavoriteGame> _favorites = new();
+
+        public List<FavoriteGame> Favorites
+        {
+            get => _favorites;
+            set => _favorites = value ?? new List<FavoriteGame>();
+        }
     }
 }

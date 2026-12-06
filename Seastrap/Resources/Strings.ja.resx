@@ -1356,6 +1356,52 @@
   <data name="Menu.Manager.GithubApiKey.NotConfigured" xml:space="preserve">
     <value>GitHub APIキーは保存されていません。</value>
   </data>
+  <data name="Menu.Manager.Classic.RedirectStillSet" xml:space="preserve">
+    <value>クラシック用のホストリダイレクトが残っているため、roblox.com がこのPCを向いています。解除には管理者権限が必要です。</value>
+  </data>
+  <data name="Menu.Manager.Classic.ClearRedirect" xml:space="preserve">
+    <value>リダイレクトを解除</value>
+  </data>
+  <data name="Menu.Manager.Classic.SetupFailed" xml:space="preserve">
+    <value>管理者権限でのセットアップが完了しませんでした：
+{0}</value>
+  </data>
+  <data name="Menu.Manager.Classic.PortInUse" xml:space="preserve">
+    <value>ポート{0}が既に使用中のため、クラシックのサーバーを起動できません。前回のクラシックサーバーがまだ動いている可能性があります。終了してからもう一度お試しください。</value>
+  </data>
+  <data name="Menu.Manager.Classic.ServerTimeout" xml:space="preserve">
+    <value>ローカル復活サーバーが時間内に応答しませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Classic.PlayerClosed" xml:space="preserve">
+    <value>クラシックのプレイヤーが起動中に終了しました（終了コード{0}）。</value>
+  </data>
+  <data name="Menu.Manager.Classic.MapMissing" xml:space="preserve">
+    <value>選択したクラシックのマップが見つかりません：{0}</value>
+  </data>
+  <data name="Menu.Manager.Classic.ConfigMissing" xml:space="preserve">
+    <value>クラシッククライアント{0}の設定が無いか、読み取れませんでした。再インストール／修復をお試しください。</value>
+  </data>
+  <data name="Menu.Manager.Classic.NotInCatalog" xml:space="preserve">
+    <value>クラシッククライアント{0}はアーカイブの一覧にありません。</value>
+  </data>
+  <data name="Menu.Manager.Classic.ArchiveUnsafe" xml:space="preserve">
+    <value>ダウンロードしたアーカイブ{0}が安全チェックに通らなかったため、展開しませんでした。理由はログを確認してください。</value>
+  </data>
+  <data name="Menu.Manager.Classic.AssetHashMissing" xml:space="preserve">
+    <value>アーカイブのリリースに{0}のハッシュが公開されていないため、検証もインストールもできません。</value>
+  </data>
+  <data name="Menu.Manager.Classic.SettingsWriteFailed" xml:space="preserve">
+    <value>クラシックのユーザー設定を書き込めなかったため、古い設定で起動せずに中止しました。（{0}）</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.Invalid" xml:space="preserve">
+    <value>GitHub APIキーが空か、長すぎるか、空白を含んでいます。トークン本体だけを貼り付けてください。</value>
+  </data>
+  <data name="Menu.Manager.InvalidInstallPath" xml:space="preserve">
+    <value>想定外のインストールパスは削除しません：{0}</value>
+  </data>
+  <data name="Menu.Manager.DeleteStateNotCleared" xml:space="preserve">
+    <value>ファイルは削除しましたが、保存済みのインストール状態を消せなかったため、項目が不完全な状態で再表示される場合があります。</value>
+  </data>
   <data name="Menu.Mods.Description" xml:space="preserve">
     <value>RobloxクライアントのModを管理･適用することができます。</value>
   </data>
@@ -2193,7 +2239,66 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   <data name="Dialog.AddAccount.ErrorNetwork" xml:space="preserve">
     <value>Roblox へ接続できませんでした。ネット接続を確認してから、もう一度試してください。</value>
   </data>
+  <data name="Dialog.AddAccount.ErrorStoreUnreadable" xml:space="preserve">
+    <value>保存されたアカウントを読み込めなかったため、何も変更していません。アカウントファイルのバックアップは作成済みです。Tide を再起動してから、もう一度試してください。</value>
+  </data>
   <data name="Menu.Bloxstrap.Newsfeed.Title" xml:space="preserve">
     <value>ニュースフィードを表示</value>
+  </data>
+  <data name="Menu.FastFlagEditor.ClipboardCopyFailed" xml:space="preserve">
+    <value>JSON をクリップボードにコピーできませんでした。{0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.Title" xml:space="preserve">
+    <value>設定のエクスポート／インポート</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.Description" xml:space="preserve">
+    <value>Tide の設定を JSON ファイルへ保存したり、ファイルから復元したり、Bloxstrap／Voidstrap から引き継いだりできます。パスワード・APIキー・アカウントの Cookie は書き出されず、上書きもされません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ExportToFile" xml:space="preserve">
+    <value>ファイルへ書き出す</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ImportFromFile" xml:space="preserve">
+    <value>ファイルから読み込む</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ImportFromBloxstrap" xml:space="preserve">
+    <value>Bloxstrap から読み込む</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ImportFromVoidstrap" xml:space="preserve">
+    <value>Voidstrap から読み込む</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ExportSuccess" xml:space="preserve">
+    <value>設定を書き出しました：
+{0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ExportFailed" xml:space="preserve">
+    <value>設定を書き出せませんでした。{0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.InvalidFile" xml:space="preserve">
+    <value>このファイルを設定として読み込めませんでした。何も変更していません。
+
+{0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.NotFound" xml:space="preserve">
+    <value>{0} の設定が見つかりませんでした。探した場所：
+{1}
+
+{0} がインストールされていないか、設定の保存場所が違う可能性があります。「ファイルから読み込む」で設定ファイルを直接選ぶこともできます。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.NothingImported" xml:space="preserve">
+    <value>このファイルから読み込める設定がありませんでした（{0} 件をスキップ）。何も変更していません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ConfirmMessage" xml:space="preserve">
+    <value>{0} から設定を読み込みますか？
+
+{1} 件の設定が適用され、{2} 件はスキップされます（不明な項目・不正な値）。現在の設定は上書きされますが、パスワード・APIキー・アカウントの Cookie はインポートで変更されません。ファイルにカスタム連携が含まれている場合、そのプログラムが Roblox と一緒に起動するようになります。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ResultMessage" xml:space="preserve">
+    <value>設定を読み込みました：{0} 件を適用、{1} 件をスキップ。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.RestartNote" xml:space="preserve">
+    <value>言語やテーマなど、一部の変更は Tide の再起動後に反映されます。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.SaveFailed" xml:space="preserve">
+    <value>読み込んだ設定をディスクへ保存できなかったため、Tide を閉じると失われます。Tide のフォルダへ書き込めるか確認して、もう一度読み込んでください。</value>
   </data>
 </root>

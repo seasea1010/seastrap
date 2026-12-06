@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 namespace Seastrap.Extensions
 {
@@ -13,7 +13,10 @@ namespace Seastrap.Extensions
 
         public static string GetFileContents(this CustomThemeTemplate template)
         {
-            string contents = Encoding.UTF8.GetString(Resource.Get(template.GetFileName()).Result);
+            // synchronous read of an embedded resource; .Result on the
+            // async version is a sync-over-async deadlock risk on the
+            // UI thread for no benefit
+            string contents = Resource.GetStringSync(template.GetFileName());
 
             switch (template)
             {

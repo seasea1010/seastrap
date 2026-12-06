@@ -1,78 +1,85 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace Seastrap.Extensions
 {
     internal static class HttpClientEx
     {
-        public static async Task<HttpResponseMessage> GetWithRetriesAsync(this HttpClient client, string url, int retries, CancellationToken token)
+        private static TimeSpan RetryDelay(HttpResponseMessage? response, int attempt)
         {
-            HttpResponseMessage response = null!;
+            // honour Retry-After on 429/503, capped so a hostile or buggy
+            // server cannot park the caller for hours
+            var retryAfter = response?.Headers.RetryAfter;
 
-            for (int i = 1; i <= retries; i++)
+            if (retryAfter?.Delta is TimeSpan delta && delta > TimeSpan.Zero)
+                return delta > TimeSpan.FromSeconds(30) ? TimeSpan.FromSeconds(30) : delta;
+
+            if (retryAfter?.Date is DateTimeOffset date)
             {
+                TimeSpan until = date - DateTimeOffset.UtcNow;
+
+                if (until > TimeSpan.Zero)
+                    return until > TimeSpan.FromSeconds(30) ? TimeSpan.FromSeconds(30) : until;
+            }
+
+            return TimeSpan.FromMilliseconds(500 * attempt);
+        }
+
+        private static async Task<HttpResponseMessage> SendWithRetriesAsync(
+            Func<Task<HttpResponseMessage>> send,
+            int retries,
+            CancellationToken token,
+            string logIdent)
+        {
+            if (retries < 1)
+                throw new ArgumentOutOfRangeException(nameof(retries), "Retry count must be at least 1.");
+
+            for (int i = 1; ; i++)
+            {
+                HttpResponseMessage response;
+
                 try
                 {
-                    response = await client.GetAsync(url, token);
-
-                    if (response.IsSuccessStatusCode || i == retries
-                        || ((int)response.StatusCode != 429 && (int)response.StatusCode < 500))
-                        return response;
-
-                    response.Dispose();
-                    await Task.Delay(500 * i, token);
+                    response = await send();
                 }
-                catch (TaskCanceledException)
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
+                    // the caller cancelled: not a transient failure
                     throw;
                 }
                 catch (Exception ex)
                 {
-                    App.Logger.WriteException("HttpClientEx::GetWithRetriesAsync", ex);
+                    // an HttpClient timeout also surfaces as
+                    // TaskCanceledException, but with the caller's token
+                    // not cancelled; that IS transient and must be
+                    // retried like any other connection failure (the old
+                    // code rethrew it immediately, defeating the retries)
+                    App.Logger.WriteException(logIdent, ex);
 
-                    if (i == retries)
+                    if (i >= retries)
                         throw;
-                }
-            }
 
-            return response;
+                    await Task.Delay(RetryDelay(null, i), token);
+                    continue;
+                }
+
+                if (response.IsSuccessStatusCode || i >= retries
+                    || ((int)response.StatusCode != 429 && (int)response.StatusCode < 500))
+                    return response;
+
+                TimeSpan delay = RetryDelay(response, i);
+                response.Dispose();
+
+                await Task.Delay(delay, token);
+            }
         }
 
-        public static async Task<HttpResponseMessage> PostWithRetriesAsync(this HttpClient client, string url, HttpContent? content, int retries, CancellationToken token)
-        {
-            HttpResponseMessage response = null!;
+        public static Task<HttpResponseMessage> GetWithRetriesAsync(this HttpClient client, string url, int retries, CancellationToken token)
+            => SendWithRetriesAsync(() => client.GetAsync(url, token), retries, token, "HttpClientEx::GetWithRetriesAsync");
 
-            for (int i = 1; i <= retries; i++)
-            {
-                try
-                {
-                    response = await client.PostAsync(url, content, token);
-
-                    if (response.IsSuccessStatusCode || i == retries
-                        || ((int)response.StatusCode != 429 && (int)response.StatusCode < 500))
-                        return response;
-
-                    response.Dispose();
-                    await Task.Delay(500 * i, token);
-                }
-                catch (TaskCanceledException)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.WriteException("HttpClientEx::PostWithRetriesAsync", ex);
-
-                    if (i == retries)
-                        throw;
-                }
-            }
-
-            return response;
-        }
+        // Note: the same HttpContent instance is resent on each attempt.
+        // That is only safe for buffered content (StringContent,
+        // ByteArrayContent, FormUrlEncodedContent); a StreamContent
+        // would already be consumed after the first attempt.
+        public static Task<HttpResponseMessage> PostWithRetriesAsync(this HttpClient client, string url, HttpContent? content, int retries, CancellationToken token)
+            => SendWithRetriesAsync(() => client.PostAsync(url, content, token), retries, token, "HttpClientEx::PostWithRetriesAsync");
 
         public static async Task<T?> GetFromJsonWithRetriesAsync<T>(this HttpClient client, string url, int retries, CancellationToken token) where T : class
         {

@@ -27,12 +27,48 @@ namespace Seastrap.UI.ViewModels.ContextMenu
             LoadData();
         }
 
+        private bool _loading;
+
         private async void LoadData()
+        {
+            // OnGameLeave can fire while a load is still fetching details;
+            // concurrent loads would interleave the consolidation below
+            if (_loading)
+                return;
+
+            _loading = true;
+
+            try
+            {
+                await LoadDataCoreAsync();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ServerHistoryViewModel::LoadData", "Failed to load game history");
+                App.Logger.WriteException("ServerHistoryViewModel::LoadData", ex);
+
+                Error = ex.Message;
+                OnPropertyChanged(nameof(Error));
+
+                LoadState = GenericTriState.Failed;
+                OnPropertyChanged(nameof(LoadState));
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        private async Task LoadDataCoreAsync()
         {
             LoadState = GenericTriState.Unknown;
             OnPropertyChanged(nameof(LoadState));
 
-            var entries = _activityWatcher.History.Where(x => x.UniverseDetails is null);
+            // snapshot: the watcher thread inserts into History as games
+            // end, so enumerating the live list here can throw or tear
+            var history = _activityWatcher.History.ToList();
+
+            var entries = history.Where(x => x.UniverseDetails is null && x.UniverseId != 0).ToList();
 
             if (entries.Any())
             {
@@ -44,8 +80,9 @@ namespace Seastrap.UI.ViewModels.ContextMenu
                 }
                 catch (Exception ex)
                 {
+                    App.Logger.WriteLine("ServerHistoryViewModel::LoadData", "Failed to fetch game details for history");
                     App.Logger.WriteException("ServerHistoryViewModel::LoadData", ex);
-                    
+
                     Error = ex.Message;
                     OnPropertyChanged(nameof(Error));
 
@@ -59,14 +96,14 @@ namespace Seastrap.UI.ViewModels.ContextMenu
                     entry.UniverseDetails = UniverseDetails.LoadFromCache(entry.UniverseId);
             }
 
-            GameHistory = new(_activityWatcher.History);
+            GameHistory = new(history);
 
             var consolidatedJobIds = new List<ActivityData>();
 
             // consolidate activity entries from in-universe teleports
             // the time left of the latest activity gets moved to the root activity
             // the job id of the latest public server activity gets moved to the root activity
-            foreach (var entry in _activityWatcher.History)
+            foreach (var entry in history)
             {
                 if (entry.RootActivity is not null)
                 {

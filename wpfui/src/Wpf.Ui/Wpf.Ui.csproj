@@ -28,6 +28,11 @@
     <None Remove="Fonts\SegoeFluentIcons.ttf" />
   </ItemGroup>
 
+  <!-- Tide: these icon fonts are subsetted to the glyphs Tide and Wpf.Ui
+       actually reference (see Scripts/Fonts/subset-fonts.py in the Tide
+       repo). Adding a new SymbolRegular/SymbolFilled name in XAML or code
+       requires re-running that script against the full upstream fonts,
+       otherwise the new icon renders as a missing glyph. -->
   <ItemGroup>
     <Resource Include="Fonts\FluentSystemIcons-Filled.ttf" />
     <Resource Include="Fonts\FluentSystemIcons-Regular.ttf" />
@@ -95,37 +100,4 @@
     <None Remove="Controls\VirtualizingWrapPanel.bmp" />
   </ItemGroup>
 
-  <ItemGroup>
-    <EmbeddedResource Include="Controls\Anchor.bmp" />
-    <EmbeddedResource Include="Controls\Arc.bmp" />
-    <EmbeddedResource Include="Controls\AutoSuggestBox.bmp" />
-    <EmbeddedResource Include="Controls\Badge.bmp" />
-    <EmbeddedResource Include="Controls\CardExpander.bmp" />
-    <EmbeddedResource Include="Controls\CardAction.bmp" />
-    <EmbeddedResource Include="Controls\Card.bmp" />
-    <EmbeddedResource Include="Controls\CodeBlock.bmp" />
-    <EmbeddedResource Include="Controls\DynamicScrollBar.bmp" />
-    <EmbeddedResource Include="Controls\DynamicScrollViewer.bmp" />
-    <EmbeddedResource Include="Controls\MessageBox.bmp" />
-    <EmbeddedResource Include="Controls\Dialog.bmp" />
-    <EmbeddedResource Include="Controls\FontIcon.bmp" />
-    <EmbeddedResource Include="Controls\NavigationCompact.bmp" />
-    <EmbeddedResource Include="Controls\Navigation\NavigationSeparator.bmp" />
-    <EmbeddedResource Include="Controls\NavigationItem.bmp" />
-    <EmbeddedResource Include="Controls\Navigation\NavigationHeader.bmp" />
-    <EmbeddedResource Include="Controls\NavigationFluent.bmp" />
-    <EmbeddedResource Include="Controls\NavigationStore.bmp" />
-    <EmbeddedResource Include="Controls\NotifyIcon.bmp" />
-    <EmbeddedResource Include="Controls\NumberBox.bmp" />
-    <EmbeddedResource Include="Controls\ProgressRing.bmp" />
-    <EmbeddedResource Include="Controls\Rating.bmp" />
-    <EmbeddedResource Include="Controls\Snackbar.bmp" />
-    <EmbeddedResource Include="Controls\SymbolIcon.bmp" />
-    <EmbeddedResource Include="Controls\ThumbRate.bmp" />
-    <EmbeddedResource Include="Controls\ToggleSwitch.bmp" />
-    <EmbeddedResource Include="Controls\UiPage.bmp" />
-    <EmbeddedResource Include="Controls\UiWindow.bmp" />
-    <EmbeddedResource Include="Controls\VirtualizingItemsControl.bmp" />
-    <EmbeddedResource Include="Controls\VirtualizingWrapPanel.bmp" />
-  </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-﻿using Seastrap.Models.SettingTasks.Base;
+using Seastrap.Models.SettingTasks.Base;
 
 namespace Seastrap.Models.SettingTasks
 {
@@ -20,7 +20,7 @@ namespace Seastrap.Models.SettingTasks
                 return null;
 
             using var fileStream = File.OpenRead(appliedFont);
-            return MD5Hash.Stringify(App.MD5Provider.ComputeHash(fileStream));
+            return MD5Hash.FromStream(fileStream);
         }
 
         public FontModPresetTask() : base("ModPreset", "TextFont")
@@ -29,18 +29,6 @@ namespace Seastrap.Models.SettingTasks
 
             if (appliedFont is not null)
                 OriginalState = appliedFont;
-        }
-
-        private static void DeleteAppliedFontFile(string path, string? keepPath)
-        {
-            if (keepPath is not null && String.Equals(path, keepPath, StringComparison.InvariantCultureIgnoreCase))
-                return;
-
-            if (!File.Exists(path))
-                return;
-
-            Filesystem.AssertReadOnly(path);
-            File.Delete(path);
         }
 
         public override void Execute()
@@ -100,35 +88,89 @@ namespace Seastrap.Models.SettingTasks
                 throw;
             }
 
-            // clear out every previously applied font file (regular and
-            // bold, both extensions) so exactly the new set remains; with
-            // an empty state this deletes all of them (restore). a target
-            // that is its own source (the task pointing at the
-            // already-applied file) is kept in place.
-            foreach (string path in Paths.AllCustomFontPaths)
+            // move every previously applied font file (regular and bold,
+            // both extensions) aside as a backup instead of deleting it,
+            // so exactly the new set remains on success and the old set
+            // can be restored if a move into place fails; with an empty
+            // state this removes all of them (restore). a target that is
+            // its own source (the task pointing at the already-applied
+            // file) is kept in place and needs no backup.
+            var backups = new List<(string OriginalPath, string BackupPath)>();
+            var placedTargets = new List<string>();
+
+            try
             {
-                string? keepPath = null;
+                foreach (string path in Paths.AllCustomFontPaths)
+                {
+                    string? keepPath = null;
 
-                if (regularTarget is not null && String.Equals(path, regularTarget, StringComparison.InvariantCultureIgnoreCase))
-                    keepPath = NewState;
-                else if (boldTarget is not null && String.Equals(path, boldTarget, StringComparison.InvariantCultureIgnoreCase))
-                    keepPath = BoldSourcePath;
+                    if (regularTarget is not null && String.Equals(path, regularTarget, StringComparison.InvariantCultureIgnoreCase))
+                        keepPath = NewState;
+                    else if (boldTarget is not null && String.Equals(path, boldTarget, StringComparison.InvariantCultureIgnoreCase))
+                        keepPath = BoldSourcePath;
 
-                DeleteAppliedFontFile(path, keepPath);
+                    if (keepPath is not null && String.Equals(path, keepPath, StringComparison.InvariantCultureIgnoreCase))
+                        continue;
+
+                    if (!File.Exists(path))
+                        continue;
+
+                    string backupPath = path + ".bak";
+                    Filesystem.AssertReadOnly(path);
+                    Filesystem.AssertReadOnly(backupPath);
+                    File.Move(path, backupPath, true);
+                    backups.Add((path, backupPath));
+                }
+
+                // move the staged files into place (same folder, so this
+                // is a rename, not another copy)
+                if (stagedRegular is not null)
+                {
+                    Filesystem.AssertReadOnly(regularTarget!);
+                    File.Move(stagedRegular, regularTarget!, true);
+                    placedTargets.Add(regularTarget!);
+                }
+
+                if (stagedBold is not null)
+                {
+                    Filesystem.AssertReadOnly(boldTarget!);
+                    File.Move(stagedBold, boldTarget!, true);
+                    placedTargets.Add(boldTarget!);
+                }
+            }
+            catch
+            {
+                // restore the previously applied font: remove anything
+                // newly placed, then move the backups back
+                foreach (string placedTarget in placedTargets)
+                {
+                    try { Filesystem.AssertReadOnly(placedTarget); File.Delete(placedTarget); } catch { }
+                }
+
+                foreach (var (originalPath, backupPath) in backups)
+                {
+                    try
+                    {
+                        Filesystem.AssertReadOnly(originalPath);
+                        File.Move(backupPath, originalPath, true);
+                    }
+                    catch
+                    {
+                        // best effort restore; the failure itself is
+                        // reported by the rethrow below
+                    }
+                }
+
+                try { if (stagedRegular is not null) File.Delete(stagedRegular); } catch { }
+                try { if (stagedBold is not null) File.Delete(stagedBold); } catch { }
+
+                throw;
             }
 
-            // move the staged files into place (same folder, so this is a
-            // rename, not another copy)
-            if (stagedRegular is not null)
+            // the new set is in place; the backups of the old set go away
+            foreach (var (_, backupPath) in backups)
             {
-                Filesystem.AssertReadOnly(regularTarget!);
-                File.Move(stagedRegular, regularTarget!, true);
-            }
-
-            if (stagedBold is not null)
-            {
-                Filesystem.AssertReadOnly(boldTarget!);
-                File.Move(stagedBold, boldTarget!, true);
+                try { Filesystem.AssertReadOnly(backupPath); File.Delete(backupPath); } catch { }
             }
 
             OriginalState = NewState;

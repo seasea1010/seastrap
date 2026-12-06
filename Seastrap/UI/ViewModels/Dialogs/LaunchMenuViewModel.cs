@@ -84,22 +84,30 @@ namespace Seastrap.UI.ViewModels.Installer
             }
         }
 
+        private bool _launchInProgress;
+
         private void RejoinServer()
         {
-            if (_lastActivity is null)
+            if (_lastActivity is null || _launchInProgress)
                 return;
 
-            // same rejoin behaviour as the game history window: hand the invite
-            // deeplink for the last server straight to the player
-            _lastActivity.RejoinServerCommand.Execute(null);
+            _launchInProgress = true;
 
-            CloseWindowRequest?.Invoke(this, NextAction.Terminate);
+            // same rejoin behaviour as the game history window: hand the invite
+            // deeplink for the last server straight to the player. Only
+            // close the menu when the player actually started.
+            if (_lastActivity.TryRejoinServer())
+                CloseWindowRequest?.Invoke(this, NextAction.Terminate);
+            else
+                _launchInProgress = false;
         }
 
         private async void LaunchFavorite(FavoriteGame? favorite)
         {
-            if (favorite is null)
+            if (favorite is null || _launchInProgress)
                 return;
+
+            _launchInProgress = true;
 
             try
             {
@@ -110,6 +118,7 @@ namespace Seastrap.UI.ViewModels.Installer
                 App.Logger.WriteLine("LaunchMenuViewModel::LaunchFavorite", $"Failed to launch favorite place {favorite.PlaceId}");
                 App.Logger.WriteException("LaunchMenuViewModel::LaunchFavorite", ex);
 
+                _launchInProgress = false;
                 return;
             }
 

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 
 using Seastrap.UI.Elements.Bootstrapper;
 using Seastrap.UI.Elements.Dialogs;
@@ -102,14 +102,32 @@ namespace Seastrap.UI
 
         public static void ShowBalloonTip(string title, string message, System.Windows.Forms.ToolTipIcon icon = System.Windows.Forms.ToolTipIcon.None, int timeout = 5)
         {
+            var trayIcon = BootstrapperIcon.IconBloxstrap.GetIcon();
             var notifyIcon = new System.Windows.Forms.NotifyIcon
             {
-                Icon = Properties.Resources.IconBloxstrap,
+                Icon = trayIcon,
                 Text = App.ProjectName,
                 Visible = true
             };
 
-            notifyIcon.ShowBalloonTip(timeout, title, message, icon);
+            // ShowBalloonTip takes milliseconds; timeout here is seconds.
+            // The icon must also be disposed again: previously every call
+            // leaked a visible tray icon for the rest of the process.
+            notifyIcon.ShowBalloonTip(timeout * 1000, title, message, icon);
+
+            _ = Task.Delay(TimeSpan.FromSeconds(timeout + 1)).ContinueWith(_ =>
+            {
+                try
+                {
+                    notifyIcon.Visible = false;
+                    notifyIcon.Dispose();
+                    trayIcon.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteException("Frontend::ShowBalloonTip", ex);
+                }
+            }, TaskScheduler.Default);
         }
     }
 }

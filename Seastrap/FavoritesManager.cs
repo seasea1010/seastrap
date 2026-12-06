@@ -15,6 +15,20 @@ namespace Seastrap
         {
             if (!Loaded)
                 Load();
+            else if (LoadFailed)
+                Load(false);
+
+            var seen = new HashSet<long>();
+            int removed = Prop.Favorites.RemoveAll(x => x is null || x.PlaceId <= 0 || !seen.Add(x.PlaceId));
+
+            if (removed > 0)
+                App.Logger.WriteLine("FavoritesManager::EnsureLoaded", $"Dropped {removed} invalid or duplicate favorite entries");
+        }
+
+        private void ThrowIfStoreUnreadable()
+        {
+            if (LoadFailed)
+                throw new InvalidOperationException("The saved favorites could not be loaded, so the favorites store was not modified");
         }
 
         public IReadOnlyList<FavoriteGame> Favorites
@@ -34,14 +48,25 @@ namespace Seastrap
 
         public FavoriteGame Add(long placeId, string name)
         {
+            if (placeId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(placeId));
+
             EnsureLoaded();
+            ThrowIfStoreUnreadable();
 
             var existing = Prop.Favorites.FirstOrDefault(x => x.PlaceId == placeId);
 
             if (existing is not null)
             {
-                existing.Name = name;
+                string previousName = existing.Name;
+                existing.Name = name ?? string.Empty;
                 Save();
+
+                if (!LastSaveSucceeded)
+                {
+                    existing.Name = previousName;
+                    throw new IOException("The favorite could not be saved");
+                }
 
                 return existing;
             }
@@ -49,12 +74,18 @@ namespace Seastrap
             var favorite = new FavoriteGame
             {
                 PlaceId = placeId,
-                Name = name,
+                Name = name ?? string.Empty,
                 DateAdded = DateTime.Now
             };
 
             Prop.Favorites.Add(favorite);
             Save();
+
+            if (!LastSaveSucceeded)
+            {
+                Prop.Favorites.Remove(favorite);
+                throw new IOException("The favorite could not be saved");
+            }
 
             return favorite;
         }
@@ -62,9 +93,20 @@ namespace Seastrap
         public void Remove(long placeId)
         {
             EnsureLoaded();
+            ThrowIfStoreUnreadable();
 
-            Prop.Favorites.RemoveAll(x => x.PlaceId == placeId);
+            var snapshot = Prop.Favorites.ToList();
+
+            if (Prop.Favorites.RemoveAll(x => x.PlaceId == placeId) == 0)
+                return;
+
             Save();
+
+            if (!LastSaveSucceeded)
+            {
+                Prop.Favorites = snapshot;
+                throw new IOException("The favorite removal could not be saved");
+            }
         }
     }
 }

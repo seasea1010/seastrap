@@ -1,4 +1,4 @@
-﻿using Seastrap.Models.RobloxApi;
+using Seastrap.Models.RobloxApi;
 
 namespace Seastrap.Models.Entities
 {
@@ -6,16 +6,23 @@ namespace Seastrap.Models.Entities
     {
         private static List<UserDetails> _cache { get; set; } = new();
 
+        // Fetch is called from the rich-presence thread and UI code;
+        // the cache list must not be mutated/enumerated unsynchronised
+        private static readonly object _cacheLock = new();
+
         public GetUserResponse Data { get; set; } = null!;
 
         public ThumbnailResponse Thumbnail { get; set; } = null!;
 
         public static async Task<UserDetails> Fetch(long id)
         {
-            var cacheQuery = _cache.Where(x => x.Data?.Id == id);
+            lock (_cacheLock)
+            {
+                var cached = _cache.FirstOrDefault(x => x.Data?.Id == id);
 
-            if (cacheQuery.Any())
-                return cacheQuery.First();
+                if (cached is not null)
+                    return cached;
+            }
 
             var userResponse = await Http.GetJson<GetUserResponse>($"https://users.roblox.com/v1/users/{id}");
 
@@ -25,7 +32,7 @@ namespace Seastrap.Models.Entities
             // we can remove '-headshot' from the url if we want a full avatar picture
             var thumbnailResponse = await Http.GetJson<ApiArrayResponse<ThumbnailResponse>>($"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={id}&size=180x180&format=Png&isCircular=false");
 
-            if (thumbnailResponse is null || !thumbnailResponse.Data.Any())
+            if (thumbnailResponse?.Data is null || !thumbnailResponse.Data.Any())
                 throw new InvalidHTTPResponseException("Roblox API for Thumbnails returned invalid data");
 
             var details = new UserDetails
@@ -34,7 +41,15 @@ namespace Seastrap.Models.Entities
                 Thumbnail = thumbnailResponse.Data.First()
             };
 
-            _cache.Add(details);
+            lock (_cacheLock)
+            {
+                var existing = _cache.FirstOrDefault(x => x.Data?.Id == id);
+
+                if (existing is not null)
+                    return existing;
+
+                _cache.Add(details);
+            }
 
             return details;
         }

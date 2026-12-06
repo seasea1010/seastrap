@@ -1,14 +1,27 @@
-﻿namespace Seastrap.Utility
+namespace Seastrap.Utility
 {
     // https://gist.github.com/dfederm/35c729f6218834b764fa04c219181e4e
+    //
+    // One acquire/release cycle per instance. The previous version had
+    // three ways to hang or crash its caller:
+    //  - the worker task was started with the caller's cancellation
+    //    token, so a token cancelled before the task started meant the
+    //    lambda never ran and the returned task never completed;
+    //  - the lambda read _releaseEvent/_cancellationTokenSource fields
+    //    instead of locals, so a second AcquireAsync overwrote the first
+    //    cycle's state underneath it;
+    //  - DisposeAsync was not idempotent (setting a disposed
+    //    ManualResetEventSlim throws).
 
     public sealed class AsyncMutex : IAsyncDisposable
     {
         private readonly bool _initiallyOwned;
         private readonly string _name;
+        private readonly object _lock = new();
         private Task? _mutexTask;
         private ManualResetEventSlim? _releaseEvent;
         private CancellationTokenSource? _cancellationTokenSource;
+        private bool _disposed;
 
         public AsyncMutex(bool initiallyOwned, string name)
         {
@@ -20,26 +33,49 @@
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            TaskCompletionSource taskCompletionSource = new();
+            var taskCompletionSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var releaseEvent = new ManualResetEventSlim();
+            var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-            _releaseEvent = new ManualResetEventSlim();
-            _cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            lock (_lock)
+            {
+                if (_disposed)
+                {
+                    releaseEvent.Dispose();
+                    cancellationTokenSource.Dispose();
+                    throw new ObjectDisposedException(nameof(AsyncMutex));
+                }
 
-            // Putting all mutex manipulation in its own task as it doesn't work in async contexts
-            // Note: this task should not throw.
-            _mutexTask = Task.Factory.StartNew(
-                state =>
+                if (_mutexTask is not null)
+                {
+                    releaseEvent.Dispose();
+                    cancellationTokenSource.Dispose();
+                    throw new InvalidOperationException("AsyncMutex supports one acquire/release cycle per instance.");
+                }
+
+                _releaseEvent = releaseEvent;
+                _cancellationTokenSource = cancellationTokenSource;
+            }
+
+            // Putting all mutex manipulation in its own task as it doesn't work in async contexts.
+            // Deliberately started without the cancellation token: the
+            // lambda itself observes cancellation while waiting, and a
+            // task cancelled before it starts would orphan the
+            // TaskCompletionSource and hang the caller forever.
+            Task mutexTask = Task.Factory.StartNew(
+                () =>
                 {
                     try
                     {
-                        CancellationToken cancellationToken = _cancellationTokenSource.Token;
+                        CancellationToken token = cancellationTokenSource.Token;
                         using var mutex = new Mutex(_initiallyOwned, _name);
+
                         try
                         {
                             // Wait for either the mutex to be acquired, or cancellation
-                            if (WaitHandle.WaitAny(new[] { mutex, cancellationToken.WaitHandle }) != 0)
+                            if (WaitHandle.WaitAny(new WaitHandle[] { mutex, token.WaitHandle }) != 0)
                             {
-                                taskCompletionSource.SetCanceled(cancellationToken);
+                                taskCompletionSource.TrySetCanceled(token);
                                 return;
                             }
                         }
@@ -48,10 +84,12 @@
                             // Abandoned by another process, we acquired it.
                         }
 
-                        taskCompletionSource.SetResult();
+                        taskCompletionSource.TrySetResult();
 
-                        // Wait until the release call
-                        _releaseEvent.Wait();
+                        // Wait until the release call. If ReleaseAsync ran
+                        // before acquisition completed, the event is
+                        // already set and this returns immediately.
+                        releaseEvent.Wait();
 
                         mutex.ReleaseMutex();
                     }
@@ -64,34 +102,69 @@
                         taskCompletionSource.TrySetException(ex);
                     }
                 },
-                state: null,
-                cancellationToken,
+                CancellationToken.None,
                 TaskCreationOptions.LongRunning,
                 TaskScheduler.Default);
+
+            lock (_lock)
+                _mutexTask = mutexTask;
 
             return taskCompletionSource.Task;
         }
 
         public async Task ReleaseAsync()
         {
-            _releaseEvent?.Set();
+            Task? mutexTask;
+            ManualResetEventSlim? releaseEvent;
 
-            if (_mutexTask != null)
+            lock (_lock)
             {
-                await _mutexTask;
+                mutexTask = _mutexTask;
+                releaseEvent = _releaseEvent;
             }
+
+            try
+            {
+                releaseEvent?.Set();
+            }
+            catch (ObjectDisposedException)
+            {
+                // already disposed; nothing left to release
+            }
+
+            if (mutexTask is not null)
+                await mutexTask;
         }
 
         public async ValueTask DisposeAsync()
         {
+            CancellationTokenSource? cancellationTokenSource;
+            ManualResetEventSlim? releaseEvent;
+
+            lock (_lock)
+            {
+                if (_disposed)
+                    return;
+
+                _disposed = true;
+                cancellationTokenSource = _cancellationTokenSource;
+                releaseEvent = _releaseEvent;
+            }
+
             // Ensure the mutex task stops waiting for any acquire
-            _cancellationTokenSource?.Cancel();
+            try
+            {
+                cancellationTokenSource?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
 
             // Ensure the mutex is released
             await ReleaseAsync();
 
-            _releaseEvent?.Dispose();
-            _cancellationTokenSource?.Dispose();
+            releaseEvent?.Dispose();
+            cancellationTokenSource?.Dispose();
         }
     }
 }

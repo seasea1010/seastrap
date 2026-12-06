@@ -198,26 +198,41 @@ namespace Seastrap
 
         public override void Save()
         {
-            // convert all flag values to strings before saving
+            // convert all flag values to strings before saving; a null
+            // value (possible in a hand-edited file) means no flag, so
+            // drop it instead of dereferencing it
+            foreach (string key in Prop.Where(x => x.Value is null).Select(x => x.Key).ToList())
+                Prop.Remove(key);
 
-            foreach (var pair in Prop)
-                Prop[pair.Key] = pair.Value.ToString()!;
+            foreach (var pair in Prop.ToList())
+                Prop[pair.Key] = pair.Value?.ToString() ?? "";
 
             base.Save();
 
-            // clone the dictionary
-            OriginalProp = new(Prop);
+            // only treat the current values as the saved baseline when
+            // they actually reached disk; otherwise Changed must stay
+            // true so the unsaved-changes warning still fires
+            if (LastSaveSucceeded)
+                OriginalProp = new(Prop);
         }
 
         public override bool Load(bool alertFailure = true)
         {
             bool result = base.Load(alertFailure);
 
-            // clone the dictionary
-            OriginalProp = new(Prop);
+            // a null value in the file means no flag; drop those entries
+            // so the editor and Save never dereference them
+            foreach (string key in Prop.Where(x => x.Value is null).Select(x => x.Key).ToList())
+                Prop.Remove(key);
 
+            // force manual fullscreen off BEFORE taking the baseline
+            // snapshot: doing it after made every load look "changed"
+            // (spurious unsaved warning) even when nothing was edited
             if (GetPreset("Rendering.ManualFullscreen") != "False")
                 SetPreset("Rendering.ManualFullscreen", "False");
+
+            // clone the dictionary
+            OriginalProp = new(Prop);
 
             return result;
         }

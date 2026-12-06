@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using Seastrap.Integrations;
 using CommunityToolkit.Mvvm.Input;
@@ -29,12 +29,23 @@ namespace Seastrap.UI.ViewModels.ContextMenu
 
         public async void QueryServerLocation()
         {
-            string? location = await _activityWatcher.Data.QueryServerLocation();
+            // async void: a failure must show as "not available", not
+            // crash the watcher process
+            try
+            {
+                string? location = await _activityWatcher.Data.QueryServerLocation();
 
-            if (String.IsNullOrEmpty(location))
+                ServerLocation = String.IsNullOrEmpty(location)
+                    ? Strings.Common_NotAvailable
+                    : location;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ServerInformationViewModel::QueryServerLocation", "Failed to query the server location");
+                App.Logger.WriteException("ServerInformationViewModel::QueryServerLocation", ex);
+
                 ServerLocation = Strings.Common_NotAvailable;
-            else
-                ServerLocation = location;
+            }
 
             OnPropertyChanged(nameof(ServerLocation));
         }

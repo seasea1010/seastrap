@@ -28,7 +28,7 @@ namespace Seastrap.Utility
         {
             try
             {
-                X509Certificate cert = X509Certificate.CreateFromSignedFile(filePath);
+                using X509Certificate cert = X509Certificate.CreateFromSignedFile(filePath);
                 return new X509Certificate2(cert.GetRawCertData());
             }
             catch (Exception ex)
@@ -101,6 +101,9 @@ namespace Seastrap.Utility
             }
             finally
             {
+                // DestroyStructure releases the marshalled string;
+                // FreeHGlobal alone leaked it on every verification
+                Marshal.DestroyStructure<WINTRUST_FILE_INFO>(fileInfoPtr);
                 Marshal.FreeHGlobal(fileInfoPtr);
             }
         }

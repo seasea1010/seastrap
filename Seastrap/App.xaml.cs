@@ -1,5 +1,4 @@
-﻿using System.Reflection;
-using System.Security.Cryptography;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Shell;
 using System.Windows.Threading;
@@ -47,8 +46,6 @@ namespace Seastrap
         public static bool IsPlayerInstalled => App.PlayerState.IsSaved && !String.IsNullOrEmpty(App.PlayerState.Prop.VersionGuid);
 
         public static bool IsStudioInstalled => App.StudioState.IsSaved && !String.IsNullOrEmpty(App.StudioState.Prop.VersionGuid);
-
-        public static readonly MD5 MD5Provider = MD5.Create();
 
         public static readonly Logger Logger = new();
 
@@ -429,6 +426,12 @@ namespace Seastrap
                 }
 
                 Settings.Load();
+
+                // a hand-edited Settings.json can carry null strings or
+                // undefined enum values that would otherwise throw during
+                // startup (locale lookup) or on every window (theme style)
+                Settings.Prop.Normalize();
+
                 State.Load();
                 FastFlags.Load();
 

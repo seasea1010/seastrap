@@ -1354,6 +1354,52 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   <data name="Menu.Manager.GithubApiKey.NotConfigured" xml:space="preserve">
     <value>No GitHub API key is saved.</value>
   </data>
+  <data name="Menu.Manager.Classic.RedirectStillSet" xml:space="preserve">
+    <value>The classic host redirect is still set, so roblox.com points at this PC. Clearing it needs administrator rights.</value>
+  </data>
+  <data name="Menu.Manager.Classic.ClearRedirect" xml:space="preserve">
+    <value>Clear the redirect</value>
+  </data>
+  <data name="Menu.Manager.Classic.SetupFailed" xml:space="preserve">
+    <value>The administrator setup did not complete:
+{0}</value>
+  </data>
+  <data name="Menu.Manager.Classic.PortInUse" xml:space="preserve">
+    <value>Port {0} is already in use, so the classic server cannot start. A classic server from an earlier session may still be running; close it and try again.</value>
+  </data>
+  <data name="Menu.Manager.Classic.ServerTimeout" xml:space="preserve">
+    <value>The local revival server did not answer in time.</value>
+  </data>
+  <data name="Menu.Manager.Classic.PlayerClosed" xml:space="preserve">
+    <value>The classic player closed during startup (exit code {0}).</value>
+  </data>
+  <data name="Menu.Manager.Classic.MapMissing" xml:space="preserve">
+    <value>The selected classic map was not found: {0}</value>
+  </data>
+  <data name="Menu.Manager.Classic.ConfigMissing" xml:space="preserve">
+    <value>The configuration of the classic client {0} is missing or could not be read. Try reinstalling / repairing it.</value>
+  </data>
+  <data name="Menu.Manager.Classic.NotInCatalog" xml:space="preserve">
+    <value>The classic client {0} is not in the archive catalog.</value>
+  </data>
+  <data name="Menu.Manager.Classic.ArchiveUnsafe" xml:space="preserve">
+    <value>The downloaded archive {0} failed the safety check and was not extracted. See the log for the reason.</value>
+  </data>
+  <data name="Menu.Manager.Classic.AssetHashMissing" xml:space="preserve">
+    <value>The archive release does not publish a hash for {0}, so it cannot be verified or installed.</value>
+  </data>
+  <data name="Menu.Manager.Classic.SettingsWriteFailed" xml:space="preserve">
+    <value>The classic user settings could not be written, so the launch was stopped instead of using stale settings. ({0})</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.Invalid" xml:space="preserve">
+    <value>The GitHub API key is empty, too long, or contains whitespace. Paste only the token itself.</value>
+  </data>
+  <data name="Menu.Manager.InvalidInstallPath" xml:space="preserve">
+    <value>Refusing to delete an unexpected install path: {0}</value>
+  </data>
+  <data name="Menu.Manager.DeleteStateNotCleared" xml:space="preserve">
+    <value>The files were deleted, but the saved install state could not be cleared, so the entry may reappear as incomplete.</value>
+  </data>
   <data name="Menu.Mods.Description" xml:space="preserve">
     <value>Manage and apply file mods to the Roblox game client.</value>
   </data>
@@ -2186,5 +2232,64 @@ Defaulting to {1}.</value>
   </data>
   <data name="Dialog.AddAccount.ErrorNetwork" xml:space="preserve">
     <value>Could not reach Roblox. Check your internet connection and try again.</value>
+  </data>
+  <data name="Dialog.AddAccount.ErrorStoreUnreadable" xml:space="preserve">
+    <value>Your saved accounts could not be loaded, so nothing was changed. The accounts file has been backed up; restart Tide and try again.</value>
+  </data>
+  <data name="Menu.FastFlagEditor.ClipboardCopyFailed" xml:space="preserve">
+    <value>Could not copy the JSON to the clipboard. {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.Title" xml:space="preserve">
+    <value>Export / import settings</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.Description" xml:space="preserve">
+    <value>Save your Tide settings to a JSON file, restore them from a file, or bring them over from Bloxstrap or Voidstrap. Passwords, API keys and account cookies are never exported or overwritten.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ExportToFile" xml:space="preserve">
+    <value>Export to file</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ImportFromFile" xml:space="preserve">
+    <value>Import from file</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ImportFromBloxstrap" xml:space="preserve">
+    <value>Import from Bloxstrap</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ImportFromVoidstrap" xml:space="preserve">
+    <value>Import from Voidstrap</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ExportSuccess" xml:space="preserve">
+    <value>Settings exported to:
+{0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ExportFailed" xml:space="preserve">
+    <value>Could not export the settings. {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.InvalidFile" xml:space="preserve">
+    <value>This file could not be read as settings. Nothing was changed.
+
+{0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.NotFound" xml:space="preserve">
+    <value>{0} settings were not found. Looked here:
+{1}
+
+{0} may not be installed, or it may keep its settings somewhere else. You can also use "Import from file" and pick the settings file yourself.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.NothingImported" xml:space="preserve">
+    <value>No settings could be imported from this file ({0} item(s) were skipped). Nothing was changed.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ConfirmMessage" xml:space="preserve">
+    <value>Import settings from {0}?
+
+{1} setting(s) will be applied and {2} will be skipped (unknown or invalid). Your current settings will be overwritten, except passwords, API keys and account cookies, which are never changed by an import. If the file contains custom integrations, those programs will launch with Roblox.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.ResultMessage" xml:space="preserve">
+    <value>Settings imported: {0} applied, {1} skipped.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.RestartNote" xml:space="preserve">
+    <value>Some changes (such as language and theme) take effect after restarting Tide.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.SaveFailed" xml:space="preserve">
+    <value>The imported settings could not be saved to disk, so they will be lost when Tide closes. Check that the Tide folder is writable and try the import again.</value>
   </data>
 </root>

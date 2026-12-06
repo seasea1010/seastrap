@@ -9,6 +9,7 @@ namespace Seastrap.Integrations
         private readonly DiscordRpcClient _rpcClient = new("1005469189907173486");
         private readonly ActivityWatcher _activityWatcher;
         private readonly Queue<Message> _messageQueue = new();
+        private readonly object _messageQueueLock = new();
 
         private DiscordRPC.RichPresence? _currentPresence;
         private DiscordRPC.RichPresence? _originalPresence;
@@ -27,8 +28,8 @@ namespace Seastrap.Integrations
 
             _activityWatcher = activityWatcher;
 
-            _activityWatcher.OnGameJoin += (_, _) => Task.Run(() => SetCurrentGame());
-            _activityWatcher.OnGameLeave += (_, _) => Task.Run(() => SetCurrentGame());
+            _activityWatcher.OnGameJoin += OnGameJoinOrLeave;
+            _activityWatcher.OnGameLeave += OnGameJoinOrLeave;
             _activityWatcher.OnRPCMessage += (_, message) => ProcessRPCMessage(message);
 
             _rpcClient.OnReady += (_, e) =>
@@ -53,6 +54,28 @@ namespace Seastrap.Integrations
             _rpcClient.Initialize();
         }
 
+        private bool _disposed = false;
+
+        private void OnGameJoinOrLeave(object? sender, EventArgs e)
+        {
+            // fire-and-forget, but never unobserved: SetCurrentGame can
+            // throw (user-details fetch, missing thumbnail, disposed RPC
+            // client) and a discarded faulted task would silently leave
+            // a stale presence behind
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await SetCurrentGame();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine("DiscordRichPresence::OnGameJoinOrLeave", "Failed to update the current game presence");
+                    App.Logger.WriteException("DiscordRichPresence::OnGameJoinOrLeave", ex);
+                }
+            });
+        }
+
         public void ProcessRPCMessage(Message message, bool implicitUpdate = true)
         {
             const string LOG_IDENT = "DiscordRichPresence::ProcessRPCMessage";
@@ -63,7 +86,15 @@ namespace Seastrap.Integrations
             if (_currentPresence is null || _originalPresence is null)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Presence is not set, enqueuing message");
-                _messageQueue.Enqueue(message);
+
+                lock (_messageQueueLock)
+                {
+                    // bounded: a game spamming RPC messages before the
+                    // presence is set must not grow this without limit
+                    if (_messageQueue.Count < 32)
+                        _messageQueue.Enqueue(message);
+                }
+
                 return;
             }
 
@@ -82,15 +113,57 @@ namespace Seastrap.Integrations
                 UpdatePresence();
         }
 
+        private readonly object _thumbnailCacheLock = new();
+
         private void AddToThumbnailCache(ulong id, string? url)
         {
-            if (url != null)
+            if (url == null)
+                return;
+
+            // added from the thumbnail fetch task, read from the
+            // activity-watcher thread in ProcessSetRichPresence
+            lock (_thumbnailCacheLock)
                 _thumbnailCache.Add(new ThumbnailCacheEntry { Id = id, Url = url });
+        }
+
+        private ThumbnailCacheEntry? FindInThumbnailCache(ulong? id)
+        {
+            lock (_thumbnailCacheLock)
+                return _thumbnailCache.FirstOrDefault(x => x.Id == id);
         }
 
         private async Task UpdatePresenceIconsAsync(ulong? smallImg, ulong? largeImg, bool implicitUpdate, CancellationToken token)
         {
             Debug.Assert(smallImg != null || largeImg != null);
+
+            try
+            {
+                await UpdatePresenceIconsCoreAsync(smallImg, largeImg, implicitUpdate, token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                // superseded by a newer presence message
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("DiscordRichPresence::UpdatePresenceIconsAsync", "Failed to fetch presence thumbnail icons");
+                App.Logger.WriteException("DiscordRichPresence::UpdatePresenceIconsAsync", ex);
+            }
+            finally
+            {
+                // always clear the in-flight markers: leaving them set
+                // after a failure made the next presence message refetch
+                // stale asset ids it never asked for
+                if (_smallImgBeingFetched == smallImg)
+                    _smallImgBeingFetched = null;
+
+                if (_largeImgBeingFetched == largeImg)
+                    _largeImgBeingFetched = null;
+            }
+        }
+
+        private async Task UpdatePresenceIconsCoreAsync(ulong? smallImg, ulong? largeImg, bool implicitUpdate, CancellationToken token)
+        {
 
             if (smallImg != null && largeImg != null)
             {
@@ -155,9 +228,6 @@ namespace Seastrap.Integrations
                     _currentPresence.Assets.LargeImageKey = url;
             }
 
-            _smallImgBeingFetched = null;
-            _largeImgBeingFetched = null;
-
             if (implicitUpdate)
                 UpdatePresence();
         }
@@ -173,6 +243,7 @@ namespace Seastrap.Integrations
             if (_fetchThumbnailsToken != null)
             {
                 _fetchThumbnailsToken.Cancel();
+                _fetchThumbnailsToken.Dispose();
                 _fetchThumbnailsToken = null;
             }
 
@@ -244,7 +315,7 @@ namespace Seastrap.Integrations
                 {
                     if (presenceData.SmallImage.AssetId is not null)
                     {
-                        ThumbnailCacheEntry? entry = _thumbnailCache.FirstOrDefault(x => x.Id == presenceData.SmallImage.AssetId);
+                        ThumbnailCacheEntry? entry = FindInThumbnailCache(presenceData.SmallImage.AssetId);
 
                         if (entry == null)
                         {
@@ -279,7 +350,7 @@ namespace Seastrap.Integrations
                 {
                     if (presenceData.LargeImage.AssetId is not null)
                     {
-                        ThumbnailCacheEntry? entry = _thumbnailCache.FirstOrDefault(x => x.Id == presenceData.LargeImage.AssetId);
+                        ThumbnailCacheEntry? entry = FindInThumbnailCache(presenceData.LargeImage.AssetId);
 
                         if (entry == null)
                         {
@@ -330,7 +401,9 @@ namespace Seastrap.Integrations
                 App.Logger.WriteLine(LOG_IDENT, "Not in game, clearing presence");
 
                 _currentPresence = _originalPresence =  null;
-                _messageQueue.Clear();
+
+                lock (_messageQueueLock)
+                    _messageQueue.Clear();
 
                 UpdatePresence();
                 return true;
@@ -368,15 +441,21 @@ namespace Seastrap.Integrations
                 activity.UniverseDetails = UniverseDetails.LoadFromCache(activity.UniverseId);
             }
 
-            var universeDetails = activity.UniverseDetails!;
+            if (activity.UniverseDetails is null)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Universe details are unavailable, skipping presence update");
+                return false;
+            }
 
-            icon = universeDetails.Thumbnail.ImageUrl!;
+            var universeDetails = activity.UniverseDetails;
+
+            icon = universeDetails.Thumbnail?.ImageUrl ?? "roblox";
 
             if (App.Settings.Prop.ShowAccountOnRichPresence)
             {
                 var userDetails = await UserDetails.Fetch(activity.UserId);
 
-                smallImage = userDetails.Thumbnail.ImageUrl!;
+                smallImage = userDetails.Thumbnail?.ImageUrl ?? smallImage;
                 smallImageText = $"Playing on {userDetails.Data.DisplayName} (@{userDetails.Data.Name})"; // i.e. "axell (@Axelan_se)"
             }
 
@@ -416,10 +495,23 @@ namespace Seastrap.Integrations
             // this is used for configuration from BloxstrapRPC
             _originalPresence = _currentPresence.Clone();
 
-            if (_messageQueue.Any())
+            List<Message> queuedMessages;
+
+            lock (_messageQueueLock)
+            {
+                queuedMessages = _messageQueue.ToList();
+                _messageQueue.Clear();
+            }
+
+            if (queuedMessages.Count > 0)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Processing queued messages");
-                ProcessRPCMessage(_messageQueue.Dequeue(), false);
+
+                // drain the whole queue, not just the first message:
+                // anything left behind would otherwise sit there until
+                // the next game join
+                foreach (var queuedMessage in queuedMessages)
+                    ProcessRPCMessage(queuedMessage, false);
             }
             
             UpdatePresence();
@@ -480,8 +572,32 @@ namespace Seastrap.Integrations
 
         public void Dispose()
         {
+            if (_disposed)
+                return;
+
+            _disposed = true;
+
             App.Logger.WriteLine("DiscordRichPresence::Dispose", "Cleaning up Discord RPC and Presence");
-            _rpcClient.ClearPresence();
+
+            _activityWatcher.OnGameJoin -= OnGameJoinOrLeave;
+            _activityWatcher.OnGameLeave -= OnGameJoinOrLeave;
+
+            if (_fetchThumbnailsToken != null)
+            {
+                _fetchThumbnailsToken.Cancel();
+                _fetchThumbnailsToken.Dispose();
+                _fetchThumbnailsToken = null;
+            }
+
+            try
+            {
+                _rpcClient.ClearPresence();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("DiscordRichPresence::Dispose", ex);
+            }
+
             _rpcClient.Dispose();
             GC.SuppressFinalize(this);
         }

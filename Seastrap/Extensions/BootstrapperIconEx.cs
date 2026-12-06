@@ -48,21 +48,31 @@ namespace Seastrap.Extensions
                     }
                 }
 
-                return customIcon ?? Properties.Resources.IconBloxstrap;
+                return customIcon ?? LoadEmbeddedIcon("IconBloxstrap.ico");
             }
 
+            // the .ico files are embedded once, as manifest resources
+            // (ExtractIconsTask writes the same streams out to disk);
+            // they used to be duplicated in Properties.Resources as well
             return icon switch
             {
-                BootstrapperIcon.IconBloxstrap => Properties.Resources.IconBloxstrap,
-                BootstrapperIcon.Icon2008 => Properties.Resources.Icon2008,
-                BootstrapperIcon.Icon2011 => Properties.Resources.Icon2011,
-                BootstrapperIcon.IconEarly2015 => Properties.Resources.IconEarly2015,
-                BootstrapperIcon.IconLate2015 => Properties.Resources.IconLate2015,
-                BootstrapperIcon.Icon2017 => Properties.Resources.Icon2017,
-                BootstrapperIcon.Icon2019 => Properties.Resources.Icon2019,
-                BootstrapperIcon.Icon2022 => Properties.Resources.Icon2022,
-                _ => Properties.Resources.IconBloxstrap
+                BootstrapperIcon.Icon2008 => LoadEmbeddedIcon("Icon2008.ico"),
+                BootstrapperIcon.Icon2011 => LoadEmbeddedIcon("Icon2011.ico"),
+                BootstrapperIcon.IconEarly2015 => LoadEmbeddedIcon("IconEarly2015.ico"),
+                BootstrapperIcon.IconLate2015 => LoadEmbeddedIcon("IconLate2015.ico"),
+                BootstrapperIcon.Icon2017 => LoadEmbeddedIcon("Icon2017.ico"),
+                BootstrapperIcon.Icon2019 => LoadEmbeddedIcon("Icon2019.ico"),
+                BootstrapperIcon.Icon2022 => LoadEmbeddedIcon("Icon2022.ico"),
+                _ => LoadEmbeddedIcon("IconBloxstrap.ico")
             };
+        }
+
+        private static Icon LoadEmbeddedIcon(string fileName)
+        {
+            // Icon(Stream) reads the whole stream into memory, so the
+            // manifest stream can be disposed straight away
+            using var stream = Resource.GetStream(fileName);
+            return new Icon(stream);
         }
     }
 }

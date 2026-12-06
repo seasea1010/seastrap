@@ -86,8 +86,11 @@ namespace Seastrap.Utility
                 {
                     EnsureIndexLoaded();
 
+                    // a folder alone is not a downloaded family: an
+                    // interrupted download can leave an empty folder
+                    // behind, so require at least one font file on disk
                     return (_index ?? new GoogleFontsIndex()).Families
-                        .Where(x => Directory.Exists(GetFamilyDirectory(x)))
+                        .Where(x => GetFirstFontFilePath(x) is not null)
                         .ToList();
                 }
             }
@@ -223,16 +226,26 @@ namespace Seastrap.Utility
 
             try
             {
-                string url = $"https://fonts.googleapis.com/css2?family={Uri.EscapeDataString(familyName)}:wght@400;700&display=swap";
+                css = await FetchCssAsync(familyName, "400;700");
+            }
+            catch (HttpRequestException ex)
+            {
+                // families without a 700 weight make the css2 API fail
+                // the whole request; retry with the regular weight only
+                // before giving up
+                App.Logger.WriteLine(LOG_IDENT, $"Requesting '{familyName}' with weights 400;700 failed, retrying with 400 only");
+                App.Logger.WriteException(LOG_IDENT, ex);
 
-                using var request = new HttpRequestMessage(HttpMethod.Get, url);
-                request.Headers.TryAddWithoutValidation("User-Agent", CssUserAgent);
+                try
+                {
+                    css = await FetchCssAsync(familyName, "400");
+                }
+                catch (Exception retryEx)
+                {
+                    App.Logger.WriteException(LOG_IDENT, retryEx);
 
-                using var response = await App.HttpClient.SendAsync(request);
-
-                response.EnsureSuccessStatusCode();
-
-                css = await response.Content.ReadAsStringAsync();
+                    throw new InvalidOperationException("Could not get the font information from Google Fonts. Check your internet connection and the family name.", retryEx);
+                }
             }
             catch (Exception ex)
             {
@@ -290,28 +303,54 @@ namespace Seastrap.Utility
 
                 Directory.CreateDirectory(familyDirectory);
 
-                for (int i = 0; i < chosenFaces.Count; i++)
+                // stage under temp names first, then rename into place:
+                // writing straight over the existing files meant a
+                // failure partway through a re-download (disk full on
+                // the second weight) left the previously working family
+                // truncated or deleted by the cleanup below
+                var stagedPaths = new List<(string TempPath, string FilePath)>();
+
+                try
                 {
-                    var face = chosenFaces[i];
-                    string fileName = $"{folderName}-{face.Weight}.ttf";
-                    string filePath = Path.Combine(familyDirectory, fileName);
-
-                    await File.WriteAllBytesAsync(filePath, downloadedData[i]);
-
-                    writtenFilePaths.Add(filePath);
-
-                    family.Files.Add(new GoogleFontFile
+                    for (int i = 0; i < chosenFaces.Count; i++)
                     {
-                        Weight = face.Weight,
-                        FileName = fileName
-                    });
+                        var face = chosenFaces[i];
+                        string fileName = $"{folderName}-{face.Weight}.ttf";
+                        string filePath = Path.Combine(familyDirectory, fileName);
+                        string tempPath = filePath + $".{Guid.NewGuid():N}.tmp";
+
+                        await File.WriteAllBytesAsync(tempPath, downloadedData[i]);
+
+                        stagedPaths.Add((tempPath, filePath));
+                        writtenFilePaths.Add(tempPath);
+
+                        family.Files.Add(new GoogleFontFile
+                        {
+                            Weight = face.Weight,
+                            FileName = fileName
+                        });
+                    }
+
+                    foreach (var (tempPath, filePath) in stagedPaths)
+                        File.Move(tempPath, filePath, true);
+                }
+                catch
+                {
+                    foreach (var (tempPath, _) in stagedPaths)
+                    {
+                        try { File.Delete(tempPath); } catch { }
+                    }
+
+                    throw;
                 }
             }
             catch (Exception ex)
             {
                 App.Logger.WriteException(LOG_IDENT, ex);
 
-                // leave no partial output of this failed download behind
+                // leave no staged temp output of this failed download
+                // behind (files already renamed into place are complete
+                // and stay; the index is only updated on full success)
                 foreach (string writtenFilePath in writtenFilePaths)
                 {
                     try
@@ -339,12 +378,32 @@ namespace Seastrap.Utility
                 index.Families.RemoveAll(x => String.Equals(x.Name, family.Name, StringComparison.OrdinalIgnoreCase));
                 index.Families.Add(family);
 
-                SaveIndex();
+                if (!SaveIndex())
+                {
+                    // the files are on disk but unrecorded: reporting
+                    // success would leave a family that vanishes on the
+                    // next restart with no explanation
+                    throw new InvalidOperationException($"The font '{family.Name}' was downloaded but could not be recorded in the index, so it will not be available after restarting Tide.");
+                }
             }
 
             App.Logger.WriteLine(LOG_IDENT, $"Downloaded '{family.Name}' ({family.Files.Count} file(s)) to {familyDirectory}");
 
             return family;
+        }
+
+        private static async Task<string> FetchCssAsync(string familyName, string weights)
+        {
+            string url = $"https://fonts.googleapis.com/css2?family={Uri.EscapeDataString(familyName)}:wght@{weights}&display=swap";
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.TryAddWithoutValidation("User-Agent", CssUserAgent);
+
+            using var response = await App.HttpClient.SendAsync(request);
+
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadAsStringAsync();
         }
 
         /// <summary>
@@ -415,11 +474,29 @@ namespace Seastrap.Utility
                 if (!familyMatch.Success || !weightMatch.Success || !urlMatch.Success)
                     continue;
 
+                // the css is remote input: an absurd weight must not
+                // throw out of the parser, and font files must only ever
+                // be downloaded from Google's own font hosts, never from
+                // whatever host a tampered/compromised css response names
+                if (!Int32.TryParse(weightMatch.Groups[1].Value, out int weight) || weight <= 0 || weight > 1000)
+                    continue;
+
+                string url = urlMatch.Groups[1].Value;
+
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var fontUri)
+                    || fontUri.Scheme != Uri.UriSchemeHttps
+                    || !(fontUri.Host.Equals("fonts.gstatic.com", StringComparison.OrdinalIgnoreCase)
+                        || fontUri.Host.Equals("fonts.googleapis.com", StringComparison.OrdinalIgnoreCase)))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Ignoring font face with unexpected download host '{fontUri?.Host}'");
+                    continue;
+                }
+
                 faces.Add(new FontFaceInfo(
                     familyMatch.Groups[1].Value,
-                    Int32.Parse(weightMatch.Groups[1].Value),
+                    weight,
                     block.Groups["subset"].Success ? block.Groups["subset"].Value : null,
-                    urlMatch.Groups[1].Value
+                    url
                 ));
             }
 
@@ -462,16 +539,47 @@ namespace Seastrap.Utility
             return rejected;
         }
 
+        /// <summary>
+        /// Fold families that only exist in memory (added by a download
+        /// whose index save has not happened yet) into a freshly loaded
+        /// index, so a reload triggered from SaveIndex cannot clobber
+        /// the just-added family. In-memory entries win by name.
+        /// </summary>
+        private static GoogleFontsIndex MergeInMemoryFamilies(GoogleFontsIndex loaded)
+        {
+            if (_index is null)
+                return loaded;
+
+            foreach (var family in _index.Families)
+            {
+                loaded.Families.RemoveAll(x => String.Equals(x.Name, family.Name, StringComparison.OrdinalIgnoreCase));
+                loaded.Families.Add(family);
+            }
+
+            return loaded;
+        }
+
         private static bool EnsureIndexLoaded()
         {
             if (_indexLoaded)
                 return true;
 
-            if (!Paths.Initialized || !File.Exists(IndexFilePath))
+            if (!Paths.Initialized)
+            {
+                // Paths.Fonts is not known yet, so nothing can be said
+                // about the index on disk. Caching an empty index as
+                // authoritative here (as this used to) meant the first
+                // save after startup overwrote the real index and
+                // dropped every previously downloaded family.
+                _index ??= new GoogleFontsIndex();
+                return false;
+            }
+
+            if (!File.Exists(IndexFilePath))
             {
                 // confirmed: there is no index on disk yet, so an empty
-                // index is authoritative
-                _index = new GoogleFontsIndex();
+                // index is authoritative (plus any in-memory additions)
+                _index = MergeInMemoryFamilies(new GoogleFontsIndex());
                 _indexLoaded = true;
 
                 return true;
@@ -506,7 +614,7 @@ namespace Seastrap.Utility
 
                 RejectUnsafeEntries(index);
 
-                _index = index;
+                _index = MergeInMemoryFamilies(index);
                 _indexLoaded = true;
 
                 return true;
@@ -533,7 +641,7 @@ namespace Seastrap.Utility
                     return false;
                 }
 
-                _index = RecoverIndexFromDisk();
+                _index = MergeInMemoryFamilies(RecoverIndexFromDisk());
                 _indexLoaded = true;
 
                 return true;
@@ -602,7 +710,7 @@ namespace Seastrap.Utility
             return recovered;
         }
 
-        private static void SaveIndex()
+        private static bool SaveIndex()
         {
             // if the on-disk index was never loaded successfully, retry
             // the load first; saving from a placeholder empty index would
@@ -611,11 +719,11 @@ namespace Seastrap.Utility
             {
                 App.Logger.WriteLine(LOG_IDENT, "Not saving the Google Fonts index because the existing index could not be loaded");
 
-                return;
+                return false;
             }
 
             if (_index is null)
-                return;
+                return false;
 
             RejectUnsafeEntries(_index);
 
@@ -635,11 +743,14 @@ namespace Seastrap.Utility
                     File.Replace(tempIndexPath, IndexFilePath, null);
                 else
                     File.Move(tempIndexPath, IndexFilePath);
+
+                return true;
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Failed to save the Google Fonts index");
                 App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
             }
         }
     }
