@@ -27,7 +27,7 @@
     </Window.TaskbarItemInfo>
 
     <!--  Background is for Aero theme only  -->
-    <Grid Background="{Binding Path=BackgroundColourBrush, Mode=OneTime}">
+    <Grid x:Name="RootGrid" Background="{Binding Path=BackgroundColourBrush, Mode=OneTime}">
         <!--  Allow for drag  -->
         <ui:TitleBar
             VerticalAlignment="Top"

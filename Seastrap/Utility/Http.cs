@@ -23,11 +23,11 @@
         /// <exception cref="OperationCanceledException"></exception>
         public static async Task<T> GetJson<T>(string url, CancellationToken cancellationToken)
         {
-            var request = await App.HttpClient.GetAsync(url, cancellationToken);
+            using var response = await App.HttpClient.GetAsync(url, cancellationToken);
 
-            request.EnsureSuccessStatusCode();
+            response.EnsureSuccessStatusCode();
 
-            string json = await request.Content.ReadAsStringAsync(cancellationToken);
+            string json = await response.Content.ReadAsStringAsync(cancellationToken);
 
             return JsonSerializer.Deserialize<T>(json)!;
         }

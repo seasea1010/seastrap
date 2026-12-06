@@ -123,6 +123,7 @@ namespace Seastrap
         public const string ConfigFileName = "VoidstrapClient_Config.json";
 
         private const string LedgerFileName = "classic-state.json";
+        private const string CatalogCacheFileName = "catalog-cache.json";
         private const string EngineAssetName = "engine.zip";
         private const string MapsAssetName = "maps.zip";
         private const string ManifestAssetName = "manifest.json";
@@ -132,6 +133,13 @@ namespace Seastrap
             PropertyNameCaseInsensitive = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true
+        };
+
+        // Large classic/runtime downloads must not inherit the shared
+        // client's 30-second timeout; cancellation still applies.
+        private static readonly HttpClient DownloadClient = new()
+        {
+            Timeout = Timeout.InfiniteTimeSpan
         };
 
         private static readonly HttpClient ProbeClient = new(new HttpClientHandler
@@ -145,6 +153,28 @@ namespace Seastrap
 
         private static OrcManifest? _catalogCache;
         private static Dictionary<string, string>? _assetHashCache;
+        private static DateTimeOffset? _catalogFetchedAt;
+        private static bool _catalogIsFromDiskCache;
+
+        public sealed class ClassicCatalogResult
+        {
+            public OrcManifest Manifest { get; init; } = new();
+            public DateTimeOffset? FetchedAt { get; init; }
+            public bool IsFromCache { get; init; }
+            public Exception? RefreshError { get; init; }
+        }
+
+        private sealed class ClassicCatalogCache
+        {
+            [JsonPropertyName("fetchedAt")]
+            public DateTimeOffset FetchedAt { get; set; }
+
+            [JsonPropertyName("manifest")]
+            public OrcManifest Manifest { get; set; } = new();
+
+            [JsonPropertyName("assetHashes")]
+            public Dictionary<string, string> AssetHashes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        }
 
         private static Process? _webServerProcess;
 
@@ -156,11 +186,28 @@ namespace Seastrap
 
         public static string ClientsDirectory => Path.Combine(Paths.Classic, "data", "clients");
 
-        public static string ClientDirectory(string code) => Path.Combine(ClientsDirectory, code);
+        public static bool IsSafeClientCode(string? code)
+            => !String.IsNullOrEmpty(code) && code.Length <= 64
+               && code is not "." and not ".."
+               && code.All(c => Char.IsLetterOrDigit(c) || c is '-' or '_' or '.');
+
+        public static string ClientDirectory(string code)
+        {
+            if (!IsSafeClientCode(code))
+                throw new InvalidDataException($"Unsafe classic client code: {code}");
+
+            return Path.Combine(ClientsDirectory, code);
+        }
 
         public static string IconCacheDirectory => Path.Combine(Paths.Classic, "icons");
 
-        public static string ClientIconCachePath(string code) => Path.Combine(IconCacheDirectory, code + ".png");
+        public static string ClientIconCachePath(string code)
+        {
+            if (!IsSafeClientCode(code))
+                throw new InvalidDataException($"Unsafe classic client code: {code}");
+
+            return Path.Combine(IconCacheDirectory, code + ".png");
+        }
 
         /// <summary>
         /// Resolves the installed client's own player executable (the file
@@ -257,56 +304,229 @@ namespace Seastrap
 
         #region Release catalog and integrity
 
+        private static string CatalogCachePath => Path.Combine(Paths.Classic, CatalogCacheFileName);
+
+        private static ClassicCatalogCache? LoadCatalogCache()
+        {
+            try
+            {
+                if (!File.Exists(CatalogCachePath))
+                    return null;
+
+                var cache = JsonSerializer.Deserialize<ClassicCatalogCache>(File.ReadAllText(CatalogCachePath), JsonOptions);
+
+                if (cache?.Manifest?.Clients is null || cache.Manifest.Clients.Count == 0
+                    || cache.AssetHashes is null
+                    || !cache.AssetHashes.ContainsKey(ManifestAssetName)
+                    || cache.FetchedAt > DateTimeOffset.Now.AddMinutes(5)
+                    || cache.Manifest.Clients.Any(c => !IsSafeClientCode(c.Code))
+                    || cache.AssetHashes.Values.Any(h => h is null || h.Length != 64 || h.Any(c => !Uri.IsHexDigit(c))))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "The cached classic catalog is incomplete and will be ignored");
+                    return null;
+                }
+
+                cache.AssetHashes = new Dictionary<string, string>(cache.AssetHashes, StringComparer.OrdinalIgnoreCase);
+                return cache;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "The cached classic catalog could not be read");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return null;
+            }
+        }
+
+        private static void SaveCatalogCache(OrcManifest manifest, Dictionary<string, string> hashes, DateTimeOffset fetchedAt)
+        {
+            string? tempPath = null;
+
+            try
+            {
+                Directory.CreateDirectory(Paths.Classic);
+                tempPath = CatalogCachePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+
+                var cache = new ClassicCatalogCache
+                {
+                    FetchedAt = fetchedAt,
+                    Manifest = manifest,
+                    AssetHashes = hashes
+                };
+
+                File.WriteAllText(tempPath, JsonSerializer.Serialize(cache, new JsonSerializerOptions { WriteIndented = true }));
+                File.Move(tempPath, CatalogCachePath, overwrite: true);
+                tempPath = null;
+            }
+            catch (Exception ex)
+            {
+                // A cache write failure must not turn a successful catalog
+                // fetch into a failed page load.
+                App.Logger.WriteLine(LOG_IDENT, "The classic catalog could not be cached for offline use");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+            finally
+            {
+                if (tempPath is not null)
+                {
+                    try { File.Delete(tempPath); } catch { }
+                }
+            }
+        }
+
+        private static ClassicCatalogResult? UseDiskCatalogCache(Exception refreshError)
+        {
+            var cache = LoadCatalogCache();
+
+            if (cache is null)
+                return null;
+
+            _catalogCache = cache.Manifest;
+            _assetHashCache = cache.AssetHashes;
+            _catalogFetchedAt = cache.FetchedAt;
+            _catalogIsFromDiskCache = true;
+
+            App.Logger.WriteLine(LOG_IDENT, $"Using the cached classic catalog from {cache.FetchedAt:O} because refreshing it failed");
+            App.Logger.WriteException(LOG_IDENT, refreshError);
+
+            return new ClassicCatalogResult
+            {
+                Manifest = cache.Manifest,
+                FetchedAt = cache.FetchedAt,
+                IsFromCache = true,
+                RefreshError = refreshError
+            };
+        }
+
         public static async Task<Dictionary<string, string>> FetchReleaseHashesAsync(CancellationToken ct = default)
         {
             if (_assetHashCache is not null)
                 return _assetHashCache;
 
-            var release = await Http.GetJson<GithubReleaseInfo>(ReleaseApiUrl, ct);
-            var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var asset in release.Assets)
+            try
             {
-                if (String.IsNullOrEmpty(asset.Digest))
-                    continue;
+                var release = await GithubApi.GetJsonAsync<GithubReleaseInfo>(ReleaseApiUrl, ct);
+                var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-                string digest = asset.Digest;
+                foreach (var asset in release.Assets)
+                {
+                    if (String.IsNullOrEmpty(asset.Digest))
+                        continue;
 
-                if (digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
-                    digest = digest["sha256:".Length..];
+                    string digest = asset.Digest;
 
-                hashes[asset.Name] = digest.ToLowerInvariant();
+                    if (digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                        digest = digest["sha256:".Length..];
+
+                    if (digest.Length != 64 || digest.Any(c => !Uri.IsHexDigit(c)))
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Ignoring the malformed published hash for {asset.Name}");
+                        continue;
+                    }
+
+                    hashes[asset.Name] = digest.ToLowerInvariant();
+                }
+
+                _assetHashCache = hashes;
+                return hashes;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                var cache = LoadCatalogCache();
+
+                if (cache is null)
+                    throw;
+
+                App.Logger.WriteLine(LOG_IDENT, "Using cached classic asset hashes because GitHub could not be reached");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                // Do not pin cached hashes in memory: a later attempt in
+                // the same session should retry GitHub (e.g. after the
+                // user adds an API key) instead of staying stale.
+                return cache.AssetHashes;
+            }
+        }
+
+        public static async Task<ClassicCatalogResult> FetchCatalogWithFallbackAsync(bool forceRefresh = false, CancellationToken ct = default)
+        {
+            if (_catalogCache is not null && !forceRefresh)
+            {
+                return new ClassicCatalogResult
+                {
+                    Manifest = _catalogCache,
+                    FetchedAt = _catalogFetchedAt,
+                    IsFromCache = _catalogIsFromDiskCache
+                };
             }
 
-            _assetHashCache = hashes;
-            return hashes;
+            if (!forceRefresh)
+            {
+                var diskCache = LoadCatalogCache();
+
+                if (diskCache is not null && DateTimeOffset.Now - diskCache.FetchedAt < TimeSpan.FromHours(6))
+                {
+                    _catalogCache = diskCache.Manifest;
+                    _assetHashCache = diskCache.AssetHashes;
+                    _catalogFetchedAt = diskCache.FetchedAt;
+                    _catalogIsFromDiskCache = true;
+
+                    return new ClassicCatalogResult
+                    {
+                        Manifest = diskCache.Manifest,
+                        FetchedAt = diskCache.FetchedAt,
+                        IsFromCache = true
+                    };
+                }
+            }
+
+            try
+            {
+                // A forced refresh must not be short-circuited by the
+                // in-memory hashes from an earlier (possibly cached) load.
+                if (forceRefresh)
+                    _assetHashCache = null;
+
+                var hashes = await FetchReleaseHashesAsync(ct);
+
+                if (!hashes.TryGetValue(ManifestAssetName, out string? expectedHash))
+                    throw new InvalidDataException("The archive release does not publish a hash for its client catalog.");
+
+                using var manifestTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                manifestTimeout.CancelAfter(TimeSpan.FromSeconds(30));
+                byte[] manifestBytes = await DownloadClient.GetByteArrayAsync(DownloadBaseUrl + ManifestAssetName, manifestTimeout.Token);
+                string actualHash = Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant();
+
+                if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actualHash), Convert.FromHexString(expectedHash)))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "The downloaded client catalog did not match the hash published by the archive");
+                    throw new InvalidDataException(String.Format(Strings.Menu_Manager_Classic_HashMismatch, ManifestAssetName));
+                }
+
+                var manifest = JsonSerializer.Deserialize<OrcManifest>(manifestBytes, JsonOptions)
+                    ?? throw new InvalidDataException("The classic client catalog could not be read.");
+
+                if (manifest.Clients is null)
+                    throw new InvalidDataException("The classic client catalog could not be read.");
+
+                var fetchedAt = DateTimeOffset.Now;
+                _catalogCache = manifest;
+                _catalogFetchedAt = fetchedAt;
+                _catalogIsFromDiskCache = false;
+                SaveCatalogCache(manifest, hashes, fetchedAt);
+
+                return new ClassicCatalogResult
+                {
+                    Manifest = manifest,
+                    FetchedAt = fetchedAt,
+                    IsFromCache = false
+                };
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return UseDiskCatalogCache(ex) ?? throw;
+            }
         }
 
         public static async Task<OrcManifest> FetchCatalogAsync(CancellationToken ct = default)
-        {
-            if (_catalogCache is not null)
-                return _catalogCache;
-
-            var hashes = await FetchReleaseHashesAsync(ct);
-
-            if (!hashes.TryGetValue(ManifestAssetName, out string? expectedHash))
-                throw new InvalidDataException("The archive release does not publish a hash for its client catalog.");
-
-            byte[] manifestBytes = await App.HttpClient.GetByteArrayAsync(DownloadBaseUrl + ManifestAssetName, ct);
-            string actualHash = Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant();
-
-            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actualHash), Convert.FromHexString(expectedHash)))
-            {
-                App.Logger.WriteLine(LOG_IDENT, "The downloaded client catalog did not match the hash published by the archive");
-                throw new InvalidDataException(String.Format(Strings.Menu_Manager_Classic_HashMismatch, ManifestAssetName));
-            }
-
-            var manifest = JsonSerializer.Deserialize<OrcManifest>(manifestBytes, JsonOptions)
-                ?? throw new InvalidDataException("The classic client catalog could not be read.");
-
-            _catalogCache = manifest;
-            return manifest;
-        }
+            => (await FetchCatalogWithFallbackAsync(forceRefresh: false, ct)).Manifest;
 
         #endregion
 
@@ -348,7 +568,17 @@ namespace Seastrap
         private static void SaveLedger(Dictionary<string, InstalledAssetRecord> ledger)
         {
             Directory.CreateDirectory(Paths.Classic);
-            File.WriteAllText(LedgerPath, JsonSerializer.Serialize(ledger, new JsonSerializerOptions { WriteIndented = true }));
+            string tempPath = LedgerPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+
+            try
+            {
+                File.WriteAllText(tempPath, JsonSerializer.Serialize(ledger, new JsonSerializerOptions { WriteIndented = true }));
+                File.Move(tempPath, LedgerPath, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+            }
         }
 
         #endregion
@@ -357,23 +587,56 @@ namespace Seastrap
 
         public static bool IsEngineInstalled =>
             File.Exists(WebServerPath)
-            && File.Exists(PrivateKeyPath)
-            && LoadLedger().ContainsKey(EngineAssetName);
+            && File.Exists(PrivateKeyPath);
 
-        public static bool IsMapsInstalled =>
-            Directory.Exists(MapsDirectory)
-            && LoadLedger().ContainsKey(MapsAssetName);
+        public static bool IsMapsInstalled
+        {
+            get
+            {
+                try
+                {
+                    return Directory.Exists(MapsDirectory)
+                        && Directory.EnumerateFiles(MapsDirectory, "*", SearchOption.AllDirectories).Any();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to determine whether the classic maps are installed");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                    return false;
+                }
+            }
+        }
+
+        private static bool HasPlayableClientFiles(string code)
+        {
+            try
+            {
+                var config = LoadClientConfig(code);
+
+                if (config is null)
+                    return false;
+
+                string clientDir = ClientDirectory(code);
+                ResolveExecutable(clientDir, "Player", config.Player.ExecutableName);
+                ResolveExecutable(clientDir, config.Server.Directory, config.Server.ExecutableName);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
 
         public static bool IsClientInstalled(string code) =>
             Directory.Exists(ClientDirectory(code))
             && FindClientConfigPath(code) is not null
-            && LoadLedger().ContainsKey(code + ".zip");
+            && (LoadLedger().ContainsKey(code + ".zip") || HasPlayableClientFiles(code));
 
         /// <summary>
         /// Returns the subset of <paramref name="codes"/> that is installed,
-        /// reading the install ledger only once. Never throws: a code whose
-        /// install state cannot be determined is simply reported as not
-        /// installed.
+        /// reading the install ledger only once. A complete client folder is
+        /// enough even if the ledger was lost, so downloaded clients stay
+        /// playable without GitHub or any other network access.
         /// </summary>
         public static HashSet<string> GetInstalledClientCodes(IEnumerable<string> codes)
         {
@@ -390,9 +653,9 @@ namespace Seastrap
             }
             catch (Exception ex)
             {
-                App.Logger.WriteLine(LOG_IDENT, "The classic install ledger could not be read, treating every client as not installed");
+                App.Logger.WriteLine(LOG_IDENT, "The classic install ledger could not be read");
                 App.Logger.WriteException(LOG_IDENT, ex);
-                return installed;
+                ledger = new Dictionary<string, InstalledAssetRecord>(StringComparer.OrdinalIgnoreCase);
             }
 
             foreach (string code in codes)
@@ -404,7 +667,7 @@ namespace Seastrap
 
                     if (Directory.Exists(ClientDirectory(code))
                         && FindClientConfigPath(code) is not null
-                        && ledger.ContainsKey(code + ".zip"))
+                        && (ledger.ContainsKey(code + ".zip") || HasPlayableClientFiles(code)))
                     {
                         installed.Add(code);
                     }
@@ -417,6 +680,63 @@ namespace Seastrap
             }
 
             return installed;
+        }
+
+        /// <summary>
+        /// Discovers complete classic clients already on disk. This is the
+        /// offline source of truth for the Manager list: it needs neither
+        /// the catalog nor GitHub, including on a machine where the catalog
+        /// has never been fetched successfully.
+        /// </summary>
+        public static List<OrcClientInfo> GetLocallyInstalledClients()
+        {
+            var clients = new List<OrcClientInfo>();
+
+            try
+            {
+                if (!Directory.Exists(ClientsDirectory))
+                    return clients;
+
+                var ledger = LoadLedger();
+
+                foreach (string directory in Directory.EnumerateDirectories(ClientsDirectory))
+                {
+                    string code = Path.GetFileName(directory);
+
+                    try
+                    {
+                        if (String.IsNullOrEmpty(code) || FindClientConfigPath(code) is null)
+                            continue;
+
+                        if (!ledger.ContainsKey(code + ".zip") && !HasPlayableClientFiles(code))
+                            continue;
+
+                        var config = LoadClientConfig(code);
+                        long size = ledger.TryGetValue(code + ".zip", out var record) ? record.Size : 0;
+
+                        clients.Add(new OrcClientInfo
+                        {
+                            Code = code,
+                            Name = String.IsNullOrWhiteSpace(config?.Name) ? code : config.Name,
+                            Description = config?.Description ?? String.Empty,
+                            File = code + ".zip",
+                            Size = size
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Failed to inspect the locally installed classic client {code}");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to discover locally installed classic clients");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+
+            return clients.OrderBy(x => x.Code, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         public static string? FindClientConfigPath(string code)
@@ -520,7 +840,7 @@ namespace Seastrap
                 status?.Report(String.Format(Strings.Menu_Manager_Classic_Downloading, assetFileName, 0));
                 App.Logger.WriteLine(LOG_IDENT, $"Downloading {assetFileName}...");
 
-                using (var response = await App.HttpClient.GetAsync(DownloadBaseUrl + assetFileName, HttpCompletionOption.ResponseHeadersRead, ct))
+                using (var response = await DownloadClient.GetAsync(DownloadBaseUrl + assetFileName, HttpCompletionOption.ResponseHeadersRead, ct))
                 {
                     response.EnsureSuccessStatusCode();
 
@@ -624,20 +944,25 @@ namespace Seastrap
 
         public static async Task InstallClientAsync(string code, IProgress<string>? status = null, CancellationToken ct = default)
         {
-            var catalog = await FetchCatalogAsync(ct);
-            var client = catalog.Clients.FirstOrDefault(x => String.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidOperationException($"The classic client {code} is not in the archive catalog.");
+            bool needsDownload = !IsEngineInstalled || !IsMapsInstalled || !IsClientInstalled(code);
 
-            if (!IsEngineInstalled)
-                await InstallAssetAsync(EngineAssetName, status, ct);
-
-            if (!IsMapsInstalled)
-                await InstallAssetAsync(MapsAssetName, status, ct);
-
-            if (!IsClientInstalled(code))
+            if (needsDownload)
             {
-                string assetFileName = Path.GetFileName(client.File.Replace('/', Path.DirectorySeparatorChar));
-                await InstallAssetAsync(assetFileName, status, ct);
+                var catalog = await FetchCatalogAsync(ct);
+                var client = catalog.Clients.FirstOrDefault(x => String.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException($"The classic client {code} is not in the archive catalog.");
+
+                if (!IsEngineInstalled)
+                    await InstallAssetAsync(EngineAssetName, status, ct);
+
+                if (!IsMapsInstalled)
+                    await InstallAssetAsync(MapsAssetName, status, ct);
+
+                if (!IsClientInstalled(code))
+                {
+                    string assetFileName = Path.GetFileName(client.File.Replace('/', Path.DirectorySeparatorChar));
+                    await InstallAssetAsync(assetFileName, status, ct);
+                }
             }
 
             // Era clients need the Visual C++ 2005/2008 runtimes, which the
@@ -1454,7 +1779,7 @@ namespace Seastrap
                 App.Logger.WriteLine(LOG_IDENT,
                     $"Downloading the Visual C++ {package.Generation} redistributable from Microsoft...");
 
-                using var response = await App.HttpClient.GetAsync(
+                using var response = await DownloadClient.GetAsync(
                     package.Url, HttpCompletionOption.ResponseHeadersRead, ct);
                 response.EnsureSuccessStatusCode();
 

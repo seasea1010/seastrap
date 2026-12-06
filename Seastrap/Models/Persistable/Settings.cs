@@ -18,6 +18,11 @@ namespace Seastrap.Models.Persistable
         /// ever holds a CookieVault-protected blob, never plaintext.
         /// </summary>
         public string AutoUpdatePassword { get; set; } = "";
+        /// <summary>
+        /// Optional GitHub personal access token used only for
+        /// api.github.com requests. CookieVault-protected, never plaintext.
+        /// </summary>
+        public string GithubApiToken { get; set; } = "";
         public bool ConfirmLaunches { get; set; } = false;
         public bool UseVng { get; set; } = false;
         public bool EnableMultiInstance { get; set; } = false;

@@ -30,6 +30,13 @@ namespace Seastrap
             "</Settings>\r\n";
 
         private readonly FastZipEvents _fastZipEvents = new();
+
+        // Package downloads can exceed the shared client's 30s timeout on
+        // slow connections; cancellation still applies.
+        private static readonly HttpClient DownloadHttpClient = new()
+        {
+            Timeout = Timeout.InfiniteTimeSpan
+        };
         private readonly CancellationTokenSource _cancelTokenSource = new();
 
         private IAppData AppData = default!;
@@ -52,7 +59,80 @@ namespace Seastrap
         private long _totalDownloadedBytes = 0;
         private bool _packageExtractionSuccess = true;
 
-        private bool _mustUpgrade => App.LaunchSettings.ForceFlag.Active || App.State.Prop.ForceReinstall || String.IsNullOrEmpty(AppData.DistributionState.VersionGuid) || !File.Exists(AppData.ExecutablePath);
+        private bool _mustUpgrade => App.LaunchSettings.ForceFlag.Active || App.State.Prop.ForceReinstall || String.IsNullOrEmpty(AppData.DistributionState.VersionGuid) || !IsVersionComplete(AppData.Directory);
+
+        /// <summary>
+        /// A version folder is only launchable when the executable and the
+        /// critical content payload are present. Checking only the exe let
+        /// an interrupted deployment become "current" while missing
+        /// PlatformContent\pc, which made Roblox itself crash on launch.
+        /// </summary>
+        private bool IsVersionComplete(string directory)
+        {
+            try
+            {
+                if (String.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+                    return false;
+
+                if (!File.Exists(Path.Combine(directory, AppData.ExecutableName)))
+                    return false;
+
+                if (!File.Exists(Path.Combine(directory, "AppSettings.xml")))
+                    return false;
+
+                if (!IsStudioLaunch)
+                {
+                    string platformContent = Path.Combine(directory, "PlatformContent", "pc");
+                    if (!Directory.Exists(platformContent) || !Directory.EnumerateFileSystemEntries(platformContent).Any())
+                        return false;
+                }
+
+                string content = Path.Combine(directory, "content");
+                if (!Directory.Exists(content) || !Directory.EnumerateFileSystemEntries(content).Any())
+                    return false;
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("Bootstrapper::IsVersionComplete", $"Could not verify {directory}");
+                App.Logger.WriteException("Bootstrapper::IsVersionComplete", ex);
+                return false;
+            }
+        }
+
+        private bool TryFallbackToCompleteVersion()
+        {
+            const string LOG_IDENT = "Bootstrapper::TryFallbackToCompleteVersion";
+
+            try
+            {
+                if (!Directory.Exists(AppData.VersionsRoot))
+                    return false;
+
+                string current = AppData.DistributionState.VersionGuid;
+                var candidates = Directory.GetDirectories(AppData.VersionsRoot)
+                    .Where(dir => !String.Equals(Path.GetFileName(dir), current, StringComparison.OrdinalIgnoreCase))
+                    .Where(IsVersionComplete)
+                    .OrderByDescending(dir => File.GetLastWriteTimeUtc(Path.Combine(dir, AppData.ExecutableName)))
+                    .ToList();
+
+                if (candidates.Count == 0)
+                    return false;
+
+                string fallback = Path.GetFileName(candidates[0]);
+                App.Logger.WriteLine(LOG_IDENT, $"Current version {current} is incomplete; falling back to complete version {fallback}");
+                AppData.DistributionState.VersionGuid = fallback;
+                AppData.DistributionStateManager.Save();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Fallback to a complete version failed");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
+            }
+        }
         private bool _noConnection = false;
 
         private AsyncMutex? _mutex;
@@ -85,7 +165,6 @@ namespace Seastrap
                     throw e.Exception;
 
                 App.Logger.WriteLine("FastZipEvents::OnFileFailure", $"Failed to extract {e.Name}");
-                _packageExtractionSuccess = false;
             };
             _fastZipEvents.DirectoryFailure += (_, e) => throw e.Exception;
             _fastZipEvents.ProcessFile += (_, e) => e.ContinueRunning = !_cancelTokenSource.IsCancellationRequested;
@@ -144,6 +223,9 @@ namespace Seastrap
             const string LOG_IDENT = "Bootstrapper::HandleConnectionError";
 
             _noConnection = true;
+
+            if (!String.IsNullOrEmpty(AppData.DistributionState.VersionGuid) && !IsVersionComplete(AppData.Directory))
+                TryFallbackToCompleteVersion();
 
             App.Logger.WriteLine(LOG_IDENT, "Connectivity check failed");
             App.Logger.WriteException(LOG_IDENT, exception);
@@ -237,6 +319,15 @@ namespace Seastrap
 
             await SafeGetLatestVersionInfo();
 
+            if (!String.IsNullOrEmpty(AppData.DistributionState.VersionGuid) && !IsVersionComplete(AppData.Directory))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Current version {AppData.DistributionState.VersionGuid} is incomplete; repairing before launch");
+                SetStatus(Strings.Bootstrapper_Status_RepairingIncomplete);
+
+                if (_noConnection)
+                    TryFallbackToCompleteVersion();
+            }
+
             CleanupVersionsFolder(); // cleanup after background updater
 
             bool allModificationsApplied = true;
@@ -320,7 +411,7 @@ namespace Seastrap
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
             );
 
-            if (match.Groups.Count == 2)
+            if (match.Success && match.Groups.Count == 2)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Got from launch URI");
                 return match.Groups[1].Value.ToLowerInvariant();
@@ -853,6 +944,16 @@ namespace Seastrap
                 return;
             }
 
+            // A background deployment writes a version folder that is not
+            // recorded as current until it finishes. Cleaning up while it
+            // runs can delete that in-progress deployment (or files it is
+            // extracting), leaving a current-but-incomplete install.
+            if (Utilities.DoesMutexExist(BackgroundUpdaterMutexName))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Background updater is running, skipping cleanup.");
+                return;
+            }
+
             // only ever clean the versions root that belongs to the product
             // being deployed: the regular root keeps the player and studio
             // GUIDs, the VNG root keeps only the VNG GUID
@@ -869,6 +970,9 @@ namespace Seastrap
                 keptGuids.Add(App.PlayerState.Prop.VersionGuid);
                 keptGuids.Add(App.StudioState.Prop.VersionGuid);
             }
+
+            if (!String.IsNullOrEmpty(_latestVersionGuid))
+                keptGuids.Add(_latestVersionGuid);
 
             // if the state files could not be loaded, every recorded GUID
             // is empty and every installed version would look stale: skip
@@ -1066,7 +1170,7 @@ namespace Seastrap
                 _taskbarProgressIncrement = _taskbarProgressMaximum / (double)totalPackedSize;
             }
 
-            var extractionTasks = new List<Task>();
+            var extractionTasks = new List<Task<bool>>();
 
             foreach (var package in _versionPackageManifest)
             {
@@ -1094,8 +1198,18 @@ namespace Seastrap
                 SetStatus(Strings.Bootstrapper_Status_Configuring);
             }
 
-            await Task.WhenAll(extractionTasks);
-            
+            bool[] extractionResults = await Task.WhenAll(extractionTasks);
+
+            if (_cancelTokenSource.IsCancellationRequested)
+                return;
+
+            if (extractionResults.Any(x => !x) || !_packageExtractionSuccess)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Extraction did not complete cleanly; keeping the previous version current");
+                _isInstalling = false;
+                throw new InvalidOperationException("Roblox package extraction was incomplete; the previous version was kept.");
+            }
+
             App.Logger.WriteLine(LOG_IDENT, "Writing AppSettings.xml...");
             await File.WriteAllTextAsync(Path.Combine(_latestVersionDirectory, "AppSettings.xml"), AppSettings);
 
@@ -1152,6 +1266,16 @@ namespace Seastrap
                         Directory.Delete(baseDirectory, true);
                     }
                 }
+            }
+
+            if (_cancelTokenSource.IsCancellationRequested)
+                return;
+
+            if (!IsVersionComplete(_latestVersionDirectory))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Deployment {_latestVersionGuid} is incomplete; keeping {AppData.DistributionState.VersionGuid} current");
+                _isInstalling = false;
+                throw new InvalidOperationException("Roblox deployment was incomplete; the previous version was kept.");
             }
 
             // finishing and cleanup
@@ -1618,7 +1742,7 @@ namespace Seastrap
 
                 try
                 {
-                    var response = await App.HttpClient.GetAsync(packageUrl, HttpCompletionOption.ResponseHeadersRead, _cancelTokenSource.Token);
+                    var response = await DownloadHttpClient.GetAsync(packageUrl, HttpCompletionOption.ResponseHeadersRead, _cancelTokenSource.Token);
                     await using var stream = await response.Content.ReadAsStreamAsync(_cancelTokenSource.Token);
                     await using var fileStream = new FileStream(package.DownloadPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Delete);
 
@@ -1698,17 +1822,22 @@ namespace Seastrap
             }
         }
 
-        private void ExtractPackage(Package package, List<string>? files = null)
+        private bool ExtractPackage(Package package, List<string>? files = null)
         {
             const string LOG_IDENT = "Bootstrapper::ExtractPackage";
 
+            // The manifest also lists the stock installer executable; it
+            // is downloaded for completeness but never extracted.
+            if (package.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                return true;
+
             // defence-in-depth on top of the extraction library: reject zip-slip
             // entry names and zip-bomb sizes before anything is written to disk
-            if (!ZipSafety.ValidateArchive(package.DownloadPath, 20000, 8L * 1024 * 1024 * 1024, LOG_IDENT))
+            if (!ZipSafety.ValidateArchive(package.DownloadPath, 20000, 8L * 1024 * 1024 * 1024, LOG_IDENT, allowLeadingRootSeparator: true))
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Package {package.Name} failed archive safety validation, aborting extraction");
                 _packageExtractionSuccess = false;
-                return;
+                return false;
             }
 
             string? packageDir = AppData.PackageDirectoryMap.GetValueOrDefault(package.Name);
@@ -1716,7 +1845,8 @@ namespace Seastrap
             if (packageDir is null)
             {
                 App.Logger.WriteLine(LOG_IDENT, $"WARNING: {package.Name} was not found in the package map!");
-                return;
+                _packageExtractionSuccess = false;
+                return false;
             }
 
             string packageFolder = Path.Combine(_latestVersionDirectory, packageDir);
@@ -1742,6 +1872,20 @@ namespace Seastrap
             fastZip.ExtractZip(package.DownloadPath, packageFolder, fileFilter);
 
             App.Logger.WriteLine(LOG_IDENT, $"Finished extracting {package.Name}");
+
+            if (files is null && !String.IsNullOrEmpty(packageDir))
+            {
+                bool hasPayload = Directory.Exists(packageFolder)
+                    && Directory.EnumerateFiles(packageFolder, "*", SearchOption.AllDirectories).Any();
+                if (!hasPayload)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Package {package.Name} produced no files in {packageFolder}");
+                    _packageExtractionSuccess = false;
+                    return false;
+                }
+            }
+
+            return true;
         }
         #endregion
     }

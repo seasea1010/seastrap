@@ -108,6 +108,11 @@ namespace Seastrap.UI.Elements.Bootstrapper
 
         public FluentDialog(bool aero)
         {
+            // AllowsTransparency must be set before the window is shown and
+            // requires WindowStyle=None (already set in XAML).
+            if (aero)
+                AllowsTransparency = true;
+
             InitializeComponent();
 
             _viewModel = new FluentDialogViewModel(this, aero);
@@ -115,9 +120,22 @@ namespace Seastrap.UI.Elements.Bootstrapper
             Title = App.Settings.Prop.BootstrapperTitle;
             Icon = App.Settings.Prop.BootstrapperIcon.GetIcon().GetImageSource();
 
-            // setting this to true for mica results in the window being undraggable
             if (aero)
-                AllowsTransparency = true;
+            {
+                // Override the XAML theme background/backdrop binding after
+                // DataContext assignment. Disable (rather than None) avoids
+                // Wpf.Ui restoring the opaque application background.
+                WindowBackdropType = Wpf.Ui.Appearance.BackgroundType.Disable;
+                Background = Brushes.Transparent;
+                // Remove Wpf.Ui's WindowChrome (GlassFrameThickness=-1):
+                // with a layered transparent window it can paint the whole
+                // client area black. The TitleBar still drags via DragMove.
+                ExtendsContentIntoTitleBar = false;
+
+                // Alpha=1: visually transparent, but layered-window
+                // hit-testing still receives clicks for dragging.
+                RootGrid.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+            }
         }
 
         private void UiWindow_Closing(object sender, CancelEventArgs e)

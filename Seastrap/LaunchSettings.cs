@@ -64,7 +64,8 @@ namespace Seastrap
             const string LOG_IDENT = "LaunchSettings::LaunchSettings";
 
 #if DEBUG
-            App.Logger.WriteLine(LOG_IDENT, $"Launched with arguments: {string.Join(' ', args)}");
+            // Never log raw arguments: launch URIs carry auth tickets.
+            App.Logger.WriteLine(LOG_IDENT, $"Launched with {args.Length} argument(s)");
 #endif
 
             Args = args;
@@ -115,7 +116,7 @@ namespace Seastrap
 
                 if (!arg.StartsWith('-'))
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"Invalid argument: {arg}");
+                    App.Logger.WriteLine(LOG_IDENT, "Invalid argument (redacted)");
                     continue;
                 }
 

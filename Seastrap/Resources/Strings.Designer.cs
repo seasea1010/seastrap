@@ -5344,6 +5344,97 @@ public static string Dialog_AddAccount_InvalidCookie {
             }
         }
         
+
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub rejected the saved API key, or the authenticated rate limit was reached. Check the key, then try again..
+        /// </summary>
+        public static string Menu_Manager_Classic_LoadFailedInvalidGithubApiKey {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.LoadFailedInvalidGithubApiKey", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Showing the saved classic client list from {0}. Downloaded clients remain playable..
+        /// </summary>
+        public static string Menu_Manager_Classic_CachedCatalog {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.CachedCatalog", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The classic client list could not be refreshed ({0}). Showing downloaded clients only; they remain playable..
+        /// </summary>
+        public static string Menu_Manager_Classic_LocalOnly {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Classic.LocalOnly", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub API key (optional).
+        /// </summary>
+        public static string Menu_Manager_GithubApiKey_Title {
+            get {
+                return ResourceManager.GetString("Menu.Manager.GithubApiKey.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Raises the GitHub API limit for the classic client list. Stored encrypted on this PC and sent only to api.github.com..
+        /// </summary>
+        public static string Menu_Manager_GithubApiKey_Description {
+            get {
+                return ResourceManager.GetString("Menu.Manager.GithubApiKey.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Personal access token.
+        /// </summary>
+        public static string Menu_Manager_GithubApiKey_Placeholder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.GithubApiKey.Placeholder", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Save key.
+        /// </summary>
+        public static string Menu_Manager_GithubApiKey_Save {
+            get {
+                return ResourceManager.GetString("Menu.Manager.GithubApiKey.Save", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Clear key.
+        /// </summary>
+        public static string Menu_Manager_GithubApiKey_Clear {
+            get {
+                return ResourceManager.GetString("Menu.Manager.GithubApiKey.Clear", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A GitHub API key is saved..
+        /// </summary>
+        public static string Menu_Manager_GithubApiKey_Configured {
+            get {
+                return ResourceManager.GetString("Menu.Manager.GithubApiKey.Configured", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to No GitHub API key is saved..
+        /// </summary>
+        public static string Menu_Manager_GithubApiKey_NotConfigured {
+            get {
+                return ResourceManager.GetString("Menu.Manager.GithubApiKey.NotConfigured", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Manage and apply file mods to the Roblox game client..
         /// </summary>
@@ -5891,5 +5982,23 @@ public static string Dialog_AddAccount_InvalidCookie {
                 return ResourceManager.GetString("Uninstaller.Uninstall", resourceCulture);
             }
         }
+        public static string Bootstrapper_Status_RepairingIncomplete {
+            get {
+                return ResourceManager.GetString("Bootstrapper.Status.RepairingIncomplete", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_Repair {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Repair", resourceCulture);
+            }
+        }
+
+        public static string Menu_Manager_StatusBroken {
+            get {
+                return ResourceManager.GetString("Menu.Manager.StatusBroken", resourceCulture);
+            }
+        }
+
     }
 }

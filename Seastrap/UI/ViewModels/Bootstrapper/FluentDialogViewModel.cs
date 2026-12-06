@@ -20,16 +20,12 @@ namespace Seastrap.UI.ViewModels.Bootstrapper
 
         public FluentDialogViewModel(IBootstrapperDialog dialog, bool aero) : base(dialog)
         {
-            const int alpha = 128;
-
-            WindowBackdropType = aero ? BackgroundType.Aero : BackgroundType.Mica;
-
-            if (aero)
-            {
-                BackgroundColourBrush = App.Settings.Prop.Theme.GetFinal() == Enums.Theme.Light ?
-                    new SolidColorBrush(Color.FromArgb(alpha, 225, 225, 225)) :
-                    new SolidColorBrush(Color.FromArgb(alpha, 30, 30, 30));
-            }
+            // The transparent style is a genuinely transparent layered
+            // window. Do not ask Wpf.Ui/DWM for an Aero backdrop and do not
+            // tint the content grid: that combination renders as an opaque
+            // black rectangle instead of showing the desktop through it.
+            WindowBackdropType = aero ? BackgroundType.Disable : BackgroundType.Mica;
+            BackgroundColourBrush = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
         }
     }
 }

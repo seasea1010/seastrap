@@ -19,7 +19,7 @@ namespace Seastrap.Utility
         /// exceeds <paramref name="maxTotalUncompressedBytes"/>, or if the archive
         /// cannot be read at all. Never throws.
         /// </summary>
-        public static bool ValidateArchive(string zipPath, int maxEntries, long maxTotalUncompressedBytes, string logIdent)
+        public static bool ValidateArchive(string zipPath, int maxEntries, long maxTotalUncompressedBytes, string logIdent, bool allowLeadingRootSeparator = false)
         {
             try
             {
@@ -39,6 +39,22 @@ namespace Seastrap.Utility
                     }
 
                     string entryName = entry.Name;
+
+                    // Roblox's own deployment packages use a leading
+                    // backslash on directory entries (e.g. "\", "\plastic\").
+                    // Rejecting those rejected every content package while
+                    // RobloxApp.zip (no leading separator) extracted fine,
+                    // producing a current-but-incomplete install missing
+                    // PlatformContent\pc. When the caller opts in, a single
+                    // leading separator is treated as relative; UNC/drive
+                    // paths and ".." segments are still rejected below.
+                    if (allowLeadingRootSeparator
+                        && entryName.Length >= 1
+                        && (entryName[0] == '/' || entryName[0] == '\\')
+                        && !(entryName.Length >= 2 && (entryName[1] == '/' || entryName[1] == '\\')))
+                    {
+                        entryName = entryName[1..];
+                    }
 
                     bool isRooted = Path.IsPathRooted(entryName)
                         || entryName.StartsWith('/')

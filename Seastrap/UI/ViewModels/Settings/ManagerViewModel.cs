@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -24,7 +24,8 @@ namespace Seastrap.UI.ViewModels.Settings
         Current,
         Checking,
         UpToDate,
-        UpdateAvailable
+        UpdateAvailable,
+        Broken
     }
 
     public class ManagerInstallEntryViewModel : NotifyPropertyChangedViewModel
@@ -89,6 +90,7 @@ namespace Seastrap.UI.ViewModels.Settings
             ManagerInstallStatus.Checking => Strings.Menu_Manager_StatusChecking,
             ManagerInstallStatus.UpToDate => Strings.Menu_Manager_StatusUpToDate,
             ManagerInstallStatus.UpdateAvailable => Strings.Menu_Manager_StatusUpdateAvailable,
+            ManagerInstallStatus.Broken => Strings.Menu_Manager_StatusBroken,
             _ => String.Empty
         };
 
@@ -131,6 +133,9 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 if (!IsInstalled)
                     return Strings.Menu_Manager_Install;
+
+                if (Status == ManagerInstallStatus.Broken)
+                    return Strings.Menu_Manager_Repair;
 
                 if (Status == ManagerInstallStatus.UpdateAvailable)
                     return Strings.Menu_Manager_Update;
@@ -251,6 +256,7 @@ namespace Seastrap.UI.ViewModels.Settings
         private bool _isLoadingClassic;
         private bool _classicLoadFailed;
         private bool _switchingSelection;
+        private readonly HashSet<string> _classicBusyCodes = new(StringComparer.OrdinalIgnoreCase);
 
         public ObservableCollection<ManagerInstallEntryViewModel> FilteredInstalls { get; } = new();
 
@@ -430,6 +436,24 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility ClassicRetryVisibility => ClassicLoadFailed ? Visibility.Visible : Visibility.Collapsed;
 
+        public bool HasGithubApiToken => GithubApi.HasToken;
+
+        public string GithubApiTokenStatusText => HasGithubApiToken
+            ? Strings.Menu_Manager_GithubApiKey_Configured
+            : Strings.Menu_Manager_GithubApiKey_NotConfigured;
+
+        public Visibility ClearGithubApiTokenVisibility => HasGithubApiToken ? Visibility.Visible : Visibility.Collapsed;
+
+        public void SaveGithubApiToken(string token)
+        {
+            GithubApi.SaveToken(token);
+            OnPropertyChanged(nameof(HasGithubApiToken));
+            OnPropertyChanged(nameof(GithubApiTokenStatusText));
+            OnPropertyChanged(nameof(ClearGithubApiTokenVisibility));
+            ClassicCatalogLoaded = false;
+            _ = LoadClassicAsync(force: true);
+        }
+
         public bool HasClassicMaps => ClassicMaps.Count > 0;
 
         public Visibility ClassicMapEmptyVisibility => ClassicMaps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -461,7 +485,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand OpenInstallFolderCommand => new RelayCommand(OpenInstallFolder);
 
-        public ICommand RefreshCommand => new RelayCommand(Load);
+        public ICommand RefreshCommand => new RelayCommand(() => Load(forceClassicRefresh: true));
 
         public ICommand OpenFolderCommand => new RelayCommand(OpenFolder);
 
@@ -483,12 +507,22 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand RetryClassicCommand => new AsyncRelayCommand(() => LoadClassicAsync(force: true));
 
+        public ICommand ClearGithubApiTokenCommand => new RelayCommand(() =>
+        {
+            GithubApi.ClearToken();
+            OnPropertyChanged(nameof(HasGithubApiToken));
+            OnPropertyChanged(nameof(GithubApiTokenStatusText));
+            OnPropertyChanged(nameof(ClearGithubApiTokenVisibility));
+            ClassicCatalogLoaded = false;
+            _ = LoadClassicAsync(force: true);
+        });
+
         public ManagerViewModel()
         {
             Load();
         }
 
-        private void Load()
+        private void Load(bool forceClassicRefresh = false)
         {
             if (IsLoading)
                 return;
@@ -512,7 +546,7 @@ namespace Seastrap.UI.ViewModels.Settings
             try
             {
                 ClassicHostRedirect.CleanupStale();
-                _ = LoadClassicAsync();
+                _ = LoadClassicAsync(force: forceClassicRefresh);
             }
             catch (Exception ex)
             {
@@ -527,6 +561,10 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 if (httpEx.StatusCode is HttpStatusCode status)
                 {
+                    if (status == HttpStatusCode.Unauthorized
+                        || (status == HttpStatusCode.Forbidden && GithubApi.HasToken))
+                        return Strings.Menu_Manager_Classic_LoadFailedInvalidGithubApiKey;
+
                     if (status == HttpStatusCode.Forbidden || status == HttpStatusCode.TooManyRequests)
                         return Strings.Menu_Manager_Classic_LoadFailedRateLimit;
 
@@ -545,6 +583,36 @@ namespace Seastrap.UI.ViewModels.Settings
             return String.Format(Strings.Menu_Manager_Classic_LoadFailedDetail, ex.Message);
         }
 
+        private void ReplaceClassicEntries(IEnumerable<OrcClientInfo> clients, HashSet<string> installedCodes)
+        {
+            string? selectedCode = SelectedClassic?.Code;
+            var entries = new List<ClassicClientEntryViewModel>();
+
+            foreach (var client in clients.OrderBy(x => x.Code, StringComparer.OrdinalIgnoreCase))
+            {
+                bool isInstalled = installedCodes.Contains(client.Code);
+
+                entries.Add(new ClassicClientEntryViewModel
+                {
+                    Code = client.Code,
+                    Name = String.IsNullOrWhiteSpace(client.Name) ? client.Code : client.Name,
+                    Description = client.Description ?? String.Empty,
+                    SizeBytes = client.Size,
+                    IsInstalled = isInstalled,
+                    IsBusy = _classicBusyCodes.Contains(client.Code),
+                    PosterIcon = GetClassicPosterIcon(client.Code, isInstalled)
+                });
+            }
+
+            ClassicClients.Clear();
+
+            foreach (var entry in entries)
+                ClassicClients.Add(entry);
+
+            if (selectedCode is not null)
+                SelectedClassic = ClassicClients.FirstOrDefault(x => String.Equals(x.Code, selectedCode, StringComparison.OrdinalIgnoreCase));
+        }
+
         private async Task LoadClassicAsync(bool force = false)
         {
             if (IsLoadingClassic)
@@ -555,79 +623,112 @@ namespace Seastrap.UI.ViewModels.Settings
 
             IsLoadingClassic = true;
             ClassicLoadFailed = false;
+
+            // Phase 0: downloaded clients are playable from local state
+            // alone. Render them before any network request so a GitHub
+            // rate limit (or no connection at all) can never hide them.
+            List<OrcClientInfo> localClients;
+
+            try
+            {
+                localClients = Seastrap.ClassicClients.GetLocallyInstalledClients();
+
+                if (localClients.Count > 0)
+                {
+                    var localCodes = new HashSet<string>(localClients.Select(x => x.Code), StringComparer.OrdinalIgnoreCase);
+                    ReplaceClassicEntries(localClients, localCodes);
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to list locally installed classic clients");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                localClients = new List<OrcClientInfo>();
+            }
+
             ClassicStatusText = Strings.Menu_Manager_Classic_Loading;
 
             try
             {
-                // Phase 1: the list depends only on the catalog fetch. Any
-                // failure here is reported with a specific message and a
-                // retry affordance; nothing else runs.
-                OrcManifest catalog;
+                Seastrap.ClassicClients.ClassicCatalogResult result;
 
                 try
                 {
-                    catalog = await Seastrap.ClassicClients.FetchCatalogAsync();
+                    result = await Seastrap.ClassicClients.FetchCatalogWithFallbackAsync(forceRefresh: force);
                 }
                 catch (Exception ex)
                 {
                     App.Logger.WriteLine(LOG_IDENT, "Failed to load the classic client catalog");
                     App.Logger.WriteException(LOG_IDENT, ex);
-                    ClassicClients.Clear();
-                    ClassicStatusText = DescribeClassicError(ex);
+
+                    // No catalog and no disk cache: keep whatever complete
+                    // clients are already on disk and make only the
+                    // catalog part an error.
+                    if (localClients.Count > 0)
+                    {
+                        ClassicStatusText = String.Format(
+                            Strings.Menu_Manager_Classic_LocalOnly,
+                            DescribeClassicError(ex));
+                    }
+                    else
+                    {
+                        ClassicClients.Clear();
+                        ClassicStatusText = DescribeClassicError(ex);
+                    }
+
+                    ClassicCatalogLoaded = false;
                     ClassicLoadFailed = true;
                     return;
                 }
 
-                // Phase 2: build the entries from a single ledger snapshot,
-                // so one bad entry cannot take the whole list down.
+                var catalog = result.Manifest;
+                var merged = new Dictionary<string, OrcClientInfo>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var client in catalog.Clients)
+                {
+                    if (!String.IsNullOrEmpty(client.Code))
+                        merged[client.Code] = client;
+                }
+
+                // A downloaded client must not disappear merely because a
+                // newer/older catalog no longer lists it.
+                foreach (var client in localClients)
+                    merged.TryAdd(client.Code, client);
+
                 HashSet<string> installedCodes;
 
                 try
                 {
-                    var codes = catalog.Clients.Select(x => x.Code).ToList();
-                    installedCodes = Seastrap.ClassicClients.GetInstalledClientCodes(codes);
+                    installedCodes = Seastrap.ClassicClients.GetInstalledClientCodes(merged.Keys);
                 }
                 catch (Exception ex)
                 {
-                    App.Logger.WriteLine(LOG_IDENT, "Failed to read the classic install states, treating every client as not installed");
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to read the classic install states");
                     App.Logger.WriteException(LOG_IDENT, ex);
-                    installedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    installedCodes = new HashSet<string>(localClients.Select(x => x.Code), StringComparer.OrdinalIgnoreCase);
                 }
 
-                ClassicClients.Clear();
-
-                foreach (var client in catalog.Clients.OrderBy(x => x.Code, StringComparer.OrdinalIgnoreCase))
-                {
-                    bool isInstalled = false;
-
-                    try
-                    {
-                        isInstalled = installedCodes.Contains(client.Code);
-                    }
-                    catch (Exception ex)
-                    {
-                        App.Logger.WriteLine(LOG_IDENT, $"Failed to determine the install state of client {client.Code}");
-                        App.Logger.WriteException(LOG_IDENT, ex);
-                        isInstalled = false;
-                    }
-
-                    ClassicClients.Add(new ClassicClientEntryViewModel
-                    {
-                        Code = client.Code,
-                        Name = client.Name,
-                        Description = client.Description,
-                        SizeBytes = client.Size,
-                        IsInstalled = isInstalled,
-                        PosterIcon = GetClassicPosterIcon(client.Code, isInstalled)
-                    });
-                }
-
+                ReplaceClassicEntries(merged.Values, installedCodes);
                 ClassicCatalogLoaded = true;
-                ClassicLoadFailed = false;
-                ClassicStatusText = String.Empty;
 
-                // Phase 3: maps/engine/ledger degradation must never blank
-                // the client list, so a failure here is only logged.
+                if (result.IsFromCache)
+                {
+                    string fetchedAt = result.FetchedAt?.ToString("yyyy-MM-dd HH:mm") ?? String.Empty;
+                    ClassicStatusText = String.Format(Strings.Menu_Manager_Classic_CachedCatalog, fetchedAt);
+
+                    // Surface why the refresh failed (e.g. an invalid API
+                    // key) instead of hiding it behind the cache note.
+                    if (result.RefreshError is not null)
+                        ClassicStatusText += " " + DescribeClassicError(result.RefreshError);
+
+                    ClassicLoadFailed = result.RefreshError is not null;
+                }
+                else
+                {
+                    ClassicStatusText = String.Empty;
+                    ClassicLoadFailed = false;
+                }
+
                 try
                 {
                     RefreshClassicMaps();
@@ -682,6 +783,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void RefreshClassicEntry(ClassicClientEntryViewModel entry)
         {
+            // The list may have been rebuilt while the operation ran; update
+            // the entry currently on screen, not only the captured one.
+            entry = ClassicClients.FirstOrDefault(x => String.Equals(x.Code, entry.Code, StringComparison.OrdinalIgnoreCase)) ?? entry;
             entry.IsInstalled = Seastrap.ClassicClients.IsClientInstalled(entry.Code);
             entry.PosterIcon = GetClassicPosterIcon(entry.Code, entry.IsInstalled);
             entry.OnPropertyChanged(nameof(ClassicClientEntryViewModel.SizeText));
@@ -700,12 +804,24 @@ namespace Seastrap.UI.ViewModels.Settings
                 await InstallClassicAsync(entry);
         }
 
+        private void ClearClassicBusy(ClassicClientEntryViewModel entry)
+        {
+            _classicBusyCodes.Remove(entry.Code);
+            entry.IsBusy = false;
+
+            // The list may have been rebuilt during the operation; clear
+            // the on-screen entry too or it stays busy forever.
+            foreach (var current in ClassicClients.Where(x => String.Equals(x.Code, entry.Code, StringComparison.OrdinalIgnoreCase)))
+                current.IsBusy = false;
+        }
+
         private async Task InstallClassicAsync(ClassicClientEntryViewModel? entry)
         {
-            if (entry is null || entry.IsBusy)
+            if (entry is null || entry.IsBusy || _classicBusyCodes.Count > 0)
                 return;
 
             entry.IsBusy = true;
+            _classicBusyCodes.Add(entry.Code);
 
             try
             {
@@ -722,7 +838,8 @@ namespace Seastrap.UI.ViewModels.Settings
             }
             finally
             {
-                entry.IsBusy = false;
+                ClearClassicBusy(entry);
+                RefreshClassicMaps();
             }
         }
 
@@ -730,10 +847,11 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             var entry = SelectedClassic;
 
-            if (entry is null || entry.IsBusy)
+            if (entry is null || entry.IsBusy || _classicBusyCodes.Count > 0)
                 return;
 
             entry.IsBusy = true;
+            _classicBusyCodes.Add(entry.Code);
 
             try
             {
@@ -757,7 +875,7 @@ namespace Seastrap.UI.ViewModels.Settings
             }
             finally
             {
-                entry.IsBusy = false;
+                ClearClassicBusy(entry);
             }
         }
 
@@ -789,7 +907,7 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             var entry = SelectedClassic;
 
-            if (entry is null || !entry.IsInstalled || entry.IsBusy)
+            if (entry is null || !entry.IsInstalled || entry.IsBusy || _classicBusyCodes.Count > 0)
                 return;
 
             string message = String.Format(Strings.Menu_Manager_Classic_DeleteConfirm, entry.Name, entry.SizeText);
@@ -798,6 +916,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
 
             entry.IsBusy = true;
+            _classicBusyCodes.Add(entry.Code);
 
             try
             {
@@ -813,7 +932,7 @@ namespace Seastrap.UI.ViewModels.Settings
             }
             finally
             {
-                entry.IsBusy = false;
+                ClearClassicBusy(entry);
             }
         }
 
@@ -1111,6 +1230,8 @@ namespace Seastrap.UI.ViewModels.Settings
                     bool shared = product != ManagerProduct.Vng && dir.HasPlayer && dir.HasStudio;
                     string exePath = Path.Combine(dir.Path, usePlayerExe ? "RobloxPlayerBeta.exe" : "RobloxStudioBeta.exe");
 
+                    bool incomplete = IsIncompleteInstall(dir.Path, usePlayerExe);
+
                     entries.Add(new ManagerInstallEntryViewModel
                     {
                         Product = product,
@@ -1121,12 +1242,35 @@ namespace Seastrap.UI.ViewModels.Settings
                         IsInstalled = true,
                         IsCurrent = isCurrent,
                         IsSharedFolder = shared,
-                        Status = isCurrent ? ManagerInstallStatus.Current : ManagerInstallStatus.Installed,
+                        Status = incomplete ? ManagerInstallStatus.Broken : isCurrent ? ManagerInstallStatus.Current : ManagerInstallStatus.Installed,
                         SizeText = Strings.Menu_Manager_CalculatingSize,
                         ImagePath = imagePath,
                         PosterIcon = GetPosterIcon(product, exePath),
                         ProcessName = processName,
                         FileVersionText = GetFileVersionText(exePath)
+                    });
+                }
+
+                if (!String.IsNullOrEmpty(currentGuid)
+                    && !entries.Any(x => x.Product == product && String.Equals(x.VersionGuid, currentGuid, StringComparison.OrdinalIgnoreCase)))
+                {
+                    any = true;
+                    entries.Add(new ManagerInstallEntryViewModel
+                    {
+                        Product = product,
+                        ProductName = productName,
+                        Description = description,
+                        VersionGuid = currentGuid,
+                        DirectoryPath = Path.Combine(rootPath, currentGuid),
+                        IsInstalled = true,
+                        IsCurrent = true,
+                        IsSharedFolder = false,
+                        Status = ManagerInstallStatus.Broken,
+                        SizeText = String.Empty,
+                        ImagePath = imagePath,
+                        PosterIcon = GetFallbackIcon(product),
+                        ProcessName = processName,
+                        FileVersionText = String.Empty
                     });
                 }
 
@@ -1161,6 +1305,32 @@ namespace Seastrap.UI.ViewModels.Settings
                 .ThenByDescending(x => x.IsCurrent)
                 .ThenBy(x => Path.GetFileName(x.DirectoryPath), StringComparer.OrdinalIgnoreCase)
                 .ToList();
+        }
+
+        private static bool IsIncompleteInstall(string directory, bool player)
+        {
+            try
+            {
+                if (!File.Exists(Path.Combine(directory, "AppSettings.xml")))
+                    return true;
+
+                string content = Path.Combine(directory, "content");
+                if (!Directory.Exists(content) || !Directory.EnumerateFileSystemEntries(content).Any())
+                    return true;
+
+                if (player)
+                {
+                    string platform = Path.Combine(directory, "PlatformContent", "pc");
+                    if (!Directory.Exists(platform) || !Directory.EnumerateFileSystemEntries(platform).Any())
+                        return true;
+                }
+
+                return false;
+            }
+            catch
+            {
+                return true;
+            }
         }
 
         private void ApplyFilter()
@@ -1294,7 +1464,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task CheckUpdatesAsync()
         {
-            foreach (var entry in _allInstalls.Where(x => x.IsInstalled && x.IsCurrent).ToList())
+            foreach (var entry in _allInstalls.Where(x => x.IsInstalled && x.IsCurrent && x.Status != ManagerInstallStatus.Broken).ToList())
             {
                 entry.Status = ManagerInstallStatus.Checking;
 
@@ -1348,7 +1518,7 @@ namespace Seastrap.UI.ViewModels.Settings
             string path = $"/v2/client-version/{binaryType}";
 
             if (!String.Equals(channel, "production", StringComparison.OrdinalIgnoreCase))
-                path += $"/channel/{channel}";
+                path += $"/channel/{Uri.EscapeDataString(channel)}";
 
             try
             {
@@ -1387,7 +1557,7 @@ namespace Seastrap.UI.ViewModels.Settings
             try
             {
                 Directory.CreateDirectory(Paths.Versions);
-                Process.Start("explorer.exe", Paths.Versions);
+                Process.Start("explorer.exe", $"\"{Paths.Versions}\"");
             }
             catch (Exception ex)
             {
@@ -1411,7 +1581,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (!Directory.Exists(path))
                     throw new DirectoryNotFoundException(path);
 
-                Process.Start("explorer.exe", path);
+                Process.Start("explorer.exe", $"\"{path}\"");
             }
             catch (Exception ex)
             {
@@ -1532,7 +1702,7 @@ namespace Seastrap.UI.ViewModels.Settings
                         // clearing read-only attributes is best effort
                     }
 
-                    Directory.Delete(path, true);
+                    await Task.Run(() => Directory.Delete(path, true));
                     deleted = true;
                 }
                 catch (Exception ex)
@@ -1554,9 +1724,21 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            ClearStateForGuid(() => App.PlayerState, folderName);
-            ClearStateForGuid(() => App.StudioState, folderName);
-            ClearStateForGuid(() => App.VngState, folderName);
+            // Only clear the state of the product that owned this folder:
+            // VNG can share the regular player's GUID, and clearing every
+            // state by GUID would wipe the other product's install record.
+            if (entry.Product == ManagerProduct.Vng)
+                ClearStateForGuid(() => App.VngState, folderName);
+            else if (entry.Product == ManagerProduct.Studio)
+                ClearStateForGuid(() => App.StudioState, folderName);
+            else
+                ClearStateForGuid(() => App.PlayerState, folderName);
+
+            if (entry.IsSharedFolder)
+            {
+                ClearStateForGuid(() => App.PlayerState, folderName);
+                ClearStateForGuid(() => App.StudioState, folderName);
+            }
 
             Load();
         }
@@ -1571,6 +1753,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 {
                     state.Prop.VersionGuid = String.Empty;
                     state.Prop.PackageHashes.Clear();
+                    state.Prop.ModManifest.Clear();
                     state.Prop.Size = 0;
                     state.Save();
                 }

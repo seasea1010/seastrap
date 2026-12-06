@@ -188,7 +188,7 @@ namespace Seastrap.Integrations
                 {
                     Match match = Regex.Match(logMessage, GameJoiningEntryPattern);
 
-                    if (match.Groups.Count != 4)
+                    if (!match.Success || match.Groups.Count != 4)
                     {
                         App.Logger.WriteLine(LOG_IDENT, $"Failed to assert format for game join entry");
                         App.Logger.WriteLine(LOG_IDENT, logMessage);
@@ -226,7 +226,7 @@ namespace Seastrap.Integrations
                 {
                     var match = Regex.Match(logMessage, GameJoiningUniversePattern);
 
-                    if (match.Groups.Count != 3)
+                    if (!match.Success || match.Groups.Count != 3)
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Failed to assert format for game join universe entry");
                         App.Logger.WriteLine(LOG_IDENT, logMessage);
@@ -238,7 +238,7 @@ namespace Seastrap.Integrations
 
                     var loadTimeMatch = Regex.Match(logMessage, GameJoinReferralPattern);
 
-                    if (loadTimeMatch.Groups.Count == 2)
+                    if (loadTimeMatch.Success && loadTimeMatch.Groups.Count == 2)
                     {
                         string referral = loadTimeMatch.Groups[1].Value;
 
@@ -258,7 +258,7 @@ namespace Seastrap.Integrations
                 {
                     var match = Regex.Match(logMessage, GameJoiningUDMUXPattern);
 
-                    if (match.Groups.Count != 3 || match.Groups[2].Value != Data.MachineAddress)
+                    if (!match.Success || match.Groups.Count != 3 || match.Groups[2].Value != Data.MachineAddress)
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Failed to assert format for game join UDMUX entry");
                         App.Logger.WriteLine(LOG_IDENT, logMessage);
@@ -320,7 +320,7 @@ namespace Seastrap.Integrations
                 {
                     var match = Regex.Match(logMessage, GameMessageEntryPattern);
 
-                    if (match.Groups.Count != 2)
+                    if (!match.Success || match.Groups.Count != 2)
                     {
                         App.Logger.WriteLine(LOG_IDENT, $"Failed to assert format for RPC message entry");
                         App.Logger.WriteLine(LOG_IDENT, logMessage);

@@ -348,8 +348,8 @@ namespace Seastrap.UI.ViewModels.Settings
                     };
 
                     // an export is something the user may hand to someone
-                    // for support: never include the stored auto-update
-                    // password (even vault-protected, it is a credential
+                    // for support: never include stored credentials such as the auto-update
+                    // password or GitHub API key (even vault-protected, it is a credential
                     // blob bound to this machine). Swap the settings file
                     // for a sanitized copy, and leave the settings out
                     // entirely if that copy cannot be made.
@@ -415,6 +415,7 @@ namespace Seastrap.UI.ViewModels.Settings
                     return null;
 
                 node.Remove("AutoUpdatePassword");
+                node.Remove("GithubApiToken");
 
                 string directory = Path.Combine(Path.GetTempPath(), $"tide-export-{Guid.NewGuid():N}");
                 Directory.CreateDirectory(directory);

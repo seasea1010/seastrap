@@ -174,6 +174,9 @@
   <data name="Bootstrapper.Status.InstallingWebView2" xml:space="preserve">
     <value>WebView2をインストール中です。しばらくお待ち下さい...</value>
   </data>
+  <data name="Bootstrapper.Status.RepairingIncomplete" xml:space="preserve">
+    <value>不完全な{product}のインストールを修復中...</value>
+  </data>
   <data name="Bootstrapper.Status.Starting" xml:space="preserve">
     <value>{product}を開始中...</value>
     <comment>"Starting Roblox" or "Starting Roblox Studio"</comment>
@@ -1178,6 +1181,12 @@
   <data name="Menu.Manager.Reinstall" xml:space="preserve">
     <value>再インストール</value>
   </data>
+  <data name="Menu.Manager.Repair" xml:space="preserve">
+    <value>再インストール / 修復</value>
+  </data>
+  <data name="Menu.Manager.StatusBroken" xml:space="preserve">
+    <value>インストールが不完全です — 修復をおすすめします</value>
+  </data>
   <data name="Menu.Manager.Update" xml:space="preserve">
     <value>更新</value>
   </data>
@@ -1300,7 +1309,7 @@
     <value>クラシックのサーバーがすぐに終了しました。古いクライアントでは Visual C++ 2005 ランタイムが必要な場合があります。</value>
   </data>
   <data name="Menu.Manager.Classic.LoadFailedRateLimit" xml:space="preserve">
-    <value>GitHub のアクセス制限中です。しばらくしてから再試行してください</value>
+    <value>GitHub のアクセス制限中です。しばらくしてから再試行するか、下のGitHub APIキーを追加して制限を緩和してください。</value>
   </data>
   <data name="Menu.Manager.Classic.LoadFailedNetwork" xml:space="preserve">
     <value>クラシッククライアントの一覧をダウンロードできませんでした。接続を確認して再試行してください</value>
@@ -1316,6 +1325,36 @@
   </data>
   <data name="Menu.Manager.Classic.NoMaps" xml:space="preserve">
     <value>マップなし</value>
+  </data>
+  <data name="Menu.Manager.Classic.LoadFailedInvalidGithubApiKey" xml:space="preserve">
+    <value>保存済みのGitHub APIキーが拒否されたか、認証済みのアクセス制限に達しています。キーを確認して再試行してください。</value>
+  </data>
+  <data name="Menu.Manager.Classic.CachedCatalog" xml:space="preserve">
+    <value>{0}に保存したクラシッククライアント一覧を表示しています。ダウンロード済みクライアントはそのままプレイできます。</value>
+  </data>
+  <data name="Menu.Manager.Classic.LocalOnly" xml:space="preserve">
+    <value>クラシッククライアント一覧を更新できませんでした（{0}）。ダウンロード済みクライアントのみ表示しています。そのままプレイできます。</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.Title" xml:space="preserve">
+    <value>GitHub APIキー（任意）</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.Description" xml:space="preserve">
+    <value>クラシッククライアント一覧で使うGitHub APIの制限を緩和します。このPCに暗号化して保存され、api.github.comにのみ送信されます。</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.Placeholder" xml:space="preserve">
+    <value>個人用アクセストークン</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.Save" xml:space="preserve">
+    <value>キーを保存</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.Clear" xml:space="preserve">
+    <value>キーを削除</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.Configured" xml:space="preserve">
+    <value>GitHub APIキーが保存されています。</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.NotConfigured" xml:space="preserve">
+    <value>GitHub APIキーは保存されていません。</value>
   </data>
   <data name="Menu.Mods.Description" xml:space="preserve">
     <value>RobloxクライアントのModを管理･適用することができます。</value>
@@ -2153,5 +2192,8 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   </data>
   <data name="Dialog.AddAccount.ErrorNetwork" xml:space="preserve">
     <value>Roblox へ接続できませんでした。ネット接続を確認してから、もう一度試してください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.Newsfeed.Title" xml:space="preserve">
+    <value>ニュースフィードを表示</value>
   </data>
 </root>

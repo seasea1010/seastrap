@@ -17,6 +17,13 @@ namespace Seastrap.Extensions
                 try
                 {
                     response = await client.GetAsync(url, token);
+
+                    if (response.IsSuccessStatusCode || i == retries
+                        || ((int)response.StatusCode != 429 && (int)response.StatusCode < 500))
+                        return response;
+
+                    response.Dispose();
+                    await Task.Delay(500 * i, token);
                 }
                 catch (TaskCanceledException)
                 {
@@ -43,6 +50,13 @@ namespace Seastrap.Extensions
                 try
                 {
                     response = await client.PostAsync(url, content, token);
+
+                    if (response.IsSuccessStatusCode || i == retries
+                        || ((int)response.StatusCode != 429 && (int)response.StatusCode < 500))
+                        return response;
+
+                    response.Dispose();
+                    await Task.Delay(500 * i, token);
                 }
                 catch (TaskCanceledException)
                 {
@@ -62,7 +76,7 @@ namespace Seastrap.Extensions
 
         public static async Task<T?> GetFromJsonWithRetriesAsync<T>(this HttpClient client, string url, int retries, CancellationToken token) where T : class
         {
-            HttpResponseMessage response = await GetWithRetriesAsync(client, url, retries, token);
+            using HttpResponseMessage response = await GetWithRetriesAsync(client, url, retries, token);
             response.EnsureSuccessStatusCode();
 
             using var stream = await response.Content.ReadAsStreamAsync(token);
@@ -71,7 +85,7 @@ namespace Seastrap.Extensions
 
         public static async Task<T?> PostFromJsonWithRetriesAsync<T>(this HttpClient client, string url, HttpContent? content, int retries, CancellationToken token) where T : class
         {
-            HttpResponseMessage response = await PostWithRetriesAsync(client, url, content, retries, token);
+            using HttpResponseMessage response = await PostWithRetriesAsync(client, url, content, retries, token);
             response.EnsureSuccessStatusCode();
 
             using var stream = await response.Content.ReadAsStreamAsync(token);
