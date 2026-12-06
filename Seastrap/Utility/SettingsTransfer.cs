@@ -134,8 +134,13 @@ namespace Seastrap.Utility
 
             if (voidstrap)
             {
+                // Voidstrap keeps its live settings in a Config subfolder
+                // (confirmed on a real install); the flat locations are
+                // kept as fallbacks for other versions.
                 return new[]
                 {
+                    Path.Combine(localAppData, "Voidstrap", "Config", "AppSettings.json"),
+                    Path.Combine(localAppData, "Voidstrap", "Config", "Settings.json"),
                     Path.Combine(localAppData, "Voidstrap", "Settings.json"),
                     Path.Combine(localAppData, "Voidstrap", "AppSettings.json")
                 };
