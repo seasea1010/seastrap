@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
@@ -190,10 +190,10 @@ namespace Seastrap.Utility
                 objReference = GetString(root, "obj");
                 mtlReference = GetString(root, "mtl");
 
-                if (root.TryGetProperty("textures", out JsonElement textures)
-                    && textures.ValueKind == JsonValueKind.Array)
+                if (root.TryGetProperty("textures", out JsonElement texturesElement)
+                    && texturesElement.ValueKind == JsonValueKind.Array)
                 {
-                    foreach (JsonElement texture in textures.EnumerateArray())
+                    foreach (JsonElement texture in texturesElement.EnumerateArray())
                     {
                         string? reference = texture.ValueKind == JsonValueKind.String
                             ? texture.GetString()

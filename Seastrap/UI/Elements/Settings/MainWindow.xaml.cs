@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -348,10 +348,10 @@ namespace Seastrap.UI.Elements.Settings
             if (item.PageType is null || item.Tag is not string tag)
                 return;
 
-            var menuItem = new MenuItem();
+            var menuItem = new System.Windows.Controls.MenuItem();
             menuItem.Click += (_, _) => TogglePin(tag);
 
-            var menu = new ContextMenu();
+            var menu = new System.Windows.Controls.ContextMenu();
             menu.Items.Add(menuItem);
             menu.Opened += (_, _) =>
                 menuItem.Header = App.Settings.Prop.PinnedSettingsPages.Contains(tag)

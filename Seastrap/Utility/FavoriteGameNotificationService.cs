@@ -1,4 +1,4 @@
-namespace Seastrap.Utility
+﻿namespace Seastrap.Utility
 {
     /// <summary>
     /// Settings snapshot for <see cref="FavoriteGameNotificationService"/>,
@@ -603,7 +603,7 @@ namespace Seastrap.Utility
                 entry.EventCheckFailedUtc = null;
                 entry.LastEventCheckUtc = now;
 
-                var events = ParseEvents(document.GetValueOrDefault());
+                var events = ParseEvents(document);
                 bool firstEventCheck = entry.KnownEventIds is null;
                 var known = new HashSet<string>(entry.KnownEventIds ?? new List<string>(), StringComparer.Ordinal);
 

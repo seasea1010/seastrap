@@ -1,4 +1,4 @@
-using System.Net.NetworkInformation;
+﻿using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -1661,8 +1661,8 @@ namespace Seastrap.Utility
         {
             var battery = new BatterySpecs();
 
-            if (!Safe(() => GetSystemPowerStatus(out var s) ? s : (SYSTEM_POWER_STATUS?)null, null)
-                    is SYSTEM_POWER_STATUS status)
+            if (Safe(() => GetSystemPowerStatus(out var s) ? s : (SYSTEM_POWER_STATUS?)null, null)
+                    is not SYSTEM_POWER_STATUS status)
             {
                 return battery;
             }

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -242,10 +242,10 @@ namespace Seastrap.UI.ViewModels.Settings
         public ObservableCollection<ProfileGameEntryViewModel> FavoriteGames { get; } = new();
         public ObservableCollection<string> UsernameHistory { get; } = new();
 
-        public ICommand RefreshCommand => new RelayCommand(() => Refresh(forceRefresh: true));
-        public ICommand OpenProfileCommand => new RelayCommand(OpenProfile);
-        public ICommand ShowAvatar2DCommand => new RelayCommand(() => SetAvatarDisplayMode(use3D: false));
-        public ICommand ShowAvatar3DCommand => new RelayCommand(() => SetAvatarDisplayMode(use3D: true));
+        public ICommand RefreshCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => Refresh(forceRefresh: true));
+        public ICommand OpenProfileCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(OpenProfile);
+        public ICommand ShowAvatar2DCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => SetAvatarDisplayMode(use3D: false));
+        public ICommand ShowAvatar3DCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => SetAvatarDisplayMode(use3D: true));
 
         private bool _isLoading;
         private bool _hasProfile;
