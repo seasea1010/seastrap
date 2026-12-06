@@ -9,7 +9,7 @@ namespace Seastrap.UI.ViewModels.Settings
     {
         public ICommand OpenAboutCommand => new RelayCommand(OpenAbout);
         
-        public ICommand SaveSettingsCommand => new RelayCommand(SaveSettings);
+        public ICommand SaveSettingsCommand => new RelayCommand(() => SaveSettings());
         
         public ICommand SaveAndLaunchCommand => new RelayCommand(SaveAndLaunch);
         
