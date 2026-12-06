@@ -12,8 +12,14 @@
       mc:Ignorable="d" 
       d:DesignHeight="600" d:DesignWidth="800"
       Title="BehaviourPage"
-      Scrollable="True">
+      Scrollable="True"
+      AllowDrop="True"
+      DragEnter="Page_DragEnter"
+      DragOver="Page_DragOver"
+      DragLeave="Page_DragLeave"
+      Drop="Page_Drop">
 
+    <Grid>
     <StackPanel Margin="0,0,14,14">
         <TextBlock Margin="0,0,0,8" Text="{x:Static resources:Strings.Menu_Bloxstrap_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
@@ -121,7 +127,21 @@
                     <ui:Button Margin="0,0,8,8" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_ImportFromBloxstrap}" Command="{Binding ImportFromBloxstrapCommand}" />
                     <ui:Button Margin="0,0,8,8" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_ImportFromVoidstrap}" Command="{Binding ImportFromVoidstrapCommand}" />
                 </WrapPanel>
+
+                <TextBlock FontSize="12" Text="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_DropHint}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
         </ui:Card>
     </StackPanel>
+
+    <!-- Shown while a file is dragged over the page; never hit-testable
+         so it cannot interfere with the controls underneath -->
+    <Border x:Name="DropOverlay" Visibility="Collapsed" IsHitTestVisible="False"
+            Margin="0,0,14,14" CornerRadius="8" BorderThickness="2"
+            BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+            Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                   FontSize="16" TextWrapping="Wrap" TextAlignment="Center"
+                   Text="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_DropOverlay}" />
+    </Border>
+    </Grid>
 </ui:UiPage>

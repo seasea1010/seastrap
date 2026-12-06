@@ -457,6 +457,18 @@ namespace Seastrap.UI.ViewModels.Settings
             ImportSettingsFrom(dialog.FileName, Path.GetFileName(dialog.FileName));
         }
 
+        /// <summary>
+        /// Import a settings JSON file dropped onto the Tide settings
+        /// page. Goes through the exact same pipeline as the
+        /// file-picker import: validation, confirmation before
+        /// applying, secrets never overwritten, applied/skipped
+        /// summary, UI refresh and the normal save path.
+        /// </summary>
+        public void ImportDroppedSettingsFile(string path)
+        {
+            ImportSettingsFrom(path, Path.GetFileName(path));
+        }
+
         private void ImportFromForeignLauncher(bool voidstrap)
         {
             string appName = voidstrap ? "Voidstrap" : "Bloxstrap";
@@ -491,13 +503,19 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            if (plan.ImportedKeys.Count == 0)
+            if (plan.ImportedKeys.Count == 0 && plan.FastFlags.Count == 0)
             {
                 Frontend.ShowMessageBox(
-                    string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_NothingImported, plan.SkippedKeys.Count),
+                    string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_NothingImported,
+                        plan.SkippedKeys.Count + plan.SkippedFastFlagKeys.Count),
                     MessageBoxImage.Warning);
                 return;
             }
+
+            string fastFlagNote = plan.HasFastFlagsSection
+                ? "\n\n" + string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_FastFlagsNote,
+                    plan.FastFlags.Count, plan.SkippedFastFlagKeys.Count)
+                : "";
 
             // nothing is applied until the user confirms; stored secrets
             // are never overwritten by an import either way
@@ -506,7 +524,7 @@ namespace Seastrap.UI.ViewModels.Settings
                     Strings.Menu_Bloxstrap_SettingsTransfer_ConfirmMessage,
                     sourceDisplayName,
                     plan.ImportedKeys.Count,
-                    plan.SkippedKeys.Count),
+                    plan.SkippedKeys.Count) + fastFlagNote,
                 MessageBoxImage.Question,
                 MessageBoxButton.YesNo,
                 MessageBoxResult.No);
@@ -521,6 +539,19 @@ namespace Seastrap.UI.ViewModels.Settings
                 SettingsTransfer.ApplyTo(App.Settings.Prop, plan.Merged);
                 App.Settings.Save();
                 saved = App.Settings.LastSaveSucceeded;
+
+                // wrapper exports can carry FastFlags; they were
+                // validated in PrepareImport, so apply them through
+                // the normal flag store and persist immediately, the
+                // same way the settings above are persisted
+                if (plan.FastFlags.Count > 0)
+                {
+                    foreach (var flag in plan.FastFlags)
+                        App.FastFlags.SetValue(flag.Key, flag.Value);
+
+                    App.FastFlags.Save();
+                    saved = saved && App.FastFlags.LastSaveSucceeded;
+                }
             }
             catch (Exception ex)
             {
@@ -543,7 +574,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 string.Format(
                     Strings.Menu_Bloxstrap_SettingsTransfer_ResultMessage,
                     plan.ImportedKeys.Count,
-                    plan.SkippedKeys.Count) + "\n\n" + Strings.Menu_Bloxstrap_SettingsTransfer_RestartNote,
+                    plan.SkippedKeys.Count) + fastFlagNote
+                    + "\n\n" + Strings.Menu_Bloxstrap_SettingsTransfer_RestartNote,
                 MessageBoxImage.Information);
         }
 

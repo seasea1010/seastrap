@@ -2295,10 +2295,25 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   <data name="Menu.Bloxstrap.SettingsTransfer.ResultMessage" xml:space="preserve">
     <value>設定を読み込みました：{0} 件を適用、{1} 件をスキップ。</value>
   </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.FastFlagsNote" xml:space="preserve">
+    <value>FastFlag：{0} 件を適用、{1} 件をスキップ（不正な名前・値）。</value>
+  </data>
   <data name="Menu.Bloxstrap.SettingsTransfer.RestartNote" xml:space="preserve">
     <value>言語やテーマなど、一部の変更は Tide の再起動後に反映されます。</value>
   </data>
   <data name="Menu.Bloxstrap.SettingsTransfer.SaveFailed" xml:space="preserve">
     <value>読み込んだ設定をディスクへ保存できなかったため、Tide を閉じると失われます。Tide のフォルダへ書き込めるか確認して、もう一度読み込んでください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.DropHint" xml:space="preserve">
+    <value>設定 JSON ファイルをこのページへドラッグ＆ドロップしても読み込めます。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.DropOverlay" xml:space="preserve">
+    <value>設定 JSON ファイルをドロップして読み込む</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.DropMultipleFiles" xml:space="preserve">
+    <value>設定 JSON ファイルは1つだけドロップしてください。何も変更していません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.DropNotJsonFile" xml:space="preserve">
+    <value>この方法で読み込めるのは設定 JSON ファイル（.json）だけです。何も変更していません。</value>
   </data>
 </root>

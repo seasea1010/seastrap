@@ -6182,6 +6182,12 @@ public static string Dialog_AddAccount_InvalidCookie {
             }
         }
 
+        public static string Menu_Bloxstrap_SettingsTransfer_FastFlagsNote {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.FastFlagsNote", resourceCulture);
+            }
+        }
+
         public static string Menu_Bloxstrap_SettingsTransfer_RestartNote {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.RestartNote", resourceCulture);
@@ -6191,6 +6197,30 @@ public static string Dialog_AddAccount_InvalidCookie {
         public static string Menu_Bloxstrap_SettingsTransfer_SaveFailed {
             get {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.SaveFailed", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_DropHint {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.DropHint", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_DropOverlay {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.DropOverlay", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_DropMultipleFiles {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.DropMultipleFiles", resourceCulture);
+            }
+        }
+
+        public static string Menu_Bloxstrap_SettingsTransfer_DropNotJsonFile {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.DropNotJsonFile", resourceCulture);
             }
         }
 

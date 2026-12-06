@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Seastrap.Utility
 {
@@ -9,7 +10,9 @@ namespace Seastrap.Utility
     /// standalone JSON file, plus direct import from a Bloxstrap or
     /// Voidstrap install. All three launchers share the Bloxstrap lineage,
     /// so most keys have identical names and shapes; anything Tide does
-    /// not recognise is skipped rather than guessed at.
+    /// not recognise is skipped rather than guessed at. Wrapper exports
+    /// ({ "FormatVersion": 1, "Settings": { ... }, "FastFlags": { ... } })
+    /// are unwrapped and their FastFlags validated like manual edits.
     ///
     /// Safety rules, enforced here so no caller can bypass them:
     /// - Stored secrets never travel. AutoUpdatePassword and
@@ -43,6 +46,14 @@ namespace Seastrap.Utility
         private const int MaxStringLength = 4096;
         private const int MaxTitleLength = 256;
         private const int MaxCustomIntegrations = 64;
+        private const int MaxImportedFastFlags = 1024;
+
+        // wrapper export shape used by other launchers (e.g. a Voidstrap
+        // settings export): { "FormatVersion": 1, "Settings": { ... },
+        // "FastFlags": { ... } } instead of a flat settings object
+        private const string WrapperSettingsKey = "Settings";
+        private const string WrapperFastFlagsKey = "FastFlags";
+        private const string WrapperFormatVersionKey = "FormatVersion";
 
         /// <summary>
         /// Keys that must never be exported or imported. The first two
@@ -83,11 +94,29 @@ namespace Seastrap.Utility
             public IReadOnlyList<string> ImportedKeys { get; }
             public IReadOnlyList<string> SkippedKeys { get; }
 
-            public ImportPlan(Settings merged, List<string> importedKeys, List<string> skippedKeys)
+            /// <summary>
+            /// Validated FastFlags from a wrapper export's "FastFlags"
+            /// section, ready to apply through FastFlagManager.SetValue.
+            /// Empty for flat settings files.
+            /// </summary>
+            public IReadOnlyDictionary<string, string> FastFlags { get; }
+
+            /// <summary>FastFlag names rejected by validation.</summary>
+            public IReadOnlyList<string> SkippedFastFlagKeys { get; }
+
+            /// <summary>True when the source had a "FastFlags" section at all.</summary>
+            public bool HasFastFlagsSection { get; }
+
+            public ImportPlan(Settings merged, List<string> importedKeys, List<string> skippedKeys,
+                Dictionary<string, string>? fastFlags = null, List<string>? skippedFastFlagKeys = null,
+                bool hasFastFlagsSection = false)
             {
                 Merged = merged;
                 ImportedKeys = importedKeys;
                 SkippedKeys = skippedKeys;
+                FastFlags = fastFlags ?? new Dictionary<string, string>();
+                SkippedFastFlagKeys = skippedFastFlagKeys ?? new List<string>();
+                HasFastFlagsSection = hasFastFlagsSection;
             }
         }
 
@@ -182,11 +211,55 @@ namespace Seastrap.Utility
                 .Where(x => x.CanWrite)
                 .ToDictionary(x => x.Name, StringComparer.Ordinal);
 
+            // wrapper exports nest the settings under a "Settings"
+            // object next to "FormatVersion"/"FastFlags"; unwrap those
+            // so the inner object goes through the exact same
+            // validation as a flat file. A flat file that merely has a
+            // stray "Settings" key alongside recognisable settings keys
+            // (and no wrapper markers) keeps the old flat behaviour.
+            JsonObject effectiveSource = source;
+            var fastFlags = new Dictionary<string, string>(StringComparer.Ordinal);
+            var skippedFastFlagKeys = new List<string>();
+            bool hasFastFlagsSection = false;
+
+            if (source[WrapperSettingsKey] is JsonObject innerSettings
+                && (source.ContainsKey(WrapperFormatVersionKey)
+                    || source.ContainsKey(WrapperFastFlagsKey)
+                    || !source.Any(x => properties.ContainsKey(x.Key) || KeyAliases.ContainsKey(x.Key))))
+            {
+                effectiveSource = innerSettings;
+
+                foreach (var entry in source)
+                {
+                    if (entry.Key == WrapperSettingsKey || entry.Key == WrapperFormatVersionKey
+                        || entry.Key == ExportMarkerKey || entry.Key == ExportedAtKey)
+                        continue;
+
+                    if (entry.Key == WrapperFastFlagsKey)
+                    {
+                        hasFastFlagsSection = true;
+
+                        if (entry.Value is JsonObject fastFlagObject)
+                            ParseWrapperFastFlags(fastFlagObject, fastFlags, skippedFastFlagKeys);
+                        else
+                            skippedKeys.Add(entry.Key);
+
+                        continue;
+                    }
+
+                    // unknown wrapper section: nothing Tide can apply
+                    skippedKeys.Add(entry.Key);
+                }
+
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Unwrapped wrapper settings export: {innerSettings.Count} inner keys, {fastFlags.Count} FastFlags accepted, {skippedFastFlagKeys.Count} FastFlags skipped");
+            }
+
             // canonical keys win over aliases for the same target, so
             // resolve every source key to its target first
             var resolved = new Dictionary<string, (string SourceKey, JsonNode? Value)>(StringComparer.Ordinal);
 
-            foreach (var entry in source)
+            foreach (var entry in effectiveSource)
             {
                 string key = entry.Key;
 
@@ -252,11 +325,95 @@ namespace Seastrap.Utility
 
             ApplyImportFallbacks(merged, importedKeys);
 
-            App.Logger.WriteLine(LOG_IDENT, $"Prepared settings import: {importedKeys.Count} imported, {skippedKeys.Count} skipped");
+            App.Logger.WriteLine(LOG_IDENT, $"Prepared settings import: {importedKeys.Count} imported, {skippedKeys.Count} skipped, {fastFlags.Count} FastFlags, {skippedFastFlagKeys.Count} FastFlags skipped");
             if (skippedKeys.Count > 0)
                 App.Logger.WriteLine(LOG_IDENT, $"Skipped keys: {String.Join(", ", skippedKeys)}");
+            if (skippedFastFlagKeys.Count > 0)
+                App.Logger.WriteLine(LOG_IDENT, $"Skipped FastFlags: {String.Join(", ", skippedFastFlagKeys)}");
 
-            return new ImportPlan(merged, importedKeys, skippedKeys);
+            return new ImportPlan(merged, importedKeys, skippedKeys, fastFlags, skippedFastFlagKeys, hasFastFlagsSection);
+        }
+
+        // same name prefixes the FastFlag editor accepts
+        private static readonly string[] ValidFastFlagPrefixes =
+        {
+            "FFlag", "DFFlag", "SFFlag", "FInt", "DFInt", "SFInt",
+            "FString", "DFString", "SFString", "FLog", "DFLog"
+        };
+
+        private static readonly Regex BoolFilterPattern = new(@"^(?:true|false)(;[\d]{1,})+$", RegexOptions.IgnoreCase);
+        private static readonly Regex IntFilterPattern = new(@"^([\d]{1,})?(;[\d]{1,})+$", RegexOptions.IgnoreCase);
+        private static readonly Regex StringFilterPattern = new(@"^[^;]*(;[\d]{1,})+$", RegexOptions.IgnoreCase);
+
+        /// <summary>
+        /// Validate a wrapper export's "FastFlags" section with the
+        /// same rules as manual FastFlag editing (editor page): known
+        /// name prefix, word characters only, and a value shape that
+        /// matches the flag type. Accepted flags are returned ready
+        /// for FastFlagManager.SetValue; anything else is counted as
+        /// skipped, never applied.
+        /// </summary>
+        private static void ParseWrapperFastFlags(JsonObject source,
+            Dictionary<string, string> accepted, List<string> skippedKeys)
+        {
+            foreach (var entry in source)
+            {
+                string name = entry.Key;
+
+                // values are stored as strings; accept the same JSON
+                // shapes the FastFlags page import accepts
+                string? value = entry.Value switch
+                {
+                    JsonValue jsonValue when jsonValue.TryGetValue<string>(out string text) => text,
+                    JsonValue jsonValue when jsonValue.TryGetValue<bool>(out bool flag) => flag ? "True" : "False",
+                    JsonValue jsonValue when jsonValue.TryGetValue<long>(out long integer) => integer.ToString(CultureInfo.InvariantCulture),
+                    JsonValue jsonValue when jsonValue.TryGetValue<double>(out double number) => number.ToString(CultureInfo.InvariantCulture),
+                    _ => null
+                };
+
+                if (value is null || value.Length > MaxStringLength
+                    || accepted.Count >= MaxImportedFastFlags
+                    || !IsValidFastFlag(name, value))
+                {
+                    skippedKeys.Add(name);
+                    continue;
+                }
+
+                accepted[name] = value;
+            }
+        }
+
+        private static bool IsValidFastFlag(string name, string value)
+        {
+            if (!ValidFastFlagPrefixes.Any(name.StartsWith))
+                return false;
+
+            if (!name.All(x => char.IsLetterOrDigit(x) || x == '_'))
+                return false;
+
+            if (name.EndsWith("_PlaceFilter") || name.EndsWith("_DataCenterFilter"))
+            {
+                if (name.StartsWith("FFlag") || name.StartsWith("DFFlag") || name.StartsWith("SFFlag"))
+                    return BoolFilterPattern.IsMatch(value);
+                if (name.StartsWith("FInt") || name.StartsWith("DFInt") || name.StartsWith("SFInt"))
+                    return IntFilterPattern.IsMatch(value);
+                if (name.StartsWith("FString") || name.StartsWith("DFString") || name.StartsWith("SFString")
+                    || name.StartsWith("FLog") || name.StartsWith("DFLog"))
+                    return StringFilterPattern.IsMatch(value);
+
+                return false;
+            }
+
+            if ((name.StartsWith("FInt") || name.StartsWith("DFInt") || name.StartsWith("SFInt"))
+                && !Int32.TryParse(value, out _))
+                return false;
+
+            if ((name.StartsWith("FFlag") || name.StartsWith("DFFlag") || name.StartsWith("SFFlag"))
+                && !String.Equals(value, "true", StringComparison.OrdinalIgnoreCase)
+                && !String.Equals(value, "false", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return true;
         }
 
         /// <summary>

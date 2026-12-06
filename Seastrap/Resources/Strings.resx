@@ -2286,10 +2286,25 @@ Defaulting to {1}.</value>
   <data name="Menu.Bloxstrap.SettingsTransfer.ResultMessage" xml:space="preserve">
     <value>Settings imported: {0} applied, {1} skipped.</value>
   </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.FastFlagsNote" xml:space="preserve">
+    <value>FastFlags: {0} applied, {1} skipped (invalid name or value).</value>
+  </data>
   <data name="Menu.Bloxstrap.SettingsTransfer.RestartNote" xml:space="preserve">
     <value>Some changes (such as language and theme) take effect after restarting Tide.</value>
   </data>
   <data name="Menu.Bloxstrap.SettingsTransfer.SaveFailed" xml:space="preserve">
     <value>The imported settings could not be saved to disk, so they will be lost when Tide closes. Check that the Tide folder is writable and try the import again.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.DropHint" xml:space="preserve">
+    <value>You can also drag and drop a settings JSON file onto this page to import it.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.DropOverlay" xml:space="preserve">
+    <value>Drop the settings JSON file to import it</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.DropMultipleFiles" xml:space="preserve">
+    <value>Please drop a single settings JSON file. Nothing was changed.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.DropNotJsonFile" xml:space="preserve">
+    <value>Only a settings JSON file (.json) can be imported this way. Nothing was changed.</value>
   </data>
 </root>
