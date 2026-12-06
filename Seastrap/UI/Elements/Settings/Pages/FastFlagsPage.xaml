@@ -121,5 +121,7 @@
                 <TextBlock Margin="0,2,0,0" FontSize="12" Text="{x:Static resources:Strings.Menu_FastFlags_Editor_Description}" Padding="0,0,16,0"  Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             </StackPanel>
         </ui:CardAction>
+
+        <controls:PerGameFastFlagsControl Margin="0,24,0,0" MinHeight="640" />
     </StackPanel>
 </ui:UiPage>

@@ -6,8 +6,6 @@ using System.Windows.Media.Imaging;
 
 using CommunityToolkit.Mvvm.Input;
 
-using Microsoft.Win32;
-
 namespace Seastrap.UI.ViewModels.Settings
 {
     public enum ManagerProduct
@@ -248,6 +246,25 @@ namespace Seastrap.UI.ViewModels.Settings
             : Strings.Menu_Manager_Classic_StatusNotInstalled;
     }
 
+    /// <summary>
+    /// One old (non-current) version folder in the disk-usage section,
+    /// with the reason it is safe to delete or must be kept.
+    /// </summary>
+    public class DiskOldVersionEntryViewModel : NotifyPropertyChangedViewModel
+    {
+        public string Name { get; set; } = String.Empty;
+
+        public string RootName { get; set; } = String.Empty;
+
+        public string DetailText { get; set; } = String.Empty;
+
+        public string ReasonText { get; set; } = String.Empty;
+
+        public string SizeText { get; set; } = String.Empty;
+
+        public bool IsSafeToDelete { get; set; }
+    }
+
     public class ManagerFilterOptionViewModel : NotifyPropertyChangedViewModel
     {
         public string Text { get; set; } = String.Empty;
@@ -290,8 +307,17 @@ namespace Seastrap.UI.ViewModels.Settings
         private int _githubAccountRefreshSeq;
         private bool _switchingSelection;
         private readonly HashSet<string> _classicBusyCodes = new(StringComparer.OrdinalIgnoreCase);
+        private VersionDiskScan? _diskScan;
+        private int _diskScanSeq;
+        private bool _isScanningDisk;
+        private bool _isCleaningDisk;
+        private bool _isCheckingUpdates;
+        private int _updateCheckSeq;
+        private string _diskStatusText = String.Empty;
 
         public ObservableCollection<ManagerInstallEntryViewModel> FilteredInstalls { get; } = new();
+
+        public ObservableCollection<DiskOldVersionEntryViewModel> OldVersionFolders { get; } = new();
 
         public ObservableCollection<ClassicClientEntryViewModel> ClassicClients { get; } = new();
 
@@ -701,6 +727,325 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
+        /// <summary>
+        /// Unmissable, non-modal banner naming every product with a new
+        /// version available. Empty (collapsed) when everything checked
+        /// is up to date; the per-card badge and the detail pane's
+        /// Update button stay as they were.
+        /// </summary>
+        public string UpdateBannerText
+        {
+            get
+            {
+                var products = _allInstalls
+                    .Where(x => x.Status == ManagerInstallStatus.UpdateAvailable)
+                    .Select(x => x.ProductName)
+                    .Distinct()
+                    .ToList();
+
+                return products.Count == 0
+                    ? String.Empty
+                    : String.Format(Strings.Menu_Manager_UpdateBanner, String.Join(", ", products));
+            }
+        }
+
+        public Visibility UpdateBannerVisibility => String.IsNullOrEmpty(UpdateBannerText) ? Visibility.Collapsed : Visibility.Visible;
+
+        private void RaiseUpdateBanner()
+        {
+            OnPropertyChanged(nameof(UpdateBannerText));
+            OnPropertyChanged(nameof(UpdateBannerVisibility));
+        }
+
+        public ICommand UpdateBannerCommand => new RelayCommand(() =>
+        {
+            var entry = _allInstalls.FirstOrDefault(x => x.Status == ManagerInstallStatus.UpdateAvailable);
+
+            if (entry is not null)
+                SelectAndDeploy(entry);
+        });
+
+        public string DiskVersionsUsageText => DiskRootUsageText(VersionRootKind.Versions);
+
+        public string DiskVngUsageText => DiskRootUsageText(VersionRootKind.VersionsVng);
+
+        private string DiskRootUsageText(VersionRootKind kind)
+        {
+            string rootName = kind == VersionRootKind.VersionsVng ? "Versions-VNG" : "Versions";
+            var root = _diskScan?.Roots.FirstOrDefault(x => x.Kind == kind);
+
+            if (root is null)
+                return String.Format(Strings.Menu_Manager_Disk_RootUsage, rootName, Strings.Menu_Manager_CalculatingSize);
+
+            // A linked root is not traversed, so its usage is unknown
+            // rather than zero; the warning below explains why.
+            string size = root.IsReparsePoint
+                ? "—"
+                : FormatSize(root.TotalBytes) + (root.SizeIsPartial ? "+" : String.Empty);
+
+            return String.Format(Strings.Menu_Manager_Disk_RootUsage, rootName, size);
+        }
+
+        public string DiskOtherKeptText => _diskScan is null || _diskScan.OtherBytes == 0
+            ? String.Empty
+            : String.Format(Strings.Menu_Manager_Disk_OtherKept, FormatSize(_diskScan.OtherBytes));
+
+        public Visibility DiskOtherKeptVisibility => String.IsNullOrEmpty(DiskOtherKeptText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public string DiskWarningText
+        {
+            get
+            {
+                if (_diskScan is null)
+                    return String.Empty;
+
+                var warnings = new List<string>();
+
+                if (_diskScan.DeploymentInProgress)
+                    warnings.Add(Strings.Menu_Manager_Disk_DeploymentInProgress);
+
+                if (_diskScan.StateLoadFailed)
+                    warnings.Add(Strings.Menu_Manager_Disk_StateUnavailable);
+
+                if (_diskScan.HasReparseRoot)
+                    warnings.Add(Strings.Menu_Manager_Disk_RootLinkWarning);
+
+                return String.Join("\n", warnings);
+            }
+        }
+
+        public Visibility DiskWarningVisibility => String.IsNullOrEmpty(DiskWarningText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public string DiskStatusText
+        {
+            get => _diskStatusText;
+            private set
+            {
+                _diskStatusText = value;
+                OnPropertyChanged(nameof(DiskStatusText));
+                OnPropertyChanged(nameof(DiskStatusVisibility));
+            }
+        }
+
+        public Visibility DiskStatusVisibility => String.IsNullOrEmpty(DiskStatusText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public Visibility DiskEmptyVisibility => _diskScan is not null && !_isScanningDisk && OldVersionFolders.Count == 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        public string CleanupButtonText
+        {
+            get
+            {
+                var safe = _diskScan?.SafeFolders;
+                return String.Format(
+                    Strings.Menu_Manager_Disk_CleanupButton,
+                    safe?.Count ?? 0,
+                    FormatSize(_diskScan?.SafeBytes ?? 0));
+            }
+        }
+
+        /// <summary>
+        /// Cleanup is offered only with a finished scan, a finished
+        /// update check (so the latest-version folders are known and
+        /// protected), and no deployment started from this page. The
+        /// service re-validates everything again at delete time.
+        /// </summary>
+        public bool CanCleanupOldVersions => _diskScan is not null
+            && _diskScan.SafeFolders.Count > 0
+            && !_isScanningDisk
+            && !_isCleaningDisk
+            && !_isCheckingUpdates
+            && !_allInstalls.Any(x => x.IsBusy);
+
+        public ICommand CleanupOldVersionsCommand => new AsyncRelayCommand(CleanupOldVersionsAsync);
+
+        private void RaiseDiskProperties()
+        {
+            OnPropertyChanged(nameof(DiskVersionsUsageText));
+            OnPropertyChanged(nameof(DiskVngUsageText));
+            OnPropertyChanged(nameof(DiskOtherKeptText));
+            OnPropertyChanged(nameof(DiskOtherKeptVisibility));
+            OnPropertyChanged(nameof(DiskWarningText));
+            OnPropertyChanged(nameof(DiskWarningVisibility));
+            OnPropertyChanged(nameof(DiskEmptyVisibility));
+            OnPropertyChanged(nameof(CleanupButtonText));
+            OnPropertyChanged(nameof(CanCleanupOldVersions));
+        }
+
+        private static VersionProduct ToVersionProduct(ManagerProduct product)
+            => product switch
+            {
+                ManagerProduct.Studio => VersionProduct.Studio,
+                ManagerProduct.Vng => VersionProduct.Vng,
+                _ => VersionProduct.Player
+            };
+
+        private Dictionary<VersionProduct, string?> LatestGuidsSnapshot()
+        {
+            var latest = new Dictionary<VersionProduct, string?>();
+
+            foreach (var entry in _allInstalls.Where(x => x.IsCurrent && !String.IsNullOrEmpty(x.LatestGuid)))
+                latest[ToVersionProduct(entry.Product)] = entry.LatestGuid;
+
+            return latest;
+        }
+
+        private async Task RefreshDiskAsync()
+        {
+            int seq = ++_diskScanSeq;
+            _isScanningDisk = true;
+            RaiseDiskProperties();
+
+            try
+            {
+                var latestGuids = LatestGuidsSnapshot();
+                var scan = await Task.Run(() => VersionDiskManager.Scan(latestGuids));
+
+                // A newer scan superseded this one; its result wins.
+                if (seq != _diskScanSeq)
+                    return;
+
+                _diskScan = scan;
+                ApplyDiskScan(scan);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to scan the version folders for disk usage");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+            finally
+            {
+                if (seq == _diskScanSeq)
+                {
+                    _isScanningDisk = false;
+                    RaiseDiskProperties();
+                }
+            }
+        }
+
+        private void ApplyDiskScan(VersionDiskScan scan)
+        {
+            OldVersionFolders.Clear();
+
+            // Old versions only: current folders already have their
+            // cards above, and non-version folders are never listed as
+            // cleanup candidates (their size is in the kept-as-is line).
+            foreach (var folder in scan.Folders
+                .Where(x => VersionDiskManager.IsVersionFolderName(x.Name) && x.CurrentFor.Count == 0)
+                .OrderBy(x => x.RootKind)
+                .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                var contents = new List<string>();
+
+                if (folder.RootKind == VersionRootKind.VersionsVng)
+                {
+                    if (folder.HasPlayerExe)
+                        contents.Add(Strings.Menu_Manager_ProductVng);
+                }
+                else
+                {
+                    if (folder.HasPlayerExe)
+                        contents.Add(Strings.Menu_Manager_ProductPlayer);
+
+                    if (folder.HasStudioExe)
+                        contents.Add(Strings.Menu_Manager_ProductStudio);
+                }
+
+                if (folder.IsIncomplete)
+                    contents.Add(Strings.Menu_Manager_Disk_IncompleteFolder);
+
+                string reason = folder.Protection switch
+                {
+                    VersionFolderProtection.None => Strings.Menu_Manager_Disk_SafeToDelete,
+                    VersionFolderProtection.LatestVersion => Strings.Menu_Manager_Disk_KeptLatest,
+                    VersionFolderProtection.RunningProcess => Strings.Menu_Manager_Disk_KeptRunning,
+                    VersionFolderProtection.DeploymentInProgress => Strings.Menu_Manager_Disk_KeptDeployment,
+                    VersionFolderProtection.ReparsePoint => Strings.Menu_Manager_Disk_KeptLink,
+                    VersionFolderProtection.ContainsReparsePoint => Strings.Menu_Manager_Disk_KeptLink,
+                    VersionFolderProtection.StateUnavailable => Strings.Menu_Manager_Disk_KeptStateUnavailable,
+                    _ => Strings.Menu_Manager_Disk_KeptStateUnavailable
+                };
+
+                OldVersionFolders.Add(new DiskOldVersionEntryViewModel
+                {
+                    Name = folder.Name,
+                    RootName = Path.GetFileName(folder.RootPath),
+                    DetailText = String.Join(" · ", contents),
+                    ReasonText = reason,
+                    SizeText = FormatSize(folder.SizeBytes) + (folder.SizeIsPartial ? "+" : String.Empty),
+                    IsSafeToDelete = folder.IsSafeToDelete
+                });
+            }
+        }
+
+        private async Task CleanupOldVersionsAsync()
+        {
+            if (_isCleaningDisk || _isScanningDisk || _isCheckingUpdates || _diskScan is null)
+                return;
+
+            if (_allInstalls.Any(x => x.IsBusy))
+            {
+                DiskStatusText = Strings.Menu_Manager_Disk_DeploymentInProgress;
+                return;
+            }
+
+            var safe = _diskScan.SafeFolders;
+
+            if (safe.Count == 0)
+            {
+                DiskStatusText = Strings.Menu_Manager_Disk_CleanupNone;
+                return;
+            }
+
+            string message = String.Format(
+                Strings.Menu_Manager_Disk_CleanupConfirm,
+                safe.Count,
+                FormatSize(_diskScan.SafeBytes));
+
+            if (Frontend.ShowMessageBox(message, MessageBoxImage.Warning, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            _isCleaningDisk = true;
+            RaiseDiskProperties();
+
+            try
+            {
+                var paths = safe.Select(x => x.FullPath).ToList();
+                var latestGuids = LatestGuidsSnapshot();
+                var result = await Task.Run(() => VersionDiskManager.Cleanup(paths, latestGuids));
+
+                int kept = result.FailedCount + result.SkippedCount;
+
+                DiskStatusText = kept == 0
+                    ? String.Format(
+                        Strings.Menu_Manager_Disk_CleanupDone,
+                        result.DeletedCount,
+                        FormatSize(result.FreedBytes))
+                    : String.Format(
+                        Strings.Menu_Manager_Disk_CleanupPartial,
+                        result.DeletedCount,
+                        FormatSize(result.FreedBytes),
+                        kept);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to clean up old version folders");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                ShowActionFailed(ex);
+            }
+            finally
+            {
+                _isCleaningDisk = false;
+                RaiseDiskProperties();
+            }
+
+            // Refresh entries, sizes, update state, and the disk section
+            // so what is on screen matches what is left on disk. The
+            // result text above survives the reload.
+            Load();
+        }
+
         public ICommand OpenInstallFolderCommand => new RelayCommand(OpenInstallFolder);
 
         public ICommand RefreshCommand => new RelayCommand(() => Load(forceClassicRefresh: true));
@@ -757,9 +1102,13 @@ namespace Seastrap.UI.ViewModels.Settings
 
             try
             {
+                // A deployment in another process may have changed the
+                // recorded current versions since this page last loaded.
+                VersionDiskManager.ReloadDistributionStates();
                 _allInstalls.Clear();
                 _allInstalls.AddRange(BuildEntries());
                 ApplyFilter();
+                RaiseUpdateBanner();
             }
             finally
             {
@@ -768,6 +1117,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
             _ = ComputeSizesAsync();
             _ = CheckUpdatesAsync();
+            _ = RefreshDiskAsync();
             LoadGithubAccount();
 
             try
@@ -1566,7 +1916,7 @@ namespace Seastrap.UI.ViewModels.Settings
                     bool shared = product != ManagerProduct.Vng && dir.HasPlayer && dir.HasStudio;
                     string exePath = Path.Combine(dir.Path, usePlayerExe ? "RobloxPlayerBeta.exe" : "RobloxStudioBeta.exe");
 
-                    bool incomplete = IsIncompleteInstall(dir.Path, usePlayerExe);
+                    bool incomplete = VersionDiskManager.IsIncompleteInstall(dir.Path, usePlayerExe);
 
                     entries.Add(new ManagerInstallEntryViewModel
                     {
@@ -1643,32 +1993,6 @@ namespace Seastrap.UI.ViewModels.Settings
                 .ThenByDescending(x => x.IsCurrent)
                 .ThenBy(x => Path.GetFileName(x.DirectoryPath), StringComparer.OrdinalIgnoreCase)
                 .ToList();
-        }
-
-        private static bool IsIncompleteInstall(string directory, bool player)
-        {
-            try
-            {
-                if (!File.Exists(Path.Combine(directory, "AppSettings.xml")))
-                    return true;
-
-                string content = Path.Combine(directory, "content");
-                if (!Directory.Exists(content) || !Directory.EnumerateFileSystemEntries(content).Any())
-                    return true;
-
-                if (player)
-                {
-                    string platform = Path.Combine(directory, "PlatformContent", "pc");
-                    if (!Directory.Exists(platform) || !Directory.EnumerateFileSystemEntries(platform).Any())
-                        return true;
-                }
-
-                return false;
-            }
-            catch
-            {
-                return true;
-            }
         }
 
         private void ApplyFilter()
@@ -1811,77 +2135,64 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task CheckUpdatesAsync()
         {
-            foreach (var entry in _allInstalls.Where(x => x.IsInstalled && x.IsCurrent && !x.IsIncomplete && x.Status != ManagerInstallStatus.Broken).ToList())
-            {
-                entry.Status = ManagerInstallStatus.Checking;
-
-                try
-                {
-                    string latest = await FetchLatestGuidAsync(entry.Product);
-
-                    if (String.IsNullOrWhiteSpace(latest)
-                        || !Regex.IsMatch(latest, @"^version-[0-9a-zA-Z-]+$"))
-                    {
-                        throw new InvalidDataException($"The update check returned an invalid version GUID: {latest}");
-                    }
-
-                    entry.LatestGuid = latest;
-                    entry.Status = String.Equals(latest, entry.VersionGuid, StringComparison.OrdinalIgnoreCase)
-                        ? ManagerInstallStatus.UpToDate
-                        : ManagerInstallStatus.UpdateAvailable;
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.WriteLine(LOG_IDENT, $"Failed to check for updates for {entry.ProductName}");
-                    App.Logger.WriteException(LOG_IDENT, ex);
-                    entry.Status = ManagerInstallStatus.Current;
-                }
-
-                if (SelectedInstall == entry)
-                {
-                    OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
-                    OnPropertyChanged(nameof(CanDeleteSelected));
-                }
-            }
-        }
-
-        private static async Task<string> FetchLatestGuidAsync(ManagerProduct product)
-        {
-            string binaryType = product == ManagerProduct.Studio ? "WindowsStudio64" : "WindowsPlayer";
-            string registryName = product == ManagerProduct.Player ? "RobloxPlayer" : "RobloxStudio";
-            string channel = "production";
-
-            // VNG always tracks the production channel of the regular player
-            // endpoint, and its channel is never read from the registry
-            if (product != ManagerProduct.Vng)
-            {
-                try
-                {
-                    using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\ROBLOX Corporation\Environments\" + registryName + @"\Channel");
-
-                    if (key?.GetValue("www.roblox.com") is string value && !String.IsNullOrEmpty(value))
-                        channel = value;
-                }
-                catch
-                {
-                    // fall back to the production channel
-                }
-            }
-
-            string path = $"/v2/client-version/{binaryType}";
-
-            if (!String.Equals(channel, "production", StringComparison.OrdinalIgnoreCase))
-                path += $"/channel/{Uri.EscapeDataString(channel)}";
+            int seq = ++_updateCheckSeq;
+            _isCheckingUpdates = true;
+            RaiseDiskProperties();
 
             try
             {
-                var info = await Http.GetJson<ClientVersion>("https://clientsettingscdn.roblox.com" + path);
-                return info.VersionGuid;
+                foreach (var entry in _allInstalls.Where(x => x.IsInstalled && x.IsCurrent && !x.IsIncomplete && x.Status != ManagerInstallStatus.Broken).ToList())
+                {
+                    entry.Status = ManagerInstallStatus.Checking;
+
+                    try
+                    {
+                        // FetchLatestGuidAsync validates the GUID shape;
+                        // an invalid response throws and lands below.
+                        string latest = await VersionDiskManager.FetchLatestGuidAsync(ToVersionProduct(entry.Product));
+
+                        entry.LatestGuid = latest;
+                        entry.Status = String.Equals(latest, entry.VersionGuid, StringComparison.OrdinalIgnoreCase)
+                            ? ManagerInstallStatus.UpToDate
+                            : ManagerInstallStatus.UpdateAvailable;
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Failed to check for updates for {entry.ProductName}");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                        entry.Status = ManagerInstallStatus.Current;
+                    }
+
+                    RaiseUpdateBanner();
+
+                    if (SelectedInstall == entry)
+                    {
+                        OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
+                        OnPropertyChanged(nameof(CanDeleteSelected));
+                    }
+                }
             }
-            catch
+            finally
             {
-                var info = await Http.GetJson<ClientVersion>("https://clientsettings.roblox.com" + path);
-                return info.VersionGuid;
+                // A reload may have started a newer check while this
+                // one was in flight; only the newest check may clear
+                // the flag (and thereby enable cleanup) or rescan.
+                if (seq == _updateCheckSeq)
+                {
+                    _isCheckingUpdates = false;
+                    RaiseUpdateBanner();
+
+                    // The latest-version folders are only known now, so a
+                    // scan that ran before the check may have marked the
+                    // newest version's folder as safe to delete. Rescan
+                    // before cleanup becomes available again (the rescan
+                    // raises the busy flag synchronously, so there is no
+                    // window where cleanup is enabled on the stale scan).
+                    if (_allInstalls.Any(x => x.Status == ManagerInstallStatus.UpdateAvailable))
+                        _ = RefreshDiskAsync();
+
+                    RaiseDiskProperties();
+                }
             }
         }
 
@@ -2025,6 +2336,7 @@ namespace Seastrap.UI.ViewModels.Settings
                     entry.IsBusy = true;
                     OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
                     OnPropertyChanged(nameof(CanDeleteSelected));
+            OnPropertyChanged(nameof(CanCleanupOldVersions));
 
                     _ = Task.Run(async () =>
                     {
@@ -2044,6 +2356,7 @@ namespace Seastrap.UI.ViewModels.Settings
                                 entry.IsBusy = false;
                                 OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
                                 OnPropertyChanged(nameof(CanDeleteSelected));
+                                OnPropertyChanged(nameof(CanCleanupOldVersions));
                             });
                         }
                     });
@@ -2097,6 +2410,7 @@ namespace Seastrap.UI.ViewModels.Settings
             entry.IsBusy = true;
             OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
             OnPropertyChanged(nameof(CanDeleteSelected));
+            OnPropertyChanged(nameof(CanCleanupOldVersions));
 
             string path = entry.DirectoryPath;
             string folderName = Path.GetFileName(path);
@@ -2135,6 +2449,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 Frontend.ShowMessageBox(String.Format(Strings.Menu_Manager_DeleteFailed, entry.ProductName, lastError?.Message ?? String.Empty), MessageBoxImage.Error);
                 OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
                 OnPropertyChanged(nameof(CanDeleteSelected));
+            OnPropertyChanged(nameof(CanCleanupOldVersions));
                 return;
             }
 

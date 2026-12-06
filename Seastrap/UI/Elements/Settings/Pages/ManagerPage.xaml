@@ -106,6 +106,23 @@
 
             <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,12,0">
+                    <!-- New-version banner: accent-filled so it cannot be
+                         missed, but inline and non-modal. The button
+                         starts the update for the first listed product;
+                         each card keeps its own badge and Update action. -->
+                    <Border Margin="0,0,0,14" CornerRadius="6" Background="{DynamicResource AccentFillColorDefaultBrush}" Padding="12,10" Visibility="{Binding UpdateBannerVisibility, Mode=OneWay}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:SymbolIcon Grid.Column="0" Symbol="ArrowDownload24" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Margin="10,0,0,0" Text="{Binding UpdateBannerText, Mode=OneWay}" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <ui:Button Grid.Column="2" Margin="10,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_Update}" Command="{Binding UpdateBannerCommand, Mode=OneWay}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
                     <TextBlock Text="{x:Static resources:Strings.Menu_Manager_SectionRoblox}" FontSize="16" FontWeight="SemiBold" />
 
                     <Grid>
@@ -170,6 +187,69 @@
                         <TextBlock Text="{x:Static resources:Strings.Menu_Manager_NoResults}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,16,0,0" Visibility="{Binding NoResultsVisibility, Mode=OneWay}" />
                     </Grid>
 
+                    <!-- Disk usage: totals per versions root, the old
+                         version folders with sizes, and one-click cleanup
+                         of the folders that are safe to delete. Current,
+                         latest, in-use, and linked folders are listed as
+                         kept with their reason, never offered. -->
+                    <TextBlock Margin="0,20,0,0" Text="{x:Static resources:Strings.Menu_Manager_Disk_Title}" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_Manager_Disk_Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                    <Border Margin="0,10,0,0" CornerRadius="6" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="12">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Grid.Column="0" Symbol="Folder24" Foreground="{DynamicResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding DiskVersionsUsageText, Mode=OneWay}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Margin="16,0,0,0" Text="{Binding DiskVngUsageText, Mode=OneWay}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </Grid>
+                            <TextBlock Margin="0,6,0,0" Text="{Binding DiskOtherKeptText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding DiskOtherKeptVisibility, Mode=OneWay}" />
+                            <TextBlock Margin="0,6,0,0" Text="{Binding DiskWarningText, Mode=OneWay}" Foreground="#FFD54F" TextWrapping="Wrap" Visibility="{Binding DiskWarningVisibility, Mode=OneWay}" />
+
+                            <TextBlock Margin="0,12,0,0" Text="{x:Static resources:Strings.Menu_Manager_Disk_OldVersions}" FontWeight="SemiBold" />
+                            <TextBlock Margin="0,6,0,0" Text="{x:Static resources:Strings.Menu_Manager_Disk_NoOldVersions}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding DiskEmptyVisibility, Mode=OneWay}" />
+
+                            <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding OldVersionFolders}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,6" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}" Padding="10,7">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                                    <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding RootName, Mode=OneWay}" />
+                                                        <Run Text=" · " />
+                                                        <Run Text="{Binding DetailText, Mode=OneWay}" />
+                                                        <Run Text=" · " />
+                                                        <Run Text="{Binding ReasonText, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding SizeText, Mode=OneWay}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:Button Grid.Column="0" Appearance="Danger" Icon="Delete24" Content="{Binding CleanupButtonText, Mode=OneWay}" Command="{Binding CleanupOldVersionsCommand, Mode=OneWay}" IsEnabled="{Binding CanCleanupOldVersions, Mode=OneWay}" />
+                                <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding DiskStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Visibility="{Binding DiskStatusVisibility, Mode=OneWay}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
                     <Grid Margin="0,20,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -191,7 +271,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <ui:SymbolIcon Grid.Column="0" Symbol="Sparkle24" Foreground="{DynamicResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" />
+                            <ui:SymbolIcon Grid.Column="0" Symbol="Info28" Foreground="{DynamicResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding ClassicNewClientsText, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                             <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="Dismiss24" ToolTip="{x:Static resources:Strings.Common_Close}" Command="{Binding DismissClassicNewClientsCommand, Mode=OneWay}" VerticalAlignment="Center" />
                         </Grid>
@@ -224,7 +304,7 @@
                             <StackPanel Margin="0,8,0,0" Orientation="Horizontal" Visibility="{Binding GithubAccountVisibility, Mode=OneWay}">
                                 <Grid Width="28" Height="28" VerticalAlignment="Center">
                                     <Ellipse Fill="{DynamicResource ControlFillColorSecondaryBrush}" />
-                                    <ui:SymbolIcon Symbol="Person24" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <ui:SymbolIcon Symbol="PersonAccounts24" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     <Ellipse>
                                         <Ellipse.Fill>
                                             <ImageBrush ImageSource="{Binding GithubAvatar, Mode=OneWay}" Stretch="UniformToFill" />

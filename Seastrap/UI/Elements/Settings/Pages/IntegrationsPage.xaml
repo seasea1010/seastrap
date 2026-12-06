@@ -31,6 +31,31 @@
             <ui:ToggleSwitch IsChecked="{Binding ShowServerDetailsEnabled, Mode=TwoWay}" />
         </controls:OptionControl>
 
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_Integrations_ServerLocationProvider_Title}"
+            Description="{x:Static resources:Strings.Menu_Integrations_ServerLocationProvider_Description}"
+            IsEnabled="{Binding InnerContent.IsChecked, ElementName=ActivityTrackingOption, Mode=OneWay}">
+            <ComboBox Margin="5,0,0,0" Padding="10,5,10,5" Width="220" SelectedIndex="{Binding ServerLocationProviderIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="ipinfo.io" />
+                <ComboBoxItem Content="ipgeolocation.io" />
+            </ComboBox>
+        </controls:OptionControl>
+
+        <StackPanel Margin="0,8,0,0" Visibility="{Binding IpGeolocationKeyVisibility, Mode=OneWay}">
+            <TextBlock Text="{x:Static resources:Strings.Menu_Integrations_ServerLocationKey_Description}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <PasswordBox x:Name="IpGeolocationKeyBox" Grid.Column="0" VerticalAlignment="Center" ToolTip="{x:Static resources:Strings.Menu_Integrations_ServerLocationKey_Placeholder}" />
+                <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Integrations_ServerLocationKey_Save}" Click="SaveIpGeolocationKey_Click" />
+                <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Integrations_ServerLocationKey_Clear}" Command="{Binding ClearIpGeolocationKeyCommand, Mode=OneWay}" Visibility="{Binding ClearIpGeolocationKeyVisibility, Mode=OneWay}" />
+            </Grid>
+            <TextBlock Margin="0,8,0,0" Text="{Binding IpGeolocationKeyStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+
         <controls:OptionControl 
             Header="{x:Static resources:Strings.Menu_Integrations_DesktopApp_Title}" 
             Description="{Binding Source={x:Static resources:Strings.Menu_Integrations_DesktopApp_Description}, Converter={StaticResource StringFormatConverter}}"
@@ -61,6 +86,37 @@
             Description="{x:Static resources:Strings.Menu_Integrations_ShowAccountOnProfile_Description}"
             IsEnabled="{Binding InnerContent.IsChecked, ElementName=DiscordActivityOption, Mode=OneWay}">
             <ui:ToggleSwitch IsChecked="{Binding DiscordAccountOnProfile, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <TextBlock Text="{x:Static resources:Strings.Menu_Integrations_Notifications_Title}" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
+        <TextBlock Text="{x:Static resources:Strings.Menu_Integrations_Notifications_Description}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_Integrations_FriendNotifications_Title}"
+            Description="{x:Static resources:Strings.Menu_Integrations_FriendNotifications_Description}"
+            x:Name="FriendNotificationsOption">
+            <ui:ToggleSwitch IsChecked="{Binding FriendNotificationsEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_Integrations_FriendGameChange_Title}"
+            Description="{x:Static resources:Strings.Menu_Integrations_FriendGameChange_Description}"
+            IsEnabled="{Binding InnerContent.IsChecked, ElementName=FriendNotificationsOption, Mode=OneWay}">
+            <ui:ToggleSwitch IsChecked="{Binding FriendGameChangeNotificationsEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_Integrations_FavoriteNotifications_Title}"
+            Description="{x:Static resources:Strings.Menu_Integrations_FavoriteNotifications_Description}"
+            x:Name="FavoriteNotificationsOption">
+            <ui:ToggleSwitch IsChecked="{Binding FavoriteGameNotificationsEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_Integrations_FavoriteEvents_Title}"
+            Description="{x:Static resources:Strings.Menu_Integrations_FavoriteEvents_Description}"
+            IsEnabled="{Binding InnerContent.IsChecked, ElementName=FavoriteNotificationsOption, Mode=OneWay}">
+            <ui:ToggleSwitch IsChecked="{Binding FavoriteGameEventNotificationsEnabled, Mode=TwoWay}" />
         </controls:OptionControl>
 
         <TextBlock Text="{x:Static resources:Strings.Menu_Integrations_Custom_Title}" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />

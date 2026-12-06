@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 
 using CommunityToolkit.Mvvm.Input;
 
@@ -12,7 +13,11 @@ namespace Seastrap.UI.ViewModels.Settings
     {
         public FavoriteGame Favorite { get; }
 
-        public string Name => Favorite.Name;
+        // a stored favorite can have an empty name (hand-edited or
+        // corrupt store); never render a blank row title
+        public string Name => String.IsNullOrWhiteSpace(Favorite.Name)
+            ? String.Format(Strings.Menu_Games_Favorites_PlaceId, Favorite.PlaceId)
+            : Favorite.Name;
 
         public long PlaceId => Favorite.PlaceId;
 
@@ -28,15 +33,63 @@ namespace Seastrap.UI.ViewModels.Settings
     {
         public InGameFriend Friend { get; }
 
-        public string DisplayName => Friend.FriendDisplayName;
+        // never render a blank row title, even if name resolution
+        // failed entirely
+        public string DisplayName => String.IsNullOrEmpty(Friend.FriendDisplayName)
+            ? String.Format(Strings.Menu_Games_Friends_UnknownUser, Friend.UserId)
+            : Friend.FriendDisplayName;
 
         public string Username => Friend.Username;
 
         public string GameName => Friend.GameName;
 
-        public InGameFriendEntryViewModel(InGameFriend friend)
+        // second row line, composed here so a missing username does
+        // not leave a dangling "• GameName"
+        public string SubtitleText => String.IsNullOrEmpty(Friend.Username)
+            ? Friend.GameName
+            : $"{Friend.Username} • {Friend.GameName}";
+
+        private ImageSource? _avatarImage;
+
+        /// <summary>
+        /// The friend's avatar picture, following the shared 2D/3D
+        /// display setting from the profile page: 3D shows the
+        /// full-body render (headshot fallback), 2D shows the flat
+        /// headshot image. Null until loaded; the row keeps a
+        /// fixed-size placeholder in the meantime so the layout never
+        /// jumps.
+        /// </summary>
+        public ImageSource? AvatarImage
+        {
+            get => _avatarImage;
+            private set
+            {
+                _avatarImage = value;
+                OnPropertyChanged(nameof(AvatarImage));
+            }
+        }
+
+        public InGameFriendEntryViewModel(InGameFriend friend, bool forceAvatarRefresh = false)
         {
             Friend = friend;
+            _ = LoadAvatarAsync(forceAvatarRefresh);
+        }
+
+        private async Task LoadAvatarAsync(bool forceRefresh)
+        {
+            try
+            {
+                AvatarImage = App.Settings.Prop.AvatarDisplayUse3D
+                    ? await RobloxRemoteImageCache.GetAvatarImageAsync(Friend.UserId, 150, forceRefresh)
+                    : await RobloxRemoteImageCache.GetHeadshotImageAsync(Friend.UserId, 150, forceRefresh);
+            }
+            catch (Exception ex)
+            {
+                // the placeholder stays; a missing picture must never
+                // break the friends list
+                App.Logger.WriteLine("GamesViewModel::LoadAvatar", $"Failed to load the avatar for friend {Friend.UserId}");
+                App.Logger.WriteException("GamesViewModel::LoadAvatar", ex);
+            }
         }
     }
 
@@ -62,7 +115,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand CreateShortcutCommand => new RelayCommand<FavoriteGameEntryViewModel>(CreateShortcut);
 
-        public ICommand RefreshFriendsCommand => new RelayCommand(RefreshFriends);
+        public ICommand RefreshFriendsCommand => new RelayCommand(() => RefreshFriends(forceAvatarRefresh: true));
 
         public ICommand JoinFriendCommand => new RelayCommand<InGameFriendEntryViewModel>(JoinFriend);
 
@@ -274,7 +327,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private bool _refreshingFriends;
 
-        private async void RefreshFriends()
+        private async void RefreshFriends(bool forceAvatarRefresh = false)
         {
             // the constructor and the refresh command can both call this;
             // concurrent runs would interleave the clear/add below and
@@ -295,7 +348,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 InGameFriends.Clear();
 
                 foreach (var friend in friends)
-                    InGameFriends.Add(new InGameFriendEntryViewModel(friend));
+                    InGameFriends.Add(new InGameFriendEntryViewModel(friend, forceAvatarRefresh));
 
                 FriendsStatusText = status switch
                 {

@@ -16,6 +16,8 @@ namespace Seastrap
 
         public LaunchFlag WatcherFlag               { get; } = new("watcher");
 
+        public LaunchFlag PerGameFastFlagWatcherFlag { get; } = new("pergamefastflagwatcher");
+
         public LaunchFlag BackgroundUpdaterFlag     { get; } = new("backgroundupdater");
 
         public LaunchFlag QuietFlag                 { get; } = new("quiet");
@@ -47,7 +49,7 @@ namespace Seastrap
 #if DEBUG
         public bool BypassUpdateCheck => true;
 #else
-        public bool BypassUpdateCheck => UninstallFlag.Active || WatcherFlag.Active;
+        public bool BypassUpdateCheck => UninstallFlag.Active || WatcherFlag.Active || PerGameFastFlagWatcherFlag.Active;
 #endif
 
         public LaunchMode RobloxLaunchMode { get; set; } = LaunchMode.None;

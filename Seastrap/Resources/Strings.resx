@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1001,6 +1001,9 @@ Are you sure you want to continue?</value>
   <data name="Menu.Games.Friends.Title" xml:space="preserve">
     <value>Friends in game</value>
   </data>
+  <data name="Menu.Games.Friends.UnknownUser" xml:space="preserve">
+    <value>User {0}</value>
+  </data>
   <data name="Menu.Games.JoinFailed" xml:space="preserve">
     <value>Failed to launch the game.</value>
   </data>
@@ -1009,6 +1012,270 @@ Are you sure you want to continue?</value>
   </data>
   <data name="Menu.Games.Title" xml:space="preserve">
     <value>Games</value>
+  </data>
+  <data name="Menu.Profile.Title" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Menu.Profile.Description" xml:space="preserve">
+    <value>Your Roblox account profile, avatar, groups, badges and more.</value>
+  </data>
+  <data name="Menu.Profile.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Menu.Profile.OpenProfile" xml:space="preserve">
+    <value>Open on Roblox</value>
+  </data>
+  <data name="Menu.Profile.NoAccount" xml:space="preserve">
+    <value>No account is registered with Tide. Add an account on the Accounts page to see your profile here.</value>
+  </data>
+  <data name="Menu.Profile.LoadFailed" xml:space="preserve">
+    <value>Failed to load your Roblox profile. Please check your connection and try again.</value>
+  </data>
+  <data name="Menu.Profile.RefreshFailed" xml:space="preserve">
+    <value>Could not refresh your profile. Showing the information from the last successful load.</value>
+  </data>
+  <data name="Menu.Profile.PartialFailure" xml:space="preserve">
+    <value>Some profile sections could not be loaded ({0}). The rest is shown below.</value>
+  </data>
+  <data name="Menu.Profile.DescriptionEmpty" xml:space="preserve">
+    <value>No profile description.</value>
+  </data>
+  <data name="Menu.Profile.PresenceUnknown" xml:space="preserve">
+    <value>Presence unknown</value>
+  </data>
+  <data name="Menu.Profile.PresenceOffline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="Menu.Profile.PresenceOnline" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Menu.Profile.PresenceInGame" xml:space="preserve">
+    <value>In game</value>
+  </data>
+  <data name="Menu.Profile.PresenceInGameNamed" xml:space="preserve">
+    <value>In game: {0}</value>
+  </data>
+  <data name="Menu.Profile.PresenceInStudio" xml:space="preserve">
+    <value>In Studio</value>
+  </data>
+  <data name="Menu.Profile.PresenceInvisible" xml:space="preserve">
+    <value>Invisible</value>
+  </data>
+  <data name="Menu.Profile.Premium" xml:space="preserve">
+    <value>Premium</value>
+  </data>
+  <data name="Menu.Profile.NotPremium" xml:space="preserve">
+    <value>Not Premium</value>
+  </data>
+  <data name="Menu.Profile.PremiumUnknown" xml:space="preserve">
+    <value>Premium status unknown</value>
+  </data>
+  <data name="Menu.Profile.Verified" xml:space="preserve">
+    <value>Verified</value>
+  </data>
+  <data name="Menu.Profile.Banned" xml:space="preserve">
+    <value>Banned</value>
+  </data>
+  <data name="Menu.Profile.UserId" xml:space="preserve">
+    <value>User ID</value>
+  </data>
+  <data name="Menu.Profile.Created" xml:space="preserve">
+    <value>Joined</value>
+  </data>
+  <data name="Menu.Profile.AccountAge" xml:space="preserve">
+    <value>Account age</value>
+  </data>
+  <data name="Menu.Profile.AccountAgeYearsDays" xml:space="preserve">
+    <value>{0} years, {1} days ({2} days total)</value>
+  </data>
+  <data name="Menu.Profile.AccountAgeDays" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Menu.Profile.LastOnline" xml:space="preserve">
+    <value>Last online</value>
+  </data>
+  <data name="Menu.Profile.AvatarType" xml:space="preserve">
+    <value>Avatar type</value>
+  </data>
+  <data name="Menu.Profile.Avatar2D" xml:space="preserve">
+    <value>2D</value>
+  </data>
+  <data name="Menu.Profile.Avatar3D" xml:space="preserve">
+    <value>3D</value>
+  </data>
+  <data name="Menu.Profile.Avatar3DHint" xml:space="preserve">
+    <value>Drag to rotate • Scroll to zoom</value>
+  </data>
+  <data name="Menu.Profile.LoadedAtLabel" xml:space="preserve">
+    <value>Last loaded</value>
+  </data>
+  <data name="Menu.Profile.FriendsCount" xml:space="preserve">
+    <value>Friends</value>
+  </data>
+  <data name="Menu.Profile.FollowersCount" xml:space="preserve">
+    <value>Followers</value>
+  </data>
+  <data name="Menu.Profile.FollowingCount" xml:space="preserve">
+    <value>Following</value>
+  </data>
+  <data name="Menu.Profile.GroupsCount" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="Menu.Profile.BadgesCount" xml:space="preserve">
+    <value>Badges</value>
+  </data>
+  <data name="Menu.Profile.WornItemsCount" xml:space="preserve">
+    <value>Worn items</value>
+  </data>
+  <data name="Menu.Profile.AvatarDetailsTitle" xml:space="preserve">
+    <value>Avatar details</value>
+  </data>
+  <data name="Menu.Profile.AvatarScales" xml:space="preserve">
+    <value>Scales</value>
+  </data>
+  <data name="Menu.Profile.AvatarScalesFormat" xml:space="preserve">
+    <value>Height {0} • Width {1} • Head {2} • Depth {3} • Proportion {4} • Body type {5}</value>
+  </data>
+  <data name="Menu.Profile.BodyColors" xml:space="preserve">
+    <value>Body colors</value>
+  </data>
+  <data name="Menu.Profile.BodyColorHead" xml:space="preserve">
+    <value>Head</value>
+  </data>
+  <data name="Menu.Profile.BodyColorTorso" xml:space="preserve">
+    <value>Torso</value>
+  </data>
+  <data name="Menu.Profile.BodyColorRightArm" xml:space="preserve">
+    <value>Right arm</value>
+  </data>
+  <data name="Menu.Profile.BodyColorLeftArm" xml:space="preserve">
+    <value>Left arm</value>
+  </data>
+  <data name="Menu.Profile.BodyColorRightLeg" xml:space="preserve">
+    <value>Right leg</value>
+  </data>
+  <data name="Menu.Profile.BodyColorLeftLeg" xml:space="preserve">
+    <value>Left leg</value>
+  </data>
+  <data name="Menu.Profile.BodyColorFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Menu.Profile.DefaultClothing" xml:space="preserve">
+    <value>Default clothing</value>
+  </data>
+  <data name="Menu.Profile.DefaultClothingFormat" xml:space="preserve">
+    <value>Default shirt: {0} • Default pants: {1}</value>
+  </data>
+  <data name="Menu.Profile.WornItemsTitle" xml:space="preserve">
+    <value>Currently wearing ({0})</value>
+  </data>
+  <data name="Menu.Profile.WornItemsEmpty" xml:space="preserve">
+    <value>No worn items could be shown.</value>
+  </data>
+  <data name="Menu.Profile.WornItemDetail" xml:space="preserve">
+    <value>{0} • ID {1}</value>
+  </data>
+  <data name="Menu.Profile.ItemId" xml:space="preserve">
+    <value>ID {0}</value>
+  </data>
+  <data name="Menu.Profile.ItemFallbackName" xml:space="preserve">
+    <value>Item {0}</value>
+  </data>
+  <data name="Menu.Profile.OutfitsTitle" xml:space="preserve">
+    <value>Outfits ({0})</value>
+  </data>
+  <data name="Menu.Profile.OutfitsEmpty" xml:space="preserve">
+    <value>No outfits could be shown.</value>
+  </data>
+  <data name="Menu.Profile.OutfitEditable" xml:space="preserve">
+    <value>Editable outfit</value>
+  </data>
+  <data name="Menu.Profile.OutfitFallbackName" xml:space="preserve">
+    <value>Outfit {0}</value>
+  </data>
+  <data name="Menu.Profile.EmotesTitle" xml:space="preserve">
+    <value>Equipped emotes ({0})</value>
+  </data>
+  <data name="Menu.Profile.EmotesEmpty" xml:space="preserve">
+    <value>No equipped emotes could be shown.</value>
+  </data>
+  <data name="Menu.Profile.EmotePosition" xml:space="preserve">
+    <value>Slot {0}</value>
+  </data>
+  <data name="Menu.Profile.GroupsTitle" xml:space="preserve">
+    <value>Groups ({0})</value>
+  </data>
+  <data name="Menu.Profile.GroupsEmpty" xml:space="preserve">
+    <value>No groups could be shown.</value>
+  </data>
+  <data name="Menu.Profile.GroupFallbackName" xml:space="preserve">
+    <value>Group {0}</value>
+  </data>
+  <data name="Menu.Profile.GroupRole" xml:space="preserve">
+    <value>{0} (rank {1})</value>
+  </data>
+  <data name="Menu.Profile.GroupMembers" xml:space="preserve">
+    <value>{0} members</value>
+  </data>
+  <data name="Menu.Profile.GroupOwner" xml:space="preserve">
+    <value>Owner: {0}</value>
+  </data>
+  <data name="Menu.Profile.PrimaryGroup" xml:space="preserve">
+    <value>Primary</value>
+  </data>
+  <data name="Menu.Profile.OfficialBadgesTitle" xml:space="preserve">
+    <value>Roblox badges ({0})</value>
+  </data>
+  <data name="Menu.Profile.OfficialBadgesEmpty" xml:space="preserve">
+    <value>No Roblox badges could be shown.</value>
+  </data>
+  <data name="Menu.Profile.BadgesTitle" xml:space="preserve">
+    <value>Badges ({0})</value>
+  </data>
+  <data name="Menu.Profile.BadgesEmpty" xml:space="preserve">
+    <value>No badges could be shown.</value>
+  </data>
+  <data name="Menu.Profile.BadgesTruncated" xml:space="preserve">
+    <value>Showing the {0} most recent badges.</value>
+  </data>
+  <data name="Menu.Profile.BadgeFallbackName" xml:space="preserve">
+    <value>Badge {0}</value>
+  </data>
+  <data name="Menu.Profile.BadgeAwarded" xml:space="preserve">
+    <value>Awarded {0}</value>
+  </data>
+  <data name="Menu.Profile.BadgeCreated" xml:space="preserve">
+    <value>Created {0}</value>
+  </data>
+  <data name="Menu.Profile.BadgeAwardedCount" xml:space="preserve">
+    <value>{0} awarded</value>
+  </data>
+  <data name="Menu.Profile.CreatedGamesTitle" xml:space="preserve">
+    <value>Created games ({0})</value>
+  </data>
+  <data name="Menu.Profile.CreatedGamesEmpty" xml:space="preserve">
+    <value>No created games could be shown.</value>
+  </data>
+  <data name="Menu.Profile.FavoriteGamesTitle" xml:space="preserve">
+    <value>Favorite games ({0})</value>
+  </data>
+  <data name="Menu.Profile.FavoriteGamesEmpty" xml:space="preserve">
+    <value>No favorite games could be shown.</value>
+  </data>
+  <data name="Menu.Profile.GameVisits" xml:space="preserve">
+    <value>{0} visits</value>
+  </data>
+  <data name="Menu.Profile.GameUpdated" xml:space="preserve">
+    <value>Updated {0}</value>
+  </data>
+  <data name="Menu.Profile.GameCreated" xml:space="preserve">
+    <value>Created {0}</value>
+  </data>
+  <data name="Menu.Profile.UsernameHistoryTitle" xml:space="preserve">
+    <value>Username history ({0})</value>
+  </data>
+  <data name="Menu.Profile.UsernameHistoryEmpty" xml:space="preserve">
+    <value>No previous usernames could be shown.</value>
   </data>
   <data name="Menu.IconFiles" xml:space="preserve">
     <value>Icon files</value>
@@ -1096,7 +1363,7 @@ Selecting 'No' will ignore this warning and continue installation.</value>
     <value>Show game activity</value>
   </data>
   <data name="Menu.Integrations.QueryServerLocation.Description" xml:space="preserve">
-    <value>When in-game, you'll be able to see where your server is located via [ipinfo.io]({0}).</value>
+    <value>When in-game, you'll be able to see where your server is located. The lookup service ([ipinfo.io]({0}) by default) can be changed below.</value>
   </data>
   <data name="Menu.Integrations.QueryServerLocation.Title" xml:space="preserve">
     <value>Query server location</value>
@@ -2642,5 +2909,1258 @@ Anyone who knows the link can view them. Settings are sanitized and known secret
   </data>
   <data name="Menu.Bloxstrap.Gist.CopyFailed" xml:space="preserve">
     <value>Could not copy the link to the clipboard.</value>
+  </data>
+  <data name="Menu.AccountAssets.BalanceFormat" xml:space="preserve">
+    <value>{0} Robux</value>
+  </data>
+  <data name="Menu.AccountAssets.BalanceLoadFailed" xml:space="preserve">
+    <value>Failed to load the Robux balance.</value>
+  </data>
+  <data name="Menu.AccountAssets.BalanceTitle" xml:space="preserve">
+    <value>Robux balance</value>
+  </data>
+  <data name="Menu.AccountAssets.Description" xml:space="preserve">
+    <value>See the Robux balance and inventory of the active account.</value>
+  </data>
+  <data name="Menu.AccountAssets.Empty" xml:space="preserve">
+    <value>No items to show.</value>
+  </data>
+  <data name="Menu.AccountAssets.FilterAccessories" xml:space="preserve">
+    <value>Accessories</value>
+  </data>
+  <data name="Menu.AccountAssets.FilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Menu.AccountAssets.FilterAnimations" xml:space="preserve">
+    <value>Animations</value>
+  </data>
+  <data name="Menu.AccountAssets.FilterBody" xml:space="preserve">
+    <value>Body</value>
+  </data>
+  <data name="Menu.AccountAssets.FilterClothing" xml:space="preserve">
+    <value>Clothing</value>
+  </data>
+  <data name="Menu.AccountAssets.FilterCreations" xml:space="preserve">
+    <value>Creations</value>
+  </data>
+  <data name="Menu.AccountAssets.FilterEmotes" xml:space="preserve">
+    <value>Emotes</value>
+  </data>
+  <data name="Menu.AccountAssets.FilterGear" xml:space="preserve">
+    <value>Gear</value>
+  </data>
+  <data name="Menu.AccountAssets.FilterLabel" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Menu.AccountAssets.InvalidCookie" xml:space="preserve">
+    <value>The active account's login has expired. Add the account again on the Accounts page.</value>
+  </data>
+  <data name="Menu.AccountAssets.InventoryLoadFailed" xml:space="preserve">
+    <value>Failed to load the inventory.</value>
+  </data>
+  <data name="Menu.AccountAssets.InventoryTitle" xml:space="preserve">
+    <value>Inventory</value>
+  </data>
+  <data name="Menu.AccountAssets.LoadMore" xml:space="preserve">
+    <value>Load more</value>
+  </data>
+  <data name="Menu.AccountAssets.NoAccount" xml:space="preserve">
+    <value>No account is registered with Tide. Add an account on the Accounts page to see its balance and inventory here.</value>
+  </data>
+  <data name="Menu.AccountAssets.PrivacyRestricted" xml:space="preserve">
+    <value>This account's inventory is private, so it can't be shown here.</value>
+  </data>
+  <data name="Menu.AccountAssets.RateLimited" xml:space="preserve">
+    <value>Roblox is rate limiting requests. Wait a while and try again.</value>
+  </data>
+  <data name="Menu.AccountAssets.RateLimitedRetryAfter" xml:space="preserve">
+    <value>Roblox is rate limiting requests. Try again in {0} seconds.</value>
+  </data>
+  <data name="Menu.AccountAssets.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Menu.AccountAssets.ShownCount" xml:space="preserve">
+    <value>Showing {0} items</value>
+  </data>
+  <data name="Menu.AccountAssets.Title" xml:space="preserve">
+    <value>Account assets</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeAnimation" xml:space="preserve">
+    <value>Animation</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeAudio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeBackAccessory" xml:space="preserve">
+    <value>Back accessory</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeBodyPart" xml:space="preserve">
+    <value>Body part</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeDecal" xml:space="preserve">
+    <value>Decal</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeDynamicHead" xml:space="preserve">
+    <value>Dynamic head</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeEmote" xml:space="preserve">
+    <value>Emote</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeEyebrowAccessory" xml:space="preserve">
+    <value>Eyebrow accessory</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeEyelashAccessory" xml:space="preserve">
+    <value>Eyelash accessory</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeFace" xml:space="preserve">
+    <value>Face</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeFaceAccessory" xml:space="preserve">
+    <value>Face accessory</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeFrontAccessory" xml:space="preserve">
+    <value>Front accessory</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeGear" xml:space="preserve">
+    <value>Gear</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeHair" xml:space="preserve">
+    <value>Hair</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeHat" xml:space="preserve">
+    <value>Hat</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeHead" xml:space="preserve">
+    <value>Head</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeLayeredClothing" xml:space="preserve">
+    <value>Layered clothing</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeMeshPart" xml:space="preserve">
+    <value>Mesh part</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeModel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeNeckAccessory" xml:space="preserve">
+    <value>Neck accessory</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Menu.AccountAssets.TypePackage" xml:space="preserve">
+    <value>Package</value>
+  </data>
+  <data name="Menu.AccountAssets.TypePants" xml:space="preserve">
+    <value>Pants</value>
+  </data>
+  <data name="Menu.AccountAssets.TypePlugin" xml:space="preserve">
+    <value>Plugin</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeShirt" xml:space="preserve">
+    <value>Shirt</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeShoulderAccessory" xml:space="preserve">
+    <value>Shoulder accessory</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeTShirt" xml:space="preserve">
+    <value>T-shirt</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeVideo" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Menu.AccountAssets.TypeWaistAccessory" xml:space="preserve">
+    <value>Waist accessory</value>
+  </data>
+  <data name="Menu.AccountAssets.UnknownItem" xml:space="preserve">
+    <value>Item {0}</value>
+  </data>
+  <data name="Menu.GameExplorer.Creator" xml:space="preserve">
+    <value>by {0}</value>
+  </data>
+  <data name="Menu.GameExplorer.Description" xml:space="preserve">
+    <value>Search for games, rejoin ones you played recently, and browse public servers.</value>
+  </data>
+  <data name="Menu.GameExplorer.Joining" xml:space="preserve">
+    <value>Joining game...</value>
+  </data>
+  <data name="Menu.GameExplorer.LoadMore" xml:space="preserve">
+    <value>Load more</value>
+  </data>
+  <data name="Menu.GameExplorer.PlayersOnline" xml:space="preserve">
+    <value>{0} players online</value>
+  </data>
+  <data name="Menu.GameExplorer.RateLimited" xml:space="preserve">
+    <value>Roblox is rate limiting requests. Try again in {0} seconds.</value>
+  </data>
+  <data name="Menu.GameExplorer.RateLimitedGeneric" xml:space="preserve">
+    <value>Roblox is rate limiting requests. Wait a while and try again.</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.Description" xml:space="preserve">
+    <value>Games you played recently. Rejoin returns to the same server when it's still available.</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.Empty" xml:space="preserve">
+    <value>No recently played games yet.</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.LastPlayed" xml:space="preserve">
+    <value>Last played {0}</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.Loading" xml:space="preserve">
+    <value>Loading recently played games...</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.Rejoin" xml:space="preserve">
+    <value>Rejoin</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.Title" xml:space="preserve">
+    <value>Recently played</value>
+  </data>
+  <data name="Menu.GameExplorer.Search.EnterQuery" xml:space="preserve">
+    <value>Enter a game name to search.</value>
+  </data>
+  <data name="Menu.GameExplorer.Search.Failed" xml:space="preserve">
+    <value>The search failed. Please try again later.</value>
+  </data>
+  <data name="Menu.GameExplorer.Search.NoResults" xml:space="preserve">
+    <value>No games matched your search.</value>
+  </data>
+  <data name="Menu.GameExplorer.Search.Placeholder" xml:space="preserve">
+    <value>Search games by name</value>
+  </data>
+  <data name="Menu.GameExplorer.Search.Searching" xml:space="preserve">
+    <value>Searching...</value>
+  </data>
+  <data name="Menu.GameExplorer.Search.Title" xml:space="preserve">
+    <value>Search games</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Button" xml:space="preserve">
+    <value>Servers</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Description" xml:space="preserve">
+    <value>Public servers for the selected game. Join one directly, or change the sort order by player count.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Empty" xml:space="preserve">
+    <value>No public servers found.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Failed" xml:space="preserve">
+    <value>Failed to load servers. Please try again later.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Fps" xml:space="preserve">
+    <value>{0} FPS</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Full" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Loading" xml:space="preserve">
+    <value>Loading servers...</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Ping" xml:space="preserve">
+    <value>Ping {0} ms</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Players" xml:space="preserve">
+    <value>{0}/{1} players</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.ServerTitle" xml:space="preserve">
+    <value>Server {0}</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.SortFewestPlayers" xml:space="preserve">
+    <value>Fewest players first</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.SortMostPlayers" xml:space="preserve">
+    <value>Most players first</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Title" xml:space="preserve">
+    <value>Public servers</value>
+  </data>
+  <data name="Menu.GameExplorer.Title" xml:space="preserve">
+    <value>Game explorer</value>
+  </data>
+  <data name="Menu.Games.DesktopShortcut.Create" xml:space="preserve">
+    <value>Create shortcut</value>
+  </data>
+  <data name="Menu.Games.DesktopShortcut.Created" xml:space="preserve">
+    <value>A shortcut for {0} was created on the desktop.</value>
+  </data>
+  <data name="Menu.Games.DesktopShortcut.Description" xml:space="preserve">
+    <value>Play {0} on Roblox with Tide</value>
+  </data>
+  <data name="Menu.Games.DesktopShortcut.Failed" xml:space="preserve">
+    <value>Failed to create the shortcut.</value>
+  </data>
+  <data name="Menu.Games.DesktopShortcut.FallbackName" xml:space="preserve">
+    <value>Roblox game {0}</value>
+  </data>
+  <data name="Menu.Games.DesktopShortcut.OverwriteConfirm" xml:space="preserve">
+    <value>"{0}" already exists on the desktop. Replace it?</value>
+  </data>
+  <data name="Menu.Integrations.FavoriteEvents.Description" xml:space="preserve">
+    <value>Also notify when a new event is announced for a favorite game.</value>
+  </data>
+  <data name="Menu.Integrations.FavoriteEvents.Title" xml:space="preserve">
+    <value>Notify about favorite game events</value>
+  </data>
+  <data name="Menu.Integrations.FavoriteNotifications.Description" xml:space="preserve">
+    <value>Show a Windows notification when a favorite game is updated.</value>
+  </data>
+  <data name="Menu.Integrations.FavoriteNotifications.Title" xml:space="preserve">
+    <value>Notify about favorite game updates</value>
+  </data>
+  <data name="Menu.Integrations.FriendGameChange.Description" xml:space="preserve">
+    <value>Also notify when a friend who is already playing switches to a different game.</value>
+  </data>
+  <data name="Menu.Integrations.FriendGameChange.Title" xml:space="preserve">
+    <value>Notify when friends change games</value>
+  </data>
+  <data name="Menu.Integrations.FriendNotifications.Description" xml:space="preserve">
+    <value>Show a Windows notification when a friend starts playing a game.</value>
+  </data>
+  <data name="Menu.Integrations.FriendNotifications.Title" xml:space="preserve">
+    <value>Notify when friends start playing</value>
+  </data>
+  <data name="Menu.Integrations.Notifications.Description" xml:space="preserve">
+    <value>Get a Windows notification when friends start playing or your favorite games change. Notifications only appear while Tide is running.</value>
+  </data>
+  <data name="Menu.Integrations.Notifications.Title" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationKey.Clear" xml:space="preserve">
+    <value>Clear key</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationKey.Description" xml:space="preserve">
+    <value>ipgeolocation.io requires an API key. Create a free account at ipgeolocation.io, copy your API key, and save it here. The key is stored encrypted on this PC and is never shown in logs or settings exports. Without a valid key, the server region simply shows as unavailable.</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationKey.Invalid" xml:space="preserve">
+    <value>That does not look like a valid API key. Paste the key exactly as shown on ipgeolocation.io, without spaces.</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationKey.Missing" xml:space="preserve">
+    <value>No API key saved yet. The server region will be unavailable until you save one.</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationKey.Placeholder" xml:space="preserve">
+    <value>ipgeolocation.io API key</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationKey.Save" xml:space="preserve">
+    <value>Save key</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationKey.Saved" xml:space="preserve">
+    <value>An API key is saved. If the region still does not show, the key may be invalid or out of quota.</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationProvider.Description" xml:space="preserve">
+    <value>Which service resolves the server region. ipinfo.io needs no key. ipgeolocation.io needs your own API key below.</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationProvider.Title" xml:space="preserve">
+    <value>Server location provider</value>
+  </data>
+  <data name="Menu.Manager.Disk.CleanupButton" xml:space="preserve">
+    <value>Clean up {0} old version(s) ({1})</value>
+  </data>
+  <data name="Menu.Manager.Disk.CleanupConfirm" xml:space="preserve">
+    <value>Delete {0} old version folder(s) and free up {1}?
+
+Only folders that are not in use will be deleted. The current and latest versions are kept.</value>
+  </data>
+  <data name="Menu.Manager.Disk.CleanupDone" xml:space="preserve">
+    <value>Deleted {0} old version folder(s) and freed up {1}.</value>
+  </data>
+  <data name="Menu.Manager.Disk.CleanupNone" xml:space="preserve">
+    <value>There are no old version folders that can be safely deleted.</value>
+  </data>
+  <data name="Menu.Manager.Disk.CleanupPartial" xml:space="preserve">
+    <value>Deleted {0} old version folder(s) and freed up {1}. {2} folder(s) were kept because they could not be deleted or were no longer safe to delete.</value>
+  </data>
+  <data name="Menu.Manager.Disk.DeploymentInProgress" xml:space="preserve">
+    <value>An installation or update is in progress, so old versions cannot be cleaned up right now.</value>
+  </data>
+  <data name="Menu.Manager.Disk.Description" xml:space="preserve">
+    <value>See how much space the Roblox version folders use, and delete old versions that are no longer needed. The current version, the latest version, and anything in use are always kept.</value>
+  </data>
+  <data name="Menu.Manager.Disk.IncompleteFolder" xml:space="preserve">
+    <value>Incomplete</value>
+  </data>
+  <data name="Menu.Manager.Disk.KeptDeployment" xml:space="preserve">
+    <value>Kept — installation in progress</value>
+  </data>
+  <data name="Menu.Manager.Disk.KeptLatest" xml:space="preserve">
+    <value>Kept — latest version</value>
+  </data>
+  <data name="Menu.Manager.Disk.KeptLink" xml:space="preserve">
+    <value>Kept — contains a link</value>
+  </data>
+  <data name="Menu.Manager.Disk.KeptRunning" xml:space="preserve">
+    <value>Kept — in use</value>
+  </data>
+  <data name="Menu.Manager.Disk.KeptStateUnavailable" xml:space="preserve">
+    <value>Kept — install state unavailable</value>
+  </data>
+  <data name="Menu.Manager.Disk.NoOldVersions" xml:space="preserve">
+    <value>No old version folders were found.</value>
+  </data>
+  <data name="Menu.Manager.Disk.OldVersions" xml:space="preserve">
+    <value>Old versions</value>
+  </data>
+  <data name="Menu.Manager.Disk.OtherKept" xml:space="preserve">
+    <value>Other files in these folders ({0}) are not version folders and are left as they are.</value>
+  </data>
+  <data name="Menu.Manager.Disk.RootLinkWarning" xml:space="preserve">
+    <value>One of the version folders is a link, so its size could not be measured and it will not be cleaned up.</value>
+  </data>
+  <data name="Menu.Manager.Disk.RootUsage" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Menu.Manager.Disk.SafeToDelete" xml:space="preserve">
+    <value>Safe to delete</value>
+  </data>
+  <data name="Menu.Manager.Disk.StateUnavailable" xml:space="preserve">
+    <value>The saved install state could not be read, so cleanup is unavailable until it can be checked.</value>
+  </data>
+  <data name="Menu.Manager.Disk.Title" xml:space="preserve">
+    <value>Disk usage</value>
+  </data>
+  <data name="Menu.Manager.UpdateBalloonMessage" xml:space="preserve">
+    <value>A new version of {0} is available. Open the Manager in Tide to update.</value>
+  </data>
+  <data name="Menu.Manager.UpdateBalloonTitle" xml:space="preserve">
+    <value>Roblox update available</value>
+  </data>
+  <data name="Menu.Manager.UpdateBanner" xml:space="preserve">
+    <value>A new version of {0} is available.</value>
+  </data>
+  <data name="Menu.Media.Count" xml:space="preserve">
+    <value>{0} item(s) found</value>
+  </data>
+  <data name="Menu.Media.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Menu.Media.DeleteConfirm" xml:space="preserve">
+    <value>Move "{0}" to the Recycle Bin?</value>
+  </data>
+  <data name="Menu.Media.DeleteFailed" xml:space="preserve">
+    <value>The file could not be deleted.
+
+{0}</value>
+  </data>
+  <data name="Menu.Media.DeletePermanentConfirm" xml:space="preserve">
+    <value>"{0}" could not be moved to the Recycle Bin.
+
+{1}
+
+Delete it permanently instead? This cannot be undone.</value>
+  </data>
+  <data name="Menu.Media.Description" xml:space="preserve">
+    <value>Adjust the Roblox volume and browse the screenshots and recordings Roblox has saved.</value>
+  </data>
+  <data name="Menu.Media.Empty" xml:space="preserve">
+    <value>No screenshots or recordings were found. Anything Roblox saves will show up here.</value>
+  </data>
+  <data name="Menu.Media.Error" xml:space="preserve">
+    <value>The gallery could not be loaded: {0}</value>
+  </data>
+  <data name="Menu.Media.Filter.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Menu.Media.Filter.Images" xml:space="preserve">
+    <value>Images</value>
+  </data>
+  <data name="Menu.Media.Filter.Videos" xml:space="preserve">
+    <value>Videos</value>
+  </data>
+  <data name="Menu.Media.Gallery.Description" xml:space="preserve">
+    <value>Screenshots and recordings saved by Roblox, newest first.</value>
+  </data>
+  <data name="Menu.Media.Gallery.Title" xml:space="preserve">
+    <value>Gallery</value>
+  </data>
+  <data name="Menu.Media.KindImage" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="Menu.Media.KindVideo" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Menu.Media.Loading" xml:space="preserve">
+    <value>Loading...</value>
+  </data>
+  <data name="Menu.Media.NoFolders" xml:space="preserve">
+    <value>No Roblox screenshot or recording folders were found on this PC.</value>
+  </data>
+  <data name="Menu.Media.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Menu.Media.OpenFailed" xml:space="preserve">
+    <value>The file could not be opened.
+
+{0}</value>
+  </data>
+  <data name="Menu.Media.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Menu.Media.Reveal" xml:space="preserve">
+    <value>Show in folder</value>
+  </data>
+  <data name="Menu.Media.RevealFailed" xml:space="preserve">
+    <value>The file could not be shown in its folder.
+
+{0}</value>
+  </data>
+  <data name="Menu.Media.SearchedFolders" xml:space="preserve">
+    <value>Searched folders:
+{0}</value>
+  </data>
+  <data name="Menu.Media.Title" xml:space="preserve">
+    <value>Media</value>
+  </data>
+  <data name="Menu.Media.Truncated" xml:space="preserve">
+    <value>Showing the newest {0} of {1} item(s)</value>
+  </data>
+  <data name="Menu.Media.Volume.Description" xml:space="preserve">
+    <value>Change the volume of Roblox only, without affecting other apps.</value>
+  </data>
+  <data name="Menu.Media.Volume.Keep.Description" xml:space="preserve">
+    <value>The volume above is applied again whenever Roblox starts, even if Windows or Roblox changes it.</value>
+  </data>
+  <data name="Menu.Media.Volume.Keep.Title" xml:space="preserve">
+    <value>Keep Roblox at this volume</value>
+  </data>
+  <data name="Menu.Media.Volume.Level" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Menu.Media.Volume.Muted" xml:space="preserve">
+    <value>Mute Roblox</value>
+  </data>
+  <data name="Menu.Media.Volume.StatusChecking" xml:space="preserve">
+    <value>Checking the Roblox volume...</value>
+  </data>
+  <data name="Menu.Media.Volume.StatusError" xml:space="preserve">
+    <value>The Roblox volume could not be read: {0}</value>
+  </data>
+  <data name="Menu.Media.Volume.StatusNoSession" xml:space="preserve">
+    <value>Roblox is running, but it has no audio session yet. The volume will apply once it makes sound.</value>
+  </data>
+  <data name="Menu.Media.Volume.StatusNotRunning" xml:space="preserve">
+    <value>Roblox is not running. The volume will apply the next time it starts.</value>
+  </data>
+  <data name="Menu.Media.Volume.StatusRunning" xml:space="preserve">
+    <value>Roblox is running ({0} audio session(s)).</value>
+  </data>
+  <data name="Menu.Media.Volume.Title" xml:space="preserve">
+    <value>Roblox volume</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryAcNotCharging" xml:space="preserve">
+    <value>AC power (not charging)</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryAcPower" xml:space="preserve">
+    <value>AC power connected</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryCharge" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryCharging" xml:space="preserve">
+    <value>Charging</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryDurationValue" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryFullLifeTime" xml:space="preserve">
+    <value>Full-charge life</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryNone" xml:space="preserve">
+    <value>No battery installed</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryOnBattery" xml:space="preserve">
+    <value>On battery power</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryRemainingTime" xml:space="preserve">
+    <value>Remaining time</value>
+  </data>
+  <data name="Menu.PcSpecs.BatteryStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Menu.PcSpecs.BiosReleaseDate" xml:space="preserve">
+    <value>BIOS release date</value>
+  </data>
+  <data name="Menu.PcSpecs.BiosVendor" xml:space="preserve">
+    <value>BIOS vendor</value>
+  </data>
+  <data name="Menu.PcSpecs.BiosVersion" xml:space="preserve">
+    <value>BIOS version</value>
+  </data>
+  <data name="Menu.PcSpecs.BoardManufacturer" xml:space="preserve">
+    <value>Motherboard manufacturer</value>
+  </data>
+  <data name="Menu.PcSpecs.BoardProduct" xml:space="preserve">
+    <value>Motherboard model</value>
+  </data>
+  <data name="Menu.PcSpecs.BoardVersion" xml:space="preserve">
+    <value>Motherboard version</value>
+  </data>
+  <data name="Menu.PcSpecs.BytesPercentValue" xml:space="preserve">
+    <value>{0} ({1}%)</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisAllInOne" xml:space="preserve">
+    <value>All-in-one</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisConvertible" xml:space="preserve">
+    <value>Convertible</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisDesktop" xml:space="preserve">
+    <value>Desktop</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisDetachable" xml:space="preserve">
+    <value>Detachable</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisLaptop" xml:space="preserve">
+    <value>Laptop</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisMiniPc" xml:space="preserve">
+    <value>Mini PC</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisMiniTower" xml:space="preserve">
+    <value>Mini tower</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisNotebook" xml:space="preserve">
+    <value>Notebook</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisTablet" xml:space="preserve">
+    <value>Tablet</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisTower" xml:space="preserve">
+    <value>Tower</value>
+  </data>
+  <data name="Menu.PcSpecs.ChassisType" xml:space="preserve">
+    <value>Chassis type</value>
+  </data>
+  <data name="Menu.PcSpecs.ClockValue" xml:space="preserve">
+    <value>{0:0.00} GHz ({1} MHz)</value>
+  </data>
+  <data name="Menu.PcSpecs.Copied" xml:space="preserve">
+    <value>PC specifications copied to the clipboard.</value>
+  </data>
+  <data name="Menu.PcSpecs.Copy" xml:space="preserve">
+    <value>Copy specs</value>
+  </data>
+  <data name="Menu.PcSpecs.CopyFailed" xml:space="preserve">
+    <value>Failed to copy the PC specifications to the clipboard.</value>
+  </data>
+  <data name="Menu.PcSpecs.CopyTitle" xml:space="preserve">
+    <value>PC specifications</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuArchitecture" xml:space="preserve">
+    <value>Architecture</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuBaseClock" xml:space="preserve">
+    <value>Base clock</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuCacheLabel" xml:space="preserve">
+    <value>L{0} cache</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuCacheValue" xml:space="preserve">
+    <value>{0} total ({1} × {2})</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuCores" xml:space="preserve">
+    <value>Cores / threads</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuCoresValue" xml:space="preserve">
+    <value>{0} cores / {1} threads</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuCurrentClock" xml:space="preserve">
+    <value>Current clock</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuHybridCoresValue" xml:space="preserve">
+    <value>{0} cores ({1} performance + {2} efficiency) / {3} threads</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuMaxClock" xml:space="preserve">
+    <value>Maximum clock</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuModel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuNumaNodes" xml:space="preserve">
+    <value>NUMA nodes</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuSocket" xml:space="preserve">
+    <value>Socket</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuSockets" xml:space="preserve">
+    <value>Sockets</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuThreadsValue" xml:space="preserve">
+    <value>{0} threads</value>
+  </data>
+  <data name="Menu.PcSpecs.CpuVendor" xml:space="preserve">
+    <value>Vendor</value>
+  </data>
+  <data name="Menu.PcSpecs.Description" xml:space="preserve">
+    <value>Detailed specifications of this PC. Serial numbers, MAC addresses, and IP addresses are never shown or copied.</value>
+  </data>
+  <data name="Menu.PcSpecs.DirectXFeatureLevel" xml:space="preserve">
+    <value>Feature level</value>
+  </data>
+  <data name="Menu.PcSpecs.DirectXNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Menu.PcSpecs.DirectXRegistryVersion" xml:space="preserve">
+    <value>Runtime version (registry)</value>
+  </data>
+  <data name="Menu.PcSpecs.DirectXVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Menu.PcSpecs.DirectXWarpNote" xml:space="preserve">
+    <value>No hardware Direct3D device was available, so the software renderer (WARP) was used; the feature level may not reflect the GPU.</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayAdapter" xml:space="preserve">
+    <value>Graphics adapter</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayColorDepth" xml:space="preserve">
+    <value>Color depth</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayColorDepthValue" xml:space="preserve">
+    <value>{0}-bit</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayHeader" xml:space="preserve">
+    <value>Display {0}</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayMonitor" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayPosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayPositionValue" xml:space="preserve">
+    <value>({0}, {1})</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayPrimaryHeader" xml:space="preserve">
+    <value>{0} (primary)</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayRefreshRate" xml:space="preserve">
+    <value>Refresh rate</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayRefreshValue" xml:space="preserve">
+    <value>{0} Hz</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayResolution" xml:space="preserve">
+    <value>Resolution</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayResolutionValue" xml:space="preserve">
+    <value>{0} × {1}</value>
+  </data>
+  <data name="Menu.PcSpecs.DisplayScaling" xml:space="preserve">
+    <value>Scaling</value>
+  </data>
+  <data name="Menu.PcSpecs.GpuActive" xml:space="preserve">
+    <value>Driving a display</value>
+  </data>
+  <data name="Menu.PcSpecs.GpuDriverDate" xml:space="preserve">
+    <value>Driver date</value>
+  </data>
+  <data name="Menu.PcSpecs.GpuDriverVersion" xml:space="preserve">
+    <value>Driver version</value>
+  </data>
+  <data name="Menu.PcSpecs.GpuModel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Menu.PcSpecs.GpuProvider" xml:space="preserve">
+    <value>Driver provider</value>
+  </data>
+  <data name="Menu.PcSpecs.GpuVram" xml:space="preserve">
+    <value>VRAM</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryAvailable" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryCommitAvailable" xml:space="preserve">
+    <value>Commit available</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryCommitLimit" xml:space="preserve">
+    <value>Commit limit</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryMaxCapacity" xml:space="preserve">
+    <value>Maximum capacity</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryModuleConfiguredSpeed" xml:space="preserve">
+    <value>Configured speed</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryModuleHeader" xml:space="preserve">
+    <value>Module ({0})</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryModuleManufacturer" xml:space="preserve">
+    <value>Module manufacturer</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryModuleNumberHeader" xml:space="preserve">
+    <value>Module {0}</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryModulePartNumber" xml:space="preserve">
+    <value>Part number</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryModuleRatedSpeed" xml:space="preserve">
+    <value>Rated speed</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryModuleSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryModuleType" xml:space="preserve">
+    <value>Type / form factor</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryModuleVoltage" xml:space="preserve">
+    <value>Configured voltage</value>
+  </data>
+  <data name="Menu.PcSpecs.MemorySlots" xml:space="preserve">
+    <value>Slots</value>
+  </data>
+  <data name="Menu.PcSpecs.MemorySlotsValue" xml:space="preserve">
+    <value>{0} installed / {1} slots</value>
+  </data>
+  <data name="Menu.PcSpecs.MemorySpeedValue" xml:space="preserve">
+    <value>{0} MT/s</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryTotal" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryUsed" xml:space="preserve">
+    <value>Used</value>
+  </data>
+  <data name="Menu.PcSpecs.MemoryVoltageValue" xml:space="preserve">
+    <value>{0:0.00} V</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkAdapter" xml:space="preserve">
+    <value>Adapter</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkDescription" xml:space="preserve">
+    <value>Adapter model</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkDisconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkDns" xml:space="preserve">
+    <value>DNS servers</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkGateway" xml:space="preserve">
+    <value>Default gateway</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkIpv4" xml:space="preserve">
+    <value>IPv4 address</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkIpv6" xml:space="preserve">
+    <value>IPv6 address</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkLinkSpeed" xml:space="preserve">
+    <value>Link speed</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkLinkSpeedGbpsValue" xml:space="preserve">
+    <value>{0:0.0} Gbps</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkLinkSpeedMbpsValue" xml:space="preserve">
+    <value>{0:0} Mbps</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkTypeEthernet" xml:space="preserve">
+    <value>Ethernet (wired)</value>
+  </data>
+  <data name="Menu.PcSpecs.NetworkTypeWifi" xml:space="preserve">
+    <value>Wi-Fi (wireless)</value>
+  </data>
+  <data name="Menu.PcSpecs.OsArchitecture" xml:space="preserve">
+    <value>Architecture</value>
+  </data>
+  <data name="Menu.PcSpecs.OsBuild" xml:space="preserve">
+    <value>Build</value>
+  </data>
+  <data name="Menu.PcSpecs.OsDisplayVersion" xml:space="preserve">
+    <value>Feature version</value>
+  </data>
+  <data name="Menu.PcSpecs.OsEdition" xml:space="preserve">
+    <value>Edition ID</value>
+  </data>
+  <data name="Menu.PcSpecs.OsInstallDate" xml:space="preserve">
+    <value>Install date</value>
+  </data>
+  <data name="Menu.PcSpecs.OsProduct" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="Menu.PcSpecs.OsUiLanguage" xml:space="preserve">
+    <value>Display language</value>
+  </data>
+  <data name="Menu.PcSpecs.OsUptime" xml:space="preserve">
+    <value>Uptime</value>
+  </data>
+  <data name="Menu.PcSpecs.OsUptimeValue" xml:space="preserve">
+    <value>{0} d {1} h {2} min</value>
+  </data>
+  <data name="Menu.PcSpecs.PercentValue" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="Menu.PcSpecs.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionBattery" xml:space="preserve">
+    <value>Battery</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionBoard" xml:space="preserve">
+    <value>Motherboard / BIOS</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionCpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionDirectX" xml:space="preserve">
+    <value>DirectX</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionDisplay" xml:space="preserve">
+    <value>Displays</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionGpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionMemory" xml:space="preserve">
+    <value>Memory</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionNetwork" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionOs" xml:space="preserve">
+    <value>Operating system</value>
+  </data>
+  <data name="Menu.PcSpecs.SectionStorage" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageBus" xml:space="preserve">
+    <value>Bus</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageCapacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageDrive" xml:space="preserve">
+    <value>Drive</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageFirmware" xml:space="preserve">
+    <value>Firmware</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageOtherVolumes" xml:space="preserve">
+    <value>Other volumes</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageTrim" xml:space="preserve">
+    <value>TRIM enabled</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageTypeHdd" xml:space="preserve">
+    <value>HDD</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageTypeNvme" xml:space="preserve">
+    <value>NVMe SSD</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageTypeSsd" xml:space="preserve">
+    <value>SSD / flash</value>
+  </data>
+  <data name="Menu.PcSpecs.StorageVolumeValue" xml:space="preserve">
+    <value>{0} · {1} free of {2}</value>
+  </data>
+  <data name="Menu.PcSpecs.SystemFamily" xml:space="preserve">
+    <value>System family</value>
+  </data>
+  <data name="Menu.PcSpecs.SystemManufacturer" xml:space="preserve">
+    <value>System manufacturer</value>
+  </data>
+  <data name="Menu.PcSpecs.SystemProduct" xml:space="preserve">
+    <value>System model</value>
+  </data>
+  <data name="Menu.PcSpecs.Title" xml:space="preserve">
+    <value>PC specs</value>
+  </data>
+  <data name="Menu.PcSpecs.ValueAbsent" xml:space="preserve">
+    <value>Not present</value>
+  </data>
+  <data name="Menu.PcSpecs.ValueNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Menu.PcSpecs.ValuePresent" xml:space="preserve">
+    <value>Present</value>
+  </data>
+  <data name="Menu.PcSpecs.ValueYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.AddFlag" xml:space="preserve">
+    <value>Add flag</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Candidates" xml:space="preserve">
+    <value>Pick from favorites / history</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.CopyGlobalFlags" xml:space="preserve">
+    <value>Copy global flags</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Description" xml:space="preserve">
+    <value>Apply different FastFlags for each game. Profiles are matched by Place ID and applied automatically when you launch that game.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.FlagName" xml:space="preserve">
+    <value>Flag name</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.FlagValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Flags" xml:space="preserve">
+    <value>Flags</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.GameName" xml:space="preserve">
+    <value>Game name</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.InvalidPlaceId" xml:space="preserve">
+    <value>Enter a valid Place ID (numbers only).</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.JsonMode" xml:space="preserve">
+    <value>JSON mode</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.LaunchBlocked" xml:space="preserve">
+    <value>Roblox could not be launched because a per-game FastFlag session from another game is still active. Close the running game and try again.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.LaunchFailed" xml:space="preserve">
+    <value>The per-game FastFlags could not be applied. Please check the settings for this game.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.NoProfiles" xml:space="preserve">
+    <value>No profiles yet. Create one in the editor on the right.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.OperationFailed" xml:space="preserve">
+    <value>The operation failed: {0}</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.PendingRecovery" xml:space="preserve">
+    <value>A previous per-game FastFlag session for {0} is still active or awaiting recovery.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.PendingRecoveryCorrupt" xml:space="preserve">
+    <value>The saved per-game FastFlag session data is corrupted and could not be read.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.PlaceId" xml:space="preserve">
+    <value>Place ID</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.PlaceIdHint" xml:space="preserve">
+    <value>The Place ID is the number in the game's URL (roblox.com/games/&lt;id&gt;/...).</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.PlaceIdValue" xml:space="preserve">
+    <value>Place ID: {0}</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.ProfileDetail" xml:space="preserve">
+    <value>Place ID: {0} · {1} flag(s)</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Profiles" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.RemoveFlag" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.ResolveName" xml:space="preserve">
+    <value>Resolve</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.SourceBoth" xml:space="preserve">
+    <value>Favorite · Last played {0:g}</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.SourceFavorite" xml:space="preserve">
+    <value>Favorite</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.SourceHistory" xml:space="preserve">
+    <value>Last played {0:g}</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusDeleted" xml:space="preserve">
+    <value>Deleted the profile for {0}.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusDisabled" xml:space="preserve">
+    <value>Disabled the profile for {0}.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusEnabled" xml:space="preserve">
+    <value>Enabled the profile for {0}.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusGlobalCopied" xml:space="preserve">
+    <value>Copied {0} global flag(s) ({1} skipped). Save to apply them to this profile.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusInvalid" xml:space="preserve">
+    <value>There are problems with the flags:
+{0}</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusNameResolveFailed" xml:space="preserve">
+    <value>Could not resolve the game name. Check the Place ID and your connection.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusNameResolved" xml:space="preserve">
+    <value>Game name resolved: {0}</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusNothingToDelete" xml:space="preserve">
+    <value>There is no saved profile for this Place ID.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusSaved" xml:space="preserve">
+    <value>Saved the profile for {0}.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.StatusValid" xml:space="preserve">
+    <value>No problems found. {0} flag(s) will be applied.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Title" xml:space="preserve">
+    <value>Per-Game FastFlags</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Validate" xml:space="preserve">
+    <value>Validate</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.ValidationDuplicateFlag" xml:space="preserve">
+    <value>The flag '{0}' is listed more than once.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.ValidationEmptyFlagName" xml:space="preserve">
+    <value>A flag value was entered without a flag name.</value>
+  </data>
+  <data name="Menu.PrivateServers.ActiveAccount" xml:space="preserve">
+    <value>Account: {0}</value>
+  </data>
+  <data name="Menu.PrivateServers.Description" xml:space="preserve">
+    <value>Join private servers owned by or shared with the active account.</value>
+  </data>
+  <data name="Menu.PrivateServers.Empty" xml:space="preserve">
+    <value>No private servers found for this account.</value>
+  </data>
+  <data name="Menu.PrivateServers.GameFallback" xml:space="preserve">
+    <value>Place ID: {0}</value>
+  </data>
+  <data name="Menu.PrivateServers.InvalidCookie" xml:space="preserve">
+    <value>The saved login for the active account is no longer valid. Please sign in again.</value>
+  </data>
+  <data name="Menu.PrivateServers.Join" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="Menu.PrivateServers.JoinFailed" xml:space="preserve">
+    <value>Could not join the private server. Please try again.</value>
+  </data>
+  <data name="Menu.PrivateServers.JoinUnavailable" xml:space="preserve">
+    <value>Joining isn't available for this server.</value>
+  </data>
+  <data name="Menu.PrivateServers.LoadFailed" xml:space="preserve">
+    <value>Could not load private servers. Check your connection and try again.</value>
+  </data>
+  <data name="Menu.PrivateServers.Loading" xml:space="preserve">
+    <value>Loading private servers…</value>
+  </data>
+  <data name="Menu.PrivateServers.NoAccount" xml:space="preserve">
+    <value>No account is selected. Add or select an account first.</value>
+  </data>
+  <data name="Menu.PrivateServers.Owned" xml:space="preserve">
+    <value>Owned</value>
+  </data>
+  <data name="Menu.PrivateServers.Owner" xml:space="preserve">
+    <value>Owner: {0}</value>
+  </data>
+  <data name="Menu.PrivateServers.OwnerUnknown" xml:space="preserve">
+    <value>Owner unknown</value>
+  </data>
+  <data name="Menu.PrivateServers.PartialWarning" xml:space="preserve">
+    <value>Some private servers could not be loaded, so this list may be incomplete.</value>
+  </data>
+  <data name="Menu.PrivateServers.Players" xml:space="preserve">
+    <value>{0} / {1} players</value>
+  </data>
+  <data name="Menu.PrivateServers.RateLimited" xml:space="preserve">
+    <value>Roblox is rate-limiting requests right now. Please wait a bit and refresh again.</value>
+  </data>
+  <data name="Menu.PrivateServers.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Menu.PrivateServers.Shared" xml:space="preserve">
+    <value>Shared</value>
+  </data>
+  <data name="Menu.PrivateServers.Title" xml:space="preserve">
+    <value>Private Servers</value>
+  </data>
+  <data name="Menu.PrivateServers.UnnamedServer" xml:space="preserve">
+    <value>Unnamed server</value>
+  </data>
+  <data name="Notifications.FavoriteGameEvent.Message" xml:space="preserve">
+    <value>{0} announced a new event: {1}</value>
+  </data>
+  <data name="Notifications.FavoriteGameEvent.MessageWithStart" xml:space="preserve">
+    <value>{0} announced a new event: {1} (starts {2})</value>
+  </data>
+  <data name="Notifications.FavoriteGameEvent.Title" xml:space="preserve">
+    <value>New favorite game event</value>
+  </data>
+  <data name="Notifications.FavoriteGameEvent.UntitledEvent" xml:space="preserve">
+    <value>Untitled event</value>
+  </data>
+  <data name="Notifications.FavoriteGamePlayingSpike.Message" xml:space="preserve">
+    <value>{0} is suddenly popular — {1} people are playing now.</value>
+  </data>
+  <data name="Notifications.FavoriteGamePlayingSpike.Title" xml:space="preserve">
+    <value>Favorite game is trending</value>
+  </data>
+  <data name="Notifications.FavoriteGameUpdated.Message" xml:space="preserve">
+    <value>{0} was updated.</value>
+  </data>
+  <data name="Notifications.FavoriteGameUpdated.Title" xml:space="preserve">
+    <value>Favorite game updated</value>
+  </data>
+  <data name="Notifications.FavoriteGame.SummaryMessage" xml:space="preserve">
+    <value>{0} of your favorite games have updates or new events.</value>
+  </data>
+  <data name="Notifications.FavoriteGame.SummaryTitle" xml:space="preserve">
+    <value>Favorite game updates</value>
+  </data>
+  <data name="Notifications.FriendChangedGame.Message" xml:space="preserve">
+    <value>{0} switched to {1}.</value>
+  </data>
+  <data name="Notifications.FriendChangedGame.Title" xml:space="preserve">
+    <value>Friend changed games</value>
+  </data>
+  <data name="Notifications.FriendStartedPlaying.Message" xml:space="preserve">
+    <value>{0} started playing {1}.</value>
+  </data>
+  <data name="Notifications.FriendStartedPlaying.SummaryMessage" xml:space="preserve">
+    <value>{0} friends started playing: {1}</value>
+  </data>
+  <data name="Notifications.FriendStartedPlaying.Title" xml:space="preserve">
+    <value>Friends started playing</value>
+  </data>
+  <data name="Notifications.FriendStartedPlaying.UnknownFriend" xml:space="preserve">
+    <value>A friend</value>
+  </data>
+  <data name="Menu.NavGroup.Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="Menu.NavGroup.Customize" xml:space="preserve">
+    <value>Customize</value>
+  </data>
+  <data name="Menu.NavGroup.Manage" xml:space="preserve">
+    <value>Manage</value>
+  </data>
+  <data name="Menu.NavGroup.Pinned" xml:space="preserve">
+    <value>Pinned</value>
+  </data>
+  <data name="Menu.NavSearch.Placeholder" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
+  <data name="Menu.NavSearch.NoResults" xml:space="preserve">
+    <value>No matching settings</value>
+  </data>
+  <data name="Menu.NavPin.Pin" xml:space="preserve">
+    <value>Pin to top</value>
+  </data>
+  <data name="Menu.NavPin.Unpin" xml:space="preserve">
+    <value>Unpin</value>
+  </data>
+  <data name="Menu.Bloxstrap.GroupNavigation.Title" xml:space="preserve">
+    <value>Group settings navigation</value>
+  </data>
+  <data name="Menu.Bloxstrap.GroupNavigation.Description" xml:space="preserve">
+    <value>Group the settings menu into Play, Customize, and Manage. Turn this off to restore the previous flat list. Search and pinned pages work either way.</value>
   </data>
 </root>

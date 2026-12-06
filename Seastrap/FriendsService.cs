@@ -152,6 +152,58 @@ namespace Seastrap
                     });
                 }
 
+                // the friends endpoint is documented to return each
+                // friend's name and displayName, but on the owner's
+                // machine every entry came back with both empty (ids and
+                // presence were fine), leaving blank rows in the UI.
+                // resolve any missing names through the users batch
+                // endpoint so the list never depends on that behaviour;
+                // best effort, like game name resolution below
+                var nameless = inGame
+                    .Where(x => String.IsNullOrEmpty(x.Username) || String.IsNullOrEmpty(x.DisplayName))
+                    .ToList();
+
+                if (nameless.Count > 0)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"{nameless.Count} of {inGame.Count} in-game friends had no name in the friends response, resolving via the users API");
+
+                    try
+                    {
+                        using var userTimeout = new CancellationTokenSource(RequestTimeout);
+
+                        foreach (var batch in nameless.Chunk(PresenceBatchSize))
+                        {
+                            var usersResponse = await SendUsersBatchAsync(
+                                batch.Select(x => x.UserId).ToList(),
+                                userTimeout.Token);
+
+                            foreach (var user in usersResponse.Data)
+                            {
+                                if (user is null || user.Id <= 0)
+                                    continue;
+
+                                var target = nameless.FirstOrDefault(x => x.UserId == user.Id);
+
+                                if (target is null)
+                                    continue;
+
+                                if (String.IsNullOrEmpty(target.Username) && !String.IsNullOrEmpty(user.Name))
+                                    target.Username = user.Name;
+
+                                if (String.IsNullOrEmpty(target.DisplayName) && !String.IsNullOrEmpty(user.DisplayName))
+                                    target.DisplayName = user.DisplayName;
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // names stay empty and the UI shows a fallback
+                        // label; the friends themselves are still returned
+                        App.Logger.WriteLine(LOG_IDENT, "Failed to resolve missing friend names");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
+
                 // resolve game names, one lookup per distinct place
                 // (best effort; a place id label is used if a name cannot
                 // be fetched). this phase gets its own timeout budget: the
@@ -209,6 +261,32 @@ namespace Seastrap
 
                 return (FriendsLoadStatus.Error, new List<InGameFriend>());
             }
+        }
+
+        /// <summary>
+        /// Resolve user ids to usernames/display names via the public
+        /// users batch endpoint. No cookie is sent: this data is public
+        /// and the account credential should not travel where it is not
+        /// needed.
+        /// </summary>
+        private static async Task<ApiArrayResponse<FriendUser>> SendUsersBatchAsync(List<long> userIds, CancellationToken cancellationToken)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://users.roblox.com/v1/users");
+
+            request.Headers.TryAddWithoutValidation("Referer", "https://www.roblox.com/");
+            request.Content = new StringContent(
+                JsonSerializer.Serialize(new UsersBatchRequest { UserIds = userIds, ExcludeBannedUsers = false }),
+                Encoding.UTF8,
+                "application/json");
+
+            using var response = await App.HttpClient.SendAsync(request, cancellationToken);
+
+            response.EnsureSuccessStatusCode();
+
+            string json = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            return JsonSerializer.Deserialize<ApiArrayResponse<FriendUser>>(json)
+                ?? throw new InvalidHTTPResponseException("Roblox API returned invalid data");
         }
 
         private static async Task<T> SendAuthenticatedAsync<T>(HttpMethod method, string url, string cookie, object? body, CancellationToken cancellationToken)

@@ -40,7 +40,12 @@ def collect_symbol_names():
     for base in ("Seastrap", os.path.join("wpfui", "src", "Wpf.Ui")):
         for path in glob.glob(os.path.join(ROOT, base, "**", "*.xaml"), recursive=True):
             text = open(path, encoding="utf-8-sig", errors="ignore").read()
-            names.update(re.findall(r'(?:Icon|Symbol|HeaderIcon)="([A-Z][A-Za-z0-9]+)"', text))
+            # Value= covers <Setter Property="Symbol" Value="..."/> in
+            # Wpf.Ui templates (InfoBar, PasswordBox, CheckBox, ...);
+            # non-icon values are filtered out by the enum lookup below
+            names.update(re.findall(r'(?:Icon|Symbol|HeaderIcon|Value)="([A-Z][A-Za-z0-9]+)"', text))
+            # {x:Static common:SymbolRegular.ChevronLeft24} in templates
+            names.update(re.findall(r"Symbol(?:Regular|Filled)\.([A-Za-z0-9_]+)", text))
         for path in glob.glob(os.path.join(ROOT, base, "**", "*.cs"), recursive=True):
             if os.path.basename(path) in ("SymbolRegular.cs", "SymbolFilled.cs"):
                 continue

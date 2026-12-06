@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Windows;
 using System.Windows.Shell;
 using System.Windows.Threading;
@@ -433,6 +433,21 @@ namespace Seastrap
                 Settings.Prop.Normalize();
 
                 State.Load();
+
+                // if a previous per-game FastFlag session ended without
+                // restoring (crash, killed watcher), put the global
+                // FastFlags back before anything reads them. Deferred
+                // automatically while that game is still running.
+                try
+                {
+                    PerGameFastFlagService.RecoverPendingRestore();
+                }
+                catch (Exception ex)
+                {
+                    Logger.WriteLine(LOG_IDENT, "Per-game FastFlag recovery check failed");
+                    Logger.WriteException(LOG_IDENT, ex);
+                }
+
                 FastFlags.Load();
 
                 if (!Locale.SupportedLocales.ContainsKey(Settings.Prop.Locale))

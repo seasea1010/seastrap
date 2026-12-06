@@ -1,0 +1,162 @@
+﻿<ui:UiPage x:Class="Seastrap.UI.Elements.Settings.Pages.GameExplorerPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:models="clr-namespace:Seastrap.UI.ViewModels.Settings"
+      xmlns:resources="clr-namespace:Seastrap.Resources"
+      xmlns:controls="clr-namespace:Seastrap.UI.Elements.Controls"
+      d:DataContext="{d:DesignInstance Type=models:GameExplorerViewModel}"
+      mc:Ignorable="d"
+      d:DesignHeight="900" d:DesignWidth="800"
+      Title="GameExplorerPage"
+      Scrollable="True"
+      Unloaded="Page_Unloaded">
+
+    <ui:UiPage.Resources>
+        <!-- one game row, shared by search results and recently played;
+             the primary button switches between Join and Rejoin -->
+        <DataTemplate x:Key="GameRowTemplate">
+            <ui:Card Margin="0,8,0,0" Padding="16,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- fixed-size icon slot: placeholder icon behind the
+                         game icon, so loading never shifts the row -->
+                    <Border Grid.Column="0" Width="64" Height="64" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}" VerticalAlignment="Center">
+                        <Grid>
+                            <ui:SymbolIcon Symbol="Games24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Image Source="{Binding IconImage, Mode=OneWay}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name, Mode=OneWay}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding SubtitleText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Games_Favorites_Join}" Visibility="{Binding JoinVisibility, Mode=OneWay}" Command="{Binding DataContext.JoinGameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                    <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Primary" Icon="History24" Content="{x:Static resources:Strings.Menu_GameExplorer_Recent_Rejoin}" Visibility="{Binding RejoinVisibility, Mode=OneWay}" Command="{Binding DataContext.RejoinGameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                    <ui:Button Grid.Column="3" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_GameExplorer_Servers_Button}" Command="{Binding DataContext.ShowServersCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                    <ui:Button Grid.Column="4" Margin="8,0,0,0" Icon="Apps28" Content="{x:Static resources:Strings.Menu_Games_DesktopShortcut_Create}" Command="{Binding DataContext.CreateShortcutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                </Grid>
+            </ui:Card>
+        </DataTemplate>
+    </ui:UiPage.Resources>
+
+    <StackPanel Margin="0,0,14,14">
+        <TextBlock Margin="0,0,0,8" Text="{x:Static resources:Strings.Menu_GameExplorer_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+        <!-- reserved-height status line: showing/clearing the launching
+             message never moves the sections below -->
+        <TextBlock MinHeight="20" Text="{Binding JoinStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+        <!-- Search -->
+        <TextBlock Text="{x:Static resources:Strings.Menu_GameExplorer_Search_Title}" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
+
+        <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ui:TextBox Grid.Column="0" Icon="Search24" PlaceholderText="{x:Static resources:Strings.Menu_GameExplorer_Search_Placeholder}" Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" KeyDown="SearchTextBox_KeyDown" />
+            <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Icon="Search24" Content="{x:Static resources:Strings.Menu_Games_Finder_Search}" Command="{Binding SearchCommand}" IsEnabled="{Binding SearchButtonEnabled, Mode=OneWay}" />
+            <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="Dismiss24" Content="{x:Static resources:Strings.Menu_Games_Finder_Cancel}" Command="{Binding CancelSearchCommand}" Visibility="{Binding CancelSearchVisibility, Mode=OneWay}" />
+        </Grid>
+
+        <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ui:ProgressRing Grid.Column="0" Width="20" Height="20" Margin="0,0,8,0" IsIndeterminate="True" VerticalAlignment="Center" Visibility="{Binding SearchBusyVisibility, Mode=OneWay}" />
+            <TextBlock Grid.Column="1" MinHeight="20" VerticalAlignment="Center" Text="{Binding SearchStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource GameRowTemplate}" />
+
+        <ui:Button Margin="0,12,0,0" Content="{x:Static resources:Strings.Menu_GameExplorer_LoadMore}" Command="{Binding LoadMoreSearchCommand}" Visibility="{Binding LoadMoreSearchVisibility, Mode=OneWay}" IsEnabled="{Binding LoadMoreSearchEnabled, Mode=OneWay}" />
+
+        <!-- Recently played -->
+        <TextBlock Text="{x:Static resources:Strings.Menu_GameExplorer_Recent_Title}" FontSize="20" FontWeight="Medium" Margin="0,32,0,0" />
+
+        <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_GameExplorer_Recent_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+        <ui:Button Margin="0,12,0,0" Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Games_Friends_Refresh}" Command="{Binding RefreshHistoryCommand}" IsEnabled="{Binding RefreshHistoryEnabled, Mode=OneWay}" />
+
+        <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ui:ProgressRing Grid.Column="0" Width="20" Height="20" Margin="0,0,8,0" IsIndeterminate="True" VerticalAlignment="Center" Visibility="{Binding HistoryBusyVisibility, Mode=OneWay}" />
+            <TextBlock Grid.Column="1" MinHeight="20" VerticalAlignment="Center" Text="{Binding HistoryStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding RecentGames}" ItemTemplate="{StaticResource GameRowTemplate}" />
+
+        <!-- Public servers for the selected game -->
+        <StackPanel Visibility="{Binding ServersSectionVisibility, Mode=OneWay}">
+            <TextBlock Text="{x:Static resources:Strings.Menu_GameExplorer_Servers_Title}" FontSize="20" FontWeight="Medium" Margin="0,32,0,0" />
+
+            <TextBlock Margin="0,8,0,0" Text="{Binding SelectedGameName, Mode=OneWay}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding SelectedGamePlaceIdText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_GameExplorer_Servers_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+            <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                <ui:Button Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Games_Friends_Refresh}" Command="{Binding RefreshServersCommand}" IsEnabled="{Binding RefreshServersEnabled, Mode=OneWay}" />
+                <ui:Button Margin="8,0,0,0" Content="{Binding ServerSortText, Mode=OneWay}" Command="{Binding ToggleServerSortCommand}" IsEnabled="{Binding RefreshServersEnabled, Mode=OneWay}" />
+                <ui:Button Margin="8,0,0,0" Icon="Dismiss24" Content="{x:Static resources:Strings.Menu_GameExplorer_Servers_Close}" Command="{Binding CloseServersCommand}" />
+            </StackPanel>
+
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <ui:ProgressRing Grid.Column="0" Width="20" Height="20" Margin="0,0,8,0" IsIndeterminate="True" VerticalAlignment="Center" Visibility="{Binding ServersBusyVisibility, Mode=OneWay}" />
+                <TextBlock Grid.Column="1" MinHeight="20" VerticalAlignment="Center" Text="{Binding ServerStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding Servers}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Margin="0,8,0,0" Padding="16,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding TitleText, Mode=OneWay}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+
+                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Games_Favorites_Join}" IsEnabled="{Binding IsJoinable, Mode=OneWay}" Command="{Binding DataContext.JoinServerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ui:Button Margin="0,12,0,0" Content="{x:Static resources:Strings.Menu_GameExplorer_LoadMore}" Command="{Binding LoadMoreServersCommand}" Visibility="{Binding LoadMoreServersVisibility, Mode=OneWay}" IsEnabled="{Binding LoadMoreServersEnabled, Mode=OneWay}" />
+        </StackPanel>
+
+        <!-- Private servers -->
+        <controls:PrivateServersControl Margin="0,32,0,0" />
+    </StackPanel>
+</ui:UiPage>

@@ -590,7 +590,8 @@ public abstract class NavigationBase : System.Windows.Controls.Control, INavigat
             return;
 
         foreach (var deletedItem in e.OldItems)
-            ((INavigationItem)deletedItem).Click -= OnNavigationItemClicked;
+            if (deletedItem is INavigationItem navigationItem)
+                navigationItem.Click -= OnNavigationItemClicked;
     }
 
     /// <summary>

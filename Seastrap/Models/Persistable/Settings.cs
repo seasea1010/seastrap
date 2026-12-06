@@ -38,6 +38,25 @@ namespace Seastrap.Models.Persistable
         public WebEnvironment WebEnvironment { get; set; } = WebEnvironment.Production;
         public bool ShowNewsfeed { get; set; } = true;
         public string AppFontFamilyName { get; set; } = "";
+        /// <summary>
+        /// Avatar display mode: true shows the interactive 3D avatar on
+        /// the profile page (and full-body renders in the friends list),
+        /// false shows the flat 2D avatar image (headshots in the
+        /// friends list).
+        /// </summary>
+        public bool AvatarDisplayUse3D { get; set; } = true;
+        /// <summary>
+        /// Settings navigation layout: true groups the settings menu
+        /// into sections (Play / Customize / Manage), false restores
+        /// the previous flat list in its original order. Search and
+        /// pinned pages work in both layouts.
+        /// </summary>
+        public bool GroupSettingsNavigation { get; set; } = true;
+        /// <summary>
+        /// Tags of settings pages pinned to the top of the settings
+        /// navigation, in pin order (e.g. "games", "manager").
+        /// </summary>
+        public List<string> PinnedSettingsPages { get; set; } = new();
 
         // integration configuration
         public bool EnableActivityTracking { get; set; } = true;
@@ -45,7 +64,29 @@ namespace Seastrap.Models.Persistable
         public bool HideRPCButtons { get; set; } = true;
         public bool ShowAccountOnRichPresence { get; set; } = false;
         public bool ShowServerDetails { get; set; } = false;
+        public ServerLocationProvider ServerLocationProvider { get; set; } = ServerLocationProvider.IpInfo;
+        /// <summary>
+        /// Optional ipgeolocation.io API key, CookieVault-protected,
+        /// never plaintext. Only used when ServerLocationProvider is
+        /// IpGeolocation.
+        /// </summary>
+        public string IpGeolocationApiKey { get; set; } = "";
         public ObservableCollection<CustomIntegration> CustomIntegrations { get; set; } = new();
+
+        // notification configuration (all opt-in; polling only runs
+        // while a Tide settings/menu window process is alive)
+        public bool FriendStartedPlayingNotificationsEnabled { get; set; } = false;
+        public int FriendNotificationPollIntervalMinutes { get; set; } = 3;
+        public bool FriendGameChangeNotificationsEnabled { get; set; } = false;
+        public bool FavoriteGameNotificationsEnabled { get; set; } = false;
+        public bool FavoriteGameEventNotificationsEnabled { get; set; } = true;
+        public bool FavoriteGamePlayingSpikeNotificationsEnabled { get; set; } = false;
+        public int FavoriteGameNotificationPollIntervalMinutes { get; set; } = 30;
+
+        // Roblox-only audio session volume (opt-in desired level)
+        public bool RobloxVolumeControlEnabled { get; set; } = false;
+        public double RobloxVolumePercent { get; set; } = 100;
+        public bool RobloxVolumeMuted { get; set; } = false;
 
         // mod preset configuration
         public bool UseDisableAppPatch { get; set; } = false;
@@ -73,10 +114,14 @@ namespace Seastrap.Models.Persistable
             if (!Enum.IsDefined(WebEnvironment))
                 WebEnvironment = WebEnvironment.Production;
 
+            if (!Enum.IsDefined(ServerLocationProvider))
+                ServerLocationProvider = ServerLocationProvider.IpInfo;
+
             BootstrapperTitle ??= App.ProjectName;
             BootstrapperIconCustomLocation ??= "";
             AutoUpdatePassword ??= "";
             GithubApiToken ??= "";
+            IpGeolocationApiKey ??= "";
             AppFontFamilyName ??= "";
 
             if (String.IsNullOrEmpty(Locale))
@@ -86,6 +131,26 @@ namespace Seastrap.Models.Persistable
             // but an empty name can only be corruption
             if (SelectedCustomTheme == "")
                 SelectedCustomTheme = null;
+
+            FriendNotificationPollIntervalMinutes = Math.Clamp(FriendNotificationPollIntervalMinutes, 2, 15);
+            FavoriteGameNotificationPollIntervalMinutes = Math.Clamp(FavoriteGameNotificationPollIntervalMinutes, 15, 240);
+
+            if (Double.IsNaN(RobloxVolumePercent) || Double.IsInfinity(RobloxVolumePercent))
+                RobloxVolumePercent = 100;
+            else
+                RobloxVolumePercent = Math.Clamp(RobloxVolumePercent, 0, 100);
+
+            PinnedSettingsPages ??= new();
+
+            // drop null/blank/duplicate pin tags, keeping pin order;
+            // unknown tags are kept (a newer build may know them) and
+            // simply ignored by the navigation
+            var seenPins = new HashSet<string>(StringComparer.Ordinal);
+            PinnedSettingsPages = PinnedSettingsPages
+                .Where(tag => !String.IsNullOrWhiteSpace(tag))
+                .Select(tag => tag.Trim())
+                .Where(tag => seenPins.Add(tag))
+                .ToList();
 
             CustomIntegrations ??= new();
 

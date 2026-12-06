@@ -1,4 +1,4 @@
-namespace Seastrap
+﻿namespace Seastrap
 {
     internal class HttpClientLoggingHandler : MessageProcessingHandler
     {
@@ -24,7 +24,13 @@ namespace Seastrap
             "signature",
             "sig",
             "gameinfo",
-            "launchData"
+            "launchData",
+            // game search terms and opaque paging/session tokens are
+            // user input, not diagnostics
+            "searchQuery",
+            "pageToken",
+            "cursor",
+            "sessionId"
         };
 
         public HttpClientLoggingHandler(HttpMessageHandler innerHandler)

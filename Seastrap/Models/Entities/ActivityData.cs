@@ -1,4 +1,4 @@
-using System.Web;
+﻿using System.Web;
 using System.Windows;
 using System.Windows.Input;
 using Seastrap.AppData;
@@ -121,27 +121,22 @@ namespace Seastrap.Models.Entities
 
             try
             {
-                if (GlobalCache.ServerLocation.TryGetValue(MachineAddress, out location))
+                string cacheKey = ServerLocationService.CacheKey(MachineAddress);
+
+                if (GlobalCache.ServerLocation.TryGetValue(cacheKey, out location))
                     return location;
 
-                var ipInfo = await Http.GetJson<IPInfoResponse>($"https://ipinfo.io/{MachineAddress}/json");
+                location = await ServerLocationService.QueryAsync(MachineAddress);
 
-                if (string.IsNullOrEmpty(ipInfo.City))
-                    throw new InvalidHTTPResponseException("Reported city was blank");
-
-                if (ipInfo.City == ipInfo.Region)
-                    location = $"{ipInfo.Region}, {ipInfo.Country}";
-                else
-                    location = $"{ipInfo.City}, {ipInfo.Region}, {ipInfo.Country}";
-
-                GlobalCache.ServerLocation[MachineAddress] = location;
+                if (!String.IsNullOrEmpty(location))
+                    GlobalCache.ServerLocation[cacheKey] = location;
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Failed to get server location for {MachineAddress}");
                 App.Logger.WriteException(LOG_IDENT, ex);
 
-                // do not cache the failure: a transient ipinfo error
+                // do not cache the failure: a transient provider error
                 // would suppress this server's location for the whole
                 // process lifetime
                 location = null;

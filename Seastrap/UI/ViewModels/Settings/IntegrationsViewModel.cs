@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Input;
 
 using Microsoft.Win32;
@@ -90,6 +91,55 @@ namespace Seastrap.UI.ViewModels.Settings
             set => App.Settings.Prop.ShowServerDetails = value;
         }
 
+        // 0 = ipinfo.io (default), 1 = ipgeolocation.io
+        public int ServerLocationProviderIndex
+        {
+            get => App.Settings.Prop.ServerLocationProvider == ServerLocationProvider.IpGeolocation ? 1 : 0;
+            set
+            {
+                App.Settings.Prop.ServerLocationProvider = value == 1
+                    ? ServerLocationProvider.IpGeolocation
+                    : ServerLocationProvider.IpInfo;
+
+                OnPropertyChanged(nameof(ServerLocationProviderIndex));
+                OnPropertyChanged(nameof(IpGeolocationKeyVisibility));
+                OnPropertyChanged(nameof(IpGeolocationKeyStatusText));
+            }
+        }
+
+        public Visibility IpGeolocationKeyVisibility =>
+            App.Settings.Prop.ServerLocationProvider == ServerLocationProvider.IpGeolocation
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+        public bool HasIpGeolocationKey => ServerLocationService.HasIpGeolocationKey;
+
+        public Visibility ClearIpGeolocationKeyVisibility =>
+            HasIpGeolocationKey ? Visibility.Visible : Visibility.Collapsed;
+
+        public string IpGeolocationKeyStatusText => HasIpGeolocationKey
+            ? Strings.Menu_Integrations_ServerLocationKey_Saved
+            : Strings.Menu_Integrations_ServerLocationKey_Missing;
+
+        public void SaveIpGeolocationKey(string key)
+        {
+            ServerLocationService.SaveIpGeolocationKey(key);
+            NotifyIpGeolocationKeyChanged();
+        }
+
+        public ICommand ClearIpGeolocationKeyCommand => new RelayCommand(() =>
+        {
+            ServerLocationService.ClearIpGeolocationKey();
+            NotifyIpGeolocationKeyChanged();
+        });
+
+        private void NotifyIpGeolocationKeyChanged()
+        {
+            OnPropertyChanged(nameof(HasIpGeolocationKey));
+            OnPropertyChanged(nameof(ClearIpGeolocationKeyVisibility));
+            OnPropertyChanged(nameof(IpGeolocationKeyStatusText));
+        }
+
         public bool DiscordActivityEnabled
         {
             get => App.Settings.Prop.UseDiscordRichPresence;
@@ -124,6 +174,46 @@ namespace Seastrap.UI.ViewModels.Settings
             get => App.Settings.Prop.UseDisableAppPatch;
             set => App.Settings.Prop.UseDisableAppPatch = value;
         }
+        public bool FriendNotificationsEnabled
+        {
+            get => App.Settings.Prop.FriendStartedPlayingNotificationsEnabled;
+            set
+            {
+                App.Settings.Prop.FriendStartedPlayingNotificationsEnabled = value;
+                FeatureIntegration.ConfigureNotifications();
+            }
+        }
+
+        public bool FriendGameChangeNotificationsEnabled
+        {
+            get => App.Settings.Prop.FriendGameChangeNotificationsEnabled;
+            set
+            {
+                App.Settings.Prop.FriendGameChangeNotificationsEnabled = value;
+                FeatureIntegration.ConfigureNotifications();
+            }
+        }
+
+        public bool FavoriteGameNotificationsEnabled
+        {
+            get => App.Settings.Prop.FavoriteGameNotificationsEnabled;
+            set
+            {
+                App.Settings.Prop.FavoriteGameNotificationsEnabled = value;
+                FeatureIntegration.ConfigureNotifications();
+            }
+        }
+
+        public bool FavoriteGameEventNotificationsEnabled
+        {
+            get => App.Settings.Prop.FavoriteGameEventNotificationsEnabled;
+            set
+            {
+                App.Settings.Prop.FavoriteGameEventNotificationsEnabled = value;
+                FeatureIntegration.ConfigureNotifications();
+            }
+        }
+
         public ObservableCollection<CustomIntegration> CustomIntegrations
         {
             get => App.Settings.Prop.CustomIntegrations;

@@ -1,0 +1,292 @@
+<UserControl x:Class="Seastrap.UI.Elements.Controls.PerGameFastFlagsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:resources="clr-namespace:Seastrap.Resources"
+             mc:Ignorable="d"
+             d:DesignHeight="720" d:DesignWidth="900">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" FontSize="20" FontWeight="Medium"
+                   Text="{x:Static resources:Strings.Menu_PerGameFastFlags_Title}" />
+        <TextBlock Grid.Row="1" Margin="0,4,0,12" FontSize="13" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Text="{x:Static resources:Strings.Menu_PerGameFastFlags_Description}" />
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Saved profiles -->
+            <ui:Card Grid.Column="0" Padding="12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" FontSize="15" FontWeight="Medium" Margin="0,0,0,8"
+                               Text="{x:Static resources:Strings.Menu_PerGameFastFlags_Profiles}" />
+
+                    <ListBox Grid.Row="1" BorderThickness="0" Background="Transparent"
+                             ItemsSource="{Binding Profiles}"
+                             SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
+                             HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="2,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock FontSize="14" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock FontSize="12" Text="{Binding DetailText}" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                     IsChecked="{Binding Enabled, Mode=TwoWay}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Grid.Row="1" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Text="{x:Static resources:Strings.Menu_PerGameFastFlags_NoProfiles}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasProfiles}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                        <ui:Button Content="{x:Static resources:Strings.Menu_PerGameFastFlags_New}"
+                                   Command="{Binding NewProfileCommand}" />
+                        <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_PerGameFastFlags_Refresh}"
+                                   Command="{Binding RefreshCommand}" />
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+
+            <!-- Editor -->
+            <ui:Card Grid.Column="2" Padding="12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Pick from favorites / history -->
+                    <StackPanel Grid.Row="0">
+                        <TextBlock FontSize="13" Margin="0,0,0,4"
+                                   Text="{x:Static resources:Strings.Menu_PerGameFastFlags_Candidates}" />
+                        <ComboBox Padding="10,5" HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding Candidates}"
+                                  SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
+                                  IsEnabled="{Binding HasCandidates}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock FontSize="14" Text="{Binding DisplayName}" />
+                                        <TextBlock FontSize="12" Text="{Binding DetailText}"
+                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <!-- Place id / game name / enabled -->
+                    <Grid Grid.Row="1" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock FontSize="13" Margin="0,0,0,4"
+                                       Text="{x:Static resources:Strings.Menu_PerGameFastFlags_PlaceId}" />
+                            <TextBox Padding="8,5" Text="{Binding PlaceIdText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock FontSize="13" Margin="0,0,0,4"
+                                       Text="{x:Static resources:Strings.Menu_PerGameFastFlags_GameName}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Padding="8,5"
+                                         Text="{Binding GameName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <ui:Button Grid.Column="1" Margin="8,0,0,0"
+                                           Content="{x:Static resources:Strings.Menu_PerGameFastFlags_ResolveName}"
+                                           Command="{Binding ResolveNameCommand}"
+                                           IsEnabled="{Binding IsNotBusy}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock FontSize="13" Margin="0,0,0,4"
+                                       Text="{x:Static resources:Strings.Menu_PerGameFastFlags_Enabled}" />
+                            <ui:ToggleSwitch IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Grid.Row="2" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Text="{x:Static resources:Strings.Menu_PerGameFastFlags_PlaceIdHint}" />
+
+                    <!-- Flags header / mode toggle -->
+                    <Grid Grid.Row="3" Margin="0,14,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontSize="15" FontWeight="Medium" VerticalAlignment="Center"
+                                   Text="{x:Static resources:Strings.Menu_PerGameFastFlags_Flags}" />
+                        <TextBlock Grid.Column="1" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"
+                                   Text="{x:Static resources:Strings.Menu_PerGameFastFlags_JsonMode}" />
+                        <ui:ToggleSwitch Grid.Column="2" VerticalAlignment="Center"
+                                         IsChecked="{Binding UseJsonMode, Mode=TwoWay}" />
+                    </Grid>
+
+                    <!-- Flag rows -->
+                    <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer.Style>
+                            <Style TargetType="ScrollViewer">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding UseJsonMode}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ScrollViewer.Style>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                           Text="{x:Static resources:Strings.Menu_PerGameFastFlags_FlagName}" />
+                                <TextBlock Grid.Column="2" FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                           Text="{x:Static resources:Strings.Menu_PerGameFastFlags_FlagValue}" />
+                                <TextBlock Grid.Column="4" FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                           Text="{x:Static resources:Strings.Menu_PerGameFastFlags_RemoveFlag}" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding FlagRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="2*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="36" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Grid.Column="0" Padding="8,5" FontFamily="Consolas"
+                                                     Text="{Binding Key, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox Grid.Column="2" Padding="8,5" FontFamily="Consolas"
+                                                     Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <CheckBox Grid.Column="4" VerticalAlignment="Center"
+                                                      IsChecked="{Binding IsRemoval, Mode=TwoWay}" />
+                                            <ui:Button Grid.Column="6" Content="×"
+                                                       Command="{Binding DataContext.RemoveFlagRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <ui:Button HorizontalAlignment="Left" Margin="0,2,0,0"
+                                       Content="{x:Static resources:Strings.Menu_PerGameFastFlags_AddFlag}"
+                                       Command="{Binding AddFlagRowCommand}" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- JSON editor -->
+                    <TextBox Grid.Row="4" Padding="8" FontFamily="Consolas" FontSize="13"
+                             AcceptsReturn="True" AcceptsTab="True"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             TextWrapping="NoWrap"
+                             Text="{Binding JsonText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                        <TextBox.Style>
+                            <Style TargetType="TextBox">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding UseJsonMode}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Style>
+                    </TextBox>
+
+                    <!-- Editor actions -->
+                    <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,12,0,0">
+                        <ui:Button Appearance="Primary"
+                                   Content="{x:Static resources:Strings.Menu_PerGameFastFlags_Save}"
+                                   Command="{Binding SaveProfileCommand}" />
+                        <ui:Button Margin="8,0,0,0"
+                                   Content="{x:Static resources:Strings.Menu_PerGameFastFlags_Validate}"
+                                   Command="{Binding ValidateCommand}" />
+                        <ui:Button Margin="8,0,0,0"
+                                   Content="{x:Static resources:Strings.Menu_PerGameFastFlags_CopyGlobalFlags}"
+                                   Command="{Binding CopyGlobalFlagsCommand}" />
+                        <ui:Button Margin="8,0,0,0"
+                                   Content="{x:Static resources:Strings.Menu_PerGameFastFlags_Delete}"
+                                   Command="{Binding DeleteProfileCommand}" />
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+        </Grid>
+
+        <TextBlock Grid.Row="3" Margin="0,10,0,0" FontSize="13" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Text="{Binding StatusMessage}" />
+        <TextBlock Grid.Row="4" Margin="0,4,0,0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                   Text="{Binding ValidationMessage}" />
+    </Grid>
+</UserControl>

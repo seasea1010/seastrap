@@ -101,6 +101,10 @@ namespace Seastrap
                     RichPresence = new(ActivityWatcher);
             }
 
+            // apply the desired Roblox volume while the game runs, even
+            // when the settings window is closed
+            FeatureIntegration.StartAudioWatcherOnce();
+
             _notifyIcon = new(this);
         }
 

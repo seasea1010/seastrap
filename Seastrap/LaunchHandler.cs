@@ -54,6 +54,11 @@ namespace Seastrap
                 App.Logger.WriteLine(LOG_IDENT, "Opening settings");
                 LaunchSettings();
             }
+            else if (App.LaunchSettings.PerGameFastFlagWatcherFlag.Active)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Opening per-game FastFlag restore watcher");
+                LaunchPerGameFastFlagWatcher();
+            }
             else if (App.LaunchSettings.WatcherFlag.Active)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Opening watcher");
@@ -178,6 +183,8 @@ namespace Seastrap
 
             if (interlock.IsAcquired)
             {
+                FeatureIntegration.StartInteractiveFeaturesOnce();
+
                 bool showAlreadyRunningWarning = Process.GetProcessesByName(App.ProjectName).Length > 1;
 
                 var window = new UI.Elements.Settings.MainWindow(showAlreadyRunningWarning);
@@ -200,6 +207,8 @@ namespace Seastrap
 
         public static void LaunchMenu()
         {
+            FeatureIntegration.StartInteractiveFeaturesOnce();
+
             var dialog = new LaunchMenuDialog();
             dialog.ShowDialog();
 
@@ -312,6 +321,91 @@ namespace Seastrap
                 }
 
                 App.Terminate();
+            });
+        }
+
+        /// <summary>
+        /// Long-lived companion for one per-game FastFlag session: waits
+        /// for the Roblox client to exit, then restores the global
+        /// FastFlags. Runs as its own process (not the activity watcher,
+        /// which is a singleton) so multi-instance launches each get
+        /// their restore. Flag data is
+        /// "sessionId|participantId|placeId|clientPid" -- identifiers
+        /// only, no flag values and no secrets.
+        /// </summary>
+        public static void LaunchPerGameFastFlagWatcher()
+        {
+            const string LOG_IDENT = "LaunchHandler::LaunchPerGameFastFlagWatcher";
+
+            string data = App.LaunchSettings.PerGameFastFlagWatcherFlag.Data ?? string.Empty;
+            string[] parts = data.Split('|');
+
+            if (parts.Length != 4
+                || !long.TryParse(parts[2], out long placeId)
+                || !int.TryParse(parts[3], out int clientPid)
+                || clientPid <= 0)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Invalid per-game FastFlag watcher data, closing");
+                App.Terminate();
+                return;
+            }
+
+            var lease = new PerGameFastFlagLease(parts[0], parts[1], placeId);
+            PerGameFastFlagService.AdoptParticipant(lease);
+            PerGameFastFlagService.MarkClientStarted(lease, clientPid);
+
+            // the desired Roblox volume should also be applied while
+            // only the game (and this watcher) is running
+            FeatureIntegration.StartAudioWatcherOnce();
+
+            Task.Run(async () =>
+            {
+                try
+                {
+                    DateTime? clientStartTime = null;
+
+                    try
+                    {
+                        using var client = Process.GetProcessById(clientPid);
+                        clientStartTime = client.StartTime;
+                    }
+                    catch (Exception)
+                    {
+                        // already exited; restore right away below
+                    }
+
+                    while (clientStartTime is not null)
+                    {
+                        bool running;
+
+                        try
+                        {
+                            using var client = Process.GetProcessById(clientPid);
+                            running = !client.HasExited && client.StartTime == clientStartTime.Value;
+                        }
+                        catch (Exception)
+                        {
+                            running = false;
+                        }
+
+                        if (!running)
+                            break;
+
+                        await Task.Delay(2000);
+                    }
+
+                    var result = PerGameFastFlagService.Restore(lease);
+                    App.Logger.WriteLine(LOG_IDENT, $"Per-game FastFlags restore finished: {result.Status}");
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Per-game FastFlag restore watcher failed");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+                finally
+                {
+                    App.Terminate();
+                }
             });
         }
 

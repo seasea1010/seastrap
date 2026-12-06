@@ -1,4 +1,4 @@
-using Seastrap.Integrations;
+﻿using Seastrap.Integrations;
 using Seastrap.UI.Elements.About;
 using Seastrap.UI.Elements.ContextMenu;
 
@@ -79,7 +79,7 @@ namespace Seastrap.UI
             if (string.IsNullOrEmpty(serverLocation))
             {
                 ShowAlert(
-                    string.Format(Strings.Dialog_Connectivity_UnableToConnect, "ipinfo.io"),
+                    string.Format(Strings.Dialog_Connectivity_UnableToConnect, ServerLocationService.Provider == ServerLocationProvider.IpGeolocation ? "ipgeolocation.io" : "ipinfo.io"),
                     Strings.ActivityWatcher_LocationQueryFailed,
                     10,
                     null

@@ -1,0 +1,465 @@
+<ui:UiPage x:Class="Seastrap.UI.Elements.Settings.Pages.ProfilePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:models="clr-namespace:Seastrap.UI.ViewModels.Settings"
+      xmlns:controls="clr-namespace:Seastrap.UI.Elements.Controls"
+      xmlns:resources="clr-namespace:Seastrap.Resources"
+      d:DataContext="{d:DesignInstance Type=models:ProfileViewModel}"
+      mc:Ignorable="d"
+      d:DesignHeight="1200" d:DesignWidth="800"
+      Title="ProfilePage"
+      Scrollable="True">
+
+    <StackPanel Margin="0,0,14,14">
+        <TextBlock Margin="0,0,0,8" Text="{x:Static resources:Strings.Menu_Profile_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+        <StackPanel Orientation="Horizontal">
+            <ui:Button Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Profile_Refresh}" Command="{Binding RefreshCommand}" IsEnabled="{Binding RefreshEnabled, Mode=OneWay}" />
+            <ui:Button Margin="8,0,0,0" Icon="Link24" Content="{x:Static resources:Strings.Menu_Profile_OpenProfile}" Command="{Binding OpenProfileCommand}" Visibility="{Binding ContentVisibility, Mode=OneWay}" />
+        </StackPanel>
+
+        <ui:Card Margin="0,16,0,0" Padding="16" Visibility="{Binding LoadingVisibility, Mode=OneWay}">
+            <TextBlock Text="{x:Static resources:Strings.Common_Loading}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </ui:Card>
+
+        <ui:Card Margin="0,16,0,0" Padding="16" Visibility="{Binding StatusVisibility, Mode=OneWay}">
+            <TextBlock Text="{Binding StatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </ui:Card>
+
+        <TextBlock Margin="0,12,0,0" Text="{Binding PartialFailureText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding PartialFailureVisibility, Mode=OneWay}" />
+
+        <StackPanel Visibility="{Binding ContentVisibility, Mode=OneWay}">
+            <!-- account summary -->
+            <ui:Card Margin="0,16,0,0" Padding="16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0" Width="260">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="300" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Margin="0,0,0,8" Orientation="Horizontal" HorizontalAlignment="Center">
+                            <ui:Button Width="64" Padding="0,4" Content="{x:Static resources:Strings.Menu_Profile_Avatar2D}" Appearance="{Binding Avatar2DButtonAppearance, Mode=OneWay}" Command="{Binding ShowAvatar2DCommand}" />
+                            <ui:Button Width="64" Margin="6,0,0,0" Padding="0,4" Content="{x:Static resources:Strings.Menu_Profile_Avatar3D}" Appearance="{Binding Avatar3DButtonAppearance, Mode=OneWay}" Command="{Binding ShowAvatar3DCommand}" />
+                        </StackPanel>
+
+                        <Grid Grid.Row="1">
+                            <Border CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                <Grid>
+                                    <ui:SymbolIcon Symbol="Person24" FontSize="64" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Source="{Binding AvatarImage, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding StaticAvatarVisibility, Mode=OneWay}" />
+                                    <controls:Avatar3DView Model="{Binding Avatar3DModel, Mode=OneWay}" Visibility="{Binding Avatar3DVisibility, Mode=OneWay}" />
+                                </Grid>
+                            </Border>
+                            <Border Width="84" Height="84" Margin="0,0,10,10" HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                                <Grid>
+                                    <ui:SymbolIcon Symbol="Person24" FontSize="32" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Source="{Binding HeadshotImage, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Grid.Row="2" Height="18" Margin="0,6,0,0" Text="{x:Static resources:Strings.Menu_Profile_Avatar3DHint}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" Visibility="{Binding Avatar3DHintVisibility, Mode=OneWay}" />
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                        <TextBlock Text="{Binding DisplayName, Mode=OneWay}" FontSize="28" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding UsernameText, Mode=OneWay}" FontSize="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+
+                        <WrapPanel Margin="0,10,0,0">
+                            <Border Margin="0,0,8,8" Padding="8,3" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                <TextBlock Text="{Binding PresenceText, Mode=OneWay}" FontSize="12" />
+                            </Border>
+                            <Border Margin="0,0,8,8" Padding="8,3" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                <TextBlock Text="{Binding PremiumText, Mode=OneWay}" FontSize="12" />
+                            </Border>
+                            <Border Margin="0,0,8,8" Padding="8,3" CornerRadius="4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="{Binding VerifiedBadgeVisibility, Mode=OneWay}">
+                                <TextBlock Text="{x:Static resources:Strings.Menu_Profile_Verified}" FontSize="12" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                            </Border>
+                            <Border Margin="0,0,8,8" Padding="8,3" CornerRadius="4" Background="{DynamicResource SystemFillColorCriticalBrush}" Visibility="{Binding BannedBadgeVisibility, Mode=OneWay}">
+                                <TextBlock Text="{x:Static resources:Strings.Menu_Profile_Banned}" FontSize="12" Foreground="White" />
+                            </Border>
+                        </WrapPanel>
+
+                        <TextBlock Margin="0,4,0,0" Text="{Binding DescriptionText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,16,6" Text="{x:Static resources:Strings.Menu_Profile_UserId}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,0,0,6" Text="{Binding UserIdText, Mode=OneWay}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,16,6" Text="{x:Static resources:Strings.Menu_Profile_Created}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" Text="{Binding CreatedText, Mode=OneWay}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,0,16,6" Text="{x:Static resources:Strings.Menu_Profile_AccountAge}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" Text="{Binding AccountAgeText, Mode=OneWay}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,0,16,6" Text="{x:Static resources:Strings.Menu_Profile_LastOnline}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,0,0,6" Text="{Binding LastOnlineText, Mode=OneWay}" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,0,16,6" Text="{x:Static resources:Strings.Menu_Profile_AvatarType}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,0,0,6" Text="{Binding AvatarTypeText, Mode=OneWay}" />
+                            <TextBlock Grid.Row="5" Grid.Column="0" Margin="0,0,16,0" Text="{x:Static resources:Strings.Menu_Profile_LoadedAtLabel}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding LoadedAtText, Mode=OneWay}" TextWrapping="Wrap" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </ui:Card>
+
+            <!-- counts -->
+            <UniformGrid Margin="0,8,0,0" Columns="3">
+                <ui:Card Margin="0,0,4,8" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static resources:Strings.Menu_Profile_FriendsCount}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Margin="0,4,0,0" Text="{Binding FriendsCountText, Mode=OneWay}" FontSize="24" FontWeight="Medium" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4,0,4,8" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static resources:Strings.Menu_Profile_FollowersCount}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Margin="0,4,0,0" Text="{Binding FollowersCountText, Mode=OneWay}" FontSize="24" FontWeight="Medium" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4,0,0,8" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static resources:Strings.Menu_Profile_FollowingCount}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Margin="0,4,0,0" Text="{Binding FollowingCountText, Mode=OneWay}" FontSize="24" FontWeight="Medium" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="0,0,4,0" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static resources:Strings.Menu_Profile_GroupsCount}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Margin="0,4,0,0" Text="{Binding GroupsCountText, Mode=OneWay}" FontSize="24" FontWeight="Medium" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4,0,4,0" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static resources:Strings.Menu_Profile_BadgesCount}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Margin="0,4,0,0" Text="{Binding BadgesCountText, Mode=OneWay}" FontSize="24" FontWeight="Medium" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="4,0,0,0" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static resources:Strings.Menu_Profile_WornItemsCount}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Margin="0,4,0,0" Text="{Binding WornItemsCountText, Mode=OneWay}" FontSize="24" FontWeight="Medium" />
+                    </StackPanel>
+                </ui:Card>
+            </UniformGrid>
+
+            <!-- avatar details -->
+            <TextBlock Margin="0,24,0,0" Text="{x:Static resources:Strings.Menu_Profile_AvatarDetailsTitle}" FontSize="20" FontWeight="Medium" />
+            <ui:Card Margin="0,8,0,0" Padding="16">
+                <StackPanel>
+                    <TextBlock Text="{x:Static resources:Strings.Menu_Profile_AvatarScales}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Margin="0,2,0,12" Text="{Binding AvatarScalesText, Mode=OneWay}" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Static resources:Strings.Menu_Profile_BodyColors}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Margin="0,2,0,12" Text="{Binding BodyColorsText, Mode=OneWay}" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Static resources:Strings.Menu_Profile_DefaultClothing}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Margin="0,2,0,0" Text="{Binding DefaultClothingText, Mode=OneWay}" TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:Card>
+
+            <!-- worn items -->
+            <TextBlock Margin="0,24,0,0" Text="{Binding WornItemsTitleText, Mode=OneWay}" FontSize="20" FontWeight="Medium" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Profile_WornItemsEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding WornItemsEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding WornItems}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Width="232" Margin="0,8,8,0" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <ui:SymbolIcon Symbol="Person24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image Source="{Binding Image, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- outfits -->
+            <TextBlock Margin="0,24,0,0" Text="{Binding OutfitsTitleText, Mode=OneWay}" FontSize="20" FontWeight="Medium" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Profile_OutfitsEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding OutfitsEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding Outfits}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Width="232" Margin="0,8,8,0" Padding="12">
+                            <StackPanel>
+                                <Border Height="180" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <ui:SymbolIcon Symbol="Person24" FontSize="40" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image Source="{Binding Image, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                </Border>
+                                <TextBlock Margin="0,10,0,0" Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- emotes -->
+            <TextBlock Margin="0,24,0,0" Text="{Binding EmotesTitleText, Mode=OneWay}" FontSize="20" FontWeight="Medium" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Profile_EmotesEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding EmotesEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding Emotes}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Width="232" Margin="0,8,8,0" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <ui:SymbolIcon Symbol="Person24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image Source="{Binding Image, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- groups -->
+            <TextBlock Margin="0,24,0,0" Text="{Binding GroupsTitleText, Mode=OneWay}" FontSize="20" FontWeight="Medium" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Profile_GroupsEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding GroupsEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Width="352" Margin="0,8,8,0" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <ui:SymbolIcon Symbol="PersonAccounts24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image Source="{Binding Image, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextWrapping="Wrap" />
+                                        <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="{Binding PrimaryBadgeVisibility, Mode=OneWay}">
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_Profile_PrimaryGroup}" FontSize="11" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </Border>
+                                        <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}" Visibility="{Binding VerifiedBadgeVisibility, Mode=OneWay}">
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_Profile_Verified}" FontSize="11" />
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- official badges -->
+            <TextBlock Margin="0,24,0,0" Text="{Binding OfficialBadgesTitleText, Mode=OneWay}" FontSize="20" FontWeight="Medium" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Profile_OfficialBadgesEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding OfficialBadgesEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding OfficialBadges}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Width="232" Margin="0,8,8,0" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <ui:SymbolIcon Symbol="Person24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image Source="{Binding Image, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- badges -->
+            <TextBlock Margin="0,24,0,0" Text="{Binding BadgesTitleText, Mode=OneWay}" FontSize="20" FontWeight="Medium" />
+            <TextBlock Margin="0,8,0,0" Text="{Binding BadgesTruncatedText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding BadgesTruncatedVisibility, Mode=OneWay}" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Profile_BadgesEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding BadgesEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding Badges}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Width="232" Margin="0,8,8,0" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <ui:SymbolIcon Symbol="Person24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image Source="{Binding Image, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- created games -->
+            <TextBlock Margin="0,24,0,0" Text="{Binding CreatedGamesTitleText, Mode=OneWay}" FontSize="20" FontWeight="Medium" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Profile_CreatedGamesEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding CreatedGamesEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding CreatedGames}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Width="352" Margin="0,8,8,0" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <ui:SymbolIcon Symbol="Games24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image Source="{Binding Image, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- favorite games -->
+            <TextBlock Margin="0,24,0,0" Text="{Binding FavoriteGamesTitleText, Mode=OneWay}" FontSize="20" FontWeight="Medium" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Profile_FavoriteGamesEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding FavoriteGamesEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding FavoriteGames}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Width="352" Margin="0,8,8,0" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <ui:SymbolIcon Symbol="Games24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image Source="{Binding Image, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- username history -->
+            <TextBlock Margin="0,24,0,0" Text="{Binding UsernameHistoryTitleText, Mode=OneWay}" FontSize="20" FontWeight="Medium" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Profile_UsernameHistoryEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding UsernameHistoryEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding UsernameHistory}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,0,8,8" Padding="10,5" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                            <TextBlock Text="{Binding}" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</ui:UiPage>

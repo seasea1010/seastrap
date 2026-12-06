@@ -139,6 +139,10 @@ namespace Seastrap
 
         private int _appPid = 0;
 
+        // per-game FastFlag session for this launch, if a profile applied
+        private PerGameFastFlagLease? _perGameLease;
+        private bool _perGameClientStarted = false;
+
         public IBootstrapperDialog? Dialog = null;
 
         public bool IsStudioLaunch => _launchMode != LaunchMode.Player;
@@ -417,9 +421,50 @@ namespace Seastrap
                 if (_cancelTokenSource.IsCancellationRequested)
                     return;
 
-                // we require deployment details for applying modifications for a worst case scenario,
-                // where we'd need to restore files from a package that isn't present on disk and needs to be redownloaded
-                allModificationsApplied = await ApplyModifications();
+                // merge this game's FastFlag profile (if any) into the
+                // shared ClientAppSettings.json before modifications copy
+                // it into the version folder. A blocked launch (another
+                // game's profile is active) must not proceed: the client
+                // would read the other game's flags.
+                if (!TryApplyPerGameFastFlags())
+                {
+                    Dialog?.CloseBootstrapper();
+                    return;
+                }
+
+                try
+                {
+                    // we require deployment details for applying modifications for a worst case scenario,
+                    // where we'd need to restore files from a package that isn't present on disk and needs to be redownloaded
+                    allModificationsApplied = await ApplyModifications();
+                }
+                catch
+                {
+                    RestorePerGameFastFlagsIfClientNotStarted();
+                    throw;
+                }
+            }
+            else if (!TryApplyPerGameFastFlags())
+            {
+                Dialog?.CloseBootstrapper();
+                return;
+            }
+            else if (_perGameLease is not null)
+            {
+                // offline launch: modifications are skipped, so copy the
+                // merged ClientAppSettings.json into the current version
+                // folder directly or the profile would not take effect
+                try
+                {
+                    string target = Path.Combine(AppData.Directory, "ClientSettings", "ClientAppSettings.json");
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.Copy(PerGameFastFlagService.GlobalFlagsPath, target, true);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to copy merged per-game FastFlags for offline launch");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
             }
 
             // check registry entries for every launch, just in case the stock bootstrapper changes it back
@@ -431,6 +476,9 @@ namespace Seastrap
 
             if (_launchMode != LaunchMode.Player)
                 await mutex.ReleaseAsync();
+
+            if (_cancelTokenSource.IsCancellationRequested)
+                RestorePerGameFastFlagsIfClientNotStarted();
 
             if (!App.LaunchSettings.NoLaunchFlag.Active && !_cancelTokenSource.IsCancellationRequested)
             {
@@ -758,6 +806,159 @@ namespace Seastrap
             }
         }
 
+        private static long ParseLaunchPlaceId(string launchCommandLine)
+        {
+            // deeplinks carry placeId=..., roblox-player URIs carry it
+            // URL-encoded inside placelauncherurl. Decode a bounded number
+            // of times; never log the URI itself (it can carry tickets
+            // and private-server access codes).
+            string text = launchCommandLine ?? string.Empty;
+
+            for (int i = 0; i < 3; i++)
+            {
+                var match = Regex.Match(text, @"placeId\s*=\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+                if (match.Success && long.TryParse(match.Groups[1].Value, out long placeId) && placeId > 0)
+                    return placeId;
+
+                string decoded;
+
+                try
+                {
+                    decoded = Uri.UnescapeDataString(text);
+                }
+                catch (Exception)
+                {
+                    break;
+                }
+
+                if (decoded == text)
+                    break;
+
+                text = decoded;
+            }
+
+            return 0;
+        }
+
+        /// <summary>
+        /// Apply the per-game FastFlag profile for this launch.
+        /// Returns false when the launch must not proceed because the
+        /// shared ClientAppSettings.json currently holds another game's
+        /// merged flags (or is unreadable).
+        /// </summary>
+        private bool TryApplyPerGameFastFlags()
+        {
+            const string LOG_IDENT = "Bootstrapper::TryApplyPerGameFastFlags";
+
+            if (_launchMode != LaunchMode.Player
+                || App.LaunchSettings.BackgroundUpdaterFlag.Active
+                || App.LaunchSettings.NoLaunchFlag.Active)
+                return true;
+
+            long placeId = ParseLaunchPlaceId(_launchCommandLine);
+
+            if (placeId <= 0)
+            {
+                // generic launch with no known game: it would still read
+                // ClientAppSettings.json, so an active session for some
+                // other game blocks it too
+                var pending = PerGameFastFlagService.GetPendingRecovery();
+
+                if (pending is not null && (pending.AnyParticipantAlive || pending.IsCorrupt))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Launch blocked: a per-game FastFlag session is active");
+                    Frontend.ShowMessageBox(Strings.Menu_PerGameFastFlags_LaunchBlocked, MessageBoxImage.Warning);
+                    return false;
+                }
+
+                if (pending is not null)
+                    PerGameFastFlagService.RecoverPendingRestore();
+
+                return true;
+            }
+
+            var result = PerGameFastFlagService.ApplyForLaunch(placeId);
+            _perGameLease = result.Lease;
+
+            App.Logger.WriteLine(LOG_IDENT, $"Per-game FastFlags for place {placeId}: {result.Status}");
+
+            if (_perGameLease is null && !result.CanLaunchWithoutProfile)
+            {
+                string message = result.Status == PerGameFastFlagApplyStatus.BlockedByActiveSession
+                    ? Strings.Menu_PerGameFastFlags_LaunchBlocked
+                    : Strings.Menu_PerGameFastFlags_LaunchFailed;
+
+                Frontend.ShowMessageBox(message, MessageBoxImage.Warning);
+                return false;
+            }
+
+            if (result.Status == PerGameFastFlagApplyStatus.Failed)
+            {
+                // fully rolled back: launching with the global flags is
+                // safe, but tell the user the profile did not apply
+                Frontend.ShowBalloonTip(
+                    Strings.Menu_PerGameFastFlags_Title,
+                    Strings.Menu_PerGameFastFlags_LaunchFailed,
+                    ToolTipIcon.Warning);
+            }
+
+            return true;
+        }
+
+        private void RestorePerGameFastFlagsIfClientNotStarted()
+        {
+            if (_perGameLease is null || _perGameClientStarted)
+                return;
+
+            try
+            {
+                var result = PerGameFastFlagService.Restore(_perGameLease);
+                App.Logger.WriteLine("Bootstrapper::RestorePerGameFastFlags", $"Restore after aborted launch: {result.Status}");
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("Bootstrapper::RestorePerGameFastFlags", ex);
+            }
+
+            _perGameLease = null;
+        }
+
+        private void StartPerGameFastFlagRestoreWatcher()
+        {
+            const string LOG_IDENT = "Bootstrapper::StartPerGameFastFlagRestoreWatcher";
+
+            if (_perGameLease is null || _appPid <= 0)
+                return;
+
+            PerGameFastFlagService.MarkClientStarted(_perGameLease, _appPid);
+
+            try
+            {
+                string data = $"{_perGameLease.SessionId}|{_perGameLease.ParticipantId}|{_perGameLease.PlaceId}|{_appPid}";
+
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = Paths.Process,
+                    UseShellExecute = false
+                };
+
+                startInfo.ArgumentList.Add("-pergamefastflagwatcher");
+                startInfo.ArgumentList.Add(data);
+
+                using var watcherProcess = Process.Start(startInfo);
+                App.Logger.WriteLine(LOG_IDENT, "Started per-game FastFlag restore watcher");
+            }
+            catch (Exception ex)
+            {
+                // the recovery file plus the recorded client pid keep the
+                // session recoverable on the next Tide launch; restoring
+                // now would pull the flags from under the running client
+                App.Logger.WriteLine(LOG_IDENT, "Failed to start the per-game FastFlag restore watcher; recovery will happen on a later launch");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
         private void StartRoblox()
         {
             const string LOG_IDENT = "Bootstrapper::StartRoblox";
@@ -780,6 +981,7 @@ namespace Seastrap
             if (isLaunchUri && launchArgs.Any(c => c == '"' || Char.IsWhiteSpace(c) || Char.IsControl(c)))
             {
                 App.Logger.WriteLine(LOG_IDENT, "Launch URI contains invalid characters, aborting launch");
+                RestorePerGameFastFlagsIfClientNotStarted();
                 return;
             }
 
@@ -843,10 +1045,13 @@ namespace Seastrap
             {
                 using var process = Process.Start(startInfo)!;
                 _appPid = process.Id;
+                _perGameClientStarted = true;
+                StartPerGameFastFlagRestoreWatcher();
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
                 // 1223 = ERROR_CANCELLED, gets thrown if a UAC prompt is cancelled
+                RestorePerGameFastFlagsIfClientNotStarted();
                 return;
             }
             catch (Exception ex)
@@ -857,6 +1062,7 @@ namespace Seastrap
                 // error is logged and rethrown as-is.
                 App.Logger.WriteLine(LOG_IDENT, "Failed to start Roblox");
                 App.Logger.WriteException(LOG_IDENT, ex);
+                RestorePerGameFastFlagsIfClientNotStarted();
                 throw;
             }
 
@@ -1743,7 +1949,7 @@ namespace Seastrap
                     continue;
                 }
 
-                if (!App.Settings.Prop.UseFastFlagManager && String.Equals(relativeFile, "ClientSettings\\ClientAppSettings.json", StringComparison.OrdinalIgnoreCase))
+                if (!App.Settings.Prop.UseFastFlagManager && _perGameLease is null && String.Equals(relativeFile, "ClientSettings\\ClientAppSettings.json", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 if (relativeFile.EndsWith(".lock", StringComparison.OrdinalIgnoreCase))

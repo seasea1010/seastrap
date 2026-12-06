@@ -15,8 +15,8 @@ namespace Seastrap.Utility
     /// are unwrapped and their FastFlags validated like manual edits.
     ///
     /// Safety rules, enforced here so no caller can bypass them:
-    /// - Stored secrets never travel. AutoUpdatePassword and
-    ///   GithubApiToken are excluded from exports and are never
+    /// - Stored secrets never travel. AutoUpdatePassword,
+    ///   GithubApiToken and IpGeolocationApiKey are excluded from exports and are never
     ///   overwritten by an import (the current values are restored onto
     ///   the merged settings). Account cookies are not part of Settings
     ///   and are never touched.
@@ -64,6 +64,7 @@ namespace Seastrap.Utility
         {
             nameof(Settings.AutoUpdatePassword),
             nameof(Settings.GithubApiToken),
+            nameof(Settings.IpGeolocationApiKey),
             nameof(Settings.AutoUpdateEnabled)
         };
 
@@ -326,6 +327,7 @@ namespace Seastrap.Utility
             merged.Normalize();
             merged.AutoUpdatePassword = current.AutoUpdatePassword;
             merged.GithubApiToken = current.GithubApiToken;
+            merged.IpGeolocationApiKey = current.IpGeolocationApiKey;
             merged.AutoUpdateEnabled = current.AutoUpdateEnabled;
 
             ApplyImportFallbacks(merged, importedKeys);
@@ -461,6 +463,7 @@ namespace Seastrap.Utility
                 {
                     AutoUpdatePassword = current.AutoUpdatePassword,
                     GithubApiToken = current.GithubApiToken,
+                    IpGeolocationApiKey = current.IpGeolocationApiKey,
                     AutoUpdateEnabled = current.AutoUpdateEnabled
                 };
             }
@@ -550,7 +553,36 @@ namespace Seastrap.Utility
             if (propertyType == typeof(ObservableCollection<CustomIntegration>))
                 return TryConvertCustomIntegrations(node, out converted);
 
+            if (propertyType == typeof(List<string>))
+                return TryConvertStringList(node, out converted);
+
             return false;
+        }
+
+        private static bool TryConvertStringList(JsonNode? node, out object? converted)
+        {
+            converted = null;
+
+            if (node is not JsonArray array || array.Count > 64)
+                return false;
+
+            var list = new List<string>();
+
+            foreach (var entry in array)
+            {
+                if (entry is not JsonValue value
+                    || !value.TryGetValue<string>(out string text)
+                    || text is null
+                    || text.Length > 64)
+                {
+                    return false;
+                }
+
+                list.Add(text);
+            }
+
+            converted = list;
+            return true;
         }
 
         private static bool TryValidateString(string key, string text, out object? converted)

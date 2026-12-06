@@ -61,20 +61,26 @@
                     <ui:Card Margin="0,8,0,0" Padding="16,12">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <!-- fixed-size avatar slot: placeholder icon behind the
+                                 3D render, so loading never shifts the row -->
+                            <Border Grid.Column="0" Width="64" Height="64" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}" VerticalAlignment="Center">
+                                <Grid>
+                                    <ui:SymbolIcon Symbol="Person24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Source="{Binding AvatarImage, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                </Grid>
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding DisplayName}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}">
-                                    <Run Text="{Binding Username, Mode=OneWay}" />
-                                    <Run Text=" • " />
-                                    <Run Text="{Binding GameName, Mode=OneWay}" />
-                                </TextBlock>
+                                <TextBlock Text="{Binding SubtitleText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
 
-                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Games_Friends_Join}" Command="{Binding DataContext.JoinFriendCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                            <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Games_Friends_Join}" Command="{Binding DataContext.JoinFriendCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                         </Grid>
                     </ui:Card>
                 </DataTemplate>
