@@ -429,6 +429,30 @@ namespace Seastrap.UI.Elements.Settings.Pages
             Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_JsonCopiedToClipboard, MessageBoxImage.Information);
         }
 
+        private void FetchFromGithubButton_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new FastFlagPresetImportDialog
+            {
+                Owner = Window.GetWindow(this)
+            };
+
+            dialog.ShowDialog();
+
+            if (dialog.Result != MessageBoxResult.OK)
+                return;
+
+            // applied through SetValue like every other edit here, so
+            // it is pending until the settings window saves
+            ClearSearch();
+
+            Frontend.ShowMessageBox(
+                String.Format(
+                    Strings.Dialog_FastFlagPresetImport_Applied,
+                    dialog.AppliedCount,
+                    dialog.SkippedCount),
+                MessageBoxImage.Information);
+        }
+
         private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (sender is not TextBox textbox)

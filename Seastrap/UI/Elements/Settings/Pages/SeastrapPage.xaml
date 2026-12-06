@@ -131,6 +131,62 @@
                 <TextBlock FontSize="12" Text="{x:Static resources:Strings.Menu_Bloxstrap_SettingsTransfer_DropHint}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
         </ui:Card>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Bloxstrap_GistBackup_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Bloxstrap_GistBackup_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+
+                <WrapPanel Margin="0,10,0,0">
+                    <ui:Button Margin="0,0,8,8" Icon="ArrowExportRtl24" Content="{x:Static resources:Strings.Menu_Bloxstrap_GistBackup_Backup}" Command="{Binding BackupToGistCommand}" IsEnabled="{Binding GistActionsEnabled, Mode=OneWay}" />
+                    <ui:Button Margin="0,0,8,8" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Bloxstrap_GistBackup_RestoreSaved}" Command="{Binding RestoreFromSavedGistCommand}" IsEnabled="{Binding GistRestoreSavedEnabled, Mode=OneWay}" />
+                </WrapPanel>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Bloxstrap_GistBackup_InputPlaceholder}" Text="{Binding GistRestoreInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Bloxstrap_GistBackup_RestoreFromInput}" Command="{Binding RestoreFromGistInputCommand}" IsEnabled="{Binding GistActionsEnabled, Mode=OneWay}" />
+                </Grid>
+
+                <TextBlock FontSize="12" Margin="0,10,0,0" Text="{Binding GistLastBackupText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+
+                <Grid Margin="0,8,0,0" Visibility="{Binding GistBackupUrlVisibility, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0" IsReadOnly="True" Text="{Binding GistBackupUrl, Mode=OneWay}" />
+                    <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="Copy24" Content="{x:Static resources:Strings.Menu_Bloxstrap_GistBackup_CopyLink}" Command="{Binding CopyGistBackupLinkCommand}" />
+                </Grid>
+
+                <TextBlock FontSize="12" Margin="0,8,0,0" Text="{Binding GistBackupStatus, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding GistBackupStatusVisibility, Mode=OneWay}" />
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Bloxstrap_DiagnosticsGist_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Bloxstrap_DiagnosticsGist_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+
+                <WrapPanel Margin="0,10,0,0">
+                    <ui:Button Margin="0,0,8,8" Icon="ArrowExportRtl24" Content="{x:Static resources:Strings.Menu_Bloxstrap_DiagnosticsGist_Upload}" Command="{Binding UploadDiagnosticsGistCommand}" IsEnabled="{Binding GistActionsEnabled, Mode=OneWay}" />
+                </WrapPanel>
+
+                <Grid Visibility="{Binding DiagnosticsGistUrlVisibility, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0" IsReadOnly="True" Text="{Binding DiagnosticsGistUrl, Mode=OneWay}" />
+                    <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="Copy24" Content="{x:Static resources:Strings.Menu_Bloxstrap_DiagnosticsGist_CopyLink}" Command="{Binding CopyDiagnosticsGistLinkCommand}" />
+                </Grid>
+
+                <TextBlock FontSize="12" Margin="0,8,0,0" Text="{Binding DiagnosticsGistStatus, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding DiagnosticsGistStatusVisibility, Mode=OneWay}" />
+            </StackPanel>
+        </ui:Card>
     </StackPanel>
 
     <!-- Shown while a file is dragged over the page; never hit-testable

@@ -184,6 +184,19 @@
                         </Grid>
                     </Grid>
 
+                    <Border Margin="0,10,0,0" CornerRadius="6" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="10,6" Visibility="{Binding ClassicNewClientsVisibility, Mode=OneWay}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:SymbolIcon Grid.Column="0" Symbol="Sparkle24" Foreground="{DynamicResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding ClassicNewClientsText, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="Dismiss24" ToolTip="{x:Static resources:Strings.Common_Close}" Command="{Binding DismissClassicNewClientsCommand, Mode=OneWay}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
                     <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Manager_Classic_LocalOnlyNotice}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
                     <Border Margin="0,12,0,0" CornerRadius="6" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="12">
@@ -200,7 +213,26 @@
                                 <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_GithubApiKey_Save}" Click="SaveGithubApiToken_Click" />
                                 <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_GithubApiKey_Clear}" Command="{Binding ClearGithubApiTokenCommand, Mode=OneWay}" Visibility="{Binding ClearGithubApiTokenVisibility, Mode=OneWay}" />
                             </Grid>
-                            <TextBlock Margin="0,8,0,0" Text="{Binding GithubApiTokenStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding GithubApiTokenStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="ArrowClockwise24" ToolTip="{x:Static resources:Strings.Menu_Manager_GithubApiKey_RefreshAccount}" Command="{Binding RefreshGithubAccountCommand, Mode=OneWay}" Visibility="{Binding GithubAccountRefreshVisibility, Mode=OneWay}" VerticalAlignment="Center" />
+                            </Grid>
+                            <StackPanel Margin="0,8,0,0" Orientation="Horizontal" Visibility="{Binding GithubAccountVisibility, Mode=OneWay}">
+                                <Grid Width="28" Height="28" VerticalAlignment="Center">
+                                    <Ellipse Fill="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                    <ui:SymbolIcon Symbol="Person24" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Ellipse>
+                                        <Ellipse.Fill>
+                                            <ImageBrush ImageSource="{Binding GithubAvatar, Mode=OneWay}" Stretch="UniformToFill" />
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+                                </Grid>
+                                <TextBlock Margin="8,0,0,0" Text="{Binding GithubAccountText, Mode=OneWay}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

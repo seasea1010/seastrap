@@ -718,9 +718,34 @@ namespace Seastrap
 
         #region Install state
 
+        // The engine is only usable when the whole revival server set is
+        // present. Checking just the web server executable and the
+        // private key let a partial extraction (for example one cut
+        // short by a full disk or an antivirus quarantine) count as
+        // installed, after which every launch failed inside the engine
+        // with no repair prompt. The list below is the critical payload
+        // of engine.zip: both server processes, their managed entry
+        // points and runtime configuration, the shared library, and the
+        // asset catalogue the server serves from.
+        private static readonly string[] EngineRequiredFiles =
+        {
+            "VoidstrapClient.WebServer.exe",
+            "VoidstrapClient.WebServer.dll",
+            "VoidstrapClient.WebServer.deps.json",
+            "VoidstrapClient.WebServer.runtimeconfig.json",
+            "VoidstrapClient.ServerAuthInterface.exe",
+            "VoidstrapClient.ServerAuthInterface.dll",
+            "VoidstrapClient.ServerAuthInterface.deps.json",
+            "VoidstrapClient.ServerAuthInterface.runtimeconfig.json",
+            "VoidstrapClient.Common.dll",
+            "appsettings.json",
+            Path.Combine("data", "assets.json"),
+            Path.Combine("data", "PrivateKey.pem")
+        };
+
         public static bool IsEngineInstalled =>
-            File.Exists(WebServerPath)
-            && File.Exists(PrivateKeyPath);
+            EngineRequiredFiles.All(relativePath =>
+                File.Exists(Path.Combine(Paths.Classic, relativePath)));
 
         public static bool IsMapsInstalled
         {
@@ -2552,37 +2577,65 @@ namespace Seastrap
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VoidstrapClient");
 
         /// <summary>
-        /// The revival server reads its launch state from a UserSettings.json
-        /// in its app data folders: which client, which map (as a path relative
-        /// to the maps folder), and who the local player is. The identity of a
-        /// previous session is kept when there is one.
+        /// The classic engine reads its launch state from a
+        /// UserSettings.json in its app data folders: which client, which
+        /// map (as a path relative to the maps folder), and who the local
+        /// player is. Two copies exist because the components disagree
+        /// about the folder: the web server's shared library reads
+        /// VoidstrapClientData, while the helper DLL inside the old
+        /// client executable reads VoidstrapClient. The helper parses
+        /// its copy with a strict JSON parser and exits the whole client
+        /// process (after a "Failed to parse JSON file" dialog) when the
+        /// file is unreadable or malformed, so both copies must end up
+        /// holding the same valid document before anything is started.
+        /// The identity and options of a previous session are kept when
+        /// they are usable; anything malformed or of the wrong type is
+        /// replaced with the default instead of being carried forward.
         /// </summary>
         private static void WriteUserSettings(string code, string? mapRelativePath)
         {
             int playerId = 0;
             string playerName = String.Empty;
-            string existingPath = Path.Combine(UserSettingsFolder, "UserSettings.json");
             JsonObject? existingRoot = null;
 
-            try
+            // Take the previous settings from whichever copy still
+            // parses; a corrupt copy must not wipe the identity kept in
+            // the other one, and neither corrupt copy may survive the
+            // write below.
+            foreach (string folder in new[] { UserSettingsFolder, WebServerSettingsFolder })
             {
-                if (File.Exists(existingPath)
-                    && JsonNode.Parse(File.ReadAllText(existingPath)) is JsonObject existing)
-                {
-                    existingRoot = existing;
+                string existingPath = Path.Combine(folder, "UserSettings.json");
 
-                    if (existing["Player"] is JsonObject existingPlayer)
+                try
+                {
+                    if (File.Exists(existingPath)
+                        && JsonNode.Parse(File.ReadAllText(existingPath)) is JsonObject existing)
                     {
-                        playerId = existingPlayer["Id"]?.GetValue<int>() ?? 0;
-                        playerName = existingPlayer["Name"]?.GetValue<string>() ?? String.Empty;
+                        existingRoot = existing;
+                        break;
                     }
                 }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Could not read the previous classic user settings from {existingPath}; they will be regenerated");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
             }
-            catch (Exception ex)
+
+            if (existingRoot?["Player"] is JsonObject existingPlayer)
             {
-                App.Logger.WriteLine(LOG_IDENT, "Could not read the previous classic user settings");
-                App.Logger.WriteException(LOG_IDENT, ex);
-                existingRoot = null;
+                if (existingPlayer["Id"] is JsonValue idValue
+                    && idValue.TryGetValue<int>(out int existingId))
+                {
+                    playerId = existingId;
+                }
+
+                if (existingPlayer["Name"] is JsonValue nameValue
+                    && nameValue.TryGetValue<string>(out string? existingName)
+                    && existingName is not null)
+                {
+                    playerName = existingName;
+                }
             }
 
             if (playerId <= 0)
@@ -2605,35 +2658,45 @@ namespace Seastrap
 
             launch["SelectedMap"] = String.IsNullOrEmpty(mapRelativePath) ? null : JsonValue.Create(mapRelativePath);
             launch["SelectedClient"] = code;
-            SetDefault(launch, "PreferredStudioType", () => JsonValue.Create("MFC"));
-            SetDefault(launch, "BootstrapperLaunchType", () => JsonValue.Create(2));
-            SetDefault(launch, "AutoSaveEnabled", () => JsonValue.Create(true));
-            SetDefault(launch, "ExperimentalPlayerlistEnabled", () => JsonValue.Create(false));
-            SetDefault(launch, "CustomGraphicsApi", () => JsonValue.Create(0));
-            SetDefault(launch, "EggHuntMode", () => JsonValue.Create(false));
-            SetDefault(launch, "AutoSaveDebug", () => JsonValue.Create(false));
-            SetDefault(launch, "AutoSaveChangesPerPlayer", () => JsonValue.Create(100));
-            SetDefault(launch, "AutoSaveCheckInterval", () => JsonValue.Create(1800));
-            SetDefault(launch, "AutoSaveCooldown", () => JsonValue.Create(900));
-            SetDefault(launch, "ClientLargerPlayerListNameLength", () => JsonValue.Create(true));
-            SetDefault(launch, "ClientLegacyUIDarkMode", () => JsonValue.Create(false));
-            SetDefault(launch, "ClientHigherQualityScreenshots", () => JsonValue.Create(true));
-            SetDefault(launch, "DebugShowWebServerWindow", () => JsonValue.Create(false));
-            SetDefault(launch, "CustomInGameApisEnabled", () => JsonValue.Create(false));
-            SetDefault(launch, "FPSCap", () => JsonValue.Create(60));
-            SetDefault(launch, "FPSCapOlder", () => JsonValue.Create(30));
-            SetDefault(launch, "TTSEnabled", () => JsonValue.Create(false));
-            SetDefault(launch, "TTSType", () => JsonValue.Create("SAPI5"));
-            SetDefault(launch, "TTSVoice", () => JsonValue.Create(""));
-            SetDefault(launch, "CustomMapsDirectory", () => JsonValue.Create(""));
-            SetDefault(launch, "DisplayPort", () => JsonValue.Create(-1));
-            SetDefault(launch, "DisplayIP", () => JsonValue.Create(""));
-            SetDefault(launch, "SelectedMembershipButton", () => JsonValue.Create("None"));
-            SetDefault(launch, "MembershipDebt", () => JsonValue.Create(0.0));
-            SetDefault(launch, "ServerNo3D", () => JsonValue.Create(true));
-            SetDefault(launch, "OptimisedClientStartup", () => JsonValue.Create(true));
-            SetDefault(launch, "RemoveUploadDialogs", () => JsonValue.Create(true));
-            SetDefault(launch, "DisabledAssetPacks", () => new JsonArray());
+
+            // Every known option is type-checked, not just defaulted
+            // when absent: a value of the wrong type left over from an
+            // older or foreign settings file makes the web server's
+            // deserialiser reject the whole document, and the helper
+            // DLL treats several of these as fatal parse errors.
+            EnsureString(launch, "PreferredStudioType", "MFC");
+            EnsureInt(launch, "BootstrapperLaunchType", 2);
+            EnsureBool(launch, "AutoSaveEnabled", true);
+            EnsureBool(launch, "ExperimentalPlayerlistEnabled", false);
+            EnsureInt(launch, "CustomGraphicsApi", 0);
+            EnsureBool(launch, "EggHuntMode", false);
+            EnsureBool(launch, "AutoSaveDebug", false);
+            EnsureInt(launch, "AutoSaveChangesPerPlayer", 100);
+            EnsureInt(launch, "AutoSaveCheckInterval", 1800);
+            EnsureInt(launch, "AutoSaveCooldown", 900);
+            EnsureBool(launch, "ClientLargerPlayerListNameLength", true);
+            EnsureBool(launch, "ClientLegacyUIDarkMode", false);
+            EnsureBool(launch, "ClientHigherQualityScreenshots", true);
+            EnsureBool(launch, "DebugShowWebServerWindow", false);
+            EnsureBool(launch, "CustomInGameApisEnabled", false);
+            EnsureInt(launch, "FPSCap", 60);
+            EnsureInt(launch, "FPSCapOlder", 30);
+            EnsureBool(launch, "TTSEnabled", false);
+            EnsureString(launch, "TTSType", "SAPI5");
+
+            if (launch["TTSType"]?.GetValue<string>() is not ("SAPI4" or "SAPI5"))
+                launch["TTSType"] = "SAPI5";
+
+            EnsureString(launch, "TTSVoice", "");
+            EnsureString(launch, "CustomMapsDirectory", "");
+            EnsureInt(launch, "DisplayPort", -1);
+            EnsureString(launch, "DisplayIP", "");
+            EnsureString(launch, "SelectedMembershipButton", "None");
+            EnsureNumber(launch, "MembershipDebt", 0.0);
+            EnsureBool(launch, "ServerNo3D", true);
+            EnsureBool(launch, "OptimisedClientStartup", true);
+            EnsureBool(launch, "RemoveUploadDialogs", true);
+            EnsureStringArray(launch, "DisabledAssetPacks");
 
             if (root["Player"] is not JsonObject player)
             {
@@ -2643,56 +2706,227 @@ namespace Seastrap
 
             player["Id"] = playerId;
             player["Name"] = playerName;
-            SetDefault(player, "Membership", () => JsonValue.Create(0));
+            EnsureInt(player, "Membership", 0);
 
-            SetDefault(root, "Character", () => new JsonObject
+            if (root["Character"] is not JsonObject character)
             {
-                ["Head"] = 24,
-                ["Torso"] = 23,
-                ["RightArm"] = 24,
-                ["LeftArm"] = 24,
-                ["RightLeg"] = 119,
-                ["LeftLeg"] = 119,
-                ["Equipped"] = new JsonObject(),
-                ["FigureCharacterType"] = 1
-            });
-            SetDefault(root, "Inventory", () => new JsonArray());
-            SetDefault(root, "OutfitPreferences", () => new JsonObject());
+                character = new JsonObject();
+                root["Character"] = character;
+            }
 
+            EnsureInt(character, "Head", 24);
+            EnsureInt(character, "Torso", 23);
+            EnsureInt(character, "RightArm", 24);
+            EnsureInt(character, "LeftArm", 24);
+            EnsureInt(character, "RightLeg", 119);
+            EnsureInt(character, "LeftLeg", 119);
+
+            if (character["Equipped"] is not JsonObject)
+                character["Equipped"] = new JsonObject();
+
+            EnsureInt(character, "FigureCharacterType", 1);
+
+            if (root["Inventory"] is not JsonArray)
+                root["Inventory"] = new JsonArray();
+
+            if (root["OutfitPreferences"] is not JsonObject)
+                root["OutfitPreferences"] = new JsonObject();
+
+            // Rebuild the document with any unpaired surrogates in
+            // carried-over strings replaced: System.Text.Json happily
+            // re-emits them as \uXXXX escapes, but the helper DLL's
+            // parser rejects a lone surrogate as a parse error.
+            root = (JsonObject)SanitizeJsonNode(root)!;
             string json = root.ToJsonString();
-            int written = 0;
-            Exception? lastError = null;
 
+            // Both copies must be written. The old code proceeded when
+            // either one succeeded, so a locked, read-only or otherwise
+            // unwritable VoidstrapClient copy stayed stale or corrupt
+            // and the helper DLL killed the client at startup with
+            // "Failed to parse JSON file" while Tide reported a generic
+            // server exit. Failing here, before anything is started,
+            // names the real problem instead.
             foreach (string folder in new[] { UserSettingsFolder, WebServerSettingsFolder })
             {
                 try
                 {
-                    Directory.CreateDirectory(folder);
-                    File.WriteAllText(Path.Combine(folder, "UserSettings.json"), json);
-                    written++;
+                    WriteUserSettingsFile(folder, json, code, mapRelativePath);
                 }
                 catch (Exception ex)
                 {
-                    lastError = ex;
                     App.Logger.WriteLine(LOG_IDENT, $"Failed to write the classic user settings to {folder}");
                     App.Logger.WriteException(LOG_IDENT, ex);
+                    throw new InvalidOperationException(
+                        String.Format(Strings.Menu_Manager_Classic_SettingsWriteFailed, $"{folder}: {ex.Message}"),
+                        ex);
                 }
-            }
-
-            // Proceeding with stale settings would launch the previous
-            // client/map while the UI says otherwise; fail loudly instead.
-            if (written == 0)
-            {
-                throw new InvalidOperationException(
-                    String.Format(Strings.Menu_Manager_Classic_SettingsWriteFailed, lastError?.Message ?? String.Empty),
-                    lastError);
             }
         }
 
-        private static void SetDefault(JsonObject obj, string key, Func<JsonNode?> valueFactory)
+        /// <summary>
+        /// Writes one UserSettings.json copy atomically (temporary file
+        /// in the same folder, then a replacing move, so a reader can
+        /// never observe a truncated document) and reads it back to
+        /// prove the bytes on disk parse and carry the launch state
+        /// that was intended.
+        /// </summary>
+        private static void WriteUserSettingsFile(string folder, string json, string code, string? mapRelativePath)
         {
-            if (!obj.ContainsKey(key))
-                obj[key] = valueFactory();
+            Directory.CreateDirectory(folder);
+            string destinationPath = Path.Combine(folder, "UserSettings.json");
+            string tempPath = Path.Combine(folder, "UserSettings.json." + Guid.NewGuid().ToString("N") + ".tmp");
+
+            try
+            {
+                using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    byte[] bytes = new UTF8Encoding(false).GetBytes(json);
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+
+                // a read-only leftover from another launcher must not
+                // block the repair of its own settings file
+                if (File.Exists(destinationPath))
+                    File.SetAttributes(destinationPath, FileAttributes.Normal);
+
+                File.Move(tempPath, destinationPath, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+            }
+
+            string writtenJson = File.ReadAllText(destinationPath);
+
+            if (JsonNode.Parse(writtenJson) is not JsonObject writtenRoot
+                || writtenRoot["Launch"] is not JsonObject writtenLaunch
+                || writtenLaunch["SelectedClient"]?.GetValue<string>() != code
+                || (String.IsNullOrEmpty(mapRelativePath)
+                    ? writtenLaunch["SelectedMap"] is not null
+                    : writtenLaunch["SelectedMap"]?.GetValue<string>() != mapRelativePath))
+            {
+                throw new InvalidDataException("The classic user settings did not read back as written.");
+            }
+        }
+
+        private static void EnsureBool(JsonObject obj, string key, bool fallback)
+        {
+            if (obj[key] is not JsonValue value || !value.TryGetValue<bool>(out _))
+                obj[key] = JsonValue.Create(fallback);
+        }
+
+        private static void EnsureInt(JsonObject obj, string key, int fallback)
+        {
+            if (obj[key] is not JsonValue value || !value.TryGetValue<int>(out _))
+                obj[key] = JsonValue.Create(fallback);
+        }
+
+        private static void EnsureNumber(JsonObject obj, string key, double fallback)
+        {
+            if (obj[key] is not JsonValue value || !value.TryGetValue<double>(out _))
+                obj[key] = JsonValue.Create(fallback);
+        }
+
+        private static void EnsureString(JsonObject obj, string key, string fallback)
+        {
+            if (obj[key] is not JsonValue value
+                || !value.TryGetValue<string>(out string? text)
+                || text is null)
+            {
+                obj[key] = JsonValue.Create(fallback);
+            }
+        }
+
+        private static void EnsureStringArray(JsonObject obj, string key)
+        {
+            if (obj[key] is not JsonArray array)
+            {
+                obj[key] = new JsonArray();
+                return;
+            }
+
+            var strings = new JsonArray();
+
+            foreach (JsonNode? item in array)
+            {
+                if (item is JsonValue value
+                    && value.TryGetValue<string>(out string? text)
+                    && text is not null)
+                {
+                    strings.Add(JsonValue.Create(text));
+                }
+            }
+
+            obj[key] = strings;
+        }
+
+        private static JsonNode? SanitizeJsonNode(JsonNode? node)
+        {
+            switch (node)
+            {
+                case null:
+                    return null;
+
+                case JsonObject obj:
+                    var copy = new JsonObject();
+
+                    foreach (var pair in obj)
+                        copy[CleanJsonString(pair.Key)] = SanitizeJsonNode(pair.Value);
+
+                    return copy;
+
+                case JsonArray array:
+                    var items = new JsonArray();
+
+                    foreach (JsonNode? item in array)
+                        items.Add(SanitizeJsonNode(item));
+
+                    return items;
+
+                case JsonValue value:
+                    if (value.TryGetValue<string>(out string? text) && text is not null)
+                        return JsonValue.Create(CleanJsonString(text));
+
+                    return value.DeepClone();
+
+                default:
+                    return node.DeepClone();
+            }
+        }
+
+        private static string CleanJsonString(string text)
+        {
+            var builder = new StringBuilder(text.Length);
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                char current = text[i];
+
+                if (Char.IsHighSurrogate(current))
+                {
+                    if (i + 1 < text.Length && Char.IsLowSurrogate(text[i + 1]))
+                    {
+                        builder.Append(current);
+                        builder.Append(text[i + 1]);
+                        i++;
+                    }
+                    else
+                    {
+                        builder.Append('\uFFFD');
+                    }
+                }
+                else if (Char.IsLowSurrogate(current))
+                {
+                    builder.Append('\uFFFD');
+                }
+                else
+                {
+                    builder.Append(current);
+                }
+            }
+
+            return builder.ToString();
         }
 
         private static string ResolveExecutable(string clientDir, string sectionFolder, string executableName)
@@ -2861,7 +3095,15 @@ namespace Seastrap
                 // process holds the port, the old order reported "ready"
                 // and the player joined whatever that process was
                 if (host.HasExited)
-                    throw new InvalidOperationException(Strings.Menu_Manager_Classic_HostExited);
+                {
+                    int exitCode;
+
+                    try { exitCode = host.ExitCode; }
+                    catch { exitCode = -1; }
+
+                    throw new InvalidOperationException(
+                        String.Format(Strings.Menu_Manager_Classic_HostExited, exitCode));
+                }
 
                 if (!IsUdpPortAvailable(DefaultPort))
                     return;
@@ -2870,6 +3112,43 @@ namespace Seastrap
             }
 
             throw new TimeoutException(Strings.Menu_Manager_Classic_ServerTimeout);
+        }
+
+        /// <summary>
+        /// Era client executables import VoidstrapClientHelper.dll from
+        /// their own folder; without it Windows kills the process at
+        /// load time with a bare DLL-not-found dialog. Detect that
+        /// incomplete deployment up front and point at repair instead.
+        /// Executables that do not reference the helper are left alone.
+        /// </summary>
+        private static void EnsureHelperLibraryPresent(string executablePath, string code)
+        {
+            string helperPath = Path.Combine(
+                Path.GetDirectoryName(executablePath)!, "VoidstrapClientHelper.dll");
+
+            if (File.Exists(helperPath))
+                return;
+
+            bool referencesHelper;
+
+            try
+            {
+                referencesHelper = Encoding.ASCII
+                    .GetString(File.ReadAllBytes(executablePath))
+                    .Contains("VoidstrapClientHelper.dll");
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Could not inspect {executablePath} for the classic helper library");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return;
+            }
+
+            if (referencesHelper)
+            {
+                throw new InvalidOperationException(
+                    String.Format(Strings.Menu_Manager_Classic_HelperMissing, code));
+            }
         }
 
         private static string? ResolveSelectedMapPath(string code, string? mapName)
@@ -2932,6 +3211,17 @@ namespace Seastrap
             if (!IsUdpPortAvailable(DefaultPort))
                 throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_PortInUse, DefaultPort));
 
+            EnsureHelperLibraryPresent(hostExecutable, code);
+
+            if (!String.Equals(playerExecutable, hostExecutable, StringComparison.OrdinalIgnoreCase))
+                EnsureHelperLibraryPresent(playerExecutable, code);
+
+            // Write (and verify) the settings before touching the hosts
+            // redirect: if either copy cannot be written the launch
+            // stops here with the real reason, instead of starting a
+            // client that dies inside its helper DLL on stale settings.
+            WriteUserSettings(code, mapRelativePath);
+
             bool redirectWasSet = ClassicHostRedirect.IsSet();
             var redirect = ClassicHostRedirect.Set();
 
@@ -2943,8 +3233,6 @@ namespace Seastrap
 
             try
             {
-                WriteUserSettings(code, mapRelativePath);
-
                 await EnsureWebServerRunningAsync(code, config.Domain, ct);
 
                 App.Logger.WriteLine(LOG_IDENT, $"Starting the classic server for {code}: {hostExecutable} {hostArguments}");
@@ -2955,7 +3243,8 @@ namespace Seastrap
                     WorkingDirectory = Path.GetDirectoryName(hostExecutable)!,
                     Arguments = hostArguments,
                     UseShellExecute = false
-                }) ?? throw new InvalidOperationException(Strings.Menu_Manager_Classic_HostExited);
+                }) ?? throw new InvalidOperationException(
+                    String.Format(Strings.Menu_Manager_Classic_HostExited, -1));
 
                 try
                 {

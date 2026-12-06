@@ -72,6 +72,7 @@ namespace Seastrap.UI.ViewModels.Settings
         public SeastrapViewModel()
         {
             RefreshFontFamilies();
+            RefreshGistBackupInfo();
         }
 
         public WebEnvironment[] WebEnvironments => Enum.GetValues<WebEnvironment>();
@@ -488,17 +489,42 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void ImportSettingsFrom(string path, string sourceDisplayName)
         {
-            SettingsTransfer.ImportPlan plan;
+            JsonObject node;
 
             try
             {
-                var node = SettingsTransfer.ReadSettingsFile(path);
-                plan = SettingsTransfer.PrepareImport(node, App.Settings.Prop);
+                node = SettingsTransfer.ReadSettingsFile(path);
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine("SeastrapViewModel::ImportSettingsFrom", $"Failed to read settings from '{path}'");
                 App.Logger.WriteException("SeastrapViewModel::ImportSettingsFrom", ex);
+                Frontend.ShowMessageBox(string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_InvalidFile, ex.Message), MessageBoxImage.Error);
+                return;
+            }
+
+            ImportSettingsFromObject(node, sourceDisplayName);
+        }
+
+        /// <summary>
+        /// Shared tail of every settings import (file, dropped file,
+        /// foreign launcher, Gist restore): validation, confirmation
+        /// before applying, secrets never overwritten, applied/skipped
+        /// summary, UI refresh and the normal save path. Callers only
+        /// differ in how they obtained the JSON object.
+        /// </summary>
+        private void ImportSettingsFromObject(JsonObject node, string sourceDisplayName)
+        {
+            SettingsTransfer.ImportPlan plan;
+
+            try
+            {
+                plan = SettingsTransfer.PrepareImport(node, App.Settings.Prop);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("SeastrapViewModel::ImportSettingsFromObject", "Failed to prepare settings import");
+                App.Logger.WriteException("SeastrapViewModel::ImportSettingsFromObject", ex);
                 Frontend.ShowMessageBox(string.Format(Strings.Menu_Bloxstrap_SettingsTransfer_InvalidFile, ex.Message), MessageBoxImage.Error);
                 return;
             }
@@ -555,8 +581,8 @@ namespace Seastrap.UI.ViewModels.Settings
             }
             catch (Exception ex)
             {
-                App.Logger.WriteLine("SeastrapViewModel::ImportSettingsFrom", "Failed to apply imported settings");
-                App.Logger.WriteException("SeastrapViewModel::ImportSettingsFrom", ex);
+                App.Logger.WriteLine("SeastrapViewModel::ImportSettingsFromObject", "Failed to apply imported settings");
+                App.Logger.WriteException("SeastrapViewModel::ImportSettingsFromObject", ex);
                 saved = false;
             }
 
@@ -599,6 +625,369 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException("SeastrapViewModel::RefreshAfterImport", ex);
             }
         }
+
+        #endregion
+
+        #region GitHub Gist backup / diagnostics
+
+        // one guard for both cards: a backup, a restore and a
+        // diagnostics upload must never run at the same time
+        private bool _gistBusy;
+
+        public bool GistActionsEnabled => !_gistBusy;
+
+        public bool GistRestoreSavedEnabled => !_gistBusy && GistSync.HasStoredBackup;
+
+        private void SetGistBusy(bool busy)
+        {
+            _gistBusy = busy;
+            OnPropertyChanged(nameof(GistActionsEnabled));
+            OnPropertyChanged(nameof(GistRestoreSavedEnabled));
+        }
+
+        private string _gistRestoreInput = String.Empty;
+
+        public string GistRestoreInput
+        {
+            get => _gistRestoreInput;
+            set
+            {
+                _gistRestoreInput = value;
+                OnPropertyChanged(nameof(GistRestoreInput));
+            }
+        }
+
+        private string _gistBackupStatus = String.Empty;
+
+        public string GistBackupStatus
+        {
+            get => _gistBackupStatus;
+            private set
+            {
+                _gistBackupStatus = value;
+                OnPropertyChanged(nameof(GistBackupStatus));
+                OnPropertyChanged(nameof(GistBackupStatusVisibility));
+            }
+        }
+
+        public Visibility GistBackupStatusVisibility
+            => String.IsNullOrEmpty(_gistBackupStatus) ? Visibility.Collapsed : Visibility.Visible;
+
+        // the backup link is shown in the page textbox and copied to
+        // the clipboard only; it must never go through a message box
+        // (Frontend.ShowMessageBox logs the message body) or the log
+        private string _gistBackupUrl = String.Empty;
+
+        public string GistBackupUrl
+        {
+            get => _gistBackupUrl;
+            private set
+            {
+                _gistBackupUrl = value;
+                OnPropertyChanged(nameof(GistBackupUrl));
+                OnPropertyChanged(nameof(GistBackupUrlVisibility));
+            }
+        }
+
+        public Visibility GistBackupUrlVisibility
+            => String.IsNullOrEmpty(_gistBackupUrl) ? Visibility.Collapsed : Visibility.Visible;
+
+        public string GistLastBackupText { get; private set; } = Strings.Menu_Bloxstrap_GistBackup_Never;
+
+        private string _diagnosticsGistStatus = String.Empty;
+
+        public string DiagnosticsGistStatus
+        {
+            get => _diagnosticsGistStatus;
+            private set
+            {
+                _diagnosticsGistStatus = value;
+                OnPropertyChanged(nameof(DiagnosticsGistStatus));
+                OnPropertyChanged(nameof(DiagnosticsGistStatusVisibility));
+            }
+        }
+
+        public Visibility DiagnosticsGistStatusVisibility
+            => String.IsNullOrEmpty(_diagnosticsGistStatus) ? Visibility.Collapsed : Visibility.Visible;
+
+        private string _diagnosticsGistUrl = String.Empty;
+
+        public string DiagnosticsGistUrl
+        {
+            get => _diagnosticsGistUrl;
+            private set
+            {
+                _diagnosticsGistUrl = value;
+                OnPropertyChanged(nameof(DiagnosticsGistUrl));
+                OnPropertyChanged(nameof(DiagnosticsGistUrlVisibility));
+            }
+        }
+
+        public Visibility DiagnosticsGistUrlVisibility
+            => String.IsNullOrEmpty(_diagnosticsGistUrl) ? Visibility.Collapsed : Visibility.Visible;
+
+        private void RefreshGistBackupInfo()
+        {
+            var state = GistSync.GetBackupState();
+
+            GistLastBackupText = state.LastBackupUtc is DateTime lastBackup
+                ? string.Format(Strings.Menu_Bloxstrap_GistBackup_LastBackup,
+                    lastBackup.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture))
+                : Strings.Menu_Bloxstrap_GistBackup_Never;
+
+            OnPropertyChanged(nameof(GistLastBackupText));
+            OnPropertyChanged(nameof(GistRestoreSavedEnabled));
+
+            if (!String.IsNullOrEmpty(state.GistUrl))
+                GistBackupUrl = state.GistUrl;
+        }
+
+        public ICommand BackupToGistCommand => new AsyncRelayCommand(BackupToGistAsync);
+
+        public ICommand RestoreFromSavedGistCommand => new AsyncRelayCommand(RestoreFromSavedGistAsync);
+
+        public ICommand RestoreFromGistInputCommand => new AsyncRelayCommand(RestoreFromGistInputAsync);
+
+        public ICommand CopyGistBackupLinkCommand => new RelayCommand(() => CopyGistLink(GistBackupUrl, isDiagnostics: false));
+
+        public ICommand UploadDiagnosticsGistCommand => new AsyncRelayCommand(UploadDiagnosticsGistAsync);
+
+        public ICommand CopyDiagnosticsGistLinkCommand => new RelayCommand(() => CopyGistLink(DiagnosticsGistUrl, isDiagnostics: true));
+
+        private async Task BackupToGistAsync()
+        {
+            const string LOG_IDENT = "SeastrapViewModel::BackupToGistAsync";
+
+            if (_gistBusy)
+                return;
+
+            if (!GithubApi.HasToken)
+            {
+                GistBackupStatus = Strings.Menu_Bloxstrap_GistBackup_NoToken;
+                return;
+            }
+
+            // uploads only on explicit user action + confirmation: a
+            // secret gist is still readable by anyone holding the link
+            var confirmation = Frontend.ShowMessageBox(
+                Strings.Menu_Bloxstrap_GistBackup_ConfirmBackup,
+                MessageBoxImage.Question,
+                MessageBoxButton.YesNo,
+                MessageBoxResult.No);
+
+            if (confirmation != MessageBoxResult.Yes)
+                return;
+
+            SetGistBusy(true);
+            GistBackupStatus = Strings.Menu_Bloxstrap_Gist_Working;
+
+            try
+            {
+                var result = await GistSync.BackupAsync();
+
+                GistBackupUrl = result.GistUrl;
+                RefreshGistBackupInfo();
+
+                GistBackupStatus = TryCopyToClipboard(result.GistUrl)
+                    ? Strings.Menu_Bloxstrap_GistBackup_BackupSuccess
+                    : Strings.Menu_Bloxstrap_GistBackup_BackupSuccessNoCopy;
+            }
+            catch (GistSyncException ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Gist backup failed: {ex.Kind} (HTTP {ex.StatusCode})");
+                GistBackupStatus = DescribeGistError(ex);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Gist backup failed unexpectedly");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                GistBackupStatus = string.Format(Strings.Menu_Bloxstrap_GistBackup_Failed, ex.GetType().Name);
+            }
+            finally
+            {
+                SetGistBusy(false);
+            }
+        }
+
+        private async Task RestoreFromSavedGistAsync()
+        {
+            if (_gistBusy)
+                return;
+
+            var state = GistSync.GetBackupState();
+
+            if (!GistSync.IsValidGistId(state.GistId))
+            {
+                GistBackupStatus = Strings.Menu_Bloxstrap_GistBackup_Never;
+                return;
+            }
+
+            if (!GithubApi.HasToken)
+            {
+                GistBackupStatus = Strings.Menu_Bloxstrap_GistBackup_NoToken;
+                return;
+            }
+
+            await RestoreFromGistAsync(state.GistId!);
+        }
+
+        private async Task RestoreFromGistInputAsync()
+        {
+            if (_gistBusy)
+                return;
+
+            string? gistId = GistSync.TryParseGistId(GistRestoreInput);
+
+            if (gistId is null)
+            {
+                GistBackupStatus = Strings.Menu_Bloxstrap_GistBackup_InvalidInput;
+                return;
+            }
+
+            if (!GithubApi.HasToken)
+            {
+                GistBackupStatus = Strings.Menu_Bloxstrap_GistBackup_NoToken;
+                return;
+            }
+
+            // a pasted gist is not adopted as the backup target: it may
+            // belong to someone else, and future backups must keep
+            // updating the user's own gist
+            await RestoreFromGistAsync(gistId);
+        }
+
+        private async Task RestoreFromGistAsync(string gistId)
+        {
+            const string LOG_IDENT = "SeastrapViewModel::RestoreFromGistAsync";
+
+            SetGistBusy(true);
+            GistBackupStatus = Strings.Menu_Bloxstrap_Gist_Working;
+
+            try
+            {
+                JsonObject node = await GistSync.FetchSettingsAsync(gistId);
+
+                GistBackupStatus = String.Empty;
+
+                // identical confirmation, secret protection and summary
+                // as the file import; nothing is applied before the
+                // user confirms there
+                ImportSettingsFromObject(node, Strings.Menu_Bloxstrap_GistBackup_RestoreSource);
+            }
+            catch (GistSyncException ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Gist restore failed: {ex.Kind} (HTTP {ex.StatusCode})");
+                GistBackupStatus = DescribeGistError(ex);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Gist restore failed unexpectedly");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                GistBackupStatus = string.Format(Strings.Menu_Bloxstrap_GistBackup_Failed, ex.GetType().Name);
+            }
+            finally
+            {
+                SetGistBusy(false);
+            }
+        }
+
+        private async Task UploadDiagnosticsGistAsync()
+        {
+            const string LOG_IDENT = "SeastrapViewModel::UploadDiagnosticsGistAsync";
+
+            if (_gistBusy)
+                return;
+
+            if (!GithubApi.HasToken)
+            {
+                DiagnosticsGistStatus = Strings.Menu_Bloxstrap_GistBackup_NoToken;
+                return;
+            }
+
+            var confirmation = Frontend.ShowMessageBox(
+                Strings.Menu_Bloxstrap_DiagnosticsGist_Confirm,
+                MessageBoxImage.Question,
+                MessageBoxButton.YesNo,
+                MessageBoxResult.No);
+
+            if (confirmation != MessageBoxResult.Yes)
+                return;
+
+            SetGistBusy(true);
+            DiagnosticsGistStatus = Strings.Menu_Bloxstrap_Gist_Working;
+
+            try
+            {
+                string url = await GistSync.UploadDiagnosticsAsync();
+
+                DiagnosticsGistUrl = url;
+
+                DiagnosticsGistStatus = TryCopyToClipboard(url)
+                    ? Strings.Menu_Bloxstrap_DiagnosticsGist_Success
+                    : Strings.Menu_Bloxstrap_DiagnosticsGist_SuccessNoCopy;
+            }
+            catch (GistSyncException ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Diagnostics gist upload failed: {ex.Kind} (HTTP {ex.StatusCode})");
+                DiagnosticsGistStatus = DescribeGistError(ex);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Diagnostics gist upload failed unexpectedly");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                DiagnosticsGistStatus = string.Format(Strings.Menu_Bloxstrap_GistBackup_Failed, ex.GetType().Name);
+            }
+            finally
+            {
+                SetGistBusy(false);
+            }
+        }
+
+        private void CopyGistLink(string url, bool isDiagnostics)
+        {
+            if (String.IsNullOrEmpty(url))
+                return;
+
+            if (TryCopyToClipboard(url))
+                return;
+
+            if (isDiagnostics)
+                DiagnosticsGistStatus = Strings.Menu_Bloxstrap_Gist_CopyFailed;
+            else
+                GistBackupStatus = Strings.Menu_Bloxstrap_Gist_CopyFailed;
+        }
+
+        private static bool TryCopyToClipboard(string text)
+        {
+            try
+            {
+                Clipboard.SetText(text);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // the clipboard can be locked by another process; the
+                // link stays visible in the page textbox either way.
+                // Never log the text itself: it is a secret gist link.
+                App.Logger.WriteLine("SeastrapViewModel::TryCopyToClipboard", "Failed to copy a gist link to the clipboard");
+                App.Logger.WriteException("SeastrapViewModel::TryCopyToClipboard", ex);
+                return false;
+            }
+        }
+
+        private static string DescribeGistError(GistSyncException ex) => ex.Kind switch
+        {
+            GistSyncErrorKind.NoToken => Strings.Menu_Bloxstrap_GistBackup_NoToken,
+            GistSyncErrorKind.InvalidInput => Strings.Menu_Bloxstrap_GistBackup_InvalidInput,
+            GistSyncErrorKind.ScopeDenied => Strings.Menu_Bloxstrap_GistBackup_ScopeError,
+            GistSyncErrorKind.RateLimited => Strings.Menu_Bloxstrap_GistBackup_RateLimited,
+            GistSyncErrorKind.NotFound => Strings.Menu_Bloxstrap_GistBackup_NotFound,
+            GistSyncErrorKind.NoSettingsFile => Strings.Menu_Bloxstrap_GistBackup_NoSettingsFile,
+            GistSyncErrorKind.Truncated => Strings.Menu_Bloxstrap_GistBackup_Truncated,
+            GistSyncErrorKind.NetworkError => Strings.Menu_Bloxstrap_GistBackup_NetworkError,
+            _ => string.Format(Strings.Menu_Bloxstrap_GistBackup_Failed,
+                ex.Detail ?? (ex.StatusCode is int code ? $"HTTP {code}" : ex.Kind.ToString()))
+        };
 
         #endregion
 

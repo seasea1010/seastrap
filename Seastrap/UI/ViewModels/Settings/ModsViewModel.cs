@@ -24,6 +24,9 @@ namespace Seastrap.UI.ViewModels.Settings
             RefreshDownloadedGoogleFonts();
         }
 
+        /// <summary>Install-from-GitHub card (mods) shown on this page.</summary>
+        public GithubPackagesViewModel GithubModPackages { get; } = new(GithubPackageKind.Mod);
+
         private void OpenModsFolder() => Process.Start("explorer.exe", Paths.Modifications);
 
         // known single-font magic bytes, accepted regardless of the

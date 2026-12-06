@@ -62,6 +62,28 @@ namespace Seastrap.UI.ViewModels.Settings
                 Icons.Add(new BootstrapperIconEntry { IconType = entry });
 
             PopulateCustomThemes();
+
+            GithubThemePackages = new GithubPackagesViewModel(GithubPackageKind.Theme, OnGithubThemeInstalled);
+        }
+
+        /// <summary>Install-from-GitHub card (custom themes) shown on this page.</summary>
+        public GithubPackagesViewModel GithubThemePackages { get; }
+
+        private void OnGithubThemeInstalled(string themeName)
+        {
+            if (!CustomThemes.Contains(themeName))
+                CustomThemes.Add(themeName);
+
+            // the confirmation dialog says the installed theme becomes
+            // the selected one, so select it here
+            SelectedCustomTheme = themeName;
+            SelectedCustomThemeName = themeName;
+            SelectedCustomThemeIndex = CustomThemes.IndexOf(themeName);
+
+            OnPropertyChanged(nameof(SelectedCustomTheme));
+            OnPropertyChanged(nameof(SelectedCustomThemeName));
+            OnPropertyChanged(nameof(SelectedCustomThemeIndex));
+            OnPropertyChanged(nameof(IsCustomThemeSelected));
         }
 
         public IEnumerable<Theme> Themes { get; } = Enum.GetValues(typeof(Theme)).Cast<Theme>();
@@ -194,6 +216,12 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
+            // keep the GitHub package registry in step so a deleted
+            // theme is not still update-checked (or reinstalled by an
+            // update) afterwards
+            GithubPackageService.ForgetThemeByInstallName(SelectedCustomTheme);
+            GithubThemePackages.ReloadEntries();
+
             CustomThemes.Remove(SelectedCustomTheme);
 
             if (CustomThemes.Any())
@@ -268,6 +296,11 @@ namespace Seastrap.UI.ViewModels.Settings
                 Frontend.ShowMessageBox(string.Format(Strings.Menu_Appearance_CustomThemes_RenameFailed, SelectedCustomTheme, ex.Message), MessageBoxImage.Error);
                 return;
             }
+
+            // keep the GitHub package registry pointing at the renamed
+            // theme folder
+            GithubPackageService.RenameThemeEntry(SelectedCustomTheme, SelectedCustomThemeName);
+            GithubThemePackages.ReloadEntries();
 
             int idx = CustomThemes.IndexOf(SelectedCustomTheme);
             CustomThemes[idx] = SelectedCustomThemeName;

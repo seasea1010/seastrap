@@ -115,16 +115,19 @@ namespace Seastrap.UI.Elements.Bootstrapper
 
             InitializeComponent();
 
-            _viewModel = new FluentDialogViewModel(this, aero);
-            DataContext = _viewModel;
-            Title = App.Settings.Prop.BootstrapperTitle;
-            Icon = App.Settings.Prop.BootstrapperIcon.GetIcon().GetImageSource();
-
+            // Set the backdrop/title-bar state deterministically in code,
+            // BEFORE DataContext is assigned. This used to be a OneTime
+            // XAML binding to the view model: OneTime bindings re-transfer
+            // whenever DataContext changes, so a backdrop value could be
+            // (re-)applied after ExtendsContentIntoTitleBar was set to
+            // false below, which made Wpf.Ui throw
+            // "Cannot apply backdrop effect if ExtendsContentIntoTitleBar
+            // is false" at client launch. With no binding, nothing can
+            // re-apply a backdrop behind our back.
             if (aero)
             {
-                // Override the XAML theme background/backdrop binding after
-                // DataContext assignment. Disable (rather than None) avoids
-                // Wpf.Ui restoring the opaque application background.
+                // Disable (rather than None) avoids Wpf.Ui restoring the
+                // opaque application background.
                 WindowBackdropType = Wpf.Ui.Appearance.BackgroundType.Disable;
                 Background = System.Windows.Media.Brushes.Transparent;
                 // Remove Wpf.Ui's WindowChrome (GlassFrameThickness=-1):
@@ -133,9 +136,23 @@ namespace Seastrap.UI.Elements.Bootstrapper
                 ExtendsContentIntoTitleBar = false;
 
                 // Alpha=1: visually transparent, but layered-window
-                // hit-testing still receives clicks for dragging.
+                // hit-testing still receives clicks for dragging. Clear
+                // the XAML OneTime binding first so assigning DataContext
+                // below cannot re-transfer the alpha=0 brush over this.
+                BindingOperations.ClearBinding(RootGrid, Panel.BackgroundProperty);
                 RootGrid.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
             }
+            else
+            {
+                // ExtendsContentIntoTitleBar is already true from XAML,
+                // so applying Mica here satisfies Wpf.Ui's invariant.
+                WindowBackdropType = Wpf.Ui.Appearance.BackgroundType.Mica;
+            }
+
+            _viewModel = new FluentDialogViewModel(this, aero);
+            DataContext = _viewModel;
+            Title = App.Settings.Prop.BootstrapperTitle;
+            Icon = App.Settings.Prop.BootstrapperIcon.GetIcon().GetImageSource();
         }
 
         private void UiWindow_Closing(object sender, CancelEventArgs e)

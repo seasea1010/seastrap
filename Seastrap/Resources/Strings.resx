@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1304,7 +1304,10 @@ Selecting 'No' will ignore this warning and continue installation.</value>
     <value>The local revival server did not start (exit code {0}).</value>
   </data>
   <data name="Menu.Manager.Classic.HostExited" xml:space="preserve">
-    <value>The classic server process closed immediately. Very old clients may need the Visual C++ 2005 runtime.</value>
+    <value>The classic server process closed immediately (exit code {0}). If a Voidstrap dialog mentioned a JSON or settings error, the classic settings could not be read; try reinstalling / repairing the client from the Manager. The Visual C++ runtime is deployed automatically and is not the likely cause.</value>
+  </data>
+  <data name="Menu.Manager.Classic.HelperMissing" xml:space="preserve">
+    <value>The classic client {0} is missing its helper library (VoidstrapClientHelper.dll), so it cannot start. Try reinstalling / repairing it from the Manager.</value>
   </data>
   <data name="Menu.Manager.Classic.LoadFailedRateLimit" xml:space="preserve">
     <value>GitHub is limiting requests right now. Please wait a while, try again, or add a GitHub API key below to raise the limit.</value>
@@ -2306,5 +2309,338 @@ Defaulting to {1}.</value>
   </data>
   <data name="Menu.Bloxstrap.SettingsTransfer.DropNotJsonFile" xml:space="preserve">
     <value>Only a settings JSON file (.json) can be imported this way. Nothing was changed.</value>
+  </data>
+  <data name="Menu.FastFlagEditor.FetchFromGithub" xml:space="preserve">
+    <value>Fetch from GitHub</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Title" xml:space="preserve">
+    <value>Fetch FastFlag preset from GitHub</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Description" xml:space="preserve">
+    <value>Paste the URL of a JSON file in a GitHub repository (blob or raw URL) or a gist. Nothing is applied until you check the preview and confirm.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.UrlPlaceholder" xml:space="preserve">
+    <value>https://github.com/owner/repo/blob/main/ClientAppSettings.json</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.FetchButton" xml:space="preserve">
+    <value>Fetch</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Fetching" xml:space="preserve">
+    <value>Fetching from GitHub...</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.PreviewSummary" xml:space="preserve">
+    <value>{0}
+{1} valid flag(s) will be applied. {2} invalid entries will be skipped, and {3} will overwrite current values.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.LargeWarning" xml:space="preserve">
+    <value>This preset contains many flags. Only apply presets you understand; do not blindly apply configurations made by other people.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.SkippedList" xml:space="preserve">
+    <value>Skipped (invalid): {0}</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.OverwriteMarker" xml:space="preserve">
+    <value>(overwrites current value)</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.ApplyButton" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.ApplyButtonWithCount" xml:space="preserve">
+    <value>Apply {0} flag(s)</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Applied" xml:space="preserve">
+    <value>Applied {0} FastFlag(s) from GitHub. {1} invalid entries were skipped. Save the settings to write them to disk.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.InvalidUrl" xml:space="preserve">
+    <value>That is not a supported GitHub URL. Paste a github.com blob/raw URL, a raw.githubusercontent.com URL, or a gist URL pointing at a JSON file.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.NotFound" xml:space="preserve">
+    <value>The preset file was not found. Check the URL, and note that private repositories/gists need a GitHub API key with access.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.RateLimited" xml:space="preserve">
+    <value>GitHub's API rate limit has been reached. Wait a while and try again, or set a GitHub API key in the manager to raise the limit.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.AccessDenied" xml:space="preserve">
+    <value>GitHub denied access to that file. Check the GitHub API key in the manager, or use a public repository/gist.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.FetchFailed" xml:space="preserve">
+    <value>Failed to fetch the preset from GitHub. Check your connection and try again.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.FetchFailedStatus" xml:space="preserve">
+    <value>Failed to fetch the preset from GitHub (HTTP {0}). Wait a while and try again.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.TooLarge" xml:space="preserve">
+    <value>That file is too large to be a FastFlag preset (over 1 MB).</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.AmbiguousGist" xml:space="preserve">
+    <value>That gist contains several files ({0}). Open the specific file in the gist and paste its URL (with the #file-... part).</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.NotJson" xml:space="preserve">
+    <value>The fetched file is not valid FastFlag JSON. Nothing was changed.</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.NoValidFlags" xml:space="preserve">
+    <value>The fetched file contains no valid FastFlags ({0} invalid entries were skipped). Nothing was changed.</value>
+  </data>
+  <data name="Menu.Manager.Classic.NewClient" xml:space="preserve">
+    <value>New classic client available: {0}</value>
+  </data>
+  <data name="Menu.Manager.Classic.NewClients" xml:space="preserve">
+    <value>New classic clients available: {0}</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.SignedInAs" xml:space="preserve">
+    <value>Signed in as {0}</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.RefreshAccount" xml:space="preserve">
+    <value>Refresh GitHub account</value>
+  </data>
+  <data name="Menu.GithubPackages.Mod.Title" xml:space="preserve">
+    <value>Install a mod from GitHub</value>
+  </data>
+  <data name="Menu.GithubPackages.Mod.Description" xml:space="preserve">
+    <value>Paste a GitHub repository or release file URL. The latest release's zip file is installed into the Modifications folder, and updates are checked here.</value>
+  </data>
+  <data name="Menu.GithubPackages.Theme.Title" xml:space="preserve">
+    <value>Install a custom theme from GitHub</value>
+  </data>
+  <data name="Menu.GithubPackages.Theme.Description" xml:space="preserve">
+    <value>Paste a GitHub repository or release file URL. The latest release's zip file is installed as a custom theme, and updates are checked here.</value>
+  </data>
+  <data name="Menu.GithubPackages.UrlPlaceholder" xml:space="preserve">
+    <value>https://github.com/owner/repository</value>
+  </data>
+  <data name="Menu.GithubPackages.InstallButton" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="Menu.GithubPackages.CheckForUpdatesButton" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="Menu.GithubPackages.UpdateButton" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Menu.GithubPackages.ForgetButton" xml:space="preserve">
+    <value>Remove from list</value>
+  </data>
+  <data name="Menu.GithubPackages.NoPackages" xml:space="preserve">
+    <value>Nothing installed from GitHub yet.</value>
+  </data>
+  <data name="Menu.GithubPackages.UpdateAvailableBadge" xml:space="preserve">
+    <value>Update available: {0}</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Resolving" xml:space="preserve">
+    <value>Looking up the release on GitHub...</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Downloading" xml:space="preserve">
+    <value>Downloading...</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Installing" xml:space="preserve">
+    <value>Installing...</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Cancelled" xml:space="preserve">
+    <value>Installation cancelled.</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Installed" xml:space="preserve">
+    <value>Installed {0} ({1}).</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Checking" xml:space="preserve">
+    <value>Checking for updates...</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.UpToDate" xml:space="preserve">
+    <value>Everything is up to date.</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.UpdatesAvailable" xml:space="preserve">
+    <value>{0} update(s) available.</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.CheckFailed" xml:space="preserve">
+    <value>The update check failed. Please try again later.</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Forgotten" xml:space="preserve">
+    <value>Removed {0} from the list. Its files were left as they are.</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.Mod" xml:space="preserve">
+    <value>Install the mod "{0}" from {1}?
+
+Release: {2}
+File: {3} ({4})
+Files to install: {5}
+Destination: the Modifications folder</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.Theme" xml:space="preserve">
+    <value>Install the custom theme "{0}" from {1}?
+
+Release: {2}
+File: {3} ({4})
+Files to install: {5}
+
+It will be selected as the current custom theme.</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.UpdateLine" xml:space="preserve">
+    <value>This replaces the installed version ({0}) with {1}.</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.OverwriteLine" xml:space="preserve">
+    <value>Warning: {0} existing file(s) in the Modifications folder will be overwritten: {1}</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.TrustWarning" xml:space="preserve">
+    <value>Only install packages from sources you trust.</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.Forget" xml:space="preserve">
+    <value>Remove "{0}" from this list? Its installed files will be left as they are, and updates will no longer be checked.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.InvalidUrl" xml:space="preserve">
+    <value>That does not look like a GitHub repository or release URL. Paste a URL like https://github.com/owner/repository</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.NotFound" xml:space="preserve">
+    <value>The repository or release was not found on GitHub. Check the URL, and make sure the repository is public and has a release.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.AccessDenied" xml:space="preserve">
+    <value>GitHub refused the request. If you saved a GitHub API key, it may be invalid.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.RateLimited" xml:space="preserve">
+    <value>The GitHub API rate limit has been reached. Please wait a while and try again. Saving a GitHub API key raises the limit.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.Network" xml:space="preserve">
+    <value>Could not reach GitHub. Check your internet connection and try again.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.Http" xml:space="preserve">
+    <value>GitHub returned an unexpected response ({0}). Please try again later.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.NoZipAsset" xml:space="preserve">
+    <value>The latest release has no zip file to install.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.AmbiguousAssets" xml:space="preserve">
+    <value>The release has several zip files and it is not clear which one to install: {0}
+
+Paste the direct URL of the file you want instead.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.AssetNotFound" xml:space="preserve">
+    <value>The file "{0}" was not found in that release.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.UnsupportedAsset" xml:space="preserve">
+    <value>"{0}" is not a zip file. Only zip files can be installed.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.TooLarge" xml:space="preserve">
+    <value>The file is too large to install ({0}, limit {1}).</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.InvalidArchive" xml:space="preserve">
+    <value>The downloaded file is not a valid or safe zip archive, so nothing was installed.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.EmptyArchive" xml:space="preserve">
+    <value>The downloaded zip file is empty, so nothing was installed.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.NotTheme" xml:space="preserve">
+    <value>That zip file does not contain a Theme.xml, so it is not a custom theme.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.LooksLikeTheme" xml:space="preserve">
+    <value>That zip file looks like a custom theme. Install it from the Appearance page instead.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.DigestMismatch" xml:space="preserve">
+    <value>The downloaded file does not match the checksum published on GitHub, so nothing was installed.</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.InstallFailed" xml:space="preserve">
+    <value>Installation failed: {0}</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.TimedOut" xml:space="preserve">
+    <value>The operation timed out. Check your internet connection and try again.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Title" xml:space="preserve">
+    <value>Back up to GitHub Gist</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Description" xml:space="preserve">
+    <value>Save your settings and FastFlags to a private (secret) Gist using your stored GitHub API key, or restore them from a Gist. Secrets such as passwords and API keys are never included.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Backup" xml:space="preserve">
+    <value>Back up now</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.RestoreSaved" xml:space="preserve">
+    <value>Restore from last backup</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.RestoreFromInput" xml:space="preserve">
+    <value>Restore from URL / ID</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.InputPlaceholder" xml:space="preserve">
+    <value>Paste a Gist URL or ID</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.LastBackup" xml:space="preserve">
+    <value>Last backup: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Never" xml:space="preserve">
+    <value>No backup yet</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.ConfirmBackup" xml:space="preserve">
+    <value>Upload your settings and FastFlags to a private (secret) Gist?
+
+Anyone who knows the Gist link can view it. Passwords, API keys and account cookies are not included.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.BackupSuccess" xml:space="preserve">
+    <value>Backup complete. The Gist link has been copied to the clipboard.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.NoToken" xml:space="preserve">
+    <value>No GitHub API key is stored. Add one in the Manager page first; it needs Gist permission (classic token: "gist" scope / fine-grained token: Gists, read and write).</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.ScopeError" xml:space="preserve">
+    <value>GitHub refused the request. Your stored API key probably lacks Gist permission. Create a key with Gist access (classic token: "gist" scope / fine-grained token: Gists, read and write) and save it again in the Manager page.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.RateLimited" xml:space="preserve">
+    <value>GitHub API rate limit reached. Please wait a while and try again.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Failed" xml:space="preserve">
+    <value>Gist operation failed: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.InvalidInput" xml:space="preserve">
+    <value>That does not look like a Gist URL or ID.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.NotFound" xml:space="preserve">
+    <value>The Gist could not be found. It may have been deleted, or your API key may not have access to it.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.NoSettingsFile" xml:space="preserve">
+    <value>The Gist does not contain a Tide settings file.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Truncated" xml:space="preserve">
+    <value>The Gist file is too large to read through the API.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.RestoreSource" xml:space="preserve">
+    <value>Gist backup</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Title" xml:space="preserve">
+    <value>Share diagnostic logs via Gist</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Description" xml:space="preserve">
+    <value>Upload sanitized settings, FastFlags and logs to a private (secret) Gist and copy the link for support. Passwords, API keys and cookies are removed before uploading.</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Upload" xml:space="preserve">
+    <value>Upload diagnostics</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Confirm" xml:space="preserve">
+    <value>Upload diagnostic logs to a private (secret) Gist?
+
+Anyone who knows the link can view them. Settings are sanitized and known secret patterns in logs are redacted, but please only share the link with people you trust.</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Success" xml:space="preserve">
+    <value>Upload complete. The link has been copied to the clipboard.</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="Menu.Bloxstrap.Gist.Working" xml:space="preserve">
+    <value>Working…</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.BackupSuccessNoCopy" xml:space="preserve">
+    <value>Backup complete. Copy the link below if you need it.</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.SuccessNoCopy" xml:space="preserve">
+    <value>Upload complete. Copy the link below to share it.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.NetworkError" xml:space="preserve">
+    <value>Could not reach GitHub. Check your connection and try again.</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.UnexpectedResponse" xml:space="preserve">
+    <value>GitHub returned an unexpected response.</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.RedactionFailed" xml:space="preserve">
+    <value>Log redaction failed, so nothing was uploaded.</value>
+  </data>
+  <data name="Menu.Bloxstrap.Gist.CopyFailed" xml:space="preserve">
+    <value>Could not copy the link to the clipboard.</value>
   </data>
 </root>

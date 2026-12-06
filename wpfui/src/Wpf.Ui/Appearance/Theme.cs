@@ -246,7 +246,19 @@ public static class Theme
         Background.UpdateAll(themeType, backgroundEffect);
 
         if (!AppearanceData.HasHandle(Application.Current.MainWindow))
-            Background.Apply(Application.Current.MainWindow, backgroundEffect, forceBackground);
+        {
+            // Never force a backdrop onto a window that opted out of one
+            // (Disable) or does not extend content into the title bar
+            // (e.g. a genuinely transparent layered window that happens
+            // to be the application's main window). Doing so would paint
+            // an opaque backdrop over it on every theme change.
+            bool optedOutOfBackdrop = Application.Current.MainWindow is Controls.UiWindow uiWindow &&
+                (uiWindow.WindowBackdropType == BackgroundType.Disable ||
+                 !uiWindow.ExtendsContentIntoTitleBar);
+
+            if (!optedOutOfBackdrop)
+                Background.Apply(Application.Current.MainWindow, backgroundEffect, forceBackground);
+        }
 
         // Do we really neeed this?
         //if (!Win32.Utilities.IsOSWindows11OrNewer)

@@ -71,7 +71,17 @@ namespace Seastrap.Utility
             }
         }
 
-        public static async Task<T> GetJsonAsync<T>(string url, CancellationToken ct = default)
+        public static Task<T> GetJsonAsync<T>(string url, CancellationToken ct = default)
+            => SendJsonAsync<T>(HttpMethod.Get, url, null, ct);
+
+        /// <summary>
+        /// Send a JSON payload (POST/PATCH, e.g. gist creation) under the
+        /// same constraints as <see cref="GetJsonAsync{T}"/>: https
+        /// api.github.com only, the stored token attached only to that
+        /// host, rate-limit-aware exceptions, capped response body. The
+        /// payload is never logged.
+        /// </summary>
+        public static async Task<T> SendJsonAsync<T>(HttpMethod method, string url, object? payload, CancellationToken ct = default)
         {
             var uri = new Uri(url, UriKind.Absolute);
 
@@ -81,9 +91,17 @@ namespace Seastrap.Utility
                 throw new InvalidOperationException("GitHub API requests must use https://api.github.com.");
             }
 
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            using var request = new HttpRequestMessage(method, uri);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+
+            if (payload is not null)
+            {
+                string json = payload is System.Text.Json.Nodes.JsonNode node
+                    ? node.ToJsonString()
+                    : JsonSerializer.Serialize(payload);
+                request.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+            }
 
             string? token = TryGetToken();
 

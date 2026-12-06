@@ -10,6 +10,11 @@ namespace Seastrap.UI.ViewModels.Bootstrapper
 {
     public class FluentDialogViewModel : BootstrapperDialogViewModel
     {
+        // NOTE: no longer bound in FluentDialog.xaml. The dialog sets its
+        // backdrop deterministically in code before DataContext assignment
+        // (a OneTime binding could re-transfer on DataContext change and
+        // re-apply a backdrop after ExtendsContentIntoTitleBar=false).
+        // Kept only so the design-time view model shape is unchanged.
         public BackgroundType WindowBackdropType { get; set; } = BackgroundType.Mica;
 
         public SolidColorBrush BackgroundColourBrush { get; set; } = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));

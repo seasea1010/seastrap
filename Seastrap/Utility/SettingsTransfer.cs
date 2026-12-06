@@ -356,9 +356,11 @@ namespace Seastrap.Utility
         /// name prefix, word characters only, and a value shape that
         /// matches the flag type. Accepted flags are returned ready
         /// for FastFlagManager.SetValue; anything else is counted as
-        /// skipped, never applied.
+        /// skipped, never applied. Also used by
+        /// FastFlagPresetFetcher so a preset fetched from GitHub goes
+        /// through exactly the same validation.
         /// </summary>
-        private static void ParseWrapperFastFlags(JsonObject source,
+        internal static void ParseWrapperFastFlags(JsonObject source,
             Dictionary<string, string> accepted, List<string> skippedKeys)
         {
             foreach (var entry in source)

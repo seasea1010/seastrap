@@ -46,6 +46,28 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public bool IsInstalled { get; set; }
 
+        private bool _isIncomplete;
+
+        /// <summary>
+        /// The install on disk is incomplete (missing files, or the
+        /// recorded current version is not on disk at all). Kept separate
+        /// from Status so the broken banner and the "Reinstall / Repair"
+        /// primary label cannot drift apart when Status moves through
+        /// Checking/UpToDate/UpdateAvailable: an incomplete install must
+        /// always offer repair, for every product.
+        /// </summary>
+        public bool IsIncomplete
+        {
+            get => _isIncomplete;
+            set
+            {
+                _isIncomplete = value;
+                OnPropertyChanged(nameof(IsIncomplete));
+                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(PrimaryActionText));
+            }
+        }
+
         public bool IsCurrent { get; set; }
 
         public bool IsSharedFolder { get; set; }
@@ -82,17 +104,19 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        public string StatusText => Status switch
-        {
-            ManagerInstallStatus.NotInstalled => Strings.Menu_Manager_StatusNotInstalled,
-            ManagerInstallStatus.Installed => Strings.Menu_Manager_StatusInstalled,
-            ManagerInstallStatus.Current => Strings.Menu_Manager_StatusCurrent,
-            ManagerInstallStatus.Checking => Strings.Menu_Manager_StatusChecking,
-            ManagerInstallStatus.UpToDate => Strings.Menu_Manager_StatusUpToDate,
-            ManagerInstallStatus.UpdateAvailable => Strings.Menu_Manager_StatusUpdateAvailable,
-            ManagerInstallStatus.Broken => Strings.Menu_Manager_StatusBroken,
-            _ => String.Empty
-        };
+        public string StatusText => IsIncomplete
+            ? Strings.Menu_Manager_StatusBroken
+            : Status switch
+            {
+                ManagerInstallStatus.NotInstalled => Strings.Menu_Manager_StatusNotInstalled,
+                ManagerInstallStatus.Installed => Strings.Menu_Manager_StatusInstalled,
+                ManagerInstallStatus.Current => Strings.Menu_Manager_StatusCurrent,
+                ManagerInstallStatus.Checking => Strings.Menu_Manager_StatusChecking,
+                ManagerInstallStatus.UpToDate => Strings.Menu_Manager_StatusUpToDate,
+                ManagerInstallStatus.UpdateAvailable => Strings.Menu_Manager_StatusUpdateAvailable,
+                ManagerInstallStatus.Broken => Strings.Menu_Manager_StatusBroken,
+                _ => String.Empty
+            };
 
         public string SizeText
         {
@@ -134,7 +158,10 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (!IsInstalled)
                     return Strings.Menu_Manager_Install;
 
-                if (Status == ManagerInstallStatus.Broken)
+                // Same label the classic repair button uses: an
+                // incomplete install (any product) offers repair, a
+                // complete one keeps plain "Reinstall" below.
+                if (IsIncomplete || Status == ManagerInstallStatus.Broken)
                     return Strings.Menu_Manager_Repair;
 
                 if (Status == ManagerInstallStatus.UpdateAvailable)
@@ -257,6 +284,10 @@ namespace Seastrap.UI.ViewModels.Settings
         private bool _classicReloadQueued;
         private bool _classicLoadFailed;
         private bool _classicRedirectWarning;
+        private string _classicNewClientsText = String.Empty;
+        private string _githubAccountLogin = String.Empty;
+        private ImageSource? _githubAvatar;
+        private int _githubAccountRefreshSeq;
         private bool _switchingSelection;
         private readonly HashSet<string> _classicBusyCodes = new(StringComparer.OrdinalIgnoreCase);
 
@@ -456,6 +487,30 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility ClassicRedirectWarningVisibility => ClassicRedirectWarning ? Visibility.Visible : Visibility.Collapsed;
 
+        /// <summary>
+        /// Subtle in-section badge naming classic clients that newly
+        /// appeared in the catalog. Empty (collapsed) when there is
+        /// nothing new to announce; never a dialog.
+        /// </summary>
+        public string ClassicNewClientsText
+        {
+            get => _classicNewClientsText;
+            private set
+            {
+                _classicNewClientsText = value;
+                OnPropertyChanged(nameof(ClassicNewClientsText));
+                OnPropertyChanged(nameof(ClassicNewClientsVisibility));
+            }
+        }
+
+        public Visibility ClassicNewClientsVisibility => String.IsNullOrEmpty(ClassicNewClientsText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public ICommand DismissClassicNewClientsCommand => new RelayCommand(() =>
+        {
+            ClassicNewClientNotice.Dismiss();
+            ClassicNewClientsText = String.Empty;
+        });
+
         public ICommand ClearClassicRedirectCommand => new AsyncRelayCommand(ClearClassicRedirectAsync);
 
         private async Task ClearClassicRedirectAsync()
@@ -500,12 +555,119 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility ClearGithubApiTokenVisibility => HasGithubApiToken ? Visibility.Visible : Visibility.Collapsed;
 
+        /// <summary>
+        /// Login name of the GitHub account the stored API key belongs
+        /// to. Empty (display hidden) when there is no key, the key was
+        /// rejected, or the account has not been fetched yet.
+        /// </summary>
+        public string GithubAccountLogin
+        {
+            get => _githubAccountLogin;
+            private set
+            {
+                _githubAccountLogin = value;
+                OnPropertyChanged(nameof(GithubAccountLogin));
+                OnPropertyChanged(nameof(GithubAccountText));
+                OnPropertyChanged(nameof(GithubAccountVisibility));
+            }
+        }
+
+        public string GithubAccountText => String.IsNullOrEmpty(GithubAccountLogin)
+            ? String.Empty
+            : String.Format(Strings.Menu_Manager_GithubApiKey_SignedInAs, GithubAccountLogin);
+
+        public ImageSource? GithubAvatar
+        {
+            get => _githubAvatar;
+            private set
+            {
+                _githubAvatar = value;
+                OnPropertyChanged(nameof(GithubAvatar));
+            }
+        }
+
+        public Visibility GithubAccountVisibility => String.IsNullOrEmpty(GithubAccountLogin) ? Visibility.Collapsed : Visibility.Visible;
+
+        // Manual refresh stays available whenever a key is stored, even
+        // while the account display itself is hidden (e.g. after a
+        // rejected key was replaced outside this page).
+        public Visibility GithubAccountRefreshVisibility => HasGithubApiToken ? Visibility.Visible : Visibility.Collapsed;
+
+        public ICommand RefreshGithubAccountCommand => new AsyncRelayCommand(() => RefreshGithubAccountAsync());
+
+        private void ApplyGithubAccount(GithubAccountDisplay.AccountInfo? info)
+        {
+            GithubAccountLogin = info?.Login ?? String.Empty;
+            GithubAvatar = info?.AvatarBytes is byte[] bytes ? DecodeAvatar(bytes) : null;
+        }
+
+        private static ImageSource? DecodeAvatar(byte[] bytes)
+        {
+            try
+            {
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.StreamSource = new MemoryStream(bytes);
+                image.DecodePixelWidth = 96;
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "The GitHub avatar could not be decoded; showing the login only");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Shows the cached account instantly, then fetches only when
+        /// there is no cache for the current key. Refreshes after that
+        /// happen when the key changes or via the manual refresh button,
+        /// not on every page open.
+        /// </summary>
+        private void LoadGithubAccount()
+        {
+            var cached = GithubAccountDisplay.LoadCached();
+            ApplyGithubAccount(cached);
+            OnPropertyChanged(nameof(GithubAccountRefreshVisibility));
+
+            if (cached is null && GithubApi.HasToken)
+                _ = RefreshGithubAccountAsync();
+        }
+
+        private async Task RefreshGithubAccountAsync()
+        {
+            int seq = ++_githubAccountRefreshSeq;
+            var result = await GithubAccountDisplay.RefreshAsync();
+
+            // A newer refresh (or a key save/clear) superseded this one.
+            if (seq != _githubAccountRefreshSeq)
+                return;
+
+            if (result.Info is not null)
+                ApplyGithubAccount(result.Info);
+            else if (result.KeyRejected)
+                ApplyGithubAccount(null);
+            // Transient failure: keep whatever is already shown.
+        }
+
         public void SaveGithubApiToken(string token)
         {
             GithubApi.SaveToken(token);
             OnPropertyChanged(nameof(HasGithubApiToken));
             OnPropertyChanged(nameof(GithubApiTokenStatusText));
             OnPropertyChanged(nameof(ClearGithubApiTokenVisibility));
+            OnPropertyChanged(nameof(GithubAccountRefreshVisibility));
+
+            // The key changed: the previous account must not linger
+            // while the new one is fetched.
+            _githubAccountRefreshSeq++;
+            ApplyGithubAccount(null);
+            _ = RefreshGithubAccountAsync();
+
             ClassicCatalogLoaded = false;
             _ = LoadClassicAsync(force: true);
         }
@@ -571,6 +733,12 @@ namespace Seastrap.UI.ViewModels.Settings
             OnPropertyChanged(nameof(HasGithubApiToken));
             OnPropertyChanged(nameof(GithubApiTokenStatusText));
             OnPropertyChanged(nameof(ClearGithubApiTokenVisibility));
+            OnPropertyChanged(nameof(GithubAccountRefreshVisibility));
+
+            _githubAccountRefreshSeq++;
+            GithubAccountDisplay.ClearCache();
+            ApplyGithubAccount(null);
+
             ClassicCatalogLoaded = false;
             _ = LoadClassicAsync(force: true);
         });
@@ -600,6 +768,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
             _ = ComputeSizesAsync();
             _ = CheckUpdatesAsync();
+            LoadGithubAccount();
 
             try
             {
@@ -737,6 +906,11 @@ namespace Seastrap.UI.ViewModels.Settings
 
             ClassicStatusText = Strings.Menu_Manager_Classic_Loading;
 
+            // Snapshot the previous catalog before the fetch overwrites
+            // catalog-cache.json, so newly added clients can be told
+            // apart from ones that were already there.
+            var previousCatalogCodes = ClassicNewClientNotice.SnapshotCachedCatalogCodes();
+
             try
             {
                 Seastrap.ClassicClients.ClassicCatalogResult result;
@@ -799,6 +973,20 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 ReplaceClassicEntries(merged.Values, installedCodes);
                 ClassicCatalogLoaded = true;
+
+                // Announce clients that newly appeared in the catalog
+                // (the catalog itself, not locally installed extras) as
+                // a subtle badge; first-ever load announces nothing.
+                var newClients = ClassicNewClientNotice.ObserveCatalog(catalog.Clients, previousCatalogCodes);
+
+                ClassicNewClientsText = newClients.Count switch
+                {
+                    0 => String.Empty,
+                    1 => String.Format(Strings.Menu_Manager_Classic_NewClient, newClients[0].Name),
+                    _ => String.Format(
+                        Strings.Menu_Manager_Classic_NewClients,
+                        String.Join(", ", newClients.Select(x => x.Name)))
+                };
 
                 if (result.IsFromCache)
                 {
@@ -1388,6 +1576,7 @@ namespace Seastrap.UI.ViewModels.Settings
                         VersionGuid = dir.Name,
                         DirectoryPath = dir.Path,
                         IsInstalled = true,
+                        IsIncomplete = incomplete,
                         IsCurrent = isCurrent,
                         IsSharedFolder = shared,
                         Status = incomplete ? ManagerInstallStatus.Broken : isCurrent ? ManagerInstallStatus.Current : ManagerInstallStatus.Installed,
@@ -1411,6 +1600,7 @@ namespace Seastrap.UI.ViewModels.Settings
                         VersionGuid = currentGuid,
                         DirectoryPath = Path.Combine(rootPath, currentGuid),
                         IsInstalled = true,
+                        IsIncomplete = true,
                         IsCurrent = true,
                         IsSharedFolder = false,
                         Status = ManagerInstallStatus.Broken,
@@ -1621,7 +1811,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task CheckUpdatesAsync()
         {
-            foreach (var entry in _allInstalls.Where(x => x.IsInstalled && x.IsCurrent && x.Status != ManagerInstallStatus.Broken).ToList())
+            foreach (var entry in _allInstalls.Where(x => x.IsInstalled && x.IsCurrent && !x.IsIncomplete && x.Status != ManagerInstallStatus.Broken).ToList())
             {
                 entry.Status = ManagerInstallStatus.Checking;
 

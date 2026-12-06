@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1306,7 +1306,10 @@
     <value>ローカル復活サーバーが起動しませんでした（終了コード {0}）。</value>
   </data>
   <data name="Menu.Manager.Classic.HostExited" xml:space="preserve">
-    <value>クラシックのサーバーがすぐに終了しました。古いクライアントでは Visual C++ 2005 ランタイムが必要な場合があります。</value>
+    <value>クラシックのサーバーがすぐに終了しました（終了コード {0}）。Voidstrap のダイアログで JSON や設定のエラーが出ていた場合は、クラシックの設定を読み取れていません。マネージャーからクライアントの再インストール／修復をお試しください。Visual C++ ランタイムは自動で配置されるため、原因である可能性は低いです。</value>
+  </data>
+  <data name="Menu.Manager.Classic.HelperMissing" xml:space="preserve">
+    <value>クラシッククライアント{0}のヘルパーライブラリ（VoidstrapClientHelper.dll）が無いため、起動できません。マネージャーから再インストール／修復をお試しください。</value>
   </data>
   <data name="Menu.Manager.Classic.LoadFailedRateLimit" xml:space="preserve">
     <value>GitHub のアクセス制限中です。しばらくしてから再試行するか、下のGitHub APIキーを追加して制限を緩和してください。</value>
@@ -2315,5 +2318,338 @@ Robloxのアプリファイルを使用している可能性のあるアプリ�
   </data>
   <data name="Menu.Bloxstrap.SettingsTransfer.DropNotJsonFile" xml:space="preserve">
     <value>この方法で読み込めるのは設定 JSON ファイル（.json）だけです。何も変更していません。</value>
+  </data>
+  <data name="Menu.FastFlagEditor.FetchFromGithub" xml:space="preserve">
+    <value>GitHubから取得</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Title" xml:space="preserve">
+    <value>GitHubからFastFlagプリセットを取得</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Description" xml:space="preserve">
+    <value>GitHubリポジトリ内のJSONファイルのURL（blob URLまたはraw URL）、またはgistのURLを貼り付けてください。プレビューを確認して適用を押すまで、何も変更されません。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.UrlPlaceholder" xml:space="preserve">
+    <value>https://github.com/owner/repo/blob/main/ClientAppSettings.json</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.FetchButton" xml:space="preserve">
+    <value>取得</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Fetching" xml:space="preserve">
+    <value>GitHubから取得しています…</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.PreviewSummary" xml:space="preserve">
+    <value>{0}
+有効なFlag {1}個を適用します。無効な項目 {2}個はスキップされ、{3}個は現在の値を上書きします。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.LargeWarning" xml:space="preserve">
+    <value>このプリセットには大量のFlagが含まれています。内容を理解している場合のみ適用してください。他人が配布した設定をむやみに適用しないでください。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.SkippedList" xml:space="preserve">
+    <value>スキップされた無効な項目: {0}</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.OverwriteMarker" xml:space="preserve">
+    <value>（現在の値を上書き）</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.ApplyButton" xml:space="preserve">
+    <value>適用</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.ApplyButtonWithCount" xml:space="preserve">
+    <value>{0}個を適用</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Applied" xml:space="preserve">
+    <value>GitHubからFastFlagを{0}個適用しました。無効な項目{1}個はスキップされました。設定を保存するとファイルに書き込まれます。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.InvalidUrl" xml:space="preserve">
+    <value>対応していないURLです。JSONファイルを指すgithub.comのblob／raw URL、raw.githubusercontent.comのURL、またはgistのURLを貼り付けてください。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.NotFound" xml:space="preserve">
+    <value>プリセットファイルが見つかりませんでした。URLを確認してください。非公開リポジトリ／gistの場合は、アクセス権のあるGitHub APIキーが必要です。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.RateLimited" xml:space="preserve">
+    <value>GitHub APIの利用上限に達しました。しばらく待ってから再試行するか、マネージャーでGitHub APIキーを設定して上限を引き上げてください。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.AccessDenied" xml:space="preserve">
+    <value>GitHubがそのファイルへのアクセスを拒否しました。マネージャーのGitHub APIキーを確認するか、公開リポジトリ／gistを使ってください。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.FetchFailed" xml:space="preserve">
+    <value>GitHubからプリセットを取得できませんでした。接続を確認して再試行してください。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.FetchFailedStatus" xml:space="preserve">
+    <value>GitHubからプリセットを取得できませんでした（HTTP {0}）。しばらくしてから再試行してください。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.TooLarge" xml:space="preserve">
+    <value>そのファイルはFastFlagプリセットとしては大きすぎます（1MB超）。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.AmbiguousGist" xml:space="preserve">
+    <value>そのgistには複数のファイルが含まれています（{0}）。gistで対象ファイルを開き、そのURL（#file-…の部分を含む）を貼り付けてください。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.NotJson" xml:space="preserve">
+    <value>取得したファイルは有効なFastFlag JSONではありません。何も変更されていません。</value>
+  </data>
+  <data name="Dialog.FastFlagPresetImport.Error.NoValidFlags" xml:space="preserve">
+    <value>取得したファイルに有効なFastFlagが含まれていません（無効な項目{0}個をスキップ）。何も変更されていません。</value>
+  </data>
+  <data name="Menu.Manager.Classic.NewClient" xml:space="preserve">
+    <value>新しいクラシッククライアントが追加されました: {0}</value>
+  </data>
+  <data name="Menu.Manager.Classic.NewClients" xml:space="preserve">
+    <value>新しいクラシッククライアントが追加されました: {0}</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.SignedInAs" xml:space="preserve">
+    <value>{0} としてサインイン中</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.RefreshAccount" xml:space="preserve">
+    <value>GitHubアカウントを更新</value>
+  </data>
+  <data name="Menu.GithubPackages.Mod.Title" xml:space="preserve">
+    <value>GitHub から Mod をインストール</value>
+  </data>
+  <data name="Menu.GithubPackages.Mod.Description" xml:space="preserve">
+    <value>GitHub のリポジトリ URL かリリースファイルの URL を貼り付けてください。最新リリースの zip ファイルが Modifications フォルダにインストールされ、更新もここで確認できます。</value>
+  </data>
+  <data name="Menu.GithubPackages.Theme.Title" xml:space="preserve">
+    <value>GitHub からカスタムテーマをインストール</value>
+  </data>
+  <data name="Menu.GithubPackages.Theme.Description" xml:space="preserve">
+    <value>GitHub のリポジトリ URL かリリースファイルの URL を貼り付けてください。最新リリースの zip ファイルがカスタムテーマとしてインストールされ、更新もここで確認できます。</value>
+  </data>
+  <data name="Menu.GithubPackages.UrlPlaceholder" xml:space="preserve">
+    <value>https://github.com/owner/repository</value>
+  </data>
+  <data name="Menu.GithubPackages.InstallButton" xml:space="preserve">
+    <value>インストール</value>
+  </data>
+  <data name="Menu.GithubPackages.CheckForUpdatesButton" xml:space="preserve">
+    <value>更新を確認</value>
+  </data>
+  <data name="Menu.GithubPackages.UpdateButton" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Menu.GithubPackages.ForgetButton" xml:space="preserve">
+    <value>一覧から外す</value>
+  </data>
+  <data name="Menu.GithubPackages.NoPackages" xml:space="preserve">
+    <value>GitHub からインストールしたものはまだありません。</value>
+  </data>
+  <data name="Menu.GithubPackages.UpdateAvailableBadge" xml:space="preserve">
+    <value>更新があります: {0}</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Resolving" xml:space="preserve">
+    <value>GitHub でリリースを確認しています...</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Downloading" xml:space="preserve">
+    <value>ダウンロードしています...</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Installing" xml:space="preserve">
+    <value>インストールしています...</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Cancelled" xml:space="preserve">
+    <value>インストールをキャンセルしました。</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Installed" xml:space="preserve">
+    <value>{0}（{1}）をインストールしました。</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Checking" xml:space="preserve">
+    <value>更新を確認しています...</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.UpToDate" xml:space="preserve">
+    <value>すべて最新です。</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.UpdatesAvailable" xml:space="preserve">
+    <value>{0} 件の更新があります。</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.CheckFailed" xml:space="preserve">
+    <value>更新の確認に失敗しました。しばらくしてからもう一度お試しください。</value>
+  </data>
+  <data name="Menu.GithubPackages.Status.Forgotten" xml:space="preserve">
+    <value>{0} を一覧から外しました。ファイルはそのまま残っています。</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.Mod" xml:space="preserve">
+    <value>Mod「{0}」を {1} からインストールしますか？
+
+リリース: {2}
+ファイル: {3}（{4}）
+インストールするファイル数: {5}
+インストール先: Modifications フォルダ</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.Theme" xml:space="preserve">
+    <value>カスタムテーマ「{0}」を {1} からインストールしますか？
+
+リリース: {2}
+ファイル: {3}（{4}）
+インストールするファイル数: {5}
+
+インストール後、現在のカスタムテーマとして選択されます。</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.UpdateLine" xml:space="preserve">
+    <value>インストール済みのバージョン（{0}）を {1} に置き換えます。</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.OverwriteLine" xml:space="preserve">
+    <value>注意: Modifications フォルダ内の既存ファイル {0} 件が上書きされます: {1}</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.TrustWarning" xml:space="preserve">
+    <value>信頼できる入手元のパッケージだけをインストールしてください。</value>
+  </data>
+  <data name="Menu.GithubPackages.Confirm.Forget" xml:space="preserve">
+    <value>「{0}」をこの一覧から外しますか？インストール済みのファイルはそのまま残り、更新の確認も行われなくなります。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.InvalidUrl" xml:space="preserve">
+    <value>GitHub のリポジトリ URL やリリース URL ではないようです。https://github.com/owner/repository のような URL を貼り付けてください。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.NotFound" xml:space="preserve">
+    <value>リポジトリまたはリリースが GitHub で見つかりませんでした。URL を確認し、リポジトリが公開されていてリリースがあることを確かめてください。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.AccessDenied" xml:space="preserve">
+    <value>GitHub にリクエストを拒否されました。GitHub API キーを保存している場合、そのキーが無効な可能性があります。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.RateLimited" xml:space="preserve">
+    <value>GitHub API のレート制限に達しました。しばらく待ってからもう一度お試しください。GitHub API キーを保存すると制限が緩和されます。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.Network" xml:space="preserve">
+    <value>GitHub に接続できませんでした。インターネット接続を確認してもう一度お試しください。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.Http" xml:space="preserve">
+    <value>GitHub から予期しない応答が返りました（{0}）。しばらくしてからもう一度お試しください。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.NoZipAsset" xml:space="preserve">
+    <value>最新リリースにインストールできる zip ファイルがありません。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.AmbiguousAssets" xml:space="preserve">
+    <value>リリースに zip ファイルが複数あり、どれをインストールすればよいか分かりません: {0}
+
+代わりに、使いたいファイルの URL を直接貼り付けてください。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.AssetNotFound" xml:space="preserve">
+    <value>ファイル「{0}」がそのリリースに見つかりませんでした。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.UnsupportedAsset" xml:space="preserve">
+    <value>「{0}」は zip ファイルではありません。インストールできるのは zip ファイルだけです。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.TooLarge" xml:space="preserve">
+    <value>ファイルが大きすぎてインストールできません（{0}、上限 {1}）。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.InvalidArchive" xml:space="preserve">
+    <value>ダウンロードしたファイルが有効で安全な zip アーカイブではないため、何もインストールされませんでした。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.EmptyArchive" xml:space="preserve">
+    <value>ダウンロードした zip ファイルが空のため、何もインストールされませんでした。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.NotTheme" xml:space="preserve">
+    <value>その zip ファイルには Theme.xml が含まれていないため、カスタムテーマではありません。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.LooksLikeTheme" xml:space="preserve">
+    <value>その zip ファイルはカスタムテーマのようです。代わりに外観ページからインストールしてください。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.DigestMismatch" xml:space="preserve">
+    <value>ダウンロードしたファイルが GitHub で公開されているチェックサムと一致しないため、何もインストールされませんでした。</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.InstallFailed" xml:space="preserve">
+    <value>インストールに失敗しました: {0}</value>
+  </data>
+  <data name="Menu.GithubPackages.Error.TimedOut" xml:space="preserve">
+    <value>処理がタイムアウトしました。インターネット接続を確認してもう一度お試しください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Title" xml:space="preserve">
+    <value>GitHub Gist へバックアップ</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Description" xml:space="preserve">
+    <value>保存済みの GitHub API キーを使って、設定と FastFlags を非公開（秘密）Gist に保存したり、Gist から復元したりできます。パスワードや API キーなどの秘密情報は含まれません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Backup" xml:space="preserve">
+    <value>今すぐバックアップ</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.RestoreSaved" xml:space="preserve">
+    <value>前回のバックアップから復元</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.RestoreFromInput" xml:space="preserve">
+    <value>URL / ID から復元</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.InputPlaceholder" xml:space="preserve">
+    <value>Gist の URL または ID を貼り付け</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.LastBackup" xml:space="preserve">
+    <value>前回のバックアップ：{0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Never" xml:space="preserve">
+    <value>まだバックアップはありません</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.ConfirmBackup" xml:space="preserve">
+    <value>設定と FastFlags を非公開（秘密）Gist へアップロードしますか？
+
+リンクを知っている人は誰でも閲覧できます。パスワード、API キー、アカウントの Cookie は含まれません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.BackupSuccess" xml:space="preserve">
+    <value>バックアップが完了しました。Gist のリンクをクリップボードにコピーしました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.NoToken" xml:space="preserve">
+    <value>GitHub API キーが保存されていません。先にマネージャーページで追加してください。キーには Gist 権限が必要です（classic トークンは「gist」スコープ、fine-grained トークンは Gists の読み取りと書き込み）。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.ScopeError" xml:space="preserve">
+    <value>GitHub に拒否されました。保存済みの API キーに Gist 権限が無い可能性が高いです。Gist 権限のあるキー（classic トークンは「gist」スコープ、fine-grained トークンは Gists の読み取りと書き込み）を作り直して、マネージャーページで保存し直してください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.RateLimited" xml:space="preserve">
+    <value>GitHub API のレート制限に達しました。しばらく待ってからもう一度お試しください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Failed" xml:space="preserve">
+    <value>Gist の操作に失敗しました：{0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.InvalidInput" xml:space="preserve">
+    <value>Gist の URL または ID として読み取れませんでした。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.NotFound" xml:space="preserve">
+    <value>Gist が見つかりませんでした。削除されているか、API キーにアクセス権が無い可能性があります。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.NoSettingsFile" xml:space="preserve">
+    <value>その Gist には Tide の設定ファイルが含まれていません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Truncated" xml:space="preserve">
+    <value>Gist のファイルが大きすぎて API 経由では読み取れません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.RestoreSource" xml:space="preserve">
+    <value>Gist バックアップ</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Title" xml:space="preserve">
+    <value>診断ログを Gist で共有</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Description" xml:space="preserve">
+    <value>サニタイズ済みの設定、FastFlags、ログを非公開（秘密）Gist へアップロードし、サポート用のリンクをコピーします。パスワード、API キー、Cookie はアップロード前に除去されます。</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Upload" xml:space="preserve">
+    <value>診断ログをアップロード</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Confirm" xml:space="preserve">
+    <value>診断ログを非公開（秘密）Gist へアップロードしますか？
+
+リンクを知っている人は誰でも閲覧できます。設定はサニタイズされ、ログ内の既知の秘密パターンは伏せ字になりますが、リンクは信頼できる相手にだけ渡してください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Success" xml:space="preserve">
+    <value>アップロードが完了しました。リンクをクリップボードにコピーしました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.CopyLink" xml:space="preserve">
+    <value>リンクをコピー</value>
+  </data>
+  <data name="Menu.Bloxstrap.Gist.Working" xml:space="preserve">
+    <value>処理中…</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.CopyLink" xml:space="preserve">
+    <value>リンクをコピー</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.BackupSuccessNoCopy" xml:space="preserve">
+    <value>バックアップが完了しました。リンクが必要な場合は下からコピーしてください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.SuccessNoCopy" xml:space="preserve">
+    <value>アップロードが完了しました。下のリンクをコピーして渡してください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.NetworkError" xml:space="preserve">
+    <value>GitHub に接続できませんでした。接続を確認してもう一度お試しください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.UnexpectedResponse" xml:space="preserve">
+    <value>GitHub から予期しない応答が返りました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.RedactionFailed" xml:space="preserve">
+    <value>ログの伏せ字処理に失敗したため、何もアップロードされていません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.Gist.CopyFailed" xml:space="preserve">
+    <value>リンクをクリップボードにコピーできませんでした。</value>
   </data>
 </root>

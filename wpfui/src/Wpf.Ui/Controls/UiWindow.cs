@@ -168,8 +168,8 @@ public class UiWindow : System.Windows.Window
         base.OnSourceInitialized(e);
 
         ApplyWindowCornerPreferenceInternal(WindowCornerPreference);
-        ApplyWindowBackdropInternal(WindowBackdropType);
         ExtendsContentIntoTitleBarInternal(ExtendsContentIntoTitleBar);
+        ApplyWindowBackdropInternal(WindowBackdropType);
     }
 
     /// <summary>
@@ -181,6 +181,27 @@ public class UiWindow : System.Windows.Window
             return;
 
         ExtendsContentIntoTitleBarInternal(newValue);
+
+        if (newValue)
+        {
+            // A backdrop may have been requested before content was extended
+            // into the title bar (XAML/code property-set order is not
+            // guaranteed). Apply it now that the invariant holds.
+            if (WindowBackdropType != BackgroundType.Disable &&
+                WindowBackdropType != BackgroundType.None &&
+                WindowBackdropType != BackgroundType.Unknown)
+                ApplyWindowBackdropInternal(WindowBackdropType);
+        }
+        else if (InteropHelper.Handle != IntPtr.Zero)
+        {
+            // Strip any native backdrop, but do not touch Background:
+            // restoring an opaque background here would break genuinely
+            // transparent (layered) windows.
+            UnsafeNativeMethods.RemoveWindowBackdrop(InteropHelper.Handle);
+
+            if (AppearanceData.HasHandle(InteropHelper.Handle))
+                AppearanceData.RemoveHandle(InteropHelper.Handle);
+        }
     }
 
     /// <summary>
@@ -252,6 +273,23 @@ public class UiWindow : System.Windows.Window
 
     private void ApplyWindowBackdropInternal(BackgroundType backdropType)
     {
+        if (backdropType == BackgroundType.Disable)
+        {
+            // Actually disable: strip any native backdrop applied earlier
+            // and forget the handle so theme changes do not re-apply it.
+            // Background is left untouched so transparent windows stay
+            // transparent.
+            if (InteropHelper.Handle != IntPtr.Zero)
+            {
+                UnsafeNativeMethods.RemoveWindowBackdrop(InteropHelper.Handle);
+
+                if (AppearanceData.HasHandle(InteropHelper.Handle))
+                    AppearanceData.RemoveHandle(InteropHelper.Handle);
+            }
+
+            return;
+        }
+
         if (backdropType == BackgroundType.Unknown || backdropType == BackgroundType.None)
         {
             // Removes backdrop and tries to restore default background
@@ -260,15 +298,21 @@ public class UiWindow : System.Windows.Window
             return;
         }
 
+        // A backdrop is cosmetic: never crash the app because properties
+        // were set in an unexpected order or a window opted out of
+        // extending content into the title bar (e.g. a genuinely
+        // transparent layered window). Skip applying; if
+        // ExtendsContentIntoTitleBar later becomes true,
+        // OnExtendsContentIntoTitleBarChanged re-applies the backdrop.
         if (!ExtendsContentIntoTitleBar)
-            throw new InvalidOperationException($"Cannot apply backdrop effect if {nameof(ExtendsContentIntoTitleBar)} is false.");
+            return;
 
         if (backdropType == BackgroundType.Aero && !AllowsTransparency)
-            throw new InvalidOperationException("Aero effect requires AllowsTransparency to be set to True.");
+            return;
 
         if (backdropType == BackgroundType.Acrylic && !Win32.Utilities.IsOSWindows11Insider1OrNewer &&
             !AllowsTransparency)
-            throw new InvalidOperationException("In the Windows system below 22523 build, the Acrylic effect cannot be applied if the Window does not have AllowsTransparency set to True.");
+            return;
 
         // Set backdrop effect and remove background from window and it's composition area
         Appearance.Background.Apply(this, WindowBackdropType);
