@@ -5,7 +5,6 @@ using System.Web;
 using System.Xml.Linq;
 using System.Windows.Media.Imaging;
 
-using ICSharpCode.SharpZipLib.Checksums;
 using ICSharpCode.SharpZipLib.Zip;
 
 namespace Seastrap
@@ -1313,16 +1312,26 @@ namespace Seastrap
 
         private static uint ComputeFileCrc32(string path)
         {
-            var crc = new Crc32();
+            // Standard IEEE CRC-32, implemented locally so this does not
+            // depend on a SharpZipLib namespace that differs by version.
+            uint crc = 0xFFFFFFFF;
             byte[] buffer = new byte[81920];
 
             using var stream = File.OpenRead(path);
             int read;
 
             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
-                crc.Update(buffer, 0, read);
+            {
+                for (int i = 0; i < read; i++)
+                {
+                    crc ^= buffer[i];
 
-            return (uint)crc.Value;
+                    for (int bit = 0; bit < 8; bit++)
+                        crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+                }
+            }
+
+            return crc ^ 0xFFFFFFFF;
         }
 
         /// <summary>
