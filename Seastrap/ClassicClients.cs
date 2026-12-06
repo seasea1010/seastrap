@@ -2888,10 +2888,11 @@ namespace Seastrap
                     if (value.TryGetValue<string>(out string? text) && text is not null)
                         return JsonValue.Create(CleanJsonString(text));
 
-                    return value.DeepClone();
+                    // DeepClone is .NET 8+; this project targets .NET 6
+                    return JsonNode.Parse(value.ToJsonString());
 
                 default:
-                    return node.DeepClone();
+                    return JsonNode.Parse(node.ToJsonString());
             }
         }
 

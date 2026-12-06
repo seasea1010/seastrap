@@ -139,7 +139,7 @@ namespace Seastrap.UI.Elements.Bootstrapper
                 // hit-testing still receives clicks for dragging. Clear
                 // the XAML OneTime binding first so assigning DataContext
                 // below cannot re-transfer the alpha=0 brush over this.
-                BindingOperations.ClearBinding(RootGrid, Panel.BackgroundProperty);
+                BindingOperations.ClearBinding(RootGrid, System.Windows.Controls.Panel.BackgroundProperty);
                 RootGrid.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
             }
             else
