@@ -126,7 +126,7 @@ namespace Seastrap.UI.Elements.Bootstrapper
                 // DataContext assignment. Disable (rather than None) avoids
                 // Wpf.Ui restoring the opaque application background.
                 WindowBackdropType = Wpf.Ui.Appearance.BackgroundType.Disable;
-                Background = Brushes.Transparent;
+                Background = System.Windows.Media.Brushes.Transparent;
                 // Remove Wpf.Ui's WindowChrome (GlassFrameThickness=-1):
                 // with a layered transparent window it can paint the whole
                 // client area black. The TitleBar still drags via DragMove.
@@ -134,7 +134,7 @@ namespace Seastrap.UI.Elements.Bootstrapper
 
                 // Alpha=1: visually transparent, but layered-window
                 // hit-testing still receives clicks for dragging.
-                RootGrid.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+                RootGrid.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
             }
         }
 
