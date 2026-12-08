@@ -17,9 +17,6 @@ jobs:
   build:
     runs-on: windows-latest
 
-    outputs:
-      artifact-id: ${{ steps.upload-artifact.outputs.artifact-id }}
-
     steps:
     # B4: actions pinned to full commit SHAs where verified (tag kept in a
     # trailing comment). Actions whose SHA could not be verified still use
@@ -51,7 +48,7 @@ jobs:
 
     - uses: actions/setup-dotnet@v5
       with:
-        dotnet-version: '6.0.x'
+        dotnet-version: '8.0.x'
 
     - name: Restore dependencies
       run: dotnet restore
@@ -90,7 +87,7 @@ jobs:
     - name: Verify Japanese satellite is bundled
       shell: pwsh
       run: |
-        $publishDir = '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish'
+        $publishDir = '.\Seastrap\bin\Release\net8.0-windows\win-x64\publish'
         Write-Host "Publish output:"
         Get-ChildItem $publishDir -Recurse | ForEach-Object { Write-Host "  $($_.FullName)" }
         $loose = Get-ChildItem $publishDir -Recurse -Filter 'Tide.resources.dll' -ErrorAction SilentlyContinue
@@ -99,6 +96,38 @@ jobs:
           throw "Japanese satellite assembly (ja/Tide.resources.dll) was emitted next to the single-file Tide.exe instead of being bundled into it. The released exe would silently fall back to English. Fix the single-file satellite bundling (SatelliteResourceLanguages / single-file options) before shipping."
         }
         Write-Host "No loose satellite assemblies: satellite resources are bundled in the single file."
+
+    # The build job never sees the signing secrets. It uploads the
+    # unsigned binary under an explicitly unsigned name with a short
+    # retention; the sign job below is the only place the secrets exist,
+    # and it runs no repository code (no checkout).
+    - name: Upload unsigned artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: Tide (Release, unsigned) (${{ github.sha }})
+        path: .\Seastrap\bin\Release\net8.0-windows\win-x64\publish\*
+        retention-days: 1
+
+
+  # Signing is split into its own job so the signing secrets are only
+  # present in a job that does not check out or execute repository code:
+  # it downloads the unsigned artifact built above, signs it, verifies
+  # the signature, and uploads the result under the release name.
+  sign:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: read
+
+    outputs:
+      artifact-id: ${{ steps.upload-artifact.outputs.artifact-id }}
+
+    steps:
+    - name: Download unsigned artifact
+      uses: actions/download-artifact@v7
+      with:
+        name: Tide (Release, unsigned) (${{ github.sha }})
+        path: signed-publish
 
     # B3: on a release run, missing signing secrets must fail the job loudly
     # instead of silently shipping an unsigned binary under the same name.
@@ -131,7 +160,7 @@ jobs:
           $securePw = ConvertTo-SecureString $env:PFX_PW -AsPlainText -Force
           $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $securePw
           $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-          & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /sha1 $cert.Thumbprint '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish\Tide.exe'
+          & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /sha1 $cert.Thumbprint '.\signed-publish\Tide.exe'
           if ($LASTEXITCODE -ne 0) { throw "signtool sign failed with exit code $LASTEXITCODE" }
         } finally {
           if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
@@ -153,7 +182,7 @@ jobs:
       timeout-minutes: 10
       run: |
         $pfxCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new([Convert]::FromBase64String($env:PFX_B64), $env:PFX_PW)
-        $sig = Get-AuthenticodeSignature '.\Seastrap\bin\Release\net6.0-windows\win-x64\publish\Tide.exe'
+        $sig = Get-AuthenticodeSignature '.\signed-publish\Tide.exe'
         if ($null -eq $sig.SignerCertificate) { throw 'Tide.exe is not signed' }
         if ($sig.SignerCertificate.Thumbprint -ne $pfxCert.Thumbprint) { throw "Signer mismatch: file=$($sig.SignerCertificate.Thumbprint) pfx=$($pfxCert.Thumbprint)" }
         Write-Host "Signature OK: signer $($sig.SignerCertificate.Thumbprint) matches the signing PFX (Authenticode status: $($sig.Status))"
@@ -163,5 +192,4 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: Tide (Release) (${{ github.sha }})
-        path: .\Seastrap\bin\Release\net6.0-windows\win-x64\publish\*
-
+        path: .\signed-publish\*
