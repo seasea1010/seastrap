@@ -797,7 +797,7 @@ namespace Seastrap.Utility
         // (foo.exe.png, foo.dll.txt): the real type is disguised
         // behind a harmless-looking final extension, or vice
         // versa.
-        private static readonly HashSet<string> DoubleExtension Middles = new(StringComparer.OrdinalIgnoreCase)
+        private static readonly HashSet<string> DoubleExtensionMiddles = new(StringComparer.OrdinalIgnoreCase)
         {
             "exe", "dll", "scr", "com", "bat", "cmd", "ps1", "vbs", "js",
             "jar", "msi", "hta", "lnk", "ocx", "cpl", "sys", "pif"
