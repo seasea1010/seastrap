@@ -102,6 +102,10 @@ namespace Seastrap.UI
 
         public static void ShowBalloonTip(string title, string message, System.Windows.Forms.ToolTipIcon icon = System.Windows.Forms.ToolTipIcon.None, int timeout = 5)
         {
+            // every balloon also lands in the in-app notification
+            // center (item 96), so a missed balloon is not lost
+            NotificationCenter.Add("balloon", title, message);
+
             var trayIcon = BootstrapperIcon.IconBloxstrap.GetIcon();
             var notifyIcon = new System.Windows.Forms.NotifyIcon
             {
