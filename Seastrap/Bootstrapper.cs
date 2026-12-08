@@ -51,6 +51,12 @@ namespace Seastrap
         // default install's downgrader pin); empty follows latest
         private string _pinnedVersionGuid = String.Empty;
 
+        // the CDN no longer serves the target version's manifest but
+        // a complete folder for it is already on disk (e.g. deployed
+        // from the community archive): launch it as-is instead of
+        // failing the connectivity check or redeploying
+        private bool _manifestUnavailableButComplete = false;
+
         private string ModificationsRoot => _activeInstance is null
             ? Paths.Modifications
             : InstanceManager.ModificationsDirectory(_activeInstance);
@@ -356,13 +362,29 @@ namespace Seastrap
                     TryFallbackToCompleteVersion();
             }
 
+            // archive-fallback version: complete on disk but expired
+            // on the CDN, so there is no deployment to run; switch
+            // current to it directly instead of upgrading
+            if (_manifestUnavailableButComplete
+                && !String.Equals(AppData.DistributionState.VersionGuid, _latestVersionGuid, StringComparison.OrdinalIgnoreCase)
+                && IsVersionComplete(_latestVersionDirectory))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Switching to {_latestVersionGuid} from the complete folder on disk (CDN manifest unavailable)");
+                AppData.DistributionState.VersionGuid = _latestVersionGuid;
+                AppData.DistributionStateManager.Save();
+            }
+
             CleanupVersionsFolder(); // cleanup after background updater
 
             bool allModificationsApplied = true;
 
             if (!_noConnection)
             {
-                if (AppData.DistributionState.VersionGuid != _latestVersionGuid || _mustUpgrade)
+                // never redeploy an archive-fallback version: the CDN
+                // cannot serve it, and UpgradeRoblox would delete the
+                // only complete copy before failing
+                if (!_manifestUnavailableButComplete
+                    && (AppData.DistributionState.VersionGuid != _latestVersionGuid || _mustUpgrade))
                 {
                     bool backgroundUpdaterMutexOpen = !App.LaunchSettings.BackgroundUpdaterFlag.Active && Utilities.DoesMutexExist(BackgroundUpdaterMutexName);
 
@@ -728,9 +750,23 @@ namespace Seastrap
                 _latestVersionDirectory = Path.Combine(AppData.VersionsRoot, _latestVersionGuid);
 
                 string pkgManifestUrl = Deployment.GetLocation($"/{_latestVersionGuid}-rbxPkgManifest.txt", UseVng);
-                var pkgManifestData = await App.HttpClient.GetStringAsync(pkgManifestUrl);
 
-                _versionPackageManifest = new(pkgManifestData);
+                try
+                {
+                    var pkgManifestData = await App.HttpClient.GetStringAsync(pkgManifestUrl);
+
+                    _versionPackageManifest = new(pkgManifestData);
+                }
+                catch (Exception ex) when ((pinUsable || versionFlagUsable) && IsVersionComplete(_latestVersionDirectory))
+                {
+                    // expired on the CDN but complete on disk (archive
+                    // fallback): there is nothing to deploy, so carry
+                    // on with an empty manifest and switch to the
+                    // folder as-is
+                    App.Logger.WriteLine(LOG_IDENT, $"Package manifest for {_latestVersionGuid} is unavailable ({ex.Message}); using the complete folder on disk");
+                    _manifestUnavailableButComplete = true;
+                    _versionPackageManifest = new("v0");
+                }
 
                 // package names go into download URLs and signatures become
                 // file names under the downloads folder; neither may carry

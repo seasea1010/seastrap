@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -4249,7 +4249,7 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
     <value>Roblox バージョンダウングレーダー</value>
   </data>
   <data name="Menu.Manager.Downgrader.Description" xml:space="preserve">
-    <value>古い Roblox Player バージョンを選んで固定すると、アップデートで上書きされなくなります。ダウンロードは Roblox CDN から行い、切り替え前に検証します。失敗しても現在の環境は壊れません。古すぎるバージョンは CDN で配信終了している場合があります。</value>
+    <value>古い Roblox Player バージョンを選んで固定すると、アップデートで上書きされなくなります。ダウンロードは Roblox CDN から行い、切り替え前に検証します。失敗しても現在の環境は壊れません。CDN で配信終了しているバージョンは、有志アーカイブ（Internet Archive）の保存版を記録ハッシュで検証して使うか確認します。</value>
   </data>
   <data name="Menu.Manager.Downgrader.Current" xml:space="preserve">
     <value>現在のバージョン：{0}</value>
@@ -4357,5 +4357,31 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   </data>
   <data name="Menu.Manager.Downgrader.BadgeInstalled" xml:space="preserve">
     <value>インストール済み</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.CheckingArchive" xml:space="preserve">
+    <value>CDN では配信終了しています。有志アーカイブを確認中...</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ArchiveNotFound" xml:space="preserve">
+    <value>Roblox CDN では {0} の配信が終了していて、どの有志アーカイブにも無いため、インストールできません。何も変更していません。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ArchiveConfirm" xml:space="preserve">
+    <value>Roblox CDN では {1} の配信が終了しています。
+
+代わりに有志アーカイブからダウンロードしますか？保持している入手先（この順に試します）：
+{2}
+
+切り替え前に検証し、失敗したら次の入手先を試します。成功したら「{0}」をこのバージョンに固定します。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ArchiveDownloading" xml:space="preserve">
+    <value>{1} から {0} をダウンロード中... {2}%</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ArchiveVerifying" xml:space="preserve">
+    <value>{1} の {0} を検証してインストール中...</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ArchiveFailed" xml:space="preserve">
+    <value>どのアーカイブからも検証済みの {0} を取得できなかったため、現在の環境はそのままです。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ArchiveApplied" xml:space="preserve">
+    <value>{1} から {0} をインストールして固定しました。</value>
   </data>
 </root>

@@ -555,10 +555,10 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 if (!await VersionHistoryService.IsManifestAvailableAsync(versionGuid))
                 {
-                    StatusText = String.Empty;
-                    Frontend.ShowMessageBox(
-                        String.Format(Strings.Menu_Manager_Downgrader_ManifestUnavailable, versionGuid),
-                        MessageBoxImage.Error);
+                    // the CDN no longer serves this version: only now
+                    // may the community archive be used, and only with
+                    // the source shown and confirmed first
+                    await ApplyFromArchiveAsync(versionGuid, scope);
                     return;
                 }
 
@@ -614,6 +614,91 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 IsBusy = false;
             }
+        }
+
+        /// <summary>
+        /// Fallback for a version the Roblox CDN no longer serves:
+        /// probe the community-archive chain, name every source
+        /// holding the version in the confirmation, then attempt
+        /// them in order until one fully verifies and deploys.
+        /// Declining, or every source failing, changes nothing.
+        /// </summary>
+        private async Task ApplyFromArchiveAsync(string versionGuid, string scope)
+        {
+            StatusText = Strings.Menu_Manager_Downgrader_CheckingArchive;
+
+            var candidates = await ArchiveVersionService.ProbeChainAsync(versionGuid);
+
+            if (candidates.Count == 0)
+            {
+                StatusText = String.Empty;
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Manager_Downgrader_ArchiveNotFound, versionGuid),
+                    MessageBoxImage.Error);
+                return;
+            }
+
+            string sourceList = String.Join("\n", candidates.Select((candidate, index) =>
+                candidate.Size > 0
+                    ? $"{index + 1}. {candidate.SourceName} ({candidate.Size / (1024.0 * 1024.0):0} MB)"
+                    : $"{index + 1}. {candidate.SourceName}"));
+            string confirm = String.Format(
+                Strings.Menu_Manager_Downgrader_ArchiveConfirm, scope, versionGuid, sourceList);
+
+            if (Frontend.ShowMessageBox(confirm, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+            {
+                StatusText = String.Empty;
+                return;
+            }
+
+            var result = await ArchiveVersionService.DeployChainAsync(
+                versionGuid,
+                candidates,
+                (sourceName, downloaded, total) =>
+                {
+                    // progress arrives on a background thread
+                    System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+                    {
+                        StatusText = downloaded < 0
+                            ? String.Format(Strings.Menu_Manager_Downgrader_ArchiveVerifying, versionGuid, sourceName)
+                            : String.Format(
+                                Strings.Menu_Manager_Downgrader_ArchiveDownloading,
+                                versionGuid,
+                                sourceName,
+                                total > 0 ? downloaded * 100 / total : 0);
+                    });
+                });
+
+            if (!result.Success)
+            {
+                StatusText = String.Empty;
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Manager_Downgrader_ArchiveFailed, versionGuid),
+                    MessageBoxImage.Error);
+                return;
+            }
+
+            if (!SetActivePin(versionGuid))
+            {
+                StatusText = String.Empty;
+                Frontend.ShowMessageBox(Strings.Menu_Manager_Downgrader_PinFailed, MessageBoxImage.Error);
+                return;
+            }
+
+            // default scope: the folder is complete and verified, so
+            // it becomes current directly (the bootstrapper's CDN
+            // deployment cannot run for an expired version). An
+            // instance pin switches on its next launch instead.
+            if (SelectedInstance is null)
+            {
+                App.PlayerState.Prop.VersionGuid = versionGuid;
+                App.PlayerState.Save();
+            }
+
+            RefreshLocal();
+            _onStateChanged();
+            StatusText = String.Format(
+                Strings.Menu_Manager_Downgrader_ArchiveApplied, versionGuid, result.SourceName);
         }
 
         private async Task BackToLatestAsync()
