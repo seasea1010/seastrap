@@ -288,31 +288,60 @@
                                     <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{Binding StatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Visibility="{Binding StatusVisibility, Mode=OneWay}" />
                                 </Grid>
 
-                                <TextBlock Margin="0,10,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_NoTargets}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding NoTargetsVisibility, Mode=OneWay}" />
+                                <!-- Search stays visible above the folded list;
+                                     typing opens the list (see TargetSearchText). -->
+                                <ui:TextBox Margin="0,10,0,0" Icon="Search24" PlaceholderText="{x:Static resources:Strings.Menu_Manager_Downgrader_SearchPlaceholder}" Text="{Binding TargetSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-                                <ItemsControl Margin="0,10,0,0" ItemsSource="{Binding Targets}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Margin="0,0,0,6" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}" Padding="10,7">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <Image Grid.Column="0" Width="36" Height="36" Margin="0,0,10,0" Source="{Binding Icon, Mode=OneWay}" Stretch="Uniform" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding TitleText, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding VersionGuid}" />
-                                                    </StackPanel>
-                                                    <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{Binding BadgeText, Mode=OneWay}" Foreground="{DynamicResource AccentFillColorDefaultBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Visibility="{Binding BadgeVisibility, Mode=OneWay}" />
-                                                    <ui:Button Grid.Column="3" Margin="12,0,0,0" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_Apply}" Command="{Binding DataContext.ApplyTargetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" VerticalAlignment="Center" />
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <!-- Wintoys-style expander: the full list (~1000 rows)
+                                     starts folded so it does not push the classic
+                                     clients down the page; click the header to open. -->
+                                <ui:CardExpander Margin="0,10,0,0" IsExpanded="{Binding IsVersionListExpanded, Mode=TwoWay}">
+                                    <ui:CardExpander.Header>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_VersionList}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding VersionListCountText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </ui:CardExpander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Static resources:Strings.Menu_Manager_Downgrader_NoTargets}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding NoTargetsVisibility, Mode=OneWay}" />
+                                        <TextBlock Text="{x:Static resources:Strings.Menu_Manager_Downgrader_NoSearchResults}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding NoSearchResultsVisibility, Mode=OneWay}" />
+
+                                        <!-- Fixed height + virtualization: only the visible
+                                             rows are realized, however long the list is. -->
+                                        <ListBox Margin="0,6,0,0" Height="420" Background="Transparent" BorderThickness="0" Padding="0" ItemsSource="{Binding FilteredTargets}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource PlainListBoxItemStyle}">
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="0,0,0,6" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}" Padding="10,7">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Image Grid.Column="0" Width="36" Height="36" Margin="0,0,10,0" Source="{Binding Icon, Mode=OneWay}" Stretch="Uniform" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding TitleText, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding VersionGuid}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{Binding BadgeText, Mode=OneWay}" Foreground="{DynamicResource AccentFillColorDefaultBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Visibility="{Binding BadgeVisibility, Mode=OneWay}" />
+                                                            <ui:Button Grid.Column="3" Margin="12,0,0,0" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_Apply}" Command="{Binding DataContext.ApplyTargetCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ListBox}, Mode=OneWay}" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </StackPanel>
+                                </ui:CardExpander>
 
                                 <Grid Margin="0,6,0,0">
                                     <Grid.ColumnDefinitions>

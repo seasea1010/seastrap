@@ -4293,6 +4293,18 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   <data name="Menu.Manager.Downgrader.NoTargets" xml:space="preserve">
     <value>古いバージョンはまだ記録されていません。今後 Tide が確認したバージョンは自動でここに記録されます。</value>
   </data>
+  <data name="Menu.Manager.Downgrader.SearchPlaceholder" xml:space="preserve">
+    <value>GUID・バージョンで検索（例：a6be0dc9、0.748）</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VersionList" xml:space="preserve">
+    <value>バージョン一覧</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VersionCount" xml:space="preserve">
+    <value>{0} / {1} 件</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.NoSearchResults" xml:space="preserve">
+    <value>検索に一致するバージョンがありません。</value>
+  </data>
   <data name="Menu.Manager.Downgrader.Apply" xml:space="preserve">
     <value>インストールして固定</value>
   </data>

@@ -109,6 +109,17 @@ namespace Seastrap.UI.ViewModels.Settings
         private string _newInstanceName = String.Empty;
         private string _renameText = String.Empty;
         private string _manualGuidText = String.Empty;
+        private string _targetSearchText = String.Empty;
+
+        // the full candidate list runs to about a thousand rows
+        // and would push the classic clients far down the page,
+        // so it starts folded away behind its header (Wintoys
+        // style); typing in the search box opens it
+        private bool _isVersionListExpanded;
+
+        // bulk rebuilds of Targets would otherwise refilter on
+        // every single Add (quadratic over ~1000 rows)
+        private bool _suppressTargetFilter;
         private bool _copyModsOnCreate = true;
         private bool _pinCurrentOnCreate = true;
         private InstanceEntryViewModel? _selectedInstance;
@@ -118,6 +129,13 @@ namespace Seastrap.UI.ViewModels.Settings
         public ObservableCollection<InstanceEntryViewModel> Instances { get; } = new();
 
         public ObservableCollection<DowngradeTargetEntryViewModel> Targets { get; } = new();
+
+        /// <summary>
+        /// The rows actually shown: Targets filtered by
+        /// TargetSearchText. Same entry objects, so badges and
+        /// icons update in place.
+        /// </summary>
+        public ObservableCollection<DowngradeTargetEntryViewModel> FilteredTargets { get; } = new();
 
         public ManagerDowngraderViewModel(Action onStateChanged)
         {
@@ -138,6 +156,10 @@ namespace Seastrap.UI.ViewModels.Settings
                 entry => entry is null ? Task.CompletedTask : ApplyVersionAsync(entry.VersionGuid));
             ApplyManualGuidCommand = new AsyncRelayCommand(ApplyManualGuidAsync);
             BackToLatestCommand = new AsyncRelayCommand(BackToLatestAsync);
+
+            // keep the filtered view in step however Targets is
+            // rebuilt (reload, current/pin rows inserted, ...)
+            Targets.CollectionChanged += (_, _) => ApplyTargetFilter();
 
             RefreshLocal();
             _ = RefreshTargetsAsync();
@@ -197,6 +219,72 @@ namespace Seastrap.UI.ViewModels.Settings
                 _manualGuidText = value;
                 OnPropertyChanged(nameof(ManualGuidText));
             }
+        }
+
+        /// <summary>
+        /// Live filter over the version list: partial,
+        /// case-insensitive match on the GUID (with or without
+        /// the "version-" prefix) and on the version number.
+        /// Typing opens the folded list so matches are visible.
+        /// </summary>
+        public string TargetSearchText
+        {
+            get => _targetSearchText;
+            set
+            {
+                _targetSearchText = value ?? String.Empty;
+                OnPropertyChanged(nameof(TargetSearchText));
+
+                if (!String.IsNullOrWhiteSpace(_targetSearchText))
+                    IsVersionListExpanded = true;
+
+                ApplyTargetFilter();
+            }
+        }
+
+        public bool IsVersionListExpanded
+        {
+            get => _isVersionListExpanded;
+            set
+            {
+                _isVersionListExpanded = value;
+                OnPropertyChanged(nameof(IsVersionListExpanded));
+            }
+        }
+
+        public string VersionListCountText => String.Format(
+            Strings.Menu_Manager_Downgrader_VersionCount,
+            FilteredTargets.Count,
+            Targets.Count);
+
+        public Visibility NoSearchResultsVisibility =>
+            _targetsLoaded && Targets.Count > 0 && FilteredTargets.Count == 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+        private void ApplyTargetFilter()
+        {
+            if (_suppressTargetFilter)
+                return;
+
+            string query = (_targetSearchText ?? String.Empty).Trim();
+
+            if (query.StartsWith("version-", StringComparison.OrdinalIgnoreCase))
+                query = query["version-".Length..].Trim();
+
+            FilteredTargets.Clear();
+
+            foreach (var target in Targets)
+            {
+                if (query.Length == 0
+                    || target.VersionGuid.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || target.TitleText.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || target.DetailText.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    FilteredTargets.Add(target);
+            }
+
+            OnPropertyChanged(nameof(VersionListCountText));
+            OnPropertyChanged(nameof(NoSearchResultsVisibility));
         }
 
         public bool CopyModsOnCreate
@@ -373,31 +461,41 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 var candidates = await VersionHistoryService.GetCandidatesAsync();
 
-                Targets.Clear();
+                _suppressTargetFilter = true;
 
-                foreach (var candidate in candidates)
+                try
                 {
-                    string title = String.IsNullOrEmpty(candidate.Version)
-                        ? candidate.VersionGuid
-                        : candidate.Version;
+                    Targets.Clear();
 
-                    var details = new List<string> { candidate.VersionGuid };
-
-                    if (candidate.DateUtc is not null)
-                        details.Add(candidate.DateUtc.Value.ToLocalTime().ToString("yyyy/MM/dd"));
-
-                    details.Add(SourceText(candidate.Source));
-
-                    Targets.Add(new DowngradeTargetEntryViewModel
+                    foreach (var candidate in candidates)
                     {
-                        VersionGuid = candidate.VersionGuid,
-                        TitleText = title,
-                        DetailText = String.Join(" · ", details)
-                    });
+                        string title = String.IsNullOrEmpty(candidate.Version)
+                            ? candidate.VersionGuid
+                            : candidate.Version;
+
+                        var details = new List<string> { candidate.VersionGuid };
+
+                        if (candidate.DateUtc is not null)
+                            details.Add(candidate.DateUtc.Value.ToLocalTime().ToString("yyyy/MM/dd"));
+
+                        details.Add(SourceText(candidate.Source));
+
+                        Targets.Add(new DowngradeTargetEntryViewModel
+                        {
+                            VersionGuid = candidate.VersionGuid,
+                            TitleText = title,
+                            DetailText = String.Join(" · ", details)
+                        });
+                    }
+                }
+                finally
+                {
+                    _suppressTargetFilter = false;
                 }
 
                 _targetsLoaded = true;
                 EnsureCurrentAndPinListed();
+                ApplyTargetFilter();
                 RefreshTargetBadges();
                 LoadTargetIcons(Targets.ToList(), setPlaceholder: true);
                 OnPropertyChanged(nameof(NoTargetsVisibility));

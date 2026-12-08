@@ -610,19 +610,18 @@ namespace Seastrap.Utility
             return result;
         }
 
-private const int MaxSetupRbxcdnEntries = 300;
-
         /// <summary>
         /// GUIDs from the setup-rbxcdn.github.io inverted index
         /// (version-history-inverted/Windows/WindowsPlayer.json):
         /// a flat "version-&lt;hex&gt;" -> dotted-version map that
         /// resolves the GUIDs DeployHistory now hides, covering
         /// roughly 0.120 to 0.750. No dates are published, so rows
-        /// sort by version number. Only the newest
-        /// MaxSetupRbxcdnEntries are offered; older GUIDs remain
-        /// reachable through manual entry. As with every source
-        /// here, only the GUID/version are read - packages still
-        /// come from the CDN or the verified archive chain.
+        /// sort by version number. The whole index (about a
+        /// thousand entries) is offered: the list UI is
+        /// virtualized and searchable, so older versions stay
+        /// reachable without manual GUID entry. As with every
+        /// source here, only the GUID/version are read - packages
+        /// still come from the CDN or the verified archive chain.
         /// </summary>
         private static async Task<List<VersionHistoryEntry>> FetchSetupRbxcdnAsync(CancellationToken cancellationToken)
         {
@@ -663,9 +662,6 @@ private const int MaxSetupRbxcdnEntries = 300;
 
                     return String.Compare(b.Version, a.Version, StringComparison.Ordinal);
                 });
-
-                if (result.Count > MaxSetupRbxcdnEntries)
-                    result.RemoveRange(MaxSetupRbxcdnEntries, result.Count - MaxSetupRbxcdnEntries);
             }
             catch (OperationCanceledException)
             {

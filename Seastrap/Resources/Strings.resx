@@ -4294,6 +4294,18 @@ Installed Roblox versions and the default install are not touched.</value>
   <data name="Menu.Manager.Downgrader.NoTargets" xml:space="preserve">
     <value>No older versions are known yet. Versions Tide sees from now on are remembered here automatically.</value>
   </data>
+  <data name="Menu.Manager.Downgrader.SearchPlaceholder" xml:space="preserve">
+    <value>Search by GUID or version (e.g. a6be0dc9 or 0.748)</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VersionList" xml:space="preserve">
+    <value>Version list</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VersionCount" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.NoSearchResults" xml:space="preserve">
+    <value>No versions match your search.</value>
+  </data>
   <data name="Menu.Manager.Downgrader.Apply" xml:space="preserve">
     <value>Install &amp; pin</value>
   </data>

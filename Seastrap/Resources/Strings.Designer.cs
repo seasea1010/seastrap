@@ -12148,6 +12148,42 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Search by GUID or version (e.g. a6be0dc9 or 0.748).
+        /// </summary>
+        public static string Menu_Manager_Downgrader_SearchPlaceholder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.SearchPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version list.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VersionList {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VersionList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1}.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VersionCount {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VersionCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No versions match your search..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_NoSearchResults {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.NoSearchResults", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Install &amp; pin.
         /// </summary>
         public static string Menu_Manager_Downgrader_Apply {
