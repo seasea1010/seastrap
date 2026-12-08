@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 
@@ -55,6 +55,34 @@ namespace Seastrap.UI.ViewModels.Settings
             String.IsNullOrEmpty(PlayersText) ? Visibility.Collapsed : Visibility.Visible;
 
         public bool CanJoin => Server.CanJoin;
+
+        /// <summary>
+        /// Subscription expiry (item 34), when Roblox reported one.
+        /// Many entries carry no expiration date; those simply show
+        /// nothing instead of a guessed date.
+        /// </summary>
+        public string ExpirationText
+        {
+            get
+            {
+                if (Server.ExpirationDate is not DateTime expiration)
+                    return string.Empty;
+
+                string dateText = expiration.ToLocalTime().ToString("d", CultureInfo.CurrentCulture);
+                double daysLeft = (expiration.ToUniversalTime() - DateTime.UtcNow).TotalDays;
+
+                if (daysLeft < 0)
+                    return String.Format(Strings.Menu_PrivateServers_Expired, dateText);
+
+                if (daysLeft <= 7)
+                    return String.Format(Strings.Menu_PrivateServers_ExpiresSoon, dateText, Math.Max(0, (int)Math.Ceiling(daysLeft)));
+
+                return String.Format(Strings.Menu_PrivateServers_Expires, dateText);
+            }
+        }
+
+        public Visibility ExpirationVisibility =>
+            String.IsNullOrEmpty(ExpirationText) ? Visibility.Collapsed : Visibility.Visible;
 
         public Visibility JoinVisibility => CanJoin ? Visibility.Visible : Visibility.Collapsed;
 
@@ -249,6 +277,8 @@ namespace Seastrap.UI.ViewModels.Settings
                     Servers.Add(new PrivateServerEntryViewModel(server));
             }
 
+            NotifyExpiringServers();
+
             StatusMessage = result.Status switch
             {
                 PrivateServersLoadStatus.NoAccount => Strings.Menu_PrivateServers_NoAccount,
@@ -259,6 +289,52 @@ namespace Seastrap.UI.ViewModels.Settings
                 _ when result.IsPartial => Strings.Menu_PrivateServers_PartialWarning,
                 _ => string.Empty
             };
+        }
+
+        /// <summary>
+        /// Balloon-notify once per owned server per expiry threshold
+        /// (7 days, then 1 day; item 34). Marks persist in
+        /// GameInsightsStore keyed by vip server id + expiration, so
+        /// reopening the page does not re-notify. No join code is
+        /// ever part of the message or the key.
+        /// </summary>
+        private void NotifyExpiringServers()
+        {
+            foreach (var entry in Servers)
+            {
+                var server = entry.Server;
+
+                if (!server.IsOwnedByActiveAccount || server.ExpirationDate is not DateTime expiration)
+                    continue;
+
+                double daysLeft = (expiration.ToUniversalTime() - DateTime.UtcNow).TotalDays;
+
+                if (daysLeft > 7)
+                    continue;
+
+                string threshold = daysLeft <= 1 ? "1d" : "7d";
+                string key = $"vip:{server.VipServerId}:{expiration.ToUniversalTime():yyyyMMddHHmm}:{threshold}";
+
+                if (!GameInsightsStore.TryMarkExpiryNotified(key))
+                    continue;
+
+                try
+                {
+                    Frontend.ShowBalloonTip(
+                        Strings.Menu_PrivateServers_ExpiryNotificationTitle,
+                        String.Format(
+                            Strings.Menu_PrivateServers_ExpiryNotificationMessage,
+                            entry.ServerName,
+                            entry.GameName,
+                            expiration.ToLocalTime().ToString("d", CultureInfo.CurrentCulture)),
+                        System.Windows.Forms.ToolTipIcon.Warning);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine("PrivateServersViewModel::NotifyExpiringServers", $"Failed to show the expiry notification for place {server.PlaceId}");
+                    App.Logger.WriteException("PrivateServersViewModel::NotifyExpiringServers", ex);
+                }
+            }
         }
 
         private bool _joinInProgress;

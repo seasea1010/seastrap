@@ -18,6 +18,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public bool IsVideo => Item.Kind == MediaKind.Video;
 
+        public Visibility VideoVisibility => IsVideo ? Visibility.Visible : Visibility.Collapsed;
+
         public string KindText => IsVideo ? Strings.Menu_Media_KindVideo : Strings.Menu_Media_KindImage;
 
         public Visibility VideoPlaceholderVisibility
@@ -45,6 +47,33 @@ namespace Seastrap.UI.ViewModels.Settings
         public Visibility ThumbnailVisibility => _thumbnail is not null ? Visibility.Visible : Visibility.Collapsed;
 
         public Visibility PlaceholderVisibility => _thumbnail is null ? Visibility.Visible : Visibility.Collapsed;
+
+        private string _tagText = string.Empty;
+
+        /// <summary>Auto-tag line: game name (when a recorded session
+        /// overlaps the file time) and date.</summary>
+        public string TagText
+        {
+            get => _tagText;
+            private set
+            {
+                _tagText = value;
+                OnPropertyChanged(nameof(TagText));
+                OnPropertyChanged(nameof(TagVisibility));
+            }
+        }
+
+        public Visibility TagVisibility => String.IsNullOrEmpty(_tagText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public MediaTag? Tag { get; private set; }
+
+        public void SetTag(MediaTag? tag)
+        {
+            Tag = tag;
+            TagText = tag is null
+                ? string.Empty
+                : String.IsNullOrEmpty(tag.GameName) ? tag.Date : $"{tag.GameName} • {tag.Date}";
+        }
 
         public MediaEntryViewModel(MediaItem item)
         {
@@ -168,6 +197,113 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
+        private string _searchText = string.Empty;
+
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                if (_searchText == value)
+                    return;
+                _searchText = value;
+                OnPropertyChanged(nameof(SearchText));
+                ApplyFilter();
+            }
+        }
+
+        public string TrimStartText { get; set; } = "0:00";
+
+        public string TrimDurationText { get; set; } = "0:30";
+
+        public ICommand ConvertJpegCommand => new RelayCommand(() => _ = ConvertShownAsync(MediaToolsService.ConvertFormat.Jpeg));
+
+        public ICommand ConvertPngCommand => new RelayCommand(() => _ = ConvertShownAsync(MediaToolsService.ConvertFormat.Png));
+
+        public ICommand TrimMediaCommand => new RelayCommand<MediaEntryViewModel>(entry => _ = TrimMediaAsync(entry));
+
+        private bool _converting;
+
+        private async Task ConvertShownAsync(MediaToolsService.ConvertFormat format)
+        {
+            if (_converting)
+                return;
+
+            var images = Items.Where(x => !x.IsVideo).Select(x => x.Item).ToList();
+            if (images.Count == 0)
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Media_ConvertNone, MessageBoxImage.Information);
+                return;
+            }
+
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog
+            {
+                Description = Strings.Menu_Media_ConvertPickFolder,
+                UseDescriptionForTitle = true,
+                SelectedPath = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
+            };
+            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK
+                || String.IsNullOrEmpty(dialog.SelectedPath))
+                return;
+
+            _converting = true;
+            try
+            {
+                var tags = Items.Where(x => x.Tag is not null)
+                    .ToDictionary(x => x.Item.FullPath, x => x.Tag!);
+                var (converted, failed) = await MediaToolsService.ConvertImagesAsync(
+                    images, tags, format, dialog.SelectedPath);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Media_ConvertDone, converted, failed, dialog.SelectedPath),
+                    failed > 0 && converted == 0 ? MessageBoxImage.Error : MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("MediaViewModel::ConvertShown", "Bulk conversion failed");
+                App.Logger.WriteException("MediaViewModel::ConvertShown", ex);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Media_ConvertDone, 0, images.Count, dialog.SelectedPath),
+                    MessageBoxImage.Error);
+            }
+            finally
+            {
+                _converting = false;
+            }
+        }
+
+        private async Task TrimMediaAsync(MediaEntryViewModel? entry)
+        {
+            if (entry is null || !entry.IsVideo)
+                return;
+
+            if (!MediaToolsService.TryParseTime(TrimStartText, out var start)
+                || !MediaToolsService.TryParseTime(TrimDurationText, out var duration)
+                || duration <= TimeSpan.Zero)
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Media_TrimInvalidTime, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (MediaToolsService.FindFfmpeg() is null)
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Media_TrimNoFfmpeg, MessageBoxImage.Information);
+                return;
+            }
+
+            var (outputPath, error) = await MediaToolsService.TrimVideoAsync(entry.Item, start, duration);
+            if (outputPath is not null)
+            {
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Media_TrimDone, outputPath), MessageBoxImage.Information);
+                _ = RefreshGalleryAsync();
+            }
+            else
+            {
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Media_TrimFailed, error ?? string.Empty), MessageBoxImage.Error);
+            }
+        }
+
         public ICommand RefreshGalleryCommand => new RelayCommand(() => _ = RefreshGalleryAsync());
 
         public ICommand OpenMediaCommand => new RelayCommand<MediaEntryViewModel>(OpenMedia);
@@ -190,6 +326,16 @@ namespace Seastrap.UI.ViewModels.Settings
                     return;
 
                 _allEntries = result.Items.Select(x => new MediaEntryViewModel(x)).ToList();
+
+                // auto-tag with date + the game from the overlapping
+                // recorded session; names resolve in the background
+                var tags = await Task.Run(() => MediaToolsService.TagItems(result.Items));
+                foreach (var entry in _allEntries)
+                {
+                    if (tags.TryGetValue(entry.Item.FullPath, out var tag))
+                        entry.SetTag(tag);
+                }
+                _ = ResolveTagNamesAsync(generation, tags);
 
                 RootsText = result.Roots.Count > 0
                     ? String.Format(Strings.Menu_Media_SearchedFolders, String.Join("\n", result.Roots))
@@ -219,6 +365,28 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
+        private async Task ResolveTagNamesAsync(int generation, Dictionary<string, MediaTag> tags)
+        {
+            try
+            {
+                await MediaToolsService.ResolveGameNamesAsync(tags);
+                if (generation != _loadGeneration)
+                    return;
+                foreach (var entry in _allEntries)
+                {
+                    if (tags.TryGetValue(entry.Item.FullPath, out var tag))
+                        entry.SetTag(tag);
+                }
+                if (!String.IsNullOrWhiteSpace(_searchText))
+                    ApplyFilter(generation);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("MediaViewModel::ResolveTagNames", "Failed to resolve media tag game names");
+                App.Logger.WriteException("MediaViewModel::ResolveTagNames", ex);
+            }
+        }
+
         private void ApplyFilter() => ApplyFilter(_loadGeneration);
 
         private void ApplyFilter(int generation)
@@ -231,6 +399,12 @@ namespace Seastrap.UI.ViewModels.Settings
                     continue;
 
                 if (_filterIndex == 2 && !entry.IsVideo)
+                    continue;
+
+                string search = _searchText.Trim();
+                if (search.Length > 0
+                    && entry.FileName.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) < 0
+                    && entry.TagText.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) < 0)
                     continue;
 
                 Items.Add(entry);

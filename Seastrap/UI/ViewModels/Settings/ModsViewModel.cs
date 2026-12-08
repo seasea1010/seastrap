@@ -22,6 +22,7 @@ namespace Seastrap.UI.ViewModels.Settings
         public ModsViewModel()
         {
             RefreshDownloadedGoogleFonts();
+            RefreshToggleEntries();
         }
 
         /// <summary>Install-from-GitHub card (mods) shown on this page.</summary>
@@ -388,6 +389,383 @@ namespace Seastrap.UI.ViewModels.Settings
         });
 
         public FontModPresetTask TextFontTask { get; } = new();
+
+        #region Conflicts, toggle, previews, cursor/sound, auto-update (items 44, 45, 47-50)
+
+        // ---- item 44: conflict detection ----
+        public List<string> ConflictEntries => ModManagementService.DetectConflicts()
+            .Select(c => String.Format(Strings.Menu_Mods_Conflicts_Line, c.RelativePath, String.Join(", ", c.Owners)))
+            .ToList();
+
+        public Visibility ConflictsEmptyVisibility
+            => ConflictEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public ICommand RefreshConflictsCommand => new RelayCommand(() =>
+        {
+            OnPropertyChanged(nameof(ConflictEntries));
+            OnPropertyChanged(nameof(ConflictsEmptyVisibility));
+            RefreshToggleEntries();
+        });
+
+        // ---- item 45: enable/disable GitHub mods ----
+        private List<GithubPackageEntry> _toggleEntries = new();
+
+        public List<string> ToggleEntries => _toggleEntries
+            .Select(e => $"{e.Name} ({e.Source} @ {e.Tag}) - " +
+                         (ModManagementService.IsDisabled(e.Id)
+                             ? Strings.Menu_Mods_Toggle_DisabledState
+                             : Strings.Menu_Mods_Toggle_EnabledState))
+            .ToList();
+
+        public Visibility ToggleEmptyVisibility
+            => _toggleEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public int SelectedToggleIndex { get; set; } = -1;
+
+        public ICommand ToggleSelectedModCommand => new RelayCommand(ToggleSelectedMod);
+
+        private void RefreshToggleEntries()
+        {
+            _toggleEntries = GithubPackageService.LoadEntries()
+                .Where(e => e.Kind == GithubPackageKind.Mod)
+                .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (SelectedToggleIndex >= _toggleEntries.Count)
+                SelectedToggleIndex = _toggleEntries.Count - 1;
+
+            OnPropertyChanged(nameof(ToggleEntries));
+            OnPropertyChanged(nameof(ToggleEmptyVisibility));
+            OnPropertyChanged(nameof(SelectedToggleIndex));
+        }
+
+        private void ToggleSelectedMod()
+        {
+            if (SelectedToggleIndex < 0 || SelectedToggleIndex >= _toggleEntries.Count)
+                return;
+
+            var entry = _toggleEntries[SelectedToggleIndex];
+            bool disabling = !ModManagementService.IsDisabled(entry.Id);
+
+            var result = Frontend.ShowMessageBox(
+                String.Format(disabling
+                    ? Strings.Menu_Mods_Toggle_ConfirmDisable
+                    : Strings.Menu_Mods_Toggle_ConfirmEnable, entry.Name),
+                MessageBoxImage.Question, MessageBoxButton.YesNo, MessageBoxResult.No);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                if (disabling)
+                    ModManagementService.Disable(entry);
+                else
+                    ModManagementService.Enable(entry);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ModsViewModel::ToggleSelectedMod", "Mod toggle failed");
+                App.Logger.WriteException("ModsViewModel::ToggleSelectedMod", ex);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Mods_Toggle_Failed, ex.Message), MessageBoxImage.Error);
+            }
+
+            RefreshToggleEntries();
+            OnPropertyChanged(nameof(ConflictEntries));
+            OnPropertyChanged(nameof(ConflictsEmptyVisibility));
+        }
+
+        // ---- item 47: font preview with custom text ----
+        private string _fontPreviewCustomText = String.Empty;
+
+        public string FontPreviewCustomText
+        {
+            get => _fontPreviewCustomText;
+            set
+            {
+                _fontPreviewCustomText = value;
+                OnPropertyChanged(nameof(FontPreviewCustomText));
+                OnPropertyChanged(nameof(FontPreviewEffectiveText));
+            }
+        }
+
+        public string FontPreviewEffectiveText
+            => String.IsNullOrWhiteSpace(_fontPreviewCustomText)
+                ? Strings.Menu_Bloxstrap_Font_PreviewText
+                : _fontPreviewCustomText;
+
+        public FontFamily? FontPreviewFamily
+        {
+            get
+            {
+                if (GoogleFontPreviewFamily is not null)
+                    return GoogleFontPreviewFamily;
+
+                string? name = GetCustomFontFamilyName();
+                return name is null ? null : ResolvePreviewFontFamily(name);
+            }
+        }
+
+        // ---- item 48: custom cursor management ----
+        public string CursorStatusText => String.Format(
+            Strings.Menu_Mods_Cursor_Status,
+            CursorSoundModService.IsCustom(CursorSoundModService.CursorTargets["ArrowCursor"])
+                ? Strings.Menu_Mods_Cursor_CustomState : Strings.Menu_Mods_Cursor_DefaultState,
+            CursorSoundModService.IsCustom(CursorSoundModService.CursorTargets["ArrowFarCursor"])
+                ? Strings.Menu_Mods_Cursor_CustomState : Strings.Menu_Mods_Cursor_DefaultState);
+
+        public System.Windows.Media.ImageSource? CursorPreviewImage
+        {
+            get
+            {
+                string? path = CursorSoundModService.CustomFilePath(
+                    CursorSoundModService.CursorTargets["ArrowCursor"]);
+
+                if (path is null)
+                    return null;
+
+                try
+                {
+                    var image = new System.Windows.Media.Imaging.BitmapImage();
+                    image.BeginInit();
+                    image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    image.CreateOptions = System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreImageCache;
+                    image.UriSource = new Uri(Path.GetFullPath(path));
+                    image.EndInit();
+                    image.Freeze();
+                    return image;
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteException("ModsViewModel::CursorPreviewImage", ex);
+                    return null;
+                }
+            }
+        }
+
+        public Visibility CursorPreviewVisibility
+            => CursorPreviewImage is null ? Visibility.Collapsed : Visibility.Visible;
+
+        public ICommand ChooseArrowCursorCommand => new RelayCommand(() => ChooseCursor("ArrowCursor"));
+        public ICommand ChooseArrowFarCursorCommand => new RelayCommand(() => ChooseCursor("ArrowFarCursor"));
+        public ICommand RemoveCustomCursorCommand => new RelayCommand(RemoveCustomCursor);
+
+        private void RefreshCursor()
+        {
+            OnPropertyChanged(nameof(CursorStatusText));
+            OnPropertyChanged(nameof(CursorPreviewImage));
+            OnPropertyChanged(nameof(CursorPreviewVisibility));
+            OnPropertyChanged(nameof(ConflictEntries));
+            OnPropertyChanged(nameof(ConflictsEmptyVisibility));
+        }
+
+        private void ChooseCursor(string slot)
+        {
+            var dialog = new OpenFileDialog { Filter = "PNG (*.png)|*.png" };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                CursorSoundModService.ImportCursor(slot, dialog.FileName);
+            }
+            catch (InvalidDataException)
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Mods_Cursor_Invalid, MessageBoxImage.Error);
+                return;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("ModsViewModel::ChooseCursor", ex);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Mods_Cursor_Failed, ex.Message), MessageBoxImage.Error);
+                return;
+            }
+
+            RefreshCursor();
+        }
+
+        private void RemoveCustomCursor()
+        {
+            var result = Frontend.ShowMessageBox(
+                Strings.Menu_Mods_Cursor_ConfirmRemove,
+                MessageBoxImage.Question, MessageBoxButton.YesNo, MessageBoxResult.No);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            foreach (string relative in CursorSoundModService.CursorTargets.Values)
+                CursorSoundModService.Remove(relative);
+
+            RefreshCursor();
+        }
+
+        // ---- item 49: custom sound management ----
+        public List<string> SoundSlots => CursorSoundModService.SoundTargets.Keys.ToList();
+
+        private string _selectedSoundSlot = "action_jump";
+
+        public string SelectedSoundSlot
+        {
+            get => _selectedSoundSlot;
+            set
+            {
+                _selectedSoundSlot = value;
+                OnPropertyChanged(nameof(SelectedSoundSlot));
+                OnPropertyChanged(nameof(SoundStatusText));
+            }
+        }
+
+        public string SoundStatusText => String.Format(
+            Strings.Menu_Mods_Sound_Status,
+            _selectedSoundSlot,
+            CursorSoundModService.IsCustom(CursorSoundModService.SoundTargets[_selectedSoundSlot])
+                ? Strings.Menu_Mods_Cursor_CustomState : Strings.Menu_Mods_Cursor_DefaultState);
+
+        public ICommand ChooseSoundCommand => new RelayCommand(ChooseSound);
+        public ICommand PlaySoundCommand => new RelayCommand(PlaySound);
+        public ICommand RemoveCustomSoundCommand => new RelayCommand(RemoveCustomSound);
+
+        private System.Windows.Media.MediaPlayer? _soundPlayer;
+
+        private void RefreshSound()
+        {
+            OnPropertyChanged(nameof(SoundStatusText));
+            OnPropertyChanged(nameof(ConflictEntries));
+            OnPropertyChanged(nameof(ConflictsEmptyVisibility));
+        }
+
+        private void ChooseSound()
+        {
+            var dialog = new OpenFileDialog { Filter = "MP3 (*.mp3)|*.mp3" };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                CursorSoundModService.ImportSound(_selectedSoundSlot, dialog.FileName);
+            }
+            catch (InvalidDataException)
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Mods_Sound_Invalid, MessageBoxImage.Error);
+                return;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("ModsViewModel::ChooseSound", ex);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Mods_Sound_Failed, ex.Message), MessageBoxImage.Error);
+                return;
+            }
+
+            RefreshSound();
+        }
+
+        private void PlaySound()
+        {
+            string? path = CursorSoundModService.CustomFilePath(
+                CursorSoundModService.SoundTargets[_selectedSoundSlot]);
+
+            if (path is null)
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Mods_Sound_NothingToPlay, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                _soundPlayer ??= new System.Windows.Media.MediaPlayer();
+                _soundPlayer.Open(new Uri(Path.GetFullPath(path)));
+                _soundPlayer.Play();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("ModsViewModel::PlaySound", ex);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Mods_Sound_Failed, ex.Message), MessageBoxImage.Error);
+            }
+        }
+
+        private void RemoveCustomSound()
+        {
+            var result = Frontend.ShowMessageBox(
+                String.Format(Strings.Menu_Mods_Sound_ConfirmRemove, _selectedSoundSlot),
+                MessageBoxImage.Question, MessageBoxButton.YesNo, MessageBoxResult.No);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            CursorSoundModService.Remove(CursorSoundModService.SoundTargets[_selectedSoundSlot]);
+            RefreshSound();
+        }
+
+        // ---- item 50: mod/theme auto-update schedule ----
+        public bool ModThemeAutoUpdateEnabled
+        {
+            get => App.Settings.Prop.ModThemeAutoUpdateEnabled;
+            set => App.Settings.Prop.ModThemeAutoUpdateEnabled = value;
+        }
+
+        public string ModThemeAutoUpdateIntervalHours
+        {
+            get => App.Settings.Prop.ModThemeAutoUpdateIntervalHours.ToString(CultureInfo.InvariantCulture);
+            set
+            {
+                if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int hours))
+                    App.Settings.Prop.ModThemeAutoUpdateIntervalHours = Math.Clamp(hours, 1, 168);
+
+                OnPropertyChanged(nameof(ModThemeAutoUpdateIntervalHours));
+            }
+        }
+
+        public string ModThemeAutoUpdateLastCheckText => App.Settings.Prop.ModThemeAutoUpdateLastCheckUtc is { } last
+            ? String.Format(Strings.Menu_Mods_AutoUpdate_LastCheck,
+                last.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture))
+            : Strings.Menu_Mods_AutoUpdate_NeverChecked;
+
+        private string _autoUpdateStatusText = String.Empty;
+
+        public string AutoUpdateStatusText
+        {
+            get => _autoUpdateStatusText;
+            private set
+            {
+                _autoUpdateStatusText = value;
+                OnPropertyChanged(nameof(AutoUpdateStatusText));
+            }
+        }
+
+        public ICommand CheckModThemeUpdatesNowCommand => new AsyncRelayCommand(CheckModThemeUpdatesNowAsync);
+
+        private async Task CheckModThemeUpdatesNowAsync()
+        {
+            AutoUpdateStatusText = Strings.Menu_Mods_AutoUpdate_Checking;
+
+            try
+            {
+                var (modUpdates, themeUpdates, rateLimited) =
+                    await ModThemeAutoUpdateService.CheckNowAsync();
+
+                AutoUpdateStatusText = rateLimited
+                    ? Strings.Menu_GithubPackages_Error_RateLimited
+                    : String.Format(Strings.Menu_Mods_AutoUpdate_Done, modUpdates, themeUpdates);
+
+                GithubModPackages.ReloadEntries();
+                RefreshToggleEntries();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("ModsViewModel::CheckModThemeUpdatesNowAsync", ex);
+                AutoUpdateStatusText = Strings.Menu_Mods_AutoUpdate_Failed;
+            }
+
+            OnPropertyChanged(nameof(ModThemeAutoUpdateLastCheckText));
+        }
+
+        #endregion
 
         private void OpenCompatSettings()
         {

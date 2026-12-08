@@ -63,6 +63,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
             PopulateCustomThemes();
 
+            _previewTheme = App.Settings.Prop.Theme;
+
             GithubThemePackages = new GithubPackagesViewModel(GithubPackageKind.Theme, OnGithubThemeInstalled);
         }
 
@@ -370,6 +372,73 @@ namespace Seastrap.UI.ViewModels.Settings
 
             Process.Start("explorer.exe", $"/select,\"{dialog.FileName}\"");
         }
+
+        #region Theme preview + auto-update (items 46, 50)
+
+        private Theme _previewTheme;
+
+        /// <summary>
+        /// Item 46: the theme being previewed. Selecting it only
+        /// recolors the preview sample below; nothing is applied (or
+        /// saved) until ApplyPreviewThemeCommand runs.
+        /// </summary>
+        public Theme PreviewTheme
+        {
+            get => _previewTheme;
+            set
+            {
+                _previewTheme = value;
+                OnPropertyChanged(nameof(PreviewTheme));
+                OnPropertyChanged(nameof(PreviewBackgroundBrush));
+                OnPropertyChanged(nameof(PreviewSurfaceBrush));
+                OnPropertyChanged(nameof(PreviewTextBrush));
+                OnPropertyChanged(nameof(PreviewSecondaryTextBrush));
+                OnPropertyChanged(nameof(PreviewAccentBrush));
+                OnPropertyChanged(nameof(PreviewIsCurrentText));
+            }
+        }
+
+        private bool PreviewIsDark => _previewTheme.GetFinal() == Theme.Dark;
+
+        private static System.Windows.Media.SolidColorBrush Brush(string hex)
+        {
+            var brush = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
+            brush.Freeze();
+            return brush;
+        }
+
+        // flat Fluent-style swatches matching the Light/Dark app themes
+        public System.Windows.Media.Brush PreviewBackgroundBrush => Brush(PreviewIsDark ? "#202020" : "#F3F3F3");
+        public System.Windows.Media.Brush PreviewSurfaceBrush => Brush(PreviewIsDark ? "#2C2C2C" : "#FFFFFF");
+        public System.Windows.Media.Brush PreviewTextBrush => Brush(PreviewIsDark ? "#FFFFFF" : "#1B1B1B");
+        public System.Windows.Media.Brush PreviewSecondaryTextBrush => Brush(PreviewIsDark ? "#C8C8C8" : "#5D5D5D");
+        public System.Windows.Media.Brush PreviewAccentBrush => Brush(PreviewIsDark ? "#4CC2FF" : "#0067C0");
+
+        public string PreviewIsCurrentText => _previewTheme == App.Settings.Prop.Theme
+            ? Strings.Menu_Appearance_ThemePreview_IsCurrent
+            : String.Empty;
+
+        public ICommand ApplyPreviewThemeCommand => new RelayCommand(() =>
+        {
+            Theme = _previewTheme;
+            OnPropertyChanged(nameof(Theme));
+            OnPropertyChanged(nameof(PreviewIsCurrentText));
+        });
+
+        // item 50 surface (same settings as the Mods page card)
+        public bool ModThemeAutoUpdateEnabled
+        {
+            get => App.Settings.Prop.ModThemeAutoUpdateEnabled;
+            set => App.Settings.Prop.ModThemeAutoUpdateEnabled = value;
+        }
+
+        public string ModThemeAutoUpdateLastCheckText => App.Settings.Prop.ModThemeAutoUpdateLastCheckUtc is { } last
+            ? String.Format(Strings.Menu_Mods_AutoUpdate_LastCheck,
+                last.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture))
+            : Strings.Menu_Mods_AutoUpdate_NeverChecked;
+
+        #endregion
 
         private void PopulateCustomThemes()
         {

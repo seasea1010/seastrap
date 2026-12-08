@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -23,9 +23,50 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public string PlaceIdText => String.Format(Strings.Menu_Games_Favorites_PlaceId, Favorite.PlaceId);
 
+        /// <summary>
+        /// Place id plus the user's tags/memo (item 36), composed
+        /// here so an unset memo leaves no dangling separator.
+        /// </summary>
+        public string SubtitleText { get; }
+
+        /// <summary>Lower-cased name/tags/memo haystack for filtering.</summary>
+        internal string FilterHaystack { get; }
+
         public FavoriteGameEntryViewModel(FavoriteGame favorite)
         {
             Favorite = favorite;
+
+            var parts = new List<string> { PlaceIdText };
+            var haystack = new List<string> { Name };
+
+            try
+            {
+                var entry = GameInsightsStore.GetMemo(favorite.PlaceId);
+
+                if (entry is not null)
+                {
+                    if (entry.Tags.Count > 0)
+                    {
+                        parts.Add(String.Join(" ", entry.Tags.Select(x => "#" + x)));
+                        haystack.AddRange(entry.Tags);
+                    }
+
+                    string memoFirstLine = entry.Memo.Split('\n')[0].Trim();
+
+                    if (memoFirstLine.Length > 0)
+                        parts.Add(memoFirstLine);
+
+                    haystack.Add(entry.Memo);
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("GamesViewModel::FavoriteEntry", $"Failed to read the memo for place {favorite.PlaceId}");
+                App.Logger.WriteException("GamesViewModel::FavoriteEntry", ex);
+            }
+
+            SubtitleText = String.Join(" • ", parts);
+            FilterHaystack = String.Join(" ", haystack).ToLower(CultureInfo.CurrentCulture);
         }
     }
 
@@ -99,7 +140,91 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ObservableCollection<InGameFriendEntryViewModel> InGameFriends { get; } = new();
 
-        public Visibility FavoritesEmptyVisibility => Favorites.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        private List<InGameFriendEntryViewModel> _allInGameFriends = new();
+
+        private string _friendSearchText = string.Empty;
+
+        public string FriendSearchText
+        {
+            get => _friendSearchText;
+            set
+            {
+                if (_friendSearchText == value)
+                    return;
+                _friendSearchText = value;
+                OnPropertyChanged(nameof(FriendSearchText));
+                ApplyFriendFilter();
+            }
+        }
+
+        // 0 = game name, 1 = display name, 2 = username
+        private int _friendSortIndex;
+
+        public int FriendSortIndex
+        {
+            get => _friendSortIndex;
+            set
+            {
+                if (_friendSortIndex == value)
+                    return;
+                _friendSortIndex = value;
+                OnPropertyChanged(nameof(FriendSortIndex));
+                ApplyFriendFilter();
+            }
+        }
+
+        public string FriendsCountText => _allInGameFriends.Count == 0
+            ? string.Empty
+            : String.Format(Strings.Menu_Games_Friends_CountText, InGameFriends.Count, _allInGameFriends.Count);
+
+        private void ApplyFriendFilter()
+        {
+            string search = _friendSearchText.Trim();
+            var shown = _allInGameFriends.Where(entry =>
+                search.Length == 0
+                || entry.DisplayName.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0
+                || entry.Username.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0
+                || entry.GameName.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0);
+
+            shown = _friendSortIndex switch
+            {
+                1 => shown.OrderBy(x => x.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+                          .ThenBy(x => x.Username, StringComparer.CurrentCultureIgnoreCase),
+                2 => shown.OrderBy(x => x.Username, StringComparer.CurrentCultureIgnoreCase)
+                          .ThenBy(x => x.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+                _ => shown.OrderBy(x => x.GameName, StringComparer.CurrentCultureIgnoreCase)
+                          .ThenBy(x => x.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            };
+
+            InGameFriends.Clear();
+            foreach (var entry in shown)
+                InGameFriends.Add(entry);
+
+            FriendsListVisibility = InGameFriends.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            OnPropertyChanged(nameof(FriendsCountText));
+            OnPropertyChanged(nameof(FriendsListVisibility));
+        }
+
+        public Visibility FavoritesEmptyVisibility => _totalFavorites == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public Visibility FavoritesFilterEmptyVisibility =>
+            _totalFavorites > 0 && Favorites.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        private int _totalFavorites;
+
+        private string _favoriteFilterQuery = string.Empty;
+
+        /// <summary>Filter favorites by name, tag or memo (item 36).</summary>
+        public string FavoriteFilterQuery
+        {
+            get => _favoriteFilterQuery;
+            set
+            {
+                _favoriteFilterQuery = value ?? string.Empty;
+                OnPropertyChanged(nameof(FavoriteFilterQuery));
+                RefreshFavorites();
+            }
+        }
 
         public Visibility FriendsListVisibility { get; private set; } = Visibility.Collapsed;
 
@@ -179,10 +304,23 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             Favorites.Clear();
 
+            string filter = _favoriteFilterQuery.Trim().TrimStart('#').ToLower(CultureInfo.CurrentCulture);
+            _totalFavorites = 0;
+
             foreach (var favorite in App.Favorites.Favorites)
-                Favorites.Add(new FavoriteGameEntryViewModel(favorite));
+            {
+                if (favorite is null || favorite.PlaceId <= 0)
+                    continue;
+
+                _totalFavorites++;
+                var entry = new FavoriteGameEntryViewModel(favorite);
+
+                if (filter.Length == 0 || entry.FilterHaystack.Contains(filter))
+                    Favorites.Add(entry);
+            }
 
             OnPropertyChanged(nameof(FavoritesEmptyVisibility));
+            OnPropertyChanged(nameof(FavoritesFilterEmptyVisibility));
         }
 
         private async void AddFavorite()
@@ -345,10 +483,10 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 var (status, friends) = await FriendsService.GetInGameFriendsAsync();
 
-                InGameFriends.Clear();
-
-                foreach (var friend in friends)
-                    InGameFriends.Add(new InGameFriendEntryViewModel(friend, forceAvatarRefresh));
+                _allInGameFriends = friends
+                    .Select(friend => new InGameFriendEntryViewModel(friend, forceAvatarRefresh))
+                    .ToList();
+                ApplyFriendFilter();
 
                 FriendsStatusText = status switch
                 {
@@ -357,8 +495,6 @@ namespace Seastrap.UI.ViewModels.Settings
                     FriendsLoadStatus.Error => Strings.Menu_Games_Friends_LoadFailed,
                     _ => friends.Count == 0 ? Strings.Menu_Games_Friends_NoneInGame : string.Empty
                 };
-
-                FriendsListVisibility = friends.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
                 NotifyFriendsChanged();
             }
@@ -384,6 +520,7 @@ namespace Seastrap.UI.ViewModels.Settings
             OnPropertyChanged(nameof(FriendsStatusText));
             OnPropertyChanged(nameof(FriendsStatusVisibility));
             OnPropertyChanged(nameof(FriendsListVisibility));
+            OnPropertyChanged(nameof(FriendsCountText));
         }
 
         private async void JoinFriend(InGameFriendEntryViewModel? entry)

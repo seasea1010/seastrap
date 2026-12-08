@@ -965,6 +965,8 @@ namespace Seastrap.UI.ViewModels.Settings
                     VersionFolderProtection.ContainsReparsePoint => Strings.Menu_Manager_Disk_KeptLink,
                     VersionFolderProtection.StateUnavailable => Strings.Menu_Manager_Disk_KeptStateUnavailable,
                     VersionFolderProtection.PinnedVersion => Strings.Menu_Manager_Disk_KeptPinned,
+                    VersionFolderProtection.FavoriteVersion => Strings.Menu_Manager_VersionExtras_KeptFavorite,
+                    VersionFolderProtection.ArchivedVersion => Strings.Menu_Manager_VersionExtras_KeptArchived,
                     _ => Strings.Menu_Manager_Disk_KeptStateUnavailable
                 };
 

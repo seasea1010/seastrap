@@ -64,6 +64,48 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public DateTime? LastPlayed { get; }
 
+        /// <summary>Recorded sessions for this game (history rows).</summary>
+        public int PlayCount { get; set; }
+
+        /// <summary>Total recorded play time (history rows).</summary>
+        public TimeSpan TotalPlayTime { get; set; }
+
+        /// <summary>
+        /// The user's tags and memo for this game (item 36), read once
+        /// when the row is created. Empty when neither is set.
+        /// </summary>
+        public string MemoTagsText { get; private set; } = string.Empty;
+
+        public Visibility MemoTagsVisibility => String.IsNullOrEmpty(MemoTagsText) ? Visibility.Collapsed : Visibility.Visible;
+
+        private void LoadMemoTags()
+        {
+            try
+            {
+                var entry = GameInsightsStore.GetMemo(PlaceId);
+
+                if (entry is null)
+                    return;
+
+                var parts = new List<string>();
+
+                if (entry.Tags.Count > 0)
+                    parts.Add(String.Join(" ", entry.Tags.Select(x => "#" + x)));
+
+                string memoFirstLine = entry.Memo.Split('\n')[0].Trim();
+
+                if (memoFirstLine.Length > 0)
+                    parts.Add(memoFirstLine);
+
+                MemoTagsText = String.Join(" • ", parts);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("GameExplorerViewModel::LoadMemoTags", $"Failed to read the memo for place {PlaceId}");
+                App.Logger.WriteException("GameExplorerViewModel::LoadMemoTags", ex);
+            }
+        }
+
         /// <summary>
         /// Server type of the last session (history rows only). Shown
         /// in the subtitle for private/reserved servers so a rejoin
@@ -105,11 +147,22 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (LastServerType is ServerType serverType && serverType != ServerType.Public)
                     parts.Add(serverType.ToTranslatedString());
 
+                if (IsHistory && PlayCount > 0)
+                    parts.Add(String.Format(Strings.Menu_GameExplorer_Recent_PlayStats, PlayCount, FormatDuration(TotalPlayTime)));
+
                 if (parts.Count == 0)
                     parts.Add(PlaceIdText);
 
                 return String.Join(" • ", parts);
             }
+        }
+
+        internal static string FormatDuration(TimeSpan duration)
+        {
+            if (duration.TotalHours >= 1)
+                return String.Format(Strings.Menu_GameExplorer_Recent_DurationHours, (int)duration.TotalHours, duration.Minutes);
+
+            return String.Format(Strings.Menu_GameExplorer_Recent_DurationMinutes, Math.Max(1, (int)Math.Ceiling(duration.TotalMinutes)));
         }
 
         private ImageSource? _iconImage;
@@ -138,6 +191,7 @@ namespace Seastrap.UI.ViewModels.Settings
             PlayerCount = game.PlayerCount;
             _name = game.Name;
             UniverseId = game.UniverseId;
+            LoadMemoTags();
         }
 
         public GameExplorerGameEntryViewModel(ActivityHistoryEntry entry, string? knownName)
@@ -155,6 +209,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
             _name = knownName ?? string.Empty;
             UniverseId = entry.UniverseId;
+            LoadMemoTags();
         }
 
         private async Task LoadIconAsync()
@@ -185,14 +240,44 @@ namespace Seastrap.UI.ViewModels.Settings
     {
         public DiscoveryServerInstance Server { get; }
 
-        /// <summary>1-based position in the list, for the row title.</summary>
-        public int Index { get; }
+        private int _index;
+
+        /// <summary>1-based position in the displayed list, for the row
+        /// title. Renumbered when sorting/filtering reorders rows.</summary>
+        public int Index
+        {
+            get => _index;
+            set
+            {
+                _index = value;
+                OnPropertyChanged(nameof(Index));
+                OnPropertyChanged(nameof(TitleText));
+            }
+        }
 
         public string TitleText => String.Format(Strings.Menu_GameExplorer_Servers_ServerTitle, Index);
 
         public bool IsFull => Server.Playing >= Server.MaxPlayers;
 
         public bool IsJoinable => !IsFull;
+
+        /// <summary>Wait-for-a-slot button (item 33): only a full
+        /// server needs waiting; a joinable one joins directly.</summary>
+        public Visibility WaitVisibility => IsFull ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>
+        /// Region of this server when Tide knows it (item 32): only
+        /// servers the user has joined before can have one, because
+        /// the public server list exposes neither IP nor region.
+        /// Null means unknown, which is the common case.
+        /// </summary>
+        public string? KnownRegion { get; }
+
+        public GameExplorerServerEntryViewModel(DiscoveryServerInstance server, int index, string? knownRegion)
+            : this(server, index)
+        {
+            KnownRegion = knownRegion;
+        }
 
         /// <summary>
         /// Players, FPS and ping on one line. Ping is omitted when the
@@ -211,6 +296,9 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (Server.Ping is int ping)
                     parts.Add(String.Format(Strings.Menu_GameExplorer_Servers_Ping, ping));
 
+                if (!String.IsNullOrEmpty(KnownRegion))
+                    parts.Add(String.Format(Strings.Menu_GameExplorer_Servers_RegionKnown, KnownRegion));
+
                 if (IsFull)
                     parts.Add(Strings.Menu_GameExplorer_Servers_Full);
 
@@ -221,8 +309,41 @@ namespace Seastrap.UI.ViewModels.Settings
         public GameExplorerServerEntryViewModel(DiscoveryServerInstance server, int index)
         {
             Server = server;
-            Index = index;
+            _index = index;
         }
+    }
+
+    /// <summary>One saved search condition row (item 40).</summary>
+    public class GameExplorerSavedSearchEntryViewModel
+    {
+        public string Query { get; }
+
+        public GameExplorerSavedSearchEntryViewModel(string query)
+        {
+            Query = query;
+        }
+    }
+
+    /// <summary>Recent-games sort modes (item 37), persisted by name.</summary>
+    public enum RecentGamesSortMode
+    {
+        LastPlayed,
+        Name,
+        PlayTime,
+        PlayCount
+    }
+
+    /// <summary>
+    /// Server-browser sort modes (item 31). Ping is the value Roblox
+    /// itself reports per server in the list response; Tide cannot
+    /// measure a listed server directly because the list exposes no
+    /// address to measure against.
+    /// </summary>
+    public enum ServerBrowserSortMode
+    {
+        MostPlayers,
+        FewestPlayers,
+        LowestPing
     }
 
     public class GameExplorerViewModel : NotifyPropertyChangedViewModel
@@ -240,6 +361,10 @@ namespace Seastrap.UI.ViewModels.Settings
         public ObservableCollection<GameExplorerGameEntryViewModel> RecentGames { get; } = new();
 
         public ObservableCollection<GameExplorerServerEntryViewModel> Servers { get; } = new();
+
+        public ObservableCollection<GameExplorerSavedSearchEntryViewModel> SavedSearches { get; } = new();
+
+        public Visibility SavedSearchesVisibility => SavedSearches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         public ICommand SearchCommand { get; }
 
@@ -267,6 +392,18 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand CreateShortcutCommand { get; }
 
+        public ICommand SaveSearchCommand { get; }
+
+        public ICommand ApplySavedSearchCommand { get; }
+
+        public ICommand DeleteSavedSearchCommand { get; }
+
+        public ICommand ToggleRecentSortCommand { get; }
+
+        public ICommand WaitForSlotCommand { get; }
+
+        public ICommand CancelWaitCommand { get; }
+
         public GameExplorerViewModel()
         {
             SearchCommand = new RelayCommand(Search);
@@ -282,6 +419,21 @@ namespace Seastrap.UI.ViewModels.Settings
             CloseServersCommand = new RelayCommand(CloseServers);
             JoinServerCommand = new RelayCommand<GameExplorerServerEntryViewModel>(entry => _ = JoinServerAsync(entry));
             CreateShortcutCommand = new RelayCommand<GameExplorerGameEntryViewModel>(CreateDesktopShortcut);
+            SaveSearchCommand = new RelayCommand(SaveCurrentSearch);
+            ApplySavedSearchCommand = new RelayCommand<GameExplorerSavedSearchEntryViewModel>(ApplySavedSearch);
+            DeleteSavedSearchCommand = new RelayCommand<GameExplorerSavedSearchEntryViewModel>(DeleteSavedSearch);
+            ToggleRecentSortCommand = new RelayCommand(ToggleRecentSort);
+            WaitForSlotCommand = new RelayCommand<GameExplorerServerEntryViewModel>(entry => _ = WaitForSlotAsync(entry));
+            CancelWaitCommand = new RelayCommand(CancelWait);
+
+            // restore the persisted sort choices (item 37)
+            if (Enum.TryParse(GameInsightsStore.RecentSort, out RecentGamesSortMode recentSort))
+                _recentSortMode = recentSort;
+
+            if (Enum.TryParse(GameInsightsStore.ServerSort, out ServerBrowserSortMode serverSort))
+                _serverSortMode = serverSort;
+
+            ReloadSavedSearches();
 
             _ = LoadHistoryAsync();
         }
@@ -295,6 +447,7 @@ namespace Seastrap.UI.ViewModels.Settings
             _searchCancellation?.Cancel();
             _historyCancellation?.Cancel();
             _serversCancellation?.Cancel();
+            CancelWait();
         }
 
         #region Joining
@@ -582,6 +735,12 @@ namespace Seastrap.UI.ViewModels.Settings
                 _searchPagesLoaded++;
                 _nextSearchPageToken = page.NextPageToken;
 
+                // feed the concurrent-player history (item 38) in one
+                // batched write; the store throttles repeats itself
+                GameInsightsStore.RecordSnapshots(page.Games
+                    .Where(x => x.PlayerCount is not null)
+                    .Select(x => (x.PlaceId, x.PlayerCount!.Value)));
+
                 foreach (var game in page.Games)
                 {
                     // omni-search can repeat a game on later pages
@@ -622,9 +781,113 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
+        #region Saved searches (40)
+
+        private void ReloadSavedSearches()
+        {
+            SavedSearches.Clear();
+
+            foreach (var saved in GameInsightsStore.GetSavedSearches())
+                SavedSearches.Add(new GameExplorerSavedSearchEntryViewModel(saved.Query));
+
+            OnPropertyChanged(nameof(SavedSearchesVisibility));
+        }
+
+        private void SaveCurrentSearch()
+        {
+            string query = SearchQuery.Trim();
+
+            if (String.IsNullOrEmpty(query))
+            {
+                SearchStatusText = Strings.Menu_GameExplorer_Search_EnterQuery;
+                return;
+            }
+
+            if (GameInsightsStore.AddSavedSearch(query))
+            {
+                ReloadSavedSearches();
+                SearchStatusText = Strings.Menu_GameExplorer_SavedSearches_Saved;
+            }
+        }
+
+        private void ApplySavedSearch(GameExplorerSavedSearchEntryViewModel? entry)
+        {
+            if (entry is null)
+                return;
+
+            SearchQuery = entry.Query;
+            Search();
+        }
+
+        private void DeleteSavedSearch(GameExplorerSavedSearchEntryViewModel? entry)
+        {
+            if (entry is null)
+                return;
+
+            GameInsightsStore.RemoveSavedSearch(entry.Query);
+            ReloadSavedSearches();
+        }
+
+        #endregion
+
         #endregion
 
         #region Recently played
+
+        private RecentGamesSortMode _recentSortMode = RecentGamesSortMode.LastPlayed;
+
+        public string RecentSortText => _recentSortMode switch
+        {
+            RecentGamesSortMode.Name => Strings.Menu_GameExplorer_Recent_SortName,
+            RecentGamesSortMode.PlayTime => Strings.Menu_GameExplorer_Recent_SortPlayTime,
+            RecentGamesSortMode.PlayCount => Strings.Menu_GameExplorer_Recent_SortPlayCount,
+            _ => Strings.Menu_GameExplorer_Recent_SortLastPlayed
+        };
+
+        private void ToggleRecentSort()
+        {
+            _recentSortMode = _recentSortMode switch
+            {
+                RecentGamesSortMode.LastPlayed => RecentGamesSortMode.Name,
+                RecentGamesSortMode.Name => RecentGamesSortMode.PlayTime,
+                RecentGamesSortMode.PlayTime => RecentGamesSortMode.PlayCount,
+                _ => RecentGamesSortMode.LastPlayed
+            };
+
+            // persisted so the choice survives restarts (item 37)
+            GameInsightsStore.RecentSort = _recentSortMode.ToString();
+            OnPropertyChanged(nameof(RecentSortText));
+            ApplyRecentSort();
+        }
+
+        private void ApplyRecentSort()
+        {
+            if (RecentGames.Count < 2)
+                return;
+
+            var sorted = _recentSortMode switch
+            {
+                RecentGamesSortMode.Name => RecentGames
+                    .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList(),
+                RecentGamesSortMode.PlayTime => RecentGames
+                    .OrderByDescending(x => x.TotalPlayTime)
+                    .ThenByDescending(x => x.LastPlayed)
+                    .ToList(),
+                RecentGamesSortMode.PlayCount => RecentGames
+                    .OrderByDescending(x => x.PlayCount)
+                    .ThenByDescending(x => x.LastPlayed)
+                    .ToList(),
+                _ => RecentGames
+                    .OrderByDescending(x => x.LastPlayed)
+                    .ToList()
+            };
+
+            RecentGames.Clear();
+
+            foreach (var row in sorted)
+                RecentGames.Add(row);
+        }
 
         private bool _isLoadingHistory;
 
@@ -684,12 +947,19 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (generation != _historyGeneration)
                     return;
 
-                // one row per game, most recently played first
+                // one row per game, most recently played first, with
+                // session count and total play time aggregated for the
+                // sort modes (item 37)
                 var recent = entries
                     .Where(x => x is not null && x.PlaceId > 0)
-                    .OrderByDescending(x => x.TimeJoined)
                     .GroupBy(x => x.PlaceId)
-                    .Select(g => g.First())
+                    .Select(g => new
+                    {
+                        Latest = g.OrderByDescending(x => x.TimeJoined).First(),
+                        PlayCount = g.Count(),
+                        TotalPlayTime = TimeSpan.FromTicks(g.Sum(x => x.Duration.Ticks))
+                    })
+                    .OrderByDescending(x => x.Latest.TimeJoined)
                     .Take(MaxRecentGames)
                     .ToList();
 
@@ -715,9 +985,15 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 foreach (var entry in recent)
                 {
-                    favoriteNames.TryGetValue(entry.PlaceId, out string? knownName);
-                    RecentGames.Add(new GameExplorerGameEntryViewModel(entry, knownName));
+                    favoriteNames.TryGetValue(entry.Latest.PlaceId, out string? knownName);
+                    RecentGames.Add(new GameExplorerGameEntryViewModel(entry.Latest, knownName)
+                    {
+                        PlayCount = entry.PlayCount,
+                        TotalPlayTime = entry.TotalPlayTime
+                    });
                 }
+
+                ApplyRecentSort();
 
                 HistoryStatusText = RecentGames.Count == 0
                     ? Strings.Menu_GameExplorer_Recent_Empty
@@ -750,6 +1026,10 @@ namespace Seastrap.UI.ViewModels.Settings
                     if (detail.UniverseId > 0)
                         row.UniverseId = detail.UniverseId;
                 }
+
+                // names may have changed under the name sort
+                if (_recentSortMode == RecentGamesSortMode.Name)
+                    ApplyRecentSort();
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -807,11 +1087,80 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility ServersSectionVisibility => _selectedPlaceId > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        private bool _serverSortDescending = true;
+        private ServerBrowserSortMode _serverSortMode = ServerBrowserSortMode.MostPlayers;
 
-        public string ServerSortText => _serverSortDescending
-            ? Strings.Menu_GameExplorer_Servers_SortMostPlayers
-            : Strings.Menu_GameExplorer_Servers_SortFewestPlayers;
+        public string ServerSortText => _serverSortMode switch
+        {
+            ServerBrowserSortMode.FewestPlayers => Strings.Menu_GameExplorer_Servers_SortFewestPlayers,
+            ServerBrowserSortMode.LowestPing => Strings.Menu_GameExplorer_Servers_SortLowestPing,
+            _ => Strings.Menu_GameExplorer_Servers_SortMostPlayers
+        };
+
+        // every loaded server, before region filtering / ping sorting;
+        // Servers is the displayed projection of this list
+        private readonly List<GameExplorerServerEntryViewModel> _allServers = new();
+
+        private string _regionFilterQuery = string.Empty;
+
+        /// <summary>
+        /// Region filter (item 32). Matches only servers whose region
+        /// Tide actually knows (joined before); unknown-region servers
+        /// are hidden while a filter is typed, which the note under
+        /// the box states plainly.
+        /// </summary>
+        public string RegionFilterQuery
+        {
+            get => _regionFilterQuery;
+            set
+            {
+                _regionFilterQuery = value ?? string.Empty;
+                OnPropertyChanged(nameof(RegionFilterQuery));
+                RebuildServerList();
+            }
+        }
+
+        private void RebuildServerList(bool forceStatus = false)
+        {
+            string filter = _regionFilterQuery.Trim();
+
+            IEnumerable<GameExplorerServerEntryViewModel> rows = _allServers;
+
+            if (filter.Length > 0)
+            {
+                rows = rows.Where(x => x.KnownRegion is not null
+                    && x.KnownRegion.Contains(filter, StringComparison.CurrentCultureIgnoreCase));
+            }
+
+            // ping ordering is client-side over the loaded pages: the
+            // API sorts by player count only. Servers that did not
+            // report a ping go last instead of pretending to be fast.
+            if (_serverSortMode == ServerBrowserSortMode.LowestPing)
+            {
+                rows = rows
+                    .OrderBy(x => x.Server.Ping is null)
+                    .ThenBy(x => x.Server.Ping ?? Int32.MaxValue)
+                    .ThenByDescending(x => x.Server.Playing);
+            }
+
+            var list = rows.ToList();
+
+            Servers.Clear();
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                list[i].Index = i + 1;
+                Servers.Add(list[i]);
+            }
+
+            if (_selectedPlaceId > 0 && (forceStatus || (!IsLoadingServers && !IsLoadingMoreServers)))
+            {
+                ServerStatusText = _allServers.Count == 0
+                    ? Strings.Menu_GameExplorer_Servers_Empty
+                    : filter.Length > 0
+                        ? String.Format(Strings.Menu_GameExplorer_Servers_FilteredCount, Servers.Count, _allServers.Count)
+                        : string.Empty;
+            }
+        }
 
         private bool _isLoadingServers;
 
@@ -885,6 +1234,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (entry is null)
                 return;
 
+            CancelWait();
+            WaitStatusText = string.Empty;
             _selectedPlaceId = entry.PlaceId;
             SelectedGameName = entry.Name;
             SelectedGamePlaceIdText = entry.PlaceIdText;
@@ -901,7 +1252,9 @@ namespace Seastrap.UI.ViewModels.Settings
             _selectedPlaceId = 0;
             SelectedGameName = string.Empty;
             SelectedGamePlaceIdText = string.Empty;
+            CancelWait();
             Servers.Clear();
+            _allServers.Clear();
             _shownServerIds.Clear();
             _nextServerCursor = null;
             SetHasMoreServers(false);
@@ -917,7 +1270,14 @@ namespace Seastrap.UI.ViewModels.Settings
             if (_selectedPlaceId <= 0)
                 return;
 
-            _serverSortDescending = !_serverSortDescending;
+            _serverSortMode = _serverSortMode switch
+            {
+                ServerBrowserSortMode.MostPlayers => ServerBrowserSortMode.FewestPlayers,
+                ServerBrowserSortMode.FewestPlayers => ServerBrowserSortMode.LowestPing,
+                _ => ServerBrowserSortMode.MostPlayers
+            };
+
+            GameInsightsStore.ServerSort = _serverSortMode.ToString();
             OnPropertyChanged(nameof(ServerSortText));
 
             _ = LoadServersAsync(firstPage: true);
@@ -961,7 +1321,7 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 var page = await GameDiscoveryService.GetServersAsync(
                     placeId,
-                    _serverSortDescending,
+                    _serverSortMode != ServerBrowserSortMode.FewestPlayers,
                     firstPage ? null : _nextServerCursor,
                     cancellationToken);
 
@@ -972,7 +1332,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 {
                     // only replace the visible list once the new page
                     // is in hand, so refresh never blanks the section
-                    Servers.Clear();
+                    _allServers.Clear();
                     _shownServerIds.Clear();
                 }
 
@@ -983,14 +1343,19 @@ namespace Seastrap.UI.ViewModels.Settings
                 {
                     // servers can repeat across pages as players move
                     if (_shownServerIds.Add(server.Id))
-                        Servers.Add(new GameExplorerServerEntryViewModel(server, Servers.Count + 1));
+                    {
+                        _allServers.Add(new GameExplorerServerEntryViewModel(
+                            server,
+                            _allServers.Count + 1,
+                            GameInsightsStore.GetKnownRegion(server.Id)));
+                    }
                 }
 
                 SetHasMoreServers(!String.IsNullOrEmpty(_nextServerCursor) && _serverPagesLoaded < MaxServerPages);
 
-                ServerStatusText = Servers.Count == 0
-                    ? Strings.Menu_GameExplorer_Servers_Empty
-                    : string.Empty;
+                // the loading flags clear in finally, after this;
+                // force the status line to its post-load text now
+                RebuildServerList(forceStatus: true);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -1016,6 +1381,148 @@ namespace Seastrap.UI.ViewModels.Settings
                 }
             }
         }
+
+        #region Wait for a slot (33)
+
+        // poll cadence and caps: one server-list request every 20s,
+        // at most 30 polls (~10 minutes), so waiting never turns into
+        // hammering the public API
+        private static readonly TimeSpan WaitPollInterval = TimeSpan.FromSeconds(20);
+        private const int MaxWaitPolls = 30;
+        private const int MaxWaitPagesPerPoll = 3;
+        private const int MaxWaitMisses = 3;
+
+        private CancellationTokenSource? _waitCancellation;
+
+        private string _waitStatusText = string.Empty;
+
+        public string WaitStatusText
+        {
+            get => _waitStatusText;
+            private set
+            {
+                _waitStatusText = value;
+                OnPropertyChanged(nameof(WaitStatusText));
+                OnPropertyChanged(nameof(WaitStatusVisibility));
+            }
+        }
+
+        public Visibility WaitStatusVisibility => String.IsNullOrEmpty(WaitStatusText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public Visibility CancelWaitVisibility => _waitCancellation is null ? Visibility.Collapsed : Visibility.Visible;
+
+        private void CancelWait()
+        {
+            if (_waitCancellation is null)
+                return;
+
+            // not disposed: the waiting loop may still be observing
+            // the token, and disposing under it can fault the delay
+            _waitCancellation.Cancel();
+            _waitCancellation = null;
+            OnPropertyChanged(nameof(CancelWaitVisibility));
+        }
+
+        /// <summary>
+        /// Watch a full server and join automatically as soon as a
+        /// slot opens (item 33). The instance is looked up in the
+        /// first pages of the server list; if it cannot be found
+        /// repeatedly it has closed (or filled beyond the scanned
+        /// pages) and waiting stops with that said plainly. A 429
+        /// pauses for the reported retry time instead of retrying
+        /// into the limit.
+        /// </summary>
+        private async Task WaitForSlotAsync(GameExplorerServerEntryViewModel? entry)
+        {
+            const string LOG_IDENT = "GameExplorerViewModel::WaitForSlot";
+
+            if (entry is null || _selectedPlaceId <= 0 || _waitCancellation is not null)
+                return;
+
+            long placeId = _selectedPlaceId;
+            string instanceId = entry.Server.Id;
+
+            _waitCancellation = new CancellationTokenSource();
+            CancellationToken cancellationToken = _waitCancellation.Token;
+            OnPropertyChanged(nameof(CancelWaitVisibility));
+
+            int misses = 0;
+
+            try
+            {
+                for (int poll = 1; poll <= MaxWaitPolls; poll++)
+                {
+                    WaitStatusText = String.Format(Strings.Menu_GameExplorer_Servers_Waiting, poll, MaxWaitPolls);
+
+                    DiscoveryServerInstance? found = null;
+                    string? cursor = null;
+
+                    try
+                    {
+                        for (int pageIndex = 0; pageIndex < MaxWaitPagesPerPoll; pageIndex++)
+                        {
+                            var page = await GameDiscoveryService.GetServersAsync(
+                                placeId, sortDescending: true, cursor, cancellationToken);
+
+                            found = page.Servers.FirstOrDefault(x =>
+                                String.Equals(x.Id, instanceId, StringComparison.OrdinalIgnoreCase));
+
+                            if (found is not null || String.IsNullOrEmpty(page.NextPageCursor))
+                                break;
+
+                            cursor = page.NextPageCursor;
+                        }
+                    }
+                    catch (GameDiscoveryException ex) when (ex.Kind == GameDiscoveryErrorKind.RateLimited)
+                    {
+                        int waitSeconds = Math.Clamp(ex.RetryAfterSeconds ?? 60, 5, 600);
+                        WaitStatusText = String.Format(Strings.Menu_GameExplorer_Servers_WaitRateLimited, waitSeconds);
+                        await Task.Delay(TimeSpan.FromSeconds(waitSeconds), cancellationToken);
+                        continue;
+                    }
+
+                    if (found is not null && found.Playing < found.MaxPlayers)
+                    {
+                        WaitStatusText = Strings.Menu_GameExplorer_Servers_WaitJoined;
+                        CancelWait();
+                        await TryJoinAsync(placeId, instanceId, LOG_IDENT);
+                        return;
+                    }
+
+                    misses = found is null ? misses + 1 : 0;
+
+                    if (misses >= MaxWaitMisses)
+                    {
+                        WaitStatusText = Strings.Menu_GameExplorer_Servers_WaitNotFound;
+                        return;
+                    }
+
+                    if (poll < MaxWaitPolls)
+                        await Task.Delay(WaitPollInterval, cancellationToken);
+                }
+
+                WaitStatusText = Strings.Menu_GameExplorer_Servers_WaitGaveUp;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                WaitStatusText = Strings.Menu_GameExplorer_Servers_WaitCancelled;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Waiting for a slot in place {placeId} failed");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                WaitStatusText = Strings.Menu_GameExplorer_Servers_WaitFailed;
+            }
+            finally
+            {
+                // CancelWait may already have run (slot found); only
+                // clear state that is still ours
+                if (_waitCancellation is not null && _waitCancellation.Token == cancellationToken)
+                    CancelWait();
+            }
+        }
+
+        #endregion
 
         #endregion
 

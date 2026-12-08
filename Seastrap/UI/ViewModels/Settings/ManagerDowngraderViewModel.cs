@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -13,6 +13,18 @@ namespace Seastrap.UI.ViewModels.Settings
     public class InstanceEntryViewModel : NotifyPropertyChangedViewModel
     {
         private bool _isSelected;
+        private bool _isBulkChecked;
+
+        /// <summary>Checked rows are what the bulk-launch button starts.</summary>
+        public bool IsBulkChecked
+        {
+            get => _isBulkChecked;
+            set
+            {
+                _isBulkChecked = value;
+                OnPropertyChanged(nameof(IsBulkChecked));
+            }
+        }
 
         public string Id { get; set; } = String.Empty;
 
@@ -83,6 +95,41 @@ namespace Seastrap.UI.ViewModels.Settings
         }
 
         public Visibility BadgeVisibility => String.IsNullOrEmpty(BadgeText) ? Visibility.Collapsed : Visibility.Visible;
+
+        private bool _isFavorite;
+        private string _memoText = String.Empty;
+
+        /// <summary>Favorite bookmark (item 13); notified so the row
+        /// button and badge update in place.</summary>
+        public bool IsFavorite
+        {
+            get => _isFavorite;
+            set
+            {
+                _isFavorite = value;
+                OnPropertyChanged(nameof(IsFavorite));
+                OnPropertyChanged(nameof(FavoriteButtonText));
+            }
+        }
+
+        public string FavoriteButtonText => IsFavorite
+            ? Strings.Menu_Manager_VersionExtras_Unfavorite
+            : Strings.Menu_Manager_VersionExtras_Favorite;
+
+        /// <summary>Per-version memo (item 19), shown under the row.</summary>
+        public string MemoText
+        {
+            get => _memoText;
+            set
+            {
+                _memoText = value ?? String.Empty;
+                OnPropertyChanged(nameof(MemoText));
+                OnPropertyChanged(nameof(MemoVisibility));
+            }
+        }
+
+        public Visibility MemoVisibility =>
+            String.IsNullOrEmpty(MemoText) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>
@@ -134,8 +181,17 @@ namespace Seastrap.UI.ViewModels.Settings
         private InstanceEntryViewModel? _selectedInstance;
         private string _currentVersionGuid = String.Empty;
         private string _defaultPinGuid = String.Empty;
+        private bool _favoritesOnly;
 
         public ObservableCollection<InstanceEntryViewModel> Instances { get; } = new();
+
+        /// <summary>
+        /// Instance launch extras section (account pinning,
+        /// export/import, diff, checklist, per-game auto-select,
+        /// history, presets, bulk launch, shortcuts), acting on
+        /// the selected instance.
+        /// </summary>
+        public ManagerInstanceLaunchViewModel LaunchExtras { get; }
 
         public ObservableCollection<DowngradeTargetEntryViewModel> Targets { get; } = new();
 
@@ -149,6 +205,9 @@ namespace Seastrap.UI.ViewModels.Settings
         public ManagerDowngraderViewModel(Action onStateChanged)
         {
             _onStateChanged = onStateChanged;
+            LaunchExtras = new ManagerInstanceLaunchViewModel(
+                status => StatusText = status,
+                RefreshLocal);
 
             // cached, not recreated per binding read: a fresh
             // AsyncRelayCommand each time loses its running state,
@@ -173,12 +232,19 @@ namespace Seastrap.UI.ViewModels.Settings
             CopyIntegrityReportCommand = new RelayCommand(CopyIntegrityReport);
             SaveIntegrityReportCommand = new RelayCommand(SaveIntegrityReport);
             RecheckInstalledCommand = new AsyncRelayCommand(RecheckInstalledAsync);
+            ToggleFavoriteCommand = new RelayCommand<DowngradeTargetEntryViewModel>(ToggleFavorite);
 
             // keep the filtered view in step however Targets is
             // rebuilt (reload, current/pin rows inserted, ...)
             Targets.CollectionChanged += (_, _) => ApplyTargetFilter();
 
             RefreshLocal();
+
+            // items 11-20 section; created after the first RefreshLocal
+            // so its lists start from the real current version/pin
+            Extras = new ManagerVersionExtrasViewModel(this);
+            RefreshExtrasBadges();
+
             RefreshVirusTotalKeyState();
             _ = RefreshTargetsAsync();
 
@@ -363,6 +429,22 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
+        /// <summary>Show only favorite-bookmarked versions (item 13).</summary>
+        public bool FavoritesOnly
+        {
+            get => _favoritesOnly;
+            set
+            {
+                _favoritesOnly = value;
+                OnPropertyChanged(nameof(FavoritesOnly));
+
+                if (value)
+                    IsVersionListExpanded = true;
+
+                ApplyTargetFilter();
+            }
+        }
+
         public bool IsVersionListExpanded
         {
             get => _isVersionListExpanded;
@@ -397,10 +479,14 @@ namespace Seastrap.UI.ViewModels.Settings
 
             foreach (var target in Targets)
             {
+                if (_favoritesOnly && !target.IsFavorite)
+                    continue;
+
                 if (query.Length == 0
                     || target.VersionGuid.Contains(query, StringComparison.OrdinalIgnoreCase)
                     || target.TitleText.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || target.DetailText.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    || target.DetailText.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || target.MemoText.Contains(query, StringComparison.OrdinalIgnoreCase))
                     FilteredTargets.Add(target);
             }
 
@@ -504,6 +590,18 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand BackToLatestCommand { get; }
 
+        public ICommand ToggleFavoriteCommand { get; }
+
+        /// <summary>Items 11-20 section view model.</summary>
+        public ManagerVersionExtrasViewModel Extras { get; private set; } = null!;
+
+        internal string CurrentVersionGuidInternal => _currentVersionGuid;
+
+        internal string ActivePinGuidInternal => ActivePinGuid;
+
+        /// <summary>Pin-expiry scope key: "default" or the instance id.</summary>
+        internal string PinScopeInternal => SelectedInstance?.Id ?? "default";
+
         /// <summary>
         /// Reloads instances, the current version and the default pin
         /// from disk. Called when the Manager page (re)loads; network
@@ -513,6 +611,12 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             try
             {
+                // item 18: an expired pin is cleared before anything
+                // reads it, so the page never shows a pin that should
+                // already be gone. Checked when the Manager opens /
+                // refreshes; there is no background daemon for this.
+                ApplyExpiredPinExpiries();
+
                 VersionDiskManager.ReloadDistributionStates();
                 _currentVersionGuid = App.PlayerState.Prop.VersionGuid ?? String.Empty;
 
@@ -552,6 +656,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 OnPropertyChanged(nameof(HasPin));
                 OnPropertyChanged(nameof(BackToLatestVisibility));
 
+                LaunchExtras.Refresh(Instances, SelectedInstance);
+
                 if (_targetsLoaded)
                     EnsureCurrentAndPinListed();
 
@@ -561,6 +667,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 // its real icon now; extraction is cached, so this
                 // stays cheap on repeated page loads
                 LoadTargetIcons(Targets.ToList(), setPlaceholder: false);
+                RefreshExtrasBadges();
+                Extras?.RefreshLocal();
             }
             catch (Exception ex)
             {
@@ -616,8 +724,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 _targetsLoaded = true;
                 EnsureCurrentAndPinListed();
+                RefreshExtrasBadges();
                 ApplyTargetFilter();
-                RefreshTargetBadges();
                 LoadTargetIcons(Targets.ToList(), setPlaceholder: true);
                 OnPropertyChanged(nameof(NoTargetsVisibility));
 
@@ -696,6 +804,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 if (ArchiveVersionService.IsCompletePlayerFolder(dir))
                     badges.Add(Strings.Menu_Manager_Downgrader_BadgeInstalled);
+
+                if (target.IsFavorite)
+                    badges.Add(Strings.Menu_Manager_VersionExtras_BadgeFavorite);
 
                 target.BadgeText = String.Join(" · ", badges);
             }
@@ -783,6 +894,14 @@ namespace Seastrap.UI.ViewModels.Settings
 
             SelectedInstance = entry;
             RefreshTargetBadges();
+            Extras?.RefreshLocal();
+            LaunchExtras.Refresh(Instances, SelectedInstance);
+
+            // selecting an instance with a pinned account switches
+            // the active account to it right away
+            if (entry is not null)
+                InstanceLaunchService.ApplyPinnedAccount(entry.Id);
+
             StatusText = entry is null
                 ? Strings.Menu_Manager_Instance_SelectedDefault
                 : String.Format(Strings.Menu_Manager_Instance_Selected, entry.Name);
@@ -936,6 +1055,7 @@ namespace Seastrap.UI.ViewModels.Settings
                     return;
                 }
 
+                InstanceLaunchService.CopyExtras(entry.Id, copy.Id);
                 RefreshLocal();
 
                 // SelectInstance refuses while busy
@@ -982,6 +1102,7 @@ namespace Seastrap.UI.ViewModels.Settings
                     return;
                 }
 
+                InstanceLaunchService.RemoveInstanceData(entry.Id);
                 RefreshLocal();
                 StatusText = String.Format(Strings.Menu_Manager_Instance_Deleted, entry.Name);
             }
@@ -1099,6 +1220,12 @@ namespace Seastrap.UI.ViewModels.Settings
 
             if (Frontend.ShowMessageBox(confirm, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;
+
+            // item 14: keep the version being switched away from
+            // recoverable (recorded + cleanup-protected) when enabled
+            VersionDiskManager.ReloadDistributionStates();
+            _currentVersionGuid = App.PlayerState.Prop.VersionGuid ?? String.Empty;
+            VersionExtrasService.AutoArchiveBeforeSwitch(_currentVersionGuid);
 
             IsBusy = true;
             SetLastIntegrityReport(null, null);
@@ -1737,6 +1864,10 @@ namespace Seastrap.UI.ViewModels.Settings
             if (Frontend.ShowMessageBox(confirm, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;
 
+            VersionDiskManager.ReloadDistributionStates();
+            _currentVersionGuid = App.PlayerState.Prop.VersionGuid ?? String.Empty;
+            VersionExtrasService.AutoArchiveBeforeSwitch(_currentVersionGuid);
+
             IsBusy = true;
 
             try
@@ -1780,6 +1911,118 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 IsBusy = false;
             }
+        }
+
+        private void ToggleFavorite(DowngradeTargetEntryViewModel? entry)
+        {
+            if (entry is null)
+                return;
+
+            bool? nowFavorite = VersionExtrasService.ToggleFavorite(entry.VersionGuid);
+
+            if (nowFavorite is null)
+            {
+                Frontend.ShowMessageBox(
+                    Strings.Menu_Manager_VersionExtras_Failed, MessageBoxImage.Error);
+                return;
+            }
+
+            entry.IsFavorite = nowFavorite.Value;
+            RefreshTargetBadges();
+            ApplyTargetFilter();
+            StatusText = nowFavorite.Value
+                ? String.Format(Strings.Menu_Manager_VersionExtras_Favorited, entry.VersionGuid)
+                : String.Format(Strings.Menu_Manager_VersionExtras_Unfavorited, entry.VersionGuid);
+        }
+
+        /// <summary>Syncs favorite/memo state onto the rows (items 13/19).</summary>
+        public void RefreshExtrasBadges()
+        {
+            try
+            {
+                var favorites = VersionExtrasService.GetFavorites();
+                var memos = VersionExtrasService.GetMemos();
+
+                foreach (var target in Targets)
+                {
+                    target.IsFavorite = favorites.Contains(target.VersionGuid);
+                    target.MemoText = memos.TryGetValue(target.VersionGuid, out string? memo)
+                        ? memo
+                        : String.Empty;
+                }
+
+                RefreshTargetBadges();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to refresh favorite/memo badges");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        /// <summary>
+        /// Item 18: clears pins whose expiry has passed. The expiry is
+        /// dropped whether or not clearing succeeded on the first try
+        /// only when the pin is actually gone; a failed clear keeps the
+        /// expiry so the next refresh retries instead of forgetting.
+        /// </summary>
+        private void ApplyExpiredPinExpiries()
+        {
+            try
+            {
+                var expired = VersionExtrasService.GetExpiredPinExpiries(scope =>
+                {
+                    if (String.Equals(scope, "default", StringComparison.OrdinalIgnoreCase))
+                    {
+                        VersionDiskManager.ReloadDistributionStates();
+                        return App.PlayerState.Prop.PinnedVersionGuid ?? String.Empty;
+                    }
+
+                    var instance = InstanceManager.LoadAll().FirstOrDefault(x =>
+                        String.Equals(x.Id, scope, StringComparison.OrdinalIgnoreCase));
+                    return instance?.PinnedVersionGuid ?? String.Empty;
+                });
+
+                foreach (var entry in expired)
+                {
+                    if (SetPinForScope(entry.Scope, String.Empty))
+                    {
+                        VersionExtrasService.SetPinExpiry(entry.Scope, null, null);
+                        App.Logger.WriteLine(LOG_IDENT,
+                            $"Pin for {entry.Scope} expired ({entry.VersionGuid}); pin cleared");
+                        StatusText = String.Format(
+                            Strings.Menu_Manager_VersionExtras_PinExpired, entry.VersionGuid);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Pin expiry check failed");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        private bool SetPinForScope(string scope, string versionGuid)
+        {
+            if (!String.Equals(scope, "default", StringComparison.OrdinalIgnoreCase))
+                return InstanceManager.SetPin(scope, versionGuid);
+
+            // same lock/reload discipline as SetActivePin below, for
+            // the default scope even while an instance is selected
+            // (an expired default pin must clear either way)
+            using var ipl = new InterProcessLock("DistributionState-PlayerState", TimeSpan.FromSeconds(10));
+
+            if (!ipl.IsAcquired)
+                return false;
+
+            VersionDiskManager.ReloadDistributionStates();
+
+            if (App.PlayerState.LoadFailed && !App.PlayerState.RecoveredFromBackup)
+                return false;
+
+            App.PlayerState.Prop.PinnedVersionGuid = versionGuid;
+            App.PlayerState.Save();
+            return App.PlayerState.LastSaveSucceeded;
         }
 
         private bool SetActivePin(string versionGuid)

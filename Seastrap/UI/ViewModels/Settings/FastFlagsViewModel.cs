@@ -291,6 +291,147 @@ namespace Seastrap.UI.ViewModels.Settings
 
         #endregion
 
+        #region Catalog, share codes, history (items 41-43)
+
+        private string _catalogFilter = String.Empty;
+
+        public string CatalogFilter
+        {
+            get => _catalogFilter;
+            set
+            {
+                _catalogFilter = value;
+                OnPropertyChanged(nameof(CatalogFilter));
+                OnPropertyChanged(nameof(CatalogEntries));
+                OnPropertyChanged(nameof(CatalogEmptyVisibility));
+            }
+        }
+
+        public List<string> CatalogEntries => FastFlagCatalog
+            .DescribeCurrent(App.FastFlags.Prop, _catalogFilter)
+            .Select(row => $"{row.Entry.Name} = {row.Value}  [{row.Entry.DangerText}]\n{row.Entry.Description}")
+            .ToList();
+
+        public Visibility CatalogEmptyVisibility
+            => CatalogEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        private string _shareCodeInput = String.Empty;
+
+        public string ShareCodeInput
+        {
+            get => _shareCodeInput;
+            set
+            {
+                _shareCodeInput = value;
+                OnPropertyChanged(nameof(ShareCodeInput));
+            }
+        }
+
+        public ICommand CopyShareCodeCommand => new RelayCommand(CopyShareCode);
+        public ICommand ImportShareCodeCommand => new RelayCommand(ImportShareCode);
+
+        private void CopyShareCode()
+        {
+            string code = FastFlagShareCode.Encode(App.FastFlags.Prop);
+            ShareCodeInput = code;
+
+            try
+            {
+                Clipboard.SetText(code);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("FastFlagsViewModel::CopyShareCode", "Failed to copy the share code");
+                App.Logger.WriteException("FastFlagsViewModel::CopyShareCode", ex);
+                return;
+            }
+
+            Frontend.ShowMessageBox(Strings.Menu_FastFlags_ShareCode_Copied, MessageBoxImage.Information);
+        }
+
+        private void ImportShareCode()
+        {
+            string? json = FastFlagShareCode.TryDecode(_shareCodeInput);
+
+            if (json is null)
+            {
+                Frontend.ShowMessageBox(Strings.Menu_FastFlags_ShareCode_Invalid, MessageBoxImage.Error);
+                return;
+            }
+
+            // decoded JSON goes through the exact same validated import
+            // path as a file/clipboard import
+            ImportFlagsFromJson(json);
+        }
+
+        private List<FastFlagSnapshot> _historySnapshots = FastFlagHistory.Load();
+
+        public List<string> HistoryEntries => _historySnapshots
+            .Select(s => String.Format(
+                Strings.Menu_FastFlags_History_EntryLine,
+                s.SavedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture),
+                s.Flags.Count,
+                s.ChangedKeys.Count == 0 ? "-" : String.Join(", ", s.ChangedKeys.Take(6))))
+            .ToList();
+
+        public Visibility HistoryEmptyVisibility
+            => _historySnapshots.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public int SelectedHistoryIndex { get; set; } = -1;
+
+        public ICommand RefreshHistoryCommand => new RelayCommand(RefreshHistory);
+        public ICommand RollbackHistoryCommand => new RelayCommand(RollbackHistory);
+        public ICommand ClearHistoryCommand => new RelayCommand(ClearHistory);
+
+        private void RefreshHistory()
+        {
+            _historySnapshots = FastFlagHistory.Load();
+            SelectedHistoryIndex = _historySnapshots.Count > 0 ? 0 : -1;
+            OnPropertyChanged(nameof(HistoryEntries));
+            OnPropertyChanged(nameof(HistoryEmptyVisibility));
+            OnPropertyChanged(nameof(SelectedHistoryIndex));
+            OnPropertyChanged(nameof(CatalogEntries));
+            OnPropertyChanged(nameof(CatalogEmptyVisibility));
+        }
+
+        private void RollbackHistory()
+        {
+            if (SelectedHistoryIndex < 0 || SelectedHistoryIndex >= _historySnapshots.Count)
+                return;
+
+            var snapshot = _historySnapshots[SelectedHistoryIndex];
+
+            var result = Frontend.ShowMessageBox(
+                String.Format(Strings.Menu_FastFlags_History_ConfirmRollback,
+                    snapshot.SavedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture),
+                    snapshot.Flags.Count),
+                MessageBoxImage.Question, MessageBoxButton.YesNo, MessageBoxResult.No);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            App.FastFlags.Prop = snapshot.Flags.ToDictionary(
+                pair => pair.Key, pair => (object)pair.Value);
+
+            Frontend.ShowMessageBox(Strings.Menu_FastFlags_History_RolledBack, MessageBoxImage.Information);
+            RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void ClearHistory()
+        {
+            var result = Frontend.ShowMessageBox(
+                Strings.Menu_FastFlags_History_ConfirmClear,
+                MessageBoxImage.Question, MessageBoxButton.YesNo, MessageBoxResult.No);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            FastFlagHistory.Clear();
+            RefreshHistory();
+        }
+
+        #endregion
+
         public bool ResetConfiguration
         {
             get => _preResetFlags is not null;

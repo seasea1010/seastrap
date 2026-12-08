@@ -262,6 +262,86 @@ namespace Seastrap.UI.ViewModels.Settings
         public ICommand ShowAvatar3DCommand
             => _showAvatar3DCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(() => SetAvatarDisplayMode(use3D: true));
 
+        private ICommand? _exportAvatarPngCommand;
+        private ICommand? _saveProfileCardCommand;
+
+        public ICommand ExportAvatarPngCommand
+            => _exportAvatarPngCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(() => _ = ExportAvatarPngAsync());
+
+        public ICommand SaveProfileCardCommand
+            => _saveProfileCardCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(() => _ = SaveProfileCardAsync());
+
+        private async Task ExportAvatarPngAsync()
+        {
+            if (_profile is null)
+                return;
+
+            try
+            {
+                // largest render first; the PNG keeps its transparent
+                // background (no flattening)
+                ImageSource? image = await RobloxRemoteImageCache.GetAvatarImageAsync(_profile.UserId, 720)
+                    ?? await RobloxRemoteImageCache.GetAvatarImageAsync(_profile.UserId, 420)
+                    ?? _avatarImage;
+
+                if (image is null)
+                {
+                    Frontend.ShowMessageBox(Strings.Menu_Profile_ExportAvatarFailed, MessageBoxImage.Error);
+                    return;
+                }
+
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    FileName = $"{_profile.Username}-avatar.png",
+                    Filter = "PNG|*.png"
+                };
+                if (dialog.ShowDialog() != true)
+                    return;
+
+                ProfileCardRenderer.SaveTransparentPng(image, dialog.FileName);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Profile_ExportAvatarDone, dialog.FileName),
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ProfileViewModel::ExportAvatarPng", "Failed to export the avatar PNG");
+                App.Logger.WriteException("ProfileViewModel::ExportAvatarPng", ex);
+                Frontend.ShowMessageBox(Strings.Menu_Profile_ExportAvatarFailed, MessageBoxImage.Error);
+            }
+        }
+
+        private async Task SaveProfileCardAsync()
+        {
+            if (_profile is null)
+                return;
+
+            try
+            {
+                ImageSource? image = _avatarImage
+                    ?? await RobloxRemoteImageCache.GetAvatarImageAsync(_profile.UserId, 420);
+
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    FileName = $"{_profile.Username}-profile-card.png",
+                    Filter = "PNG|*.png"
+                };
+                if (dialog.ShowDialog() != true)
+                    return;
+
+                ProfileCardRenderer.SaveProfileCardPng(_profile, image, dialog.FileName);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Profile_ProfileCardDone, dialog.FileName),
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ProfileViewModel::SaveProfileCard", "Failed to save the profile card");
+                App.Logger.WriteException("ProfileViewModel::SaveProfileCard", ex);
+                Frontend.ShowMessageBox(Strings.Menu_Profile_ProfileCardFailed, MessageBoxImage.Error);
+            }
+        }
+
         private bool _use3DAvatar = true;
         private bool _isLoading;
         private bool _hasProfile;

@@ -194,6 +194,26 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
+        public bool FriendProfileChangeNotificationsEnabled
+        {
+            get => App.Settings.Prop.FriendProfileChangeNotificationsEnabled;
+            set
+            {
+                App.Settings.Prop.FriendProfileChangeNotificationsEnabled = value;
+                FeatureIntegration.ConfigureNotifications();
+            }
+        }
+
+        public bool GroupNewsNotificationsEnabled
+        {
+            get => App.Settings.Prop.GroupNewsNotificationsEnabled;
+            set
+            {
+                App.Settings.Prop.GroupNewsNotificationsEnabled = value;
+                FeatureIntegration.ConfigureNotifications();
+            }
+        }
+
         public bool FavoriteGameNotificationsEnabled
         {
             get => App.Settings.Prop.FavoriteGameNotificationsEnabled;
