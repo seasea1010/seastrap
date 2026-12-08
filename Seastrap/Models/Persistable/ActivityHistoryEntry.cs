@@ -11,6 +11,14 @@
 
         public long UniverseId { get; set; } = 0;
 
+        /// <summary>
+        /// Roblox user id that played this session, as reported by the
+        /// watcher log. 0 for sessions recorded before this field existed
+        /// (or when the log did not carry it): those count as "unknown
+        /// account" in per-account playtime, never guessed.
+        /// </summary>
+        public long UserId { get; set; } = 0;
+
         private string _jobId = string.Empty;
 
         public string JobId
@@ -43,6 +51,7 @@
         {
             PlaceId = activity.PlaceId,
             UniverseId = activity.UniverseId,
+            UserId = activity.UserId,
             JobId = activity.JobId,
             AccessCode = activity.AccessCode,
             ServerType = activity.ServerType,
@@ -54,6 +63,7 @@
         {
             PlaceId = PlaceId,
             UniverseId = UniverseId,
+            UserId = UserId,
             JobId = JobId,
             AccessCode = AccessCode,
             ServerType = ServerType,

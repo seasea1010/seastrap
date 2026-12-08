@@ -50,12 +50,59 @@ namespace Seastrap.Models.Persistable
         /// navigation, in pin order (e.g. "games", "manager").
         /// </summary>
         public List<string> PinnedSettingsPages { get; set; } = new();
+        // settings-plus (items 71-80). None of these are secrets, so
+        // they travel with exports/backups/profiles like any other
+        // setting; search history and shortcut bindings deliberately
+        // live in SettingsUiState.json instead and never travel.
+        public bool SettingsBackupAutoEnabled { get; set; } = true;
+        public int SettingsBackupKeepCount { get; set; } = 10;
+        /// <summary>
+        /// User-chosen extra backup folder (item 74), e.g. a folder
+        /// a OneDrive / Google Drive desktop client syncs. Empty
+        /// means no extra destination. Import only accepts it when
+        /// the folder exists on this machine.
+        /// </summary>
+        public string SettingsBackupFolder { get; set; } = "";
+        /// <summary>
+        /// Navigation tag of the page the settings window opens on
+        /// (item 77), or "last" for the previously opened page.
+        /// </summary>
+        public string StartupSettingsPage { get; set; } = "integrations";
+        public int UiFontScalePercent { get; set; } = 100;
+        public bool UiHighContrast { get; set; } = false;
+
         /// <summary>
         /// Id of the selected Roblox instance (see InstanceManager), or
         /// empty for the default install. The selected instance's pinned
         /// version and Modifications folder apply to Player launches.
         /// </summary>
         public string SelectedInstanceId { get; set; } = "";
+
+        // version extras (items 14/17/20, see
+        // Utility/VersionExtrasService.cs)
+        /// <summary>Archive (record + cleanup-protect) the current
+        /// Player version before the downgrader switches versions.</summary>
+        public bool VersionAutoArchiveBeforeSwitch { get; set; } = false;
+        /// <summary>Run the old-version capacity rules when the
+        /// Manager opens.</summary>
+        public bool VersionCleanupEnabled { get; set; } = false;
+        /// <summary>Newest old versions the capacity rules always keep.</summary>
+        public int VersionCleanupKeepCount { get; set; } = 3;
+        /// <summary>Versions-folder size limit in GB; 0 = no limit.</summary>
+        public int VersionCleanupMaxGigabytes { get; set; } = 0;
+        /// <summary>Delete safe old versions older than this; 0 = off.</summary>
+        public int VersionCleanupMaxAgeDays { get; set; } = 0;
+        /// <summary>Balloon notification when Roblox publishes a new
+        /// version (checked when Tide opens).</summary>
+        public bool NewVersionNotificationsEnabled { get; set; } = true;
+
+        /// <summary>Tray-resident quick launch (item 97): when on, a
+        /// separate -tray process is started alongside settings.</summary>
+        public bool TrayResidentEnabled { get; set; } = false;
+
+        /// <summary>Ids of declarative plugins the user disabled
+        /// (item 95). Plugins not listed here are enabled.</summary>
+        public List<string> DisabledPluginIds { get; set; } = new();
 
         /// <summary>
         /// Fields a newer Tide wrote that this build does not know,
@@ -93,10 +140,21 @@ namespace Seastrap.Models.Persistable
         public bool FriendStartedPlayingNotificationsEnabled { get; set; } = false;
         public int FriendNotificationPollIntervalMinutes { get; set; } = 3;
         public bool FriendGameChangeNotificationsEnabled { get; set; } = false;
+        public bool FriendProfileChangeNotificationsEnabled { get; set; } = false;
+        public bool GroupNewsNotificationsEnabled { get; set; } = false;
         public bool FavoriteGameNotificationsEnabled { get; set; } = false;
         public bool FavoriteGameEventNotificationsEnabled { get; set; } = true;
         public bool FavoriteGamePlayingSpikeNotificationsEnabled { get; set; } = false;
         public int FavoriteGameNotificationPollIntervalMinutes { get; set; } = 30;
+        /// <summary>Notify when a new friend request arrives for the
+        /// active account (opt-in; polled only while an interactive Tide
+        /// process is alive).</summary>
+        public bool FriendRequestNotificationsEnabled { get; set; } = false;
+
+        // account switch hotkey (opt-in global hotkey cycling the active
+        // account; spec like "Ctrl+Alt+A", see AccountSwitchHotkeyService)
+        public bool AccountSwitchHotkeyEnabled { get; set; } = false;
+        public string AccountSwitchHotkey { get; set; } = "Ctrl+Alt+A";
 
         // Roblox-only audio session volume (opt-in desired level)
         public bool RobloxVolumeControlEnabled { get; set; } = false;
@@ -112,6 +170,12 @@ namespace Seastrap.Models.Persistable
 
         // mod preset configuration
         public bool UseDisableAppPatch { get; set; } = false;
+
+        // item 50: scheduled update checks for GitHub-installed mods
+        // and themes (badge only, never auto-install)
+        public bool ModThemeAutoUpdateEnabled { get; set; } = false;
+        public int ModThemeAutoUpdateIntervalHours { get; set; } = 24;
+        public DateTimeOffset? ModThemeAutoUpdateLastCheckUtc { get; set; } = null;
 
         /// <summary>
         /// Repair values a hand-edited or partially written Settings.json
@@ -185,7 +249,16 @@ namespace Seastrap.Models.Persistable
                     || SelectedCustomTheme.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
                 SelectedCustomTheme = null;
 
+            ModThemeAutoUpdateIntervalHours = Math.Clamp(ModThemeAutoUpdateIntervalHours, 1, 168);
+
+            AccountSwitchHotkey = (AccountSwitchHotkey ?? "").Trim();
+            if (AccountSwitchHotkey.Length > 40)
+                AccountSwitchHotkey = AccountSwitchHotkey[..40];
+
             FriendNotificationPollIntervalMinutes = Math.Clamp(FriendNotificationPollIntervalMinutes, 2, 15);
+            VersionCleanupKeepCount = Math.Clamp(VersionCleanupKeepCount, 0, 100);
+            VersionCleanupMaxGigabytes = Math.Clamp(VersionCleanupMaxGigabytes, 0, 10000);
+            VersionCleanupMaxAgeDays = Math.Clamp(VersionCleanupMaxAgeDays, 0, 3650);
             FavoriteGameNotificationPollIntervalMinutes = Math.Clamp(FavoriteGameNotificationPollIntervalMinutes, 15, 240);
 
             if (Double.IsNaN(RobloxVolumePercent) || Double.IsInfinity(RobloxVolumePercent))
@@ -194,6 +267,12 @@ namespace Seastrap.Models.Persistable
                 RobloxVolumePercent = Math.Clamp(RobloxVolumePercent, 0, 100);
 
             PinnedSettingsPages ??= new();
+
+            DisabledPluginIds = (DisabledPluginIds ?? new())
+                .Where(id => !String.IsNullOrWhiteSpace(id))
+                .Select(id => id.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
             // drop null/blank/duplicate pin tags, keeping pin order;
             // unknown tags are kept (a newer build may know them) and
@@ -216,6 +295,19 @@ namespace Seastrap.Models.Persistable
                 })
                 .Where(tag => seenPins.Add(tag))
                 .ToList();
+
+            SettingsBackupKeepCount = Math.Clamp(SettingsBackupKeepCount, 1, 50);
+            SettingsBackupFolder = (SettingsBackupFolder ?? "").Trim();
+            if (SettingsBackupFolder.Length > 1024)
+                SettingsBackupFolder = "";
+
+            StartupSettingsPage = (StartupSettingsPage ?? "").Trim().ToLowerInvariant();
+            if (StartupSettingsPage is not ("integrations" or "games" or "appearance"
+                    or "mods" or "fastflags" or "shortcuts" or "accounts" or "manager"
+                    or "bootstrapper" or "pcspecs" or "tide" or "last"))
+                StartupSettingsPage = "integrations";
+
+            UiFontScalePercent = Math.Clamp(UiFontScalePercent, 80, 150);
 
             CustomIntegrations ??= new();
 

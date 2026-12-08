@@ -43,6 +43,15 @@
         }
 
         public DateTime DateAdded { get; set; }
+
+        /// <summary>
+        /// When the stored cookie was last (re)added to Tide. Roblox does
+        /// not publish a cookie expiry, so this is only the basis for the
+        /// "saved N days ago" estimate on the accounts page. MinValue for
+        /// accounts saved before this field existed; callers fall back to
+        /// <see cref="DateAdded"/> then.
+        /// </summary>
+        public DateTime CookieUpdatedAt { get; set; }
     }
 
     public class AccountStore
