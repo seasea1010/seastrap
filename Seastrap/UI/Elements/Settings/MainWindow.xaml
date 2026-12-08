@@ -54,6 +54,17 @@
             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,12,8" Width="250">
                 <ui:TextBox x:Name="NavSearchBox" Icon="Search24" PlaceholderText="{x:Static resources:Strings.Menu_NavSearch_Placeholder}" TextChanged="NavSearchBox_TextChanged" KeyDown="NavSearchBox_KeyDown" />
                 <TextBlock x:Name="NavSearchNoResults" Margin="4,6,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Text="{x:Static resources:Strings.Menu_NavSearch_NoResults}" Visibility="Collapsed" />
+                <StackPanel x:Name="NavSearchHistoryPanel" Margin="0,6,0,0" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Text="{x:Static resources:Strings.Menu_Bloxstrap_SettingsPlus_SearchHistory_Title}" />
+                        <ui:Button Grid.Column="1" Padding="6,2" FontSize="12" Content="{x:Static resources:Strings.Menu_Bloxstrap_SettingsPlus_SearchHistory_Clear}" Click="NavSearchHistoryClear_Click" />
+                    </Grid>
+                    <WrapPanel x:Name="NavSearchHistoryChips" Margin="0,4,0,0" />
+                </StackPanel>
             </StackPanel>
 
             <!-- SelectedPageIndex stays -1: the code-behind navigates to
@@ -75,6 +86,8 @@
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Behaviour_Title}" PageType="{x:Type pages:BehaviourPage}" Icon="PlaySettings20" Tag="bootstrapper" />
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Integrations_Title}" PageType="{x:Type pages:IntegrationsPage}" Icon="Add28" Tag="integrations" />
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_PcSpecs_Title}" PageType="{x:Type pages:PcSpecsPage}" Icon="WindowWrench24" Tag="pcspecs" />
+                    <ui:NavigationItem Content="{x:Static resources:Strings.Platform_Title}" PageType="{x:Type pages:PlatformPage}" Icon="Info20" Tag="platform" />
+                    <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Diagnostics_Title}" PageType="{x:Type pages:DiagnosticsPage}" Icon="WindowWrench24" Tag="diagnostics" />
 
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_FastFlagEditor_Title}" PageType="{x:Type pages:FastFlagEditorPage}" Tag="fastflageditor" Visibility="Collapsed" />
                 </ui:NavigationFluent.Items>

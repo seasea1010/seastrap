@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 using Wpf.Ui.Controls;
 using Wpf.Ui.Controls.Interfaces;
@@ -19,6 +20,10 @@ namespace Seastrap.UI.Elements.Settings
     public partial class MainWindow : INavigationWindow
     {
         private Models.Persistable.WindowState _state => App.State.Prop.SettingsWindow;
+
+        /// <summary>Page to land on instead of integrations (set by
+        /// -notifications / tray quick launch before constructing).</summary>
+        public static Type? InitialPageType { get; set; }
 
         #region Navigation organization (search / pins)
 
@@ -43,8 +48,10 @@ namespace Seastrap.UI.Elements.Settings
             ["shortcuts"] = new[] { "Menu.Shortcuts.", "Common.Shortcuts" },
             ["manager"] = new[] { "Menu.Manager." },
             ["pcspecs"] = new[] { "Menu.PcSpecs." },
+            ["diagnostics"] = new[] { "Menu.Diagnostics." },
             ["tide"] = new[] { "Menu.Bloxstrap." },
             ["about"] = new[] { "Menu.About." },
+            ["platform"] = new[] { "Platform.", "Cli.", "Tray.", "Help.", "Changelog." },
         };
 
         private readonly Dictionary<string, NavigationItem> _navItemsByTag = new();
@@ -68,6 +75,7 @@ namespace Seastrap.UI.Elements.Settings
             App.Logger.WriteLine("MainWindow", "Initializing settings window");
 
             InitializeNavigationOrganization();
+            InitializeSettingsPlus();
 
             if (showAlreadyRunningWarning)
                 ShowAlreadyRunningSnackbar();
@@ -102,10 +110,11 @@ namespace Seastrap.UI.Elements.Settings
             RebuildPinnedDuplicates();
             RefreshNavVisibility();
 
-            // Land on the integrations page: with SelectedPageIndex
-            // at -1 the navigation does not pick a page itself, and
-            // index 0 is the first flat/pinned item instead.
-            Loaded += (_, _) => RootNavigation.Navigate(typeof(IntegrationsPage));
+            // Land on the configured startup page (item 77): with
+            // SelectedPageIndex at -1 the navigation does not pick a
+            // page itself, and index 0 is the first flat/pinned item
+            // instead. Defaults to the integrations page.
+            Loaded += (_, _) => RootNavigation.Navigate(InitialPageType ?? StartupPageType());
         }
 
         /// <summary>
@@ -148,6 +157,11 @@ namespace Seastrap.UI.Elements.Settings
 
             NavSearchNoResults.Visibility =
                 searching && visibleCount == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            NavSearchHistoryPanel.Visibility =
+                !searching && SettingsUiStateService.SearchHistory.Count > 0
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
         }
 
         private void NavSearchBox_TextChanged(object sender, TextChangedEventArgs e) =>
@@ -164,6 +178,9 @@ namespace Seastrap.UI.Elements.Settings
 
             if (e.Key != Key.Enter)
                 return;
+
+            SettingsUiStateService.RecordSearch(NavSearchBox.Text);
+            RefreshSearchHistoryChips();
 
             // Jump to the first visible page in display order.
             foreach (var control in RootNavigation.Items.Concat(RootNavigation.Footer))
@@ -324,24 +341,12 @@ namespace Seastrap.UI.Elements.Settings
 
         public void LoadState()
         {
-            if (_state.Left > SystemParameters.VirtualScreenWidth)
-                _state.Left = 0;
-
-            if (_state.Top > SystemParameters.VirtualScreenHeight)
-                _state.Top = 0;
-
-            if (_state.Width > 0)
-                this.Width = _state.Width;
-
-            if (_state.Height > 0)
-                this.Height = _state.Height;
-
-            if (_state.Left > 0 && _state.Top > 0)
-            {
-                this.WindowStartupLocation = WindowStartupLocation.Manual;
-                this.Left = _state.Left;
-                this.Top = _state.Top;
-            }
+            // Placement memory (item 78): validated against the
+            // monitors that exist now, negative-coordinate monitors
+            // included, maximised state restored. With no usable
+            // saved placement the XAML size/centre-screen defaults
+            // stay in effect.
+            WindowPlacementHelper.Restore(this, _state);
         }
 
         private async void ShowAlreadyRunningSnackbar()
@@ -383,11 +388,8 @@ namespace Seastrap.UI.Elements.Settings
                     e.Cancel = true;
             }
 
-            _state.Width = this.Width;
-            _state.Height = this.Height;
-
-            _state.Top = this.Top;
-            _state.Left = this.Left;
+            _scheduleTimer?.Stop();
+            WindowPlacementHelper.Capture(this, _state);
 
             App.State.Save();
         }
@@ -413,5 +415,213 @@ namespace Seastrap.UI.Elements.Settings
             else
                 App.SoftTerminate();
         }
+
+        #region Settings-plus (items 71-80)
+
+        private DispatcherTimer? _scheduleTimer;
+
+        private void InitializeSettingsPlus()
+        {
+            AccessibilityHelper.ApplyContrast();
+            AccessibilityHelper.ApplyToWindow(this);
+
+            // generational backup on open (item 71, change-deduped)
+            SettingsBackupService.CreateAutoBackupIfEnabled();
+
+            // profile schedule catch-up (item 73), then once a
+            // minute while the window stays open
+            ApplyDueProfileSchedule();
+            _scheduleTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            _scheduleTimer.Tick += (_, _) => ApplyDueProfileSchedule();
+            _scheduleTimer.Start();
+
+            // last-page tracking for the "last page" startup option
+            RootFrame.Navigated += (_, e) =>
+            {
+                if (e.Content is null)
+                    return;
+
+                foreach (var pair in _navItemsByTag)
+                {
+                    if (pair.Value.PageType == e.Content.GetType())
+                    {
+                        SettingsUiStateService.RecordLastPage(pair.Key);
+                        break;
+                    }
+                }
+            };
+
+            // a search that ends in clicking a page also counts as
+            // a search worth remembering (item 75)
+            foreach (var item in _navItemsByTag.Values)
+            {
+                item.PreviewMouseLeftButtonDown += (_, _) =>
+                {
+                    if (!String.IsNullOrWhiteSpace(NavSearchBox.Text))
+                    {
+                        SettingsUiStateService.RecordSearch(NavSearchBox.Text);
+                        RefreshSearchHistoryChips();
+                    }
+                };
+            }
+
+            RefreshSearchHistoryChips();
+            RefreshNavVisibility();
+
+            // keyboard shortcuts (item 76). KeyDown (bubbling), not
+            // PreviewKeyDown: the shortcut-capture control handles
+            // its presses in PreviewKeyDown first, and a handled
+            // press never reaches this handler.
+            KeyDown += SettingsWindow_KeyDown;
+
+            // high-DPI / multi-monitor (item 79): keep the window
+            // reachable when its scaling factor changes
+            DpiChanged += (_, _) => WindowPlacementHelper.OnDpiChanged(this);
+        }
+
+        private void ApplyDueProfileSchedule()
+        {
+            try
+            {
+                string? applied = SettingsProfileService.ApplyDueSchedule();
+
+                if (applied is not null)
+                {
+                    FontHelper.ApplyToAllWindows();
+                    AccessibilityHelper.ApplyToAllWindows();
+                    Frontend.ShowMessageBox(
+                        string.Format(Strings.Menu_Bloxstrap_SettingsPlus_Schedule_AppliedNotice, applied),
+                        MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("MainWindow", "Profile schedule check failed");
+                App.Logger.WriteException("MainWindow", ex);
+            }
+        }
+
+        private Type StartupPageType()
+        {
+            string tag = App.Settings.Prop.StartupSettingsPage;
+
+            if (tag == "last")
+                tag = SettingsUiStateService.LastPageTag;
+
+            return _navItemsByTag.TryGetValue(tag, out var item) && item.PageType is not null
+                ? item.PageType
+                : typeof(IntegrationsPage);
+        }
+
+        private void RefreshSearchHistoryChips()
+        {
+            NavSearchHistoryChips.Children.Clear();
+
+            foreach (string term in SettingsUiStateService.SearchHistory)
+            {
+                var chip = new System.Windows.Controls.Button
+                {
+                    Content = term,
+                    Margin = new Thickness(0, 0, 6, 6),
+                    Padding = new Thickness(8, 2, 8, 2),
+                    FontSize = 12
+                };
+                string captured = term;
+                chip.Click += (_, _) =>
+                {
+                    NavSearchBox.Text = captured;
+                    NavSearchBox.Focus();
+                    NavSearchBox.SelectAll();
+                };
+                NavSearchHistoryChips.Children.Add(chip);
+            }
+        }
+
+        private void NavSearchHistoryClear_Click(object sender, RoutedEventArgs e)
+        {
+            SettingsUiStateService.ClearSearchHistory();
+            RefreshSearchHistoryChips();
+            RefreshNavVisibility();
+        }
+
+        private void SettingsWindow_KeyDown(object sender, KeyEventArgs e)
+        {
+            string? action = KeyboardShortcutService.Match(e);
+
+            if (action is null || DataContext is not MainWindowViewModel viewModel)
+                return;
+
+            switch (action)
+            {
+                case KeyboardShortcutService.Save:
+                    viewModel.SaveSettingsCommand.Execute(null);
+                    break;
+                case KeyboardShortcutService.SaveAndLaunch:
+                    viewModel.SaveAndLaunchCommand.Execute(null);
+                    break;
+                case KeyboardShortcutService.CloseWindow:
+                    viewModel.CloseWindowCommand.Execute(null);
+                    break;
+                case KeyboardShortcutService.FocusSearch:
+                    NavSearchBox.Focus();
+                    NavSearchBox.SelectAll();
+                    break;
+                case KeyboardShortcutService.NextPage:
+                    NavigateRelativePage(1);
+                    break;
+                case KeyboardShortcutService.PreviousPage:
+                    NavigateRelativePage(-1);
+                    break;
+                default:
+                    return;
+            }
+
+            e.Handled = true;
+        }
+
+        private void NavigateRelativePage(int direction)
+        {
+            // visible pages in display order, pinned duplicates and
+            // the hidden editor / command-only about entry excluded
+            var tags = new List<string>();
+            var seen = new HashSet<string>();
+
+            foreach (var control in RootNavigation.Items.Concat(RootNavigation.Footer))
+            {
+                if (control is NavigationItem item
+                    && item.Visibility == Visibility.Visible
+                    && item.PageType is not null
+                    && item.Tag is string tag
+                    && seen.Add(tag))
+                    tags.Add(tag);
+            }
+
+            if (tags.Count == 0)
+                return;
+
+            string? currentTag = null;
+            Type? currentType = RootFrame.Content?.GetType();
+
+            foreach (var pair in _navItemsByTag)
+            {
+                if (pair.Value.PageType == currentType)
+                {
+                    currentTag = pair.Key;
+                    break;
+                }
+            }
+
+            int index = currentTag is null ? -1 : tags.IndexOf(currentTag);
+            int next = index < 0
+                ? (direction > 0 ? 0 : tags.Count - 1)
+                : (index + direction + tags.Count) % tags.Count;
+
+            if (_navItemsByTag.TryGetValue(tags[next], out var target)
+                && target.PageType is not null)
+                RootNavigation.Navigate(target.PageType);
+        }
+
+        #endregion Settings-plus (items 71-80)
+
     }
 }
