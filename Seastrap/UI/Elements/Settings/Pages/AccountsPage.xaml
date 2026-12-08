@@ -70,5 +70,9 @@
         <TabItem x:Name="AssetsTab" Header="{x:Static resources:Strings.Menu_AccountAssets_Title}">
             <Frame x:Name="AssetsFrame" Margin="14,12,0,0" NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
         </TabItem>
+
+        <TabItem x:Name="ExtrasTab" Header="{x:Static resources:Strings.Menu_Accounts_Extras_Tab}">
+            <ContentControl x:Name="ExtrasHost" />
+        </TabItem>
     </TabControl>
 </ui:UiPage>

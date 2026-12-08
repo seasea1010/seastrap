@@ -168,5 +168,98 @@
                 <TextBlock Margin="0,8,0,0" FontSize="16" TextWrapping="Wrap" Text="{x:Static resources:Strings.Menu_Bloxstrap_Font_PreviewText}" FontFamily="{Binding GoogleFontPreviewFamily, Mode=OneWay}" Visibility="{Binding GoogleFontPreviewVisibility, Mode=OneWay}" />
             </StackPanel>
         </ui:Card>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_FontPreview_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Mods_FontPreview_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                <ui:TextBox Margin="0,10,0,0" PlaceholderText="{x:Static resources:Strings.Menu_Mods_FontPreview_Placeholder}" Text="{Binding FontPreviewCustomText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,10,0,0" FontSize="20" TextWrapping="Wrap" Text="{Binding FontPreviewEffectiveText, Mode=OneWay}" FontFamily="{Binding FontPreviewFamily, Mode=OneWay}" />
+                <TextBlock Margin="0,4,0,0" FontSize="14" TextWrapping="Wrap" Text="{Binding FontPreviewEffectiveText, Mode=OneWay}" FontFamily="{Binding FontPreviewFamily, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_Cursor_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Mods_Cursor_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                <TextBlock FontSize="12" Margin="0,8,0,0" Text="{Binding CursorStatusText, Mode=OneWay}" TextWrapping="Wrap" />
+                <Image Margin="0,8,0,0" Width="64" Height="64" HorizontalAlignment="Left" Source="{Binding CursorPreviewImage, Mode=OneWay}" Visibility="{Binding CursorPreviewVisibility, Mode=OneWay}" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <ui:Button Content="{x:Static resources:Strings.Menu_Mods_Cursor_ChooseArrow}" Command="{Binding ChooseArrowCursorCommand}" />
+                    <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Mods_Cursor_ChooseFar}" Command="{Binding ChooseArrowFarCursorCommand}" />
+                    <ui:Button Margin="8,0,0,0" Appearance="Danger" Content="{x:Static resources:Strings.Menu_Mods_Cursor_Remove}" Command="{Binding RemoveCustomCursorCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_Sound_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Mods_Sound_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                <ComboBox Margin="0,10,0,0" Padding="10,5,10,5" ItemsSource="{Binding SoundSlots, Mode=OneTime}" SelectedItem="{Binding SelectedSoundSlot, Mode=TwoWay}" />
+                <TextBlock FontSize="12" Margin="0,8,0,0" Text="{Binding SoundStatusText, Mode=OneWay}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <ui:Button Content="{x:Static resources:Strings.Menu_Mods_Sound_Choose}" Command="{Binding ChooseSoundCommand}" />
+                    <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Mods_Sound_Play}" Command="{Binding PlaySoundCommand}" />
+                    <ui:Button Margin="8,0,0,0" Appearance="Danger" Content="{x:Static resources:Strings.Menu_Mods_Sound_Remove}" Command="{Binding RemoveCustomSoundCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_Conflicts_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Mods_Conflicts_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                <TextBlock FontSize="12" Margin="0,10,0,0" Text="{x:Static resources:Strings.Menu_Mods_Conflicts_None}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" Visibility="{Binding ConflictsEmptyVisibility, Mode=OneWay}" />
+                <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding ConflictEntries, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Margin="0,4,0,0" FontSize="12" Text="{Binding Path=., Mode=OneWay}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ui:Button Margin="0,10,0,0" Content="{x:Static resources:Strings.Menu_Mods_Conflicts_Refresh}" Command="{Binding RefreshConflictsCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_Toggle_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Mods_Toggle_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                <TextBlock FontSize="12" Margin="0,10,0,0" Text="{x:Static resources:Strings.Menu_Mods_Toggle_NoPackages}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" Visibility="{Binding ToggleEmptyVisibility, Mode=OneWay}" />
+                <ListBox Margin="0,10,0,0" MaxHeight="200" ItemsSource="{Binding ToggleEntries, Mode=OneWay}" SelectedIndex="{Binding SelectedToggleIndex, Mode=TwoWay}" />
+                <ui:Button Margin="0,10,0,0" Content="{x:Static resources:Strings.Menu_Mods_Toggle_Button}" Command="{Binding ToggleSelectedModCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_AutoUpdate_Title}" />
+                        <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Mods_AutoUpdate_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ModThemeAutoUpdateEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
+                </Grid>
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="120" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" FontSize="12" Text="{x:Static resources:Strings.Menu_Mods_AutoUpdate_IntervalHours}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <ui:TextBox Grid.Column="1" Text="{Binding ModThemeAutoUpdateIntervalHours, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+                <TextBlock FontSize="12" Margin="0,8,0,0" Text="{Binding ModThemeAutoUpdateLastCheckText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <ui:Button Content="{x:Static resources:Strings.Menu_Mods_AutoUpdate_CheckNow}" Command="{Binding CheckModThemeUpdatesNowCommand}" />
+                    <TextBlock Margin="10,0,0,0" FontSize="12" Text="{Binding AutoUpdateStatusText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Card>
     </StackPanel>
 </ui:UiPage>

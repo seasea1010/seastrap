@@ -220,15 +220,17 @@
                                             <Border Margin="0,0,0,6" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}" Padding="10,7">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <StackPanel Grid.Column="0">
+                                                    <CheckBox Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{x:Static resources:Strings.Menu_Manager_Launch_BulkCheckToolTip}" IsChecked="{Binding IsBulkChecked, Mode=TwoWay}" />
+                                                    <StackPanel Grid.Column="1">
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
                                                         <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{x:Static resources:Strings.Menu_Manager_Instance_SelectedBadge}" FontWeight="SemiBold" Foreground="{DynamicResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" Visibility="{Binding SelectedVisibility, Mode=OneWay}" />
-                                                    <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_Instance_Select}" Command="{Binding DataContext.SelectInstanceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" Visibility="{Binding SelectButtonVisibility, Mode=OneWay}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{x:Static resources:Strings.Menu_Manager_Instance_SelectedBadge}" FontWeight="SemiBold" Foreground="{DynamicResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" Visibility="{Binding SelectedVisibility, Mode=OneWay}" />
+                                                    <ui:Button Grid.Column="2" Margin="12,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_Instance_Select}" Command="{Binding DataContext.SelectInstanceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" Visibility="{Binding SelectButtonVisibility, Mode=OneWay}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -267,6 +269,122 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Instance launch extras: account pinning, presets,
+                             per-game auto-select, checklist, history, diff,
+                             export/import, bulk launch and shortcuts.
+                             Acts on the instance selected above. -->
+                        <StackPanel DataContext="{Binding LaunchExtras}">
+                            <TextBlock Margin="0,20,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_Title}" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                            <Border Margin="0,10,0,0" CornerRadius="6" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="12">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SelectedInstanceText, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap" Visibility="{Binding SelectedInstanceVisibility, Mode=OneWay}" />
+                                    <TextBlock Text="{x:Static resources:Strings.Menu_Manager_Launch_NoSelectedInstance}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding NoSelectedInstanceVisibility, Mode=OneWay}" />
+
+                                    <StackPanel Visibility="{Binding SelectedInstanceVisibility, Mode=OneWay}">
+                                        <WrapPanel Margin="0,10,0,0">
+                                            <ui:Button Margin="0,0,8,8" Appearance="Primary" Icon="Play24" Content="{x:Static resources:Strings.Menu_Manager_Launch_LaunchSelected}" Command="{Binding LaunchSelectedCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                            <ui:Button Margin="0,0,8,8" Content="{x:Static resources:Strings.Menu_Manager_Launch_CreateShortcut}" Command="{Binding CreateShortcutCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                            <ui:Button Margin="0,0,8,8" Content="{x:Static resources:Strings.Menu_Manager_Launch_Export}" Command="{Binding ExportCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                            <ui:Button Margin="0,0,8,8" Content="{x:Static resources:Strings.Menu_Manager_Launch_ShowChecklist}" Command="{Binding ShowChecklistCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        </WrapPanel>
+                                        <TextBlock Text="{x:Static resources:Strings.Menu_Manager_Launch_ExportNote}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextWrapping="Wrap" />
+
+                                        <!-- Account pinning -->
+                                        <TextBlock Margin="0,14,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_AccountPinTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_AccountPinDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        <ComboBox Margin="0,6,0,0" Padding="10,5" ItemsSource="{Binding AccountChoices}" DisplayMemberPath="Display" SelectedItem="{Binding SelectedAccountChoice, Mode=TwoWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+
+                                        <!-- Argument preset assignment -->
+                                        <TextBlock Margin="0,14,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_PresetTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_PresetDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox Grid.Column="0" Padding="10,5" ItemsSource="{Binding PresetChoices}" DisplayMemberPath="Display" SelectedItem="{Binding SelectedPresetChoice, Mode=TwoWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Danger" Icon="Delete24" Content="{x:Static resources:Strings.Menu_Manager_Launch_PresetDelete}" Command="{Binding DeletePresetCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        </Grid>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_Launch_PresetNamePlaceholder}" Text="{Binding NewPresetName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <ui:TextBox Grid.Column="1" Margin="8,0,0,0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_Launch_PresetChannelPlaceholder}" Text="{Binding NewPresetChannel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="Add24" Content="{x:Static resources:Strings.Menu_Manager_Launch_PresetCreate}" Command="{Binding CreatePresetCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        </Grid>
+                                        <WrapPanel Margin="0,6,0,0">
+                                            <CheckBox Margin="0,0,16,4" Content="{x:Static resources:Strings.Menu_Manager_Launch_PresetForce}" IsChecked="{Binding NewPresetForce, Mode=TwoWay}" />
+                                            <CheckBox Margin="0,0,16,4" Content="{x:Static resources:Strings.Menu_Manager_Launch_PresetVng}" IsChecked="{Binding NewPresetVng, Mode=TwoWay}" />
+                                            <CheckBox Margin="0,0,16,4" Content="{x:Static resources:Strings.Menu_Manager_Launch_PresetNoVng}" IsChecked="{Binding NewPresetNoVng, Mode=TwoWay}" />
+                                            <CheckBox Margin="0,0,16,4" Content="{x:Static resources:Strings.Menu_Manager_Launch_PresetQuiet}" IsChecked="{Binding NewPresetQuiet, Mode=TwoWay}" />
+                                        </WrapPanel>
+
+                                        <!-- Per-game auto-select -->
+                                        <TextBlock Margin="0,14,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_MappingTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_MappingDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_Launch_MappingPlaceIdPlaceholder}" Text="{Binding MappingPlaceIdText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <ui:TextBox Grid.Column="1" Margin="8,0,0,0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_Launch_MappingGameNamePlaceholder}" Text="{Binding MappingGameNameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="Add24" Content="{x:Static resources:Strings.Menu_Manager_Launch_MappingAdd}" Command="{Binding AddMappingCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        </Grid>
+
+                                        <!-- Diff -->
+                                        <TextBlock Margin="0,14,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_DiffTitle}" FontWeight="SemiBold" />
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox Grid.Column="0" Padding="10,5" ItemsSource="{Binding CompareChoices}" DisplayMemberPath="Display" SelectedItem="{Binding SelectedCompareChoice, Mode=TwoWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_Launch_DiffRun}" Command="{Binding RunDiffCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        </Grid>
+                                        <ui:TextBox Margin="0,8,0,0" MaxHeight="260" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Text="{Binding DiffText, Mode=OneWay}" Visibility="{Binding DiffVisibility, Mode=OneWay}" />
+
+                                        <CheckBox Margin="0,14,0,0" Content="{x:Static resources:Strings.Menu_Manager_Launch_AutoRestart}" IsChecked="{Binding AutoRestartChecked, Mode=TwoWay}" />
+                                        <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_AutoRestartDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <!-- Mappings list (all instances) -->
+                                    <StackPanel Margin="0,14,0,0" Visibility="{Binding MappingsVisibility, Mode=OneWay}">
+                                        <TextBlock Text="{x:Static resources:Strings.Menu_Manager_Launch_MappingListTitle}" FontWeight="SemiBold" />
+                                        <ListBox Margin="0,6,0,0" MaxHeight="160" Background="Transparent" BorderThickness="0" Padding="0" ItemsSource="{Binding Mappings}" DisplayMemberPath="Display" SelectedItem="{Binding SelectedMapping, Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                                        <ui:Button Margin="0,6,0,0" Content="{x:Static resources:Strings.Menu_Manager_Launch_MappingRemove}" Command="{Binding RemoveMappingCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                    </StackPanel>
+
+                                    <!-- Global launch options -->
+                                    <CheckBox Margin="0,14,0,0" Content="{x:Static resources:Strings.Menu_Manager_Launch_ChecklistToggle}" IsChecked="{Binding ChecklistEnabled, Mode=TwoWay}" />
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <ui:Button Margin="0,0,8,8" Icon="Play24" Content="{x:Static resources:Strings.Menu_Manager_Launch_BulkLaunch}" Command="{Binding BulkLaunchCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        <ui:Button Margin="0,0,8,8" Content="{x:Static resources:Strings.Menu_Manager_Launch_Import}" Command="{Binding ImportCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{x:Static resources:Strings.Menu_Manager_Launch_BulkNote}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextWrapping="Wrap" />
+
+                                    <!-- Launch history -->
+                                    <TextBlock Margin="0,14,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_HistoryTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding HistorySummaryText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_Manager_Launch_HistoryEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding NoHistoryVisibility, Mode=OneWay}" />
+                                    <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding HistoryLines}" Visibility="{Binding HistoryVisibility, Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Margin="0,1,0,0" Text="{Binding}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <ui:Button Margin="0,8,0,0" Content="{x:Static resources:Strings.Menu_Manager_Launch_HistoryClear}" Command="{Binding ClearHistoryCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" Visibility="{Binding HistoryVisibility, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
                         <!-- Version downgrader -->
                         <TextBlock Margin="0,20,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_Title}" FontSize="16" FontWeight="SemiBold" />
                         <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
@@ -292,6 +410,7 @@
                                 <!-- Search stays visible above the folded list;
                                      typing opens the list (see TargetSearchText). -->
                                 <ui:TextBox Margin="0,10,0,0" Icon="Search24" PlaceholderText="{x:Static resources:Strings.Menu_Manager_Downgrader_SearchPlaceholder}" Text="{Binding TargetSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <CheckBox Margin="0,8,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_FavoritesOnly}" IsChecked="{Binding FavoritesOnly, Mode=TwoWay}" />
 
                                 <!-- Wintoys-style expander: the full list (~1000 rows)
                                      starts folded so it does not push the classic
@@ -328,14 +447,17 @@
                                                                 <ColumnDefinition Width="*" />
                                                                 <ColumnDefinition Width="Auto" />
                                                                 <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
                                                             <Image Grid.Column="0" Width="36" Height="36" Margin="0,0,10,0" Source="{Binding Icon, Mode=OneWay}" Stretch="Uniform" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding TitleText, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                                 <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding VersionGuid}" />
+                                                                <TextBlock Margin="0,2,0,0" Text="{Binding MemoText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Visibility="{Binding MemoVisibility, Mode=OneWay}" />
                                                             </StackPanel>
                                                             <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{Binding BadgeText, Mode=OneWay}" Foreground="{DynamicResource AccentFillColorDefaultBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Visibility="{Binding BadgeVisibility, Mode=OneWay}" />
-                                                            <ui:Button Grid.Column="3" Margin="12,0,0,0" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_Apply}" Command="{Binding DataContext.ApplyTargetCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ListBox}, Mode=OneWay}" VerticalAlignment="Center" />
+                                                            <ui:Button Grid.Column="3" Margin="12,0,0,0" Content="{Binding FavoriteButtonText, Mode=OneWay}" Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" VerticalAlignment="Center" />
+                                                            <ui:Button Grid.Column="4" Margin="8,0,0,0" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_Apply}" Command="{Binding DataContext.ApplyTargetCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ListBox}, Mode=OneWay}" VerticalAlignment="Center" />
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
@@ -413,6 +535,207 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
+
+                        <!-- Version tools (items 11-20): diff, release info,
+                             memos, auto-archive, channels, Studio
+                             downgrader, capacity rules, pin expiry,
+                             new-version notifications. -->
+                        <StackPanel DataContext="{Binding Extras}">
+                            <TextBlock Margin="0,20,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_Title}" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Margin="0,6,0,0" Text="{Binding StatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding StatusVisibility, Mode=OneWay}" />
+
+                            <Border Margin="0,10,0,0" CornerRadius="6" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="12">
+                                <StackPanel>
+                                    <!-- 11: diff -->
+                                    <TextBlock Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_DiffTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_DiffDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_DiffFrom}" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Margin="8,0,0,0" ItemsSource="{Binding InstalledGuids}" SelectedItem="{Binding DiffFromGuid, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_DiffTo}" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="3" Margin="8,0,0,0" ItemsSource="{Binding InstalledGuids}" SelectedItem="{Binding DiffToGuid, Mode=TwoWay}" />
+                                        <ui:Button Grid.Column="4" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_DiffRun}" Command="{Binding DiffCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock Margin="0,8,0,0" Text="{Binding DiffResultText, Mode=OneWay}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" Visibility="{Binding DiffResultVisibility, Mode=OneWay}" />
+
+                                    <!-- 12: release info -->
+                                    <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_NotesTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_NotesDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_VersionExtras_GuidPlaceholder}" Text="{Binding NotesGuidText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_NotesRun}" Command="{Binding NotesCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_NotesOpenHistory}" Command="{Binding OpenDeployHistoryCommand, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock Margin="0,8,0,0" Text="{Binding NotesResultText, Mode=OneWay}" TextWrapping="Wrap" Visibility="{Binding NotesResultVisibility, Mode=OneWay}" />
+
+                                    <!-- 19: memo -->
+                                    <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_MemoTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_MemoDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_VersionExtras_GuidPlaceholder}" Text="{Binding MemoGuidText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:TextBox Grid.Column="1" Margin="8,0,0,0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_VersionExtras_MemoPlaceholder}" Text="{Binding MemoText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_MemoSave}" Command="{Binding SaveMemoCommand, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock Margin="0,6,0,0" Text="{Binding MemoListText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextWrapping="Wrap" />
+
+                                    <!-- 14: auto-archive -->
+                                    <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_ArchiveTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_ArchiveDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <CheckBox Margin="0,8,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_AutoArchiveToggle}" IsChecked="{Binding AutoArchiveEnabled, Mode=TwoWay}" />
+                                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                        <ui:Button Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_ArchiveCurrent}" Command="{Binding ArchiveCurrentCommand, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_ArchiveList}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding ArchivedListText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextWrapping="Wrap" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_VersionExtras_GuidPlaceholder}" Text="{Binding UnarchiveGuidText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_Unarchive}" Command="{Binding UnarchiveCommand, Mode=OneWay}" />
+                                    </Grid>
+
+                                    <!-- 15: channels -->
+                                    <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_ChannelTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_ChannelDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,6,0,0" Text="{Binding CurrentChannelText, Mode=OneWay}" FontWeight="SemiBold" />
+                                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                        <ui:Button Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_ChannelCheck}" Command="{Binding RefreshChannelsCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Channels}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Margin="0,0,0,6" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}" Padding="10,7">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
+                                                            <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_ChannelCurrentBadge}" FontWeight="SemiBold" Foreground="{DynamicResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" Visibility="{Binding CurrentVisibility, Mode=OneWay}" />
+                                                        <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_ChannelSwitch}" Command="{Binding DataContext.SwitchChannelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" VerticalAlignment="Center" Visibility="{Binding SwitchVisibility, Mode=OneWay}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- 16: Studio downgrader -->
+                                    <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_StudioTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_StudioDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,6,0,0" Text="{Binding StudioCurrentText, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                        <ui:Button Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_StudioRefresh}" Command="{Binding RefreshStudioCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_StudioBackToLatest}" Command="{Binding BackToLatestStudioCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding StudioTargets}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Margin="0,0,0,6" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}" Padding="10,7">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding VersionGuid, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                        <ui:Button Grid.Column="1" Margin="12,0,0,0" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_StudioApply}" Command="{Binding DataContext.ApplyStudioTargetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Grid Margin="0,2,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_VersionExtras_StudioManualPlaceholder}" Text="{Binding StudioManualGuidText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_StudioManualApply}" Command="{Binding ApplyStudioManualCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                    </Grid>
+
+                                    <!-- 17: capacity rules -->
+                                    <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_CleanupTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_CleanupDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <CheckBox Margin="0,8,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_CleanupEnabled}" IsChecked="{Binding CleanupEnabled, Mode=TwoWay}" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_CleanupKeep}" FontSize="11" TextWrapping="Wrap" />
+                                            <ui:TextBox Margin="0,4,0,0" Text="{Binding KeepCountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_CleanupMaxGb}" FontSize="11" TextWrapping="Wrap" />
+                                            <ui:TextBox Margin="0,4,0,0" Text="{Binding MaxGigabytesText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Margin="8,0,0,0">
+                                            <TextBlock Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_CleanupMaxAge}" FontSize="11" TextWrapping="Wrap" />
+                                            <ui:TextBox Margin="0,4,0,0" Text="{Binding MaxAgeDaysText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                        <ui:Button Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_CleanupSave}" Command="{Binding SaveCleanupRulesCommand, Mode=OneWay}" />
+                                        <ui:Button Margin="8,0,0,0" Appearance="Danger" Icon="Delete24" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_CleanupRun}" Command="{Binding RunCleanupRulesCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <TextBlock Margin="0,6,0,0" Text="{Binding CleanupResultText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                                    <!-- 18: pin expiry -->
+                                    <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_PinExpiryTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_PinExpiryDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,6,0,0" Text="{Binding PinExpiryText, Mode=OneWay}" TextWrapping="Wrap" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="120" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_PinExpiryDays}" VerticalAlignment="Center" />
+                                        <ui:TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding PinExpiryDaysText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_PinExpirySetButton}" Command="{Binding SetPinExpiryCommand, Mode=OneWay}" />
+                                        <ui:Button Grid.Column="3" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_PinExpiryClearButton}" Command="{Binding ClearPinExpiryCommand, Mode=OneWay}" />
+                                    </Grid>
+
+                                    <!-- 20: new-version notifications -->
+                                    <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_NotifyTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_NotifyDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <CheckBox Margin="0,8,0,0" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_NotifyToggle}" IsChecked="{Binding NewVersionNotificationsEnabled, Mode=TwoWay}" />
+                                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                        <ui:Button Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Manager_VersionExtras_CheckNow}" Command="{Binding CheckNewVersionsCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Manager_VersionExtras_ChangeLogTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,2,0,0" Text="{Binding ChangeLogText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- Disk usage: totals per versions root, the old

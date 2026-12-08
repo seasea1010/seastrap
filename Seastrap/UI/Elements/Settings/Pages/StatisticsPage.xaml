@@ -12,6 +12,46 @@
       Title="StatisticsPage"
       Scrollable="True">
 
+    <ui:UiPage.Resources>
+        <!-- label/value row used by Wrapped, server, launch and download -->
+        <DataTemplate x:Key="StatRowTemplate">
+            <Grid Margin="0,6,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Margin="16,0,0,0" Text="{Binding Value}" FontWeight="Medium" TextWrapping="Wrap" TextAlignment="Right" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- game/session row with icon -->
+        <DataTemplate x:Key="PlayRowTemplate">
+            <ui:Card Margin="0,8,0,0" Padding="12">
+                <Grid VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Width="64" Height="64" CornerRadius="4">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding ThumbnailUrl, IsAsync=True}" />
+                        </Border.Background>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding GameName}" FontSize="16" FontWeight="Medium" />
+                        <TextBlock Text="{Binding DetailText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="16" FontWeight="Medium" VerticalAlignment="Center" />
+                </Grid>
+            </ui:Card>
+        </DataTemplate>
+    </ui:UiPage.Resources>
+
     <StackPanel Margin="0,0,14,14">
         <TextBlock Margin="0,0,0,8" Text="{x:Static resources:Strings.Menu_Statistics_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
@@ -39,67 +79,151 @@
                 </ui:Card>
             </Grid>
 
-            <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_TopGames}" FontSize="20" FontWeight="Medium" Margin="0,24,0,0" />
+            <!-- 51: play-time graph -->
+            <Grid Margin="0,24,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Statistics_GraphTitle}" FontSize="20" FontWeight="Medium" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" Width="160" Padding="10,5,10,5" ItemsSource="{Binding RangeOptions, Mode=OneWay}" SelectedIndex="{Binding SelectedRangeIndex, Mode=TwoWay}" />
+            </Grid>
 
-            <ItemsControl ItemsSource="{Binding TopGames}">
+            <ui:Card Margin="0,8,0,0" Padding="16">
+                <ItemsControl ItemsSource="{Binding GraphBars}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="46" Margin="2,0">
+                                <TextBlock Text="{Binding ValueText}" FontSize="10" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" MinHeight="26" />
+                                <Grid Height="112">
+                                    <Border Width="24" Height="{Binding BarHeight}" VerticalAlignment="Bottom" HorizontalAlignment="Center" CornerRadius="2" Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                                </Grid>
+                                <TextBlock Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center" Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ui:Card>
+
+            <!-- 52: per-game ranking -->
+            <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_RankingTitle}" FontSize="20" FontWeight="Medium" Margin="0,24,0,0" />
+
+            <ItemsControl ItemsSource="{Binding Ranking}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <ui:Card Margin="0,8,0,0" Padding="12">
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="4">
+                                <TextBlock Grid.Column="0" Text="{Binding RankText}" FontSize="16" FontWeight="Medium" VerticalAlignment="Center" HorizontalAlignment="Center" />
+
+                                <Border Grid.Column="1" Width="64" Height="64" CornerRadius="4">
                                     <Border.Background>
                                         <ImageBrush ImageSource="{Binding ThumbnailUrl, IsAsync=True}" />
                                     </Border.Background>
                                 </Border>
 
-                                <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding GameName}" FontSize="16" FontWeight="Medium" />
-                                    <TextBlock Text="{Binding DetailText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="{Binding DetailText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    <Border Width="{Binding ShareBarWidth}" Height="4" CornerRadius="2" Margin="0,6,0,0" HorizontalAlignment="Left" Background="{DynamicResource AccentFillColorDefaultBrush}" />
                                 </StackPanel>
 
-                                <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="16" FontWeight="Medium" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DurationText}" FontSize="16" FontWeight="Medium" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding ShareText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                                </StackPanel>
                             </Grid>
                         </ui:Card>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
+            <!-- 53: session history search -->
+            <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_SearchTitle}" FontSize="20" FontWeight="Medium" Margin="0,24,0,0" />
+            <ui:TextBox Margin="0,8,0,0" PlaceholderText="{x:Static resources:Strings.Menu_Statistics_SearchPlaceholder}" Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="0,8,0,0" Text="{Binding SearchCountText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Statistics_SearchNoResults}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding SearchNoResultsVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource PlayRowTemplate}" />
+
+            <!-- recent plays (existing) -->
             <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_RecentPlays}" FontSize="20" FontWeight="Medium" Margin="0,24,0,0" />
+            <ItemsControl ItemsSource="{Binding RecentPlays}" ItemTemplate="{StaticResource PlayRowTemplate}" />
 
-            <ItemsControl ItemsSource="{Binding RecentPlays}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <ui:Card Margin="0,8,0,0" Padding="12">
-                            <Grid VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
+            <!-- 55: yearly Wrapped -->
+            <Grid Margin="0,24,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{x:Static resources:Strings.Menu_Statistics_WrappedTitle}" FontSize="20" FontWeight="Medium" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" Width="110" Padding="10,5,10,5" ItemsSource="{Binding WrappedYears}" SelectedItem="{Binding SelectedWrappedYear, Mode=TwoWay}" />
+                <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Statistics_WrappedCopy}" Command="{Binding CopyWrappedCommand}" />
+            </Grid>
 
-                                <Border Grid.Column="0" Width="64" Height="64" CornerRadius="4">
-                                    <Border.Background>
-                                        <ImageBrush ImageSource="{Binding ThumbnailUrl, IsAsync=True}" />
-                                    </Border.Background>
-                                </Border>
+            <ui:Card Margin="0,8,0,0" Padding="16">
+                <StackPanel>
+                    <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_WrappedEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding WrappedEmptyVisibility, Mode=OneWay}" />
+                    <ItemsControl ItemsSource="{Binding WrappedRows}" ItemTemplate="{StaticResource StatRowTemplate}" />
+                </StackPanel>
+            </ui:Card>
 
-                                <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding GameName}" FontSize="16" FontWeight="Medium" />
-                                    <TextBlock Text="{Binding DetailText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                </StackPanel>
+            <!-- 56: friend co-play -->
+            <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_CoPlayTitle}" FontSize="20" FontWeight="Medium" Margin="0,24,0,0" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Statistics_CoPlayEmpty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding CoPlayEmptyVisibility, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{Binding CoPlay}" ItemTemplate="{StaticResource PlayRowTemplate}" />
 
-                                <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="16" FontWeight="Medium" VerticalAlignment="Center" />
-                            </Grid>
-                        </ui:Card>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- 57: server join statistics -->
+            <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_ServerStatsTitle}" FontSize="20" FontWeight="Medium" Margin="0,24,0,0" />
+            <ui:Card Margin="0,8,0,0" Padding="16">
+                <ItemsControl ItemsSource="{Binding ServerRows}" ItemTemplate="{StaticResource StatRowTemplate}" />
+            </ui:Card>
+
+            <!-- 58/59: launches and downloads -->
+            <Grid Margin="0,24,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                    <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_LaunchTitle}" FontSize="20" FontWeight="Medium" />
+                    <ui:Card Margin="0,8,0,0" Padding="16">
+                        <ItemsControl ItemsSource="{Binding LaunchRows}" ItemTemplate="{StaticResource StatRowTemplate}" />
+                    </ui:Card>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                    <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_DownloadTitle}" FontSize="20" FontWeight="Medium" />
+                    <ui:Card Margin="0,8,0,0" Padding="16">
+                        <ItemsControl ItemsSource="{Binding DownloadRows}" ItemTemplate="{StaticResource StatRowTemplate}" />
+                    </ui:Card>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Margin="0,12,0,0" Text="{Binding RecordingNoteText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_Statistics_DownloadNote}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+            <!-- 54/60: CSV export and backup/restore -->
+            <TextBlock Text="{x:Static resources:Strings.Menu_Statistics_BackupTitle}" FontSize="20" FontWeight="Medium" Margin="0,24,0,0" />
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_Statistics_BackupDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <ui:Button Content="{x:Static resources:Strings.Menu_Statistics_ExportCsv}" Command="{Binding ExportCsvCommand}" />
+                <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Statistics_BackupExport}" Command="{Binding ExportBackupCommand}" />
+                <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Statistics_BackupRestore}" Command="{Binding RestoreBackupCommand}" />
+            </StackPanel>
         </StackPanel>
     </StackPanel>
 </ui:UiPage>

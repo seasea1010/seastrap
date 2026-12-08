@@ -166,6 +166,11 @@
             </StackPanel>
         </ui:Card>
 
+        <!-- Settings-plus: backups, diff, profiles/schedule, extra
+             destinations, search history, shortcuts, startup page,
+             window/DPI and accessibility (items 71-80) -->
+        <controls:SettingsPlusControl />
+
         <ui:Card Margin="0,8,0,0" Padding="16,12">
             <StackPanel>
                 <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Bloxstrap_DiagnosticsGist_Title}" />

@@ -25,6 +25,48 @@
             </ComboBox>
         </controls:OptionControl>
 
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Appearance_ThemePreview_Title}" />
+                <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Appearance_ThemePreview_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Column="0" Padding="10,5,10,5" ItemsSource="{Binding Themes, Mode=OneTime}" Text="{Binding PreviewTheme, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Path=., Converter={StaticResource EnumNameConverter}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Appearance_ThemePreview_Apply}" Command="{Binding ApplyPreviewThemeCommand}" />
+                    <TextBlock Grid.Column="2" Margin="10,0,0,0" FontSize="12" Text="{Binding PreviewIsCurrentText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </Grid>
+                <Border Margin="0,12,0,0" CornerRadius="8" Padding="16" Background="{Binding PreviewBackgroundBrush, Mode=OneWay}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="28" Height="28" CornerRadius="4" Background="{Binding PreviewSurfaceBrush, Mode=OneWay}" />
+                            <Border Width="28" Height="28" Margin="8,0,0,0" CornerRadius="4" Background="{Binding PreviewAccentBrush, Mode=OneWay}" />
+                            <Border Width="28" Height="28" Margin="8,0,0,0" CornerRadius="4" Background="{Binding PreviewTextBrush, Mode=OneWay}" />
+                            <Border Width="28" Height="28" Margin="8,0,0,0" CornerRadius="4" Background="{Binding PreviewSecondaryTextBrush, Mode=OneWay}" />
+                        </StackPanel>
+                        <Border Margin="0,12,0,0" CornerRadius="8" Padding="14,12" Background="{Binding PreviewSurfaceBrush, Mode=OneWay}">
+                            <StackPanel>
+                                <TextBlock FontSize="16" FontWeight="Medium" Text="{x:Static resources:Strings.Menu_Appearance_ThemePreview_SampleTitle}" Foreground="{Binding PreviewTextBrush, Mode=OneWay}" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,4,0,0" FontSize="12" Text="{x:Static resources:Strings.Menu_Appearance_ThemePreview_SampleBody}" Foreground="{Binding PreviewSecondaryTextBrush, Mode=OneWay}" TextWrapping="Wrap" />
+                                <Border Margin="0,10,0,0" CornerRadius="4" Padding="12,6" HorizontalAlignment="Left" Background="{Binding PreviewAccentBrush, Mode=OneWay}">
+                                    <TextBlock FontSize="12" Text="{x:Static resources:Strings.Common_Apply}" Foreground="{Binding PreviewSurfaceBrush, Mode=OneWay}" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ui:Card>
+
         <controls:OptionControl
             Header="{x:Static resources:Strings.Menu_Appearance_Language_Title}"
             Description="{x:Static resources:Strings.Menu_Appearance_Language_Description}">
@@ -232,5 +274,20 @@
                 <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,4,0,0" FontSize="12" Text="{x:Static resources:Strings.Menu_Appearance_CustomisationIcon_Description}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             </Grid>
         </ui:CardExpander>
+
+        <ui:Card Margin="0,8,0,0" Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_AutoUpdate_Title}" />
+                    <TextBlock FontSize="12" Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Mods_AutoUpdate_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock FontSize="12" Margin="0,4,0,0" Text="{Binding ModThemeAutoUpdateLastCheckText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ModThemeAutoUpdateEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
+            </Grid>
+        </ui:Card>
     </StackPanel>
 </ui:UiPage>

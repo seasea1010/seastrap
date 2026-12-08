@@ -106,6 +106,18 @@
         </controls:OptionControl>
 
         <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_Integrations_FriendProfileChanges_Title}"
+            Description="{x:Static resources:Strings.Menu_Integrations_FriendProfileChanges_Description}">
+            <ui:ToggleSwitch IsChecked="{Binding FriendProfileChangeNotificationsEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl
+            Header="{x:Static resources:Strings.Menu_Integrations_GroupNews_Title}"
+            Description="{x:Static resources:Strings.Menu_Integrations_GroupNews_Description}">
+            <ui:ToggleSwitch IsChecked="{Binding GroupNewsNotificationsEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl
             Header="{x:Static resources:Strings.Menu_Integrations_FavoriteNotifications_Title}"
             Description="{x:Static resources:Strings.Menu_Integrations_FavoriteNotifications_Description}"
             x:Name="FavoriteNotificationsOption">

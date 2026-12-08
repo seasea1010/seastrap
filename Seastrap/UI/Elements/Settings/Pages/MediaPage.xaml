@@ -87,6 +87,20 @@
 
         <TextBlock Margin="0,8,0,0" FontSize="12" Text="{Binding RootsText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" Visibility="{Binding RootsVisibility, Mode=OneWay}" />
 
+        <ui:TextBox Margin="0,12,0,0" PlaceholderText="{x:Static resources:Strings.Menu_Media_SearchPlaceholder}" Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+        <WrapPanel Margin="0,12,0,0">
+            <ui:Button Content="{x:Static resources:Strings.Menu_Media_ConvertJpeg}" Command="{Binding ConvertJpegCommand, Mode=OneWay}" />
+            <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Media_ConvertPng}" Command="{Binding ConvertPngCommand, Mode=OneWay}" />
+        </WrapPanel>
+
+        <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+            <TextBlock Text="{x:Static resources:Strings.Menu_Media_TrimStart}" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <ui:TextBox Margin="8,0,0,0" Width="90" Text="{Binding TrimStartText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="16,0,0,0" Text="{x:Static resources:Strings.Menu_Media_TrimDuration}" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <ui:TextBox Margin="8,0,0,0" Width="90" Text="{Binding TrimDurationText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+
         <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Media_Loading}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding LoadingVisibility, Mode=OneWay}" />
 
         <TextBlock Margin="0,16,0,0" Text="{x:Static resources:Strings.Menu_Media_Empty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding EmptyVisibility, Mode=OneWay}" />
@@ -134,6 +148,7 @@
                             <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding FileName, Mode=OneWay}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding TagText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,2,0,0" Visibility="{Binding TagVisibility, Mode=OneWay}" />
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -142,6 +157,9 @@
                                            CommandParameter="{Binding}" />
                                 <ui:Button Margin="8,0,0,0" Icon="FolderOpen24" Content="{x:Static resources:Strings.Menu_Media_Reveal}" VerticalAlignment="Center"
                                            Command="{Binding DataContext.RevealMediaCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}"
+                                           CommandParameter="{Binding}" />
+                                <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Media_Trim}" VerticalAlignment="Center" Visibility="{Binding VideoVisibility, Mode=OneWay}"
+                                           Command="{Binding DataContext.TrimMediaCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}"
                                            CommandParameter="{Binding}" />
                                 <ui:Button Margin="8,0,0,0" Icon="Delete24" Content="{x:Static resources:Strings.Menu_Media_Delete}" Appearance="Danger" VerticalAlignment="Center"
                                            Command="{Binding DataContext.DeleteMediaCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}"

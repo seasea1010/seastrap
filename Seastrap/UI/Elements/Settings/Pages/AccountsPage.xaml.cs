@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 
+using Seastrap.UI.Elements.Controls;
 using Seastrap.UI.ViewModels.Settings;
 
 namespace Seastrap.UI.Elements.Settings.Pages
@@ -49,6 +50,16 @@ namespace Seastrap.UI.Elements.Settings.Pages
             else if (AssetsTab?.IsSelected == true && AssetsFrame.Content is null)
             {
                 AssetsFrame.Content = new AssetsPage();
+            }
+            else if (ExtrasTab?.IsSelected == true)
+            {
+                // created once, lazily: its authenticated loads run on
+                // first show; later shows refresh local data and reload
+                // per-account sections only if the active account changed
+                if (ExtrasHost.Content is null)
+                    ExtrasHost.Content = new AccountExtrasControl();
+                else if (ExtrasHost.Content is AccountExtrasControl extras)
+                    extras.OnShown();
             }
         }
     }

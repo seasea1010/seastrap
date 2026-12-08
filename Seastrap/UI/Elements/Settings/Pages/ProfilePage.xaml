@@ -19,6 +19,8 @@
         <StackPanel Orientation="Horizontal">
             <ui:Button Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Profile_Refresh}" Command="{Binding RefreshCommand}" IsEnabled="{Binding RefreshEnabled, Mode=OneWay}" />
             <ui:Button Margin="8,0,0,0" Icon="Link24" Content="{x:Static resources:Strings.Menu_Profile_OpenProfile}" Command="{Binding OpenProfileCommand}" Visibility="{Binding ContentVisibility, Mode=OneWay}" />
+            <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Profile_ExportAvatarPng}" Command="{Binding ExportAvatarPngCommand}" Visibility="{Binding ContentVisibility, Mode=OneWay}" />
+            <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Profile_SaveProfileCard}" Command="{Binding SaveProfileCardCommand}" Visibility="{Binding ContentVisibility, Mode=OneWay}" />
         </StackPanel>
 
         <ui:Card Margin="0,16,0,0" Padding="16" Visibility="{Binding LoadingVisibility, Mode=OneWay}">
@@ -57,7 +59,7 @@
                                 <Grid>
                                     <ui:SymbolIcon Symbol="Person24" FontSize="64" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     <Image Source="{Binding AvatarImage, Mode=OneWay}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding StaticAvatarVisibility, Mode=OneWay}" />
-                                    <controls:Avatar3DView Model="{Binding Avatar3DModel, Mode=OneWay}" Visibility="{Binding Avatar3DVisibility, Mode=OneWay}" />
+                                    <controls:Avatar3DView x:Name="Avatar3DViewControl" Model="{Binding Avatar3DModel, Mode=OneWay}" Visibility="{Binding Avatar3DVisibility, Mode=OneWay}" />
                                 </Grid>
                             </Border>
                             <Border Width="84" Height="84" Margin="0,0,10,10" HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
@@ -68,7 +70,15 @@
                             </Border>
                         </Grid>
 
-                        <TextBlock Grid.Row="2" Height="18" Margin="0,6,0,0" Text="{x:Static resources:Strings.Menu_Profile_Avatar3DHint}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" Visibility="{Binding Avatar3DHintVisibility, Mode=OneWay}" />
+                        <StackPanel Grid.Row="2" Margin="0,6,0,0">
+                            <TextBlock Height="18" Text="{x:Static resources:Strings.Menu_Profile_Avatar3DHint}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" Visibility="{Binding Avatar3DHintVisibility, Mode=OneWay}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Visibility="{Binding Avatar3DVisibility, Mode=OneWay}">
+                                <ui:Button Padding="8,3" Content="{x:Static resources:Strings.Menu_Profile_PoseFront}" Click="PoseFrontButton_Click" />
+                                <ui:Button Margin="6,0,0,0" Padding="8,3" Content="{x:Static resources:Strings.Menu_Profile_PoseThreeQuarter}" Click="PoseThreeQuarterButton_Click" />
+                                <ui:Button Margin="6,0,0,0" Padding="8,3" Content="{x:Static resources:Strings.Menu_Profile_PoseSide}" Click="PoseSideButton_Click" />
+                                <ui:Button Margin="6,0,0,0" Padding="8,3" Content="{x:Static resources:Strings.Menu_Profile_PoseBack}" Click="PoseBackButton_Click" />
+                            </StackPanel>
+                        </StackPanel>
                     </Grid>
 
                     <StackPanel Grid.Column="1" Margin="20,0,0,0">

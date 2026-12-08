@@ -40,6 +40,7 @@
                     <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name, Mode=OneWay}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding SubtitleText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding MemoTagsText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" Visibility="{Binding MemoTagsVisibility, Mode=OneWay}" />
                     </StackPanel>
 
                     <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Games_Favorites_Join}" Visibility="{Binding JoinVisibility, Mode=OneWay}" Command="{Binding DataContext.JoinGameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
@@ -73,6 +74,27 @@
             <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="Dismiss24" Content="{x:Static resources:Strings.Menu_Games_Finder_Cancel}" Command="{Binding CancelSearchCommand}" Visibility="{Binding CancelSearchVisibility, Mode=OneWay}" />
         </Grid>
 
+        <StackPanel Margin="0,12,0,0" Visibility="{Binding SavedSearchesVisibility, Mode=OneWay}">
+            <TextBlock Text="{x:Static resources:Strings.Menu_GameExplorer_SavedSearches_Title}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding SavedSearches}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,0,8,8" Orientation="Horizontal">
+                            <ui:Button Content="{Binding Query, Mode=OneWay}" Command="{Binding DataContext.ApplySavedSearchCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                            <ui:Button Margin="4,0,0,0" Icon="Dismiss24" ToolTip="{x:Static resources:Strings.Menu_GameExplorer_SavedSearches_Delete}" Command="{Binding DataContext.DeleteSavedSearchCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <ui:Button Margin="0,12,0,0" Icon="Bookmark24" Content="{x:Static resources:Strings.Menu_GameExplorer_SavedSearches_Save}" Command="{Binding SaveSearchCommand}" />
+
         <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -92,7 +114,10 @@
 
         <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_GameExplorer_Recent_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
-        <ui:Button Margin="0,12,0,0" Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Games_Friends_Refresh}" Command="{Binding RefreshHistoryCommand}" IsEnabled="{Binding RefreshHistoryEnabled, Mode=OneWay}" />
+        <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+            <ui:Button Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Games_Friends_Refresh}" Command="{Binding RefreshHistoryCommand}" IsEnabled="{Binding RefreshHistoryEnabled, Mode=OneWay}" />
+            <ui:Button Margin="8,0,0,0" Content="{Binding RecentSortText, Mode=OneWay}" Command="{Binding ToggleRecentSortCommand}" />
+        </StackPanel>
 
         <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
@@ -121,6 +146,16 @@
                 <ui:Button Margin="8,0,0,0" Icon="Dismiss24" Content="{x:Static resources:Strings.Menu_GameExplorer_Servers_Close}" Command="{Binding CloseServersCommand}" />
             </StackPanel>
 
+            <TextBlock Margin="0,8,0,0" Text="{x:Static resources:Strings.Menu_GameExplorer_Servers_PingNote}" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+
+            <ui:TextBox Margin="0,12,0,0" Icon="Filter24" PlaceholderText="{x:Static resources:Strings.Menu_GameExplorer_Servers_RegionFilterPlaceholder}" Text="{Binding RegionFilterQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_GameExplorer_Servers_RegionFilterNote}" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+
+            <StackPanel Margin="0,12,0,0" Orientation="Horizontal" Visibility="{Binding WaitStatusVisibility, Mode=OneWay}">
+                <TextBlock VerticalAlignment="Center" Text="{Binding WaitStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                <ui:Button Margin="8,0,0,0" Icon="Dismiss24" Content="{x:Static resources:Strings.Menu_GameExplorer_Servers_CancelWait}" Command="{Binding CancelWaitCommand}" Visibility="{Binding CancelWaitVisibility, Mode=OneWay}" />
+            </StackPanel>
+
             <Grid Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -139,6 +174,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -147,6 +183,7 @@
                                 </StackPanel>
 
                                 <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Games_Favorites_Join}" IsEnabled="{Binding IsJoinable, Mode=OneWay}" Command="{Binding DataContext.JoinServerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="Clock24" Content="{x:Static resources:Strings.Menu_GameExplorer_Servers_WaitForSlot}" Visibility="{Binding WaitVisibility, Mode=OneWay}" Command="{Binding DataContext.WaitForSlotCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                             </Grid>
                         </ui:Card>
                     </DataTemplate>
@@ -158,5 +195,9 @@
 
         <!-- Private servers -->
         <controls:PrivateServersControl Margin="0,32,0,0" />
+
+        <!-- Favorite-game insights: memo/tags, player chart, update
+             history, event calendar -->
+        <controls:GameInsightsControl Margin="0,32,0,0" />
     </StackPanel>
 </ui:UiPage>
