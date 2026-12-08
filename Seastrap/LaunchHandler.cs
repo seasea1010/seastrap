@@ -44,7 +44,62 @@ namespace Seastrap
 
             // this order is specific
 
-            if (App.LaunchSettings.UninstallFlag.Active)
+            if (App.LaunchSettings.HelpFlag.Active)
+            {
+                CliCommands.ShowHelp();
+                App.Terminate();
+            }
+            else if (App.LaunchSettings.DiagnosticsFlag.Active)
+            {
+                CliCommands.WriteDiagnostics();
+                App.Terminate();
+            }
+            else if (App.LaunchSettings.MakeDeltaFlag.Active)
+            {
+                CliCommands.MakeDelta(App.LaunchSettings.Args);
+                App.Terminate();
+            }
+            else if (App.LaunchSettings.TrayFlag.Active)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Opening tray resident");
+                TrayResident.Run();
+                App.Terminate();
+            }
+            else if (App.LaunchSettings.HelpPageFlag.Active)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Opening help page");
+                var about = new UI.Elements.About.MainWindow();
+                about.Loaded += (_, _) => about.Navigate(typeof(UI.Elements.About.Pages.HelpPage));
+                about.Show();
+                // keep the process alive until the window closes
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                about.Closed += (_, _) => frame.Continue = false;
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                App.Terminate();
+            }
+            else if (App.LaunchSettings.NotificationsFlag.Active)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Opening settings at notifications");
+                UI.Elements.Settings.MainWindow.InitialPageType = typeof(UI.Elements.Settings.Pages.PlatformPage);
+                LaunchSettings();
+            }
+            else if (App.LaunchSettings.CheckUpdateFlag.Active)
+            {
+                if (PortableMode.IsActive)
+                {
+                    Frontend.ShowMessageBox(Strings.Cli_PortableNoUpdate, System.Windows.MessageBoxImage.Information);
+                    App.Terminate();
+                    return;
+                }
+                App.Logger.WriteLine(LOG_IDENT, "Running one update check");
+                // not blocking: the check shows dialogs through the
+                // dispatcher, so waiting on it here would deadlock.
+                // The process stays alive (no window, explicit
+                // terminate) until the check finishes.
+                _ = UpdateManager.CheckForUpdatesAsync()
+                    .ContinueWith(_ => App.Terminate(), TaskScheduler.Default);
+            }
+            else if (App.LaunchSettings.UninstallFlag.Active)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Opening uninstaller");
                 LaunchUninstaller();
@@ -58,6 +113,11 @@ namespace Seastrap
             {
                 App.Logger.WriteLine(LOG_IDENT, "Opening per-game FastFlag restore watcher");
                 LaunchPerGameFastFlagWatcher();
+            }
+            else if (App.LaunchSettings.LaunchMonitorFlag.Active)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Opening launch monitor");
+                LaunchLaunchMonitor();
             }
             else if (App.LaunchSettings.WatcherFlag.Active)
             {
@@ -184,6 +244,8 @@ namespace Seastrap
             if (interlock.IsAcquired)
             {
                 FeatureIntegration.StartInteractiveFeaturesOnce();
+                TrayResident.EnsureStartedFromSettings();
+                PluginApi.RunHook("onSettingsOpen");
 
                 bool showAlreadyRunningWarning = Process.GetProcessesByName(App.ProjectName).Length > 1;
 
@@ -260,6 +322,25 @@ namespace Seastrap
                 }
             }
 
+            if (launchMode == LaunchMode.Player)
+            {
+                // per-game instance auto-select, launch preset,
+                // pinned-account switch and the optional
+                // pre-launch checklist; false means the user
+                // declined the checklist
+                if (!InstanceLaunchService.PreparePlayerLaunch())
+                {
+                    App.Terminate();
+                    return;
+                }
+
+                // measure this launch and watch for a crash from a
+                // companion process; deploy-only (-nolaunch) runs
+                // have no client to measure
+                if (!App.LaunchSettings.NoLaunchFlag.Active)
+                    LaunchMonitor.SpawnForCurrentLaunch();
+            }
+
             // start bootstrapper and show the bootstrapper modal if we're not running silently
             App.Logger.WriteLine(LOG_IDENT, "Initializing bootstrapper");
             App.Bootstrapper = new Bootstrapper(launchMode);
@@ -291,6 +372,28 @@ namespace Seastrap
             dialog?.ShowBootstrapper();
 
             App.Logger.WriteLine(LOG_IDENT, "Exiting");
+        }
+
+        /// <summary>
+        /// Long-lived companion for one Player launch: measures
+        /// how long the client took to appear, records how it
+        /// exited, and relaunches it after a crash when the
+        /// instance opted in. See Utility/LaunchMonitor.cs.
+        /// </summary>
+        public static void LaunchLaunchMonitor()
+        {
+            Task.Run(() => LaunchMonitor.RunAsync(App.LaunchSettings.LaunchMonitorFlag.Data)).ContinueWith(t =>
+            {
+                if (t.IsFaulted)
+                {
+                    App.Logger.WriteLine("LaunchHandler::LaunchLaunchMonitor", "An exception occurred when running the launch monitor");
+
+                    if (t.Exception is not null)
+                        App.FinalizeExceptionHandling(t.Exception);
+                }
+
+                App.Terminate();
+            });
         }
 
         public static void LaunchWatcher()

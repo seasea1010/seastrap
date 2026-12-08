@@ -1,4 +1,4 @@
-namespace Seastrap
+﻿namespace Seastrap
 {
     /// <summary>
     /// Manages the Roblox accounts registered with Tide for account switching.
@@ -268,6 +268,7 @@ namespace Seastrap
             string previousUsername = account?.Username ?? string.Empty;
             string previousDisplayName = account?.DisplayName ?? string.Empty;
             string previousEncryptedCookie = account?.EncryptedCookie ?? string.Empty;
+            DateTime previousCookieUpdatedAt = account?.CookieUpdatedAt ?? default;
 
             if (account is null)
             {
@@ -283,6 +284,7 @@ namespace Seastrap
             account.Username = user.Name;
             account.DisplayName = user.DisplayName;
             account.EncryptedCookie = encryptedCookie;
+            account.CookieUpdatedAt = DateTime.Now;
 
             if (Prop.Accounts.All(x => x.UserId != Prop.ActiveUserId))
                 Prop.ActiveUserId = user.Id;
@@ -301,6 +303,7 @@ namespace Seastrap
                     account.Username = previousUsername;
                     account.DisplayName = previousDisplayName;
                     account.EncryptedCookie = previousEncryptedCookie;
+                    account.CookieUpdatedAt = previousCookieUpdatedAt;
                 }
 
                 Prop.ActiveUserId = previousActiveUserId;
@@ -372,7 +375,7 @@ namespace Seastrap
         /// callers should show a generic error, as the failure may be an expired
         /// cookie.
         /// </summary>
-        public async Task LaunchAccountAsync(StoredAccount account)
+        public async Task LaunchAccountAsync(StoredAccount account, string? instanceId = null)
         {
             const string LOG_IDENT = "AccountManager::LaunchAccountAsync";
 
@@ -389,6 +392,15 @@ namespace Seastrap
             };
 
             startInfo.ArgumentList.Add(launchUri);
+
+            // scope the launch to one instance when asked; the id
+            // is validated as a plain instance id so it can never
+            // smuggle extra flags into the new process
+            if (!String.IsNullOrEmpty(instanceId) && InstanceManager.IsUsableInstanceId(instanceId))
+            {
+                startInfo.ArgumentList.Add("-instance");
+                startInfo.ArgumentList.Add(instanceId);
+            }
 
             using var launchedProcess = Process.Start(startInfo);
 

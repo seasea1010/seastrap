@@ -1403,15 +1403,15 @@ namespace Seastrap
                 // launch args may carry secrets and the full path is
                 // the user's own folder layout.
                 string logName = (integration.Name ?? "").Replace('\r', ' ').Replace('\n', ' ');
-                string logFileName = Path.GetFileName(integration.Location ?? "").Replace('\r', ' ').Replace('\n', ' ');
+                string integrationLogFileName = Path.GetFileName(integration.Location ?? "").Replace('\r', ' ').Replace('\n', ' ');
 
                 if (!SettingsTransfer.IsValidCustomIntegrationLocation(integration.Location))
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"Skipping custom integration '{logName}' ({logFileName}): location is not an absolute local .exe path");
+                    App.Logger.WriteLine(LOG_IDENT, $"Skipping custom integration '{logName}' ({integrationLogFileName}): location is not an absolute local .exe path");
                     continue;
                 }
 
-                App.Logger.WriteLine(LOG_IDENT, $"Launching custom integration '{logName}' ({logFileName} - autoclose is {integration.AutoClose})");
+                App.Logger.WriteLine(LOG_IDENT, $"Launching custom integration '{logName}' ({integrationLogFileName} - autoclose is {integration.AutoClose})");
 
                 int pid = 0;
 
@@ -1429,7 +1429,7 @@ namespace Seastrap
                 }
                 catch (Exception ex)
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"Failed to launch integration '{logName}' ({logFileName}): {ex.GetType().Name}");
+                    App.Logger.WriteLine(LOG_IDENT, $"Failed to launch integration '{logName}' ({integrationLogFileName}): {ex.GetType().Name}");
                 }
 
                 if (integration.AutoClose && pid != 0)

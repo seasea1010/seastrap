@@ -301,6 +301,38 @@ namespace Seastrap
                 return;
             }
 
+            // portable mode (item 93): explicit -portable flag or a
+            // Tide.portable marker beside the exe keeps all data in
+            // TideData beside the exe and skips the registry/installer
+            // entirely. Checked before the installation lookup so a
+            // portable copy never touches the installed copy's data.
+            if (PortableMode.TryResolve(out string? portableData) && portableData is not null)
+            {
+                Logger.WriteLine(LOG_IDENT, $"Portable mode: using data folder '{portableData}'");
+                Paths.Initialize(portableData);
+                Directory.CreateDirectory(Paths.Logs);
+                Logger.Initialize(LaunchSettings.UninstallFlag.Active);
+                Settings.Load();
+                Settings.Prop.Normalize();
+                State.Load();
+                FastFlags.Load();
+                if (!Locale.SupportedLocales.ContainsKey(Settings.Prop.Locale))
+                {
+                    Settings.Prop.Locale = "nil";
+                    Settings.Save();
+                }
+                Locale.Set(Settings.Prop.Locale);
+                // no automatic update in portable mode: the upgrade
+                // swap targets the installed exe path, which a portable
+                // copy deliberately does not have. Updating is replacing
+                // the exe by hand; TideData is kept as-is.
+                Logger.WriteLine(LOG_IDENT, "Automatic updates are disabled in portable mode");
+                PluginApi.RunHook("onStartup");
+                LaunchHandler.ProcessLaunchArgs();
+                Logger.WriteLine(LOG_IDENT, "Startup finished (portable)");
+                return;
+            }
+
             // installation check begins here
             using var uninstallKey = Registry.CurrentUser.OpenSubKey(UninstallKey);
             string? installLocation = null;
@@ -493,6 +525,20 @@ namespace Seastrap
                 Locale.Set(Settings.Prop.Locale);
 
                 UpdateManager.Initialize();
+
+                PluginApi.RunHook("onStartup");
+
+                // item 50: scheduled mod/theme update check (badge
+                // only; no-op unless enabled and the interval elapsed)
+                try
+                {
+                    ModThemeAutoUpdateService.CheckOnStartupIfDue();
+                }
+                catch (Exception ex)
+                {
+                    Logger.WriteLine(LOG_IDENT, "Scheduled mod/theme update check failed to start");
+                    Logger.WriteException(LOG_IDENT, ex);
+                }
 
                 if (!LaunchSettings.BypassUpdateCheck)
                     Installer.HandleUpgrade();

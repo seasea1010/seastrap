@@ -85,7 +85,7 @@ namespace Seastrap
         /// setting is enabled, the best public server is resolved first;
         /// any failure there silently falls back to a normal join.
         /// </summary>
-        public static async Task LaunchGameAsync(long placeId, string? gameInstanceId = null)
+        public static async Task LaunchGameAsync(long placeId, string? gameInstanceId = null, string? instanceId = null)
         {
             const string LOG_IDENT = "GameLauncher::LaunchGameAsync";
 
@@ -104,6 +104,12 @@ namespace Seastrap
             };
 
             startInfo.ArgumentList.Add(deeplink);
+
+            if (!String.IsNullOrEmpty(instanceId) && InstanceManager.IsUsableInstanceId(instanceId))
+            {
+                startInfo.ArgumentList.Add("-instance");
+                startInfo.ArgumentList.Add(instanceId);
+            }
 
             using var launchedProcess = Process.Start(startInfo);
 

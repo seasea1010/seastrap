@@ -20,6 +20,8 @@ namespace Seastrap
 
         public readonly DiscordRichPresence? RichPresence;
 
+        private readonly CoPlayTracker? _coPlayTracker;
+
         public Watcher()
         {
             const string LOG_IDENT = "Watcher";
@@ -53,6 +55,14 @@ namespace Seastrap
 
             if (_watcherData is null)
                 throw new Exception("Watcher data is invalid");
+
+            // statistics (items 58/59): the watcher starting is the launch
+            // signal available outside the bootstrapper, and by now the
+            // bootstrapper has finished downloading, so sampling the
+            // download cache here credits this launch's downloads. Both
+            // are fire-and-forget safe: the recorder never throws.
+            StatisticsRecorder.RecordLaunchAttempt();
+            _ = Task.Run(StatisticsRecorder.SampleDownloadCache);
 
             if (App.Settings.Prop.EnableMultiInstance)
             {
@@ -96,6 +106,22 @@ namespace Seastrap
                         }
                     };
                 }
+
+                // a confirmed game join is a successful launch (item 58);
+                // teleports fire this too, so only the first join of this
+                // watcher process counts, keeping successes <= attempts
+                bool launchSuccessRecorded = false;
+                ActivityWatcher.OnGameJoin += (_, _) =>
+                {
+                    if (launchSuccessRecorded)
+                        return;
+
+                    launchSuccessRecorded = true;
+                    StatisticsRecorder.RecordLaunchSuccess();
+                };
+
+                // friend co-play time from presence polls (item 56)
+                _coPlayTracker = new CoPlayTracker(ActivityWatcher);
 
                 if (App.Settings.Prop.UseDiscordRichPresence)
                     RichPresence = new(ActivityWatcher);
@@ -209,6 +235,7 @@ namespace Seastrap
             MultiInstanceHandler.ReleaseSingletonMutex();
 
             _notifyIcon?.Dispose();
+            _coPlayTracker?.Dispose();
             RichPresence?.Dispose();
             ActivityWatcher?.Dispose();
             _lock.Dispose();

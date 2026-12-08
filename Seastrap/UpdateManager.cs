@@ -72,6 +72,27 @@ namespace Seastrap
 
             [JsonPropertyName("notes")]
             public string? Notes { get; set; }
+
+            // optional delta patch (item 92): when present and the
+            // running exe matches deltaBaseSha256, only the patch is
+            // downloaded and the full exe is reconstructed locally.
+            // The reconstructed file passes the exact same size /
+            // SHA-256 / version / signature gates as a full download,
+            // and any delta failure falls back to the full download.
+            [JsonPropertyName("deltaUrl")]
+            public string? DeltaUrl { get; set; }
+
+            [JsonPropertyName("deltaSha256")]
+            public string? DeltaSha256 { get; set; }
+
+            [JsonPropertyName("deltaSize")]
+            public long DeltaSize { get; set; }
+
+            [JsonPropertyName("deltaBaseVersion")]
+            public string? DeltaBaseVersion { get; set; }
+
+            [JsonPropertyName("deltaBaseSha256")]
+            public string? DeltaBaseSha256 { get; set; }
         }
 
         public enum PasswordVerificationResult { Verified, WrongPassword, Unreachable }
@@ -305,6 +326,8 @@ namespace Seastrap
                         return;
                     }
 
+                    NotificationCenter.Add("update", Strings.Platform_Notifications_Title, message);
+
                     var result = Frontend.ShowMessageBox(message, MessageBoxImage.Question, MessageBoxButton.YesNo);
 
                     if (result != MessageBoxResult.Yes)
@@ -332,6 +355,17 @@ namespace Seastrap
 
                         downloadLocation = Path.Combine(Paths.TempUpdates, $"{Guid.NewGuid():N}.exe");
 
+                        // delta first (item 92): on success the file at
+                        // downloadLocation is the reconstructed update
+                        // and the full download below is skipped; on any
+                        // failure it is deleted and the full download
+                        // runs exactly as before
+                        bool deltaApplied = await TryDownloadDeltaAsync(feed, password, downloadLocation);
+
+                        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+
+                        if (!deltaApplied)
+                        {
                         using var downloadCts = new CancellationTokenSource(TimeSpan.FromMinutes(15));
 
                         using var downloadRequest = new HttpRequestMessage(HttpMethod.Get, feed.Url);
@@ -340,8 +374,6 @@ namespace Seastrap
                         using var downloadResponse = await _http.SendAsync(downloadRequest, HttpCompletionOption.ResponseHeadersRead, downloadCts.Token);
 
                         downloadResponse.EnsureSuccessStatusCode();
-
-                        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
                         await using (var fileStream = new FileStream(downloadLocation, FileMode.CreateNew, FileAccess.Write))
                         {
@@ -424,8 +456,12 @@ namespace Seastrap
                             ReportDownloadProgress(force: true);
                         }
 
-                        // the digest was accumulated while downloading;
-                        // this phase is the comparison against the feed
+                        } // end full download (skipped when a delta applied)
+
+                        // the digest was accumulated while downloading
+                        // (or is taken from the reconstructed delta
+                        // result); this phase is the comparison
+                        // against the feed
                         currentPhase = 1;
                         progress?.CompletePhase(0);
                         progress?.SetPhase(1);
@@ -444,7 +480,7 @@ namespace Seastrap
                             throw new InvalidDataException("Update feed contained an invalid SHA-256 digest");
                         }
 
-                        if (!CryptographicOperations.FixedTimeEquals(hash.GetHashAndReset(), expectedHash))
+                        if (!CryptographicOperations.FixedTimeEquals(deltaApplied ? DeltaPatch.Sha256OfFile(downloadLocation) : hash.GetHashAndReset(), expectedHash))
                             throw new InvalidDataException("Downloaded update hash does not match the feed");
 
                         // The downloaded executable must actually be the
@@ -586,6 +622,104 @@ namespace Seastrap
         }
 
         /// <summary>
+        /// Try to fetch and apply the feed's delta patch (item 92).
+        /// Returns true only when downloadLocation now holds a file
+        /// whose size and SHA-256 already match the feed; the caller
+        /// still runs the version and signature gates on it. Every
+        /// failure path returns false so the caller falls back to the
+        /// full download — a bad delta can waste a little bandwidth,
+        /// never install anything.
+        /// </summary>
+        private static async Task<bool> TryDownloadDeltaAsync(UpdateFeedInfo feed, string password, string downloadLocation)
+        {
+            try
+            {
+                if (String.IsNullOrEmpty(feed.DeltaUrl)
+                    || String.IsNullOrEmpty(feed.DeltaSha256)
+                    || String.IsNullOrEmpty(feed.DeltaBaseSha256)
+                    || feed.DeltaSize <= 0
+                    || feed.DeltaSize >= feed.Size
+                    || feed.DeltaSize > MaxUpdateSizeBytes)
+                    return false;
+
+                if (!TryNormalizeVersion(feed.DeltaBaseVersion, out var baseVersion)
+                    || !TryNormalizeVersion(App.Version, out var currentVersion)
+                    || baseVersion != currentVersion)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Delta patch is for a different base version, using full download");
+                    return false;
+                }
+
+                if (!Uri.TryCreate(feed.DeltaUrl, UriKind.Absolute, out var deltaUri)
+                    || deltaUri.Scheme != Uri.UriSchemeHttps
+                    || !String.Equals(deltaUri.Host, new Uri(FeedBaseUrl).Host, StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                byte[] expectedDeltaHash = Convert.FromHexString(feed.DeltaSha256);
+                byte[] expectedBaseHash = Convert.FromHexString(feed.DeltaBaseSha256);
+                byte[] expectedTargetHash = Convert.FromHexString(feed.Sha256 ?? "");
+
+                if (expectedDeltaHash.Length != 32 || expectedBaseHash.Length != 32 || expectedTargetHash.Length != 32)
+                    return false;
+
+                byte[] baseBytes = await File.ReadAllBytesAsync(Paths.Process);
+
+                if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(baseBytes), expectedBaseHash))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Running exe does not match the delta base hash, using full download");
+                    return false;
+                }
+
+                using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(15));
+                using var request = new HttpRequestMessage(HttpMethod.Get, feed.DeltaUrl);
+                request.Headers.Add(PasswordHeaderName, password);
+
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+                response.EnsureSuccessStatusCode();
+
+                using var patchStream = new MemoryStream();
+                await using (var contentStream = await response.Content.ReadAsStreamAsync(cts.Token))
+                {
+                    byte[] buffer = new byte[81920];
+                    int read;
+                    while ((read = await contentStream.ReadAsync(buffer, cts.Token)) > 0)
+                    {
+                        if (patchStream.Length + read > feed.DeltaSize)
+                            throw new InvalidDataException("Delta patch is larger than advertised");
+                        patchStream.Write(buffer, 0, read);
+                    }
+                }
+
+                byte[] patchBytes = patchStream.ToArray();
+
+                if (patchBytes.LongLength != feed.DeltaSize
+                    || !CryptographicOperations.FixedTimeEquals(SHA256.HashData(patchBytes), expectedDeltaHash))
+                    throw new InvalidDataException("Delta patch size/hash mismatch");
+
+                byte[]? reconstructed = DeltaPatch.TryApply(baseBytes, patchBytes);
+
+                if (reconstructed is null
+                    || reconstructed.LongLength != feed.Size
+                    || !CryptographicOperations.FixedTimeEquals(SHA256.HashData(reconstructed), expectedTargetHash))
+                    throw new InvalidDataException("Delta reconstruction does not match the feed");
+
+                await File.WriteAllBytesAsync(downloadLocation, reconstructed);
+                App.Logger.WriteLine(LOG_IDENT, $"Delta update applied ({feed.DeltaSize} bytes instead of {feed.Size})");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Delta update failed, falling back to full download");
+                App.Logger.WriteException(LOG_IDENT, ex);
+
+                try { if (File.Exists(downloadLocation)) File.Delete(downloadLocation); }
+                catch { /* full download uses CreateNew; a leftover file would fail it, so log */ App.Logger.WriteLine(LOG_IDENT, "Could not delete partial delta result"); }
+
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Parses a version string into a comparable form, tolerating a
         /// leading "v", build/prerelease suffixes, and a trailing ".0"
         /// revision (ProductVersion may be four-part while the feed and
@@ -652,7 +786,14 @@ namespace Seastrap
             if (sepIdx != -1)
                 flag = flag[..sepIdx];
 
-            return flag.Equals("upgrade", StringComparison.OrdinalIgnoreCase)
+            return flag.Equals("tray", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("help", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("help-page", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("notifications", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("diagnostics", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("check-update", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("make-delta", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("upgrade", StringComparison.OrdinalIgnoreCase)
                 || flag.Equals("uninstall", StringComparison.OrdinalIgnoreCase)
                 || flag.Equals("quiet", StringComparison.OrdinalIgnoreCase)
                 || flag.Equals("classic-setup", StringComparison.OrdinalIgnoreCase)

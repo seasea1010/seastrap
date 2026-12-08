@@ -16,6 +16,9 @@ namespace Seastrap
             { "en", "English" },
             { "en-US", "English (United States)" },
             { "ja", "日本語" }, // Japanese
+            // Korean: partial translation (main UI strings); anything
+            // untranslated falls back to English automatically
+            { "ko", "한국어" },
         };
 
         public static string GetIdentifierFromName(string language) => SupportedLocales.FirstOrDefault(x => x.Value == language).Key ?? "nil";
@@ -71,6 +74,11 @@ namespace Seastrap
                 // apply the user's chosen app font (Tide setting), if any;
                 // does nothing when no custom font is configured
                 FontHelper.ApplyToWindow(window);
+
+                // accessibility (item 80): font scale + high contrast
+                // follow the same every-window path as the app font
+                AccessibilityHelper.ApplyContrast();
+                AccessibilityHelper.ApplyToWindow(window);
 #if QA_BUILD
                 window.BorderBrush = System.Windows.Media.Brushes.Red;
                 window.BorderThickness = new Thickness(4);

@@ -154,6 +154,8 @@ namespace Seastrap
                 if (entry.TimeLeft > last.TimeLeft)
                     last.TimeLeft = entry.TimeLeft;
                 last.PlaceId = entry.PlaceId;
+                if (last.UserId <= 0)
+                    last.UserId = entry.UserId;
                 last.JobId = entry.JobId;
                 last.AccessCode = entry.AccessCode;
                 last.ServerType = entry.ServerType;
@@ -185,6 +187,61 @@ namespace Seastrap
             }
 
             App.Logger.WriteLine(LOG_IDENT, $"Recorded session for place {entry.PlaceId}");
+        }
+
+        /// <summary>
+        /// Replace the whole history (statistics restore, item 60).
+        /// Entries are sanitised and capped exactly like recorded ones;
+        /// returns false without touching the file when the current history
+        /// cannot be loaded or the lock cannot be taken, so a restore can
+        /// never silently destroy a history it failed to read.
+        /// </summary>
+        public static bool ReplaceEntries(List<ActivityHistoryEntry> entries)
+        {
+            const string LOG_IDENT = "ActivityHistoryManager::ReplaceEntries";
+
+            try
+            {
+                using var ipl = new InterProcessLock("ActivityHistory", TimeSpan.FromSeconds(5));
+
+                if (!ipl.IsAcquired)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Could not acquire the activity history lock, restore skipped");
+                    return false;
+                }
+
+                var manager = new ActivityHistoryManager();
+                manager.SuppressSaveFailureAlert = true;
+                manager.Load(false);
+
+                if (manager.LoadFailed)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "The activity history could not be loaded, restore skipped to avoid overwriting it");
+                    return false;
+                }
+
+                var cleaned = entries
+                    .Where(x => x is not null && x.PlaceId > 0 && x.TimeLeft >= x.TimeJoined)
+                    .OrderBy(x => x.TimeJoined)
+                    .ToList();
+
+                if (cleaned.Count > MaxEntries)
+                    cleaned = cleaned.Skip(cleaned.Count - MaxEntries).ToList();
+
+                manager.Prop = cleaned;
+                manager.Save();
+
+                if (!manager.LastSaveSucceeded)
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to save the restored activity history");
+
+                return manager.LastSaveSucceeded;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to restore the activity history");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
+            }
         }
     }
 }

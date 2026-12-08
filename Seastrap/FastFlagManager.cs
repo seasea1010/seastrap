@@ -213,7 +213,13 @@ namespace Seastrap
             // they actually reached disk; otherwise Changed must stay
             // true so the unsaved-changes warning still fires
             if (LastSaveSucceeded)
+            {
                 OriginalProp = new(Prop);
+
+                // item 43: snapshot every state that actually reached
+                // disk, so the Fast Flags page can roll back to it
+                FastFlagHistory.Record(Prop);
+            }
         }
 
         public override bool Load(bool alertFailure = true)

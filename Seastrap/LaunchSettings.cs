@@ -59,10 +59,34 @@ namespace Seastrap
 
         public LaunchFlag InstanceFlag              { get; } = new("instance");
 
+        // companion process that measures one Player launch and
+        // watches for a crash (see Utility/LaunchMonitor.cs);
+        // spawned by LaunchHandler, never a user-facing flag
+        public LaunchFlag LaunchMonitorFlag         { get; } = new("launchmonitor");
+
+        // platform batch (items 93-97): portable data folder, tray
+        // resident, notification center, help page and CLI commands.
+        // See Utility/CliCommands.cs for the documented surface.
+        public LaunchFlag PortableFlag              { get; } = new("portable");
+
+        public LaunchFlag TrayFlag                  { get; } = new("tray");
+
+        public LaunchFlag HelpFlag                  { get; } = new("help");
+
+        public LaunchFlag HelpPageFlag              { get; } = new("help-page");
+
+        public LaunchFlag NotificationsFlag         { get; } = new("notifications");
+
+        public LaunchFlag DiagnosticsFlag           { get; } = new("diagnostics");
+
+        public LaunchFlag CheckUpdateFlag           { get; } = new("check-update");
+
+        public LaunchFlag MakeDeltaFlag             { get; } = new("make-delta");
+
 #if DEBUG
         public bool BypassUpdateCheck => true;
 #else
-        public bool BypassUpdateCheck => UninstallFlag.Active || WatcherFlag.Active || PerGameFastFlagWatcherFlag.Active;
+        public bool BypassUpdateCheck => UninstallFlag.Active || WatcherFlag.Active || PerGameFastFlagWatcherFlag.Active || LaunchMonitorFlag.Active;
 #endif
 
         public LaunchMode RobloxLaunchMode { get; set; } = LaunchMode.None;
@@ -182,8 +206,20 @@ namespace Seastrap
                     (ClassicSetupFlag, "classic-setup"),
                     (ClassicClearFlag, "classic-clear"),
                     (WatcherFlag, "watcher"),
+                    (LaunchMonitorFlag, "launchmonitor"),
                     (BackgroundUpdaterFlag, "backgroundupdater"),
-                    (UpgradeFlag, "upgrade")
+                    (UpgradeFlag, "upgrade"),
+                    // platform/CLI commands must not ride along on a
+                    // protocol launch either; -portable is exempt
+                    // because it only selects the data folder and a
+                    // protocol invocation cannot add flags
+                    (TrayFlag, "tray"),
+                    (HelpFlag, "help"),
+                    (HelpPageFlag, "help-page"),
+                    (NotificationsFlag, "notifications"),
+                    (DiagnosticsFlag, "diagnostics"),
+                    (CheckUpdateFlag, "check-update"),
+                    (MakeDeltaFlag, "make-delta")
                 })
                 {
                     if (!flag.Active)
