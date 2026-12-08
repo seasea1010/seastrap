@@ -1395,4 +1395,348 @@ Roblox의 파일을 사용 중인 프로그램을 모두 종료하고, 다시 �
   <data name="Enums.FlagPresets.InGameMenuVersion.V4Chrome" xml:space="preserve">
     <value>2023 (V4 + 새 UI)</value>
   </data>
+  <data name="Platform.Title" xml:space="preserve">
+    <value>플랫폼</value>
+  </data>
+  <data name="Platform.Description" xml:space="preserve">
+    <value>알림, 트레이 상주, 휴대용 모드, 플러그인 및 명령줄 옵션.</value>
+  </data>
+  <data name="Platform.Notifications.Title" xml:space="preserve">
+    <value>알림 센터</value>
+  </data>
+  <data name="Platform.Notifications.Empty" xml:space="preserve">
+    <value>아직 알림이 없습니다.</value>
+  </data>
+  <data name="Platform.Notifications.MarkAllRead" xml:space="preserve">
+    <value>모두 읽음으로 표시</value>
+  </data>
+  <data name="Platform.Notifications.Clear" xml:space="preserve">
+    <value>모두 지우기</value>
+  </data>
+  <data name="Platform.Notifications.UnreadFormat" xml:space="preserve">
+    <value>알림 (읽지 않음 {0}개)</value>
+  </data>
+  <data name="Platform.Tray.Title" xml:space="preserve">
+    <value>트레이 상주</value>
+  </data>
+  <data name="Platform.Tray.Description" xml:space="preserve">
+    <value>알림 영역에 Tide 아이콘을 상주시켜 Roblox Player, Studio, 설정, 알림을 빠르게 실행합니다. 별도 프로세스로 동작하므로 설정을 닫아도 종료되지 않습니다.</value>
+  </data>
+  <data name="Platform.Tray.StartNow" xml:space="preserve">
+    <value>지금 시작</value>
+  </data>
+  <data name="Platform.Portable.Title" xml:space="preserve">
+    <value>휴대용 모드</value>
+  </data>
+  <data name="Platform.Portable.Description" xml:space="preserve">
+    <value>Tide.exe 옆에 Tide.portable 파일을 두거나 -portable로 실행하면 모든 데이터가 exe 옆 TideData 폴더에 저장되며 설치된 복사본은 건드리지 않습니다. 휴대용 모드에서는 자동 업데이트가 꺼져 있어 exe를 직접 교체해야 합니다.</value>
+  </data>
+  <data name="Platform.Portable.Active" xml:space="preserve">
+    <value>휴대용 모드가 활성화되어 있습니다. 데이터 폴더: {0}</value>
+  </data>
+  <data name="Platform.Portable.Inactive" xml:space="preserve">
+    <value>휴대용 모드가 비활성화되어 있어 설치된 데이터 폴더를 사용 중입니다.</value>
+  </data>
+  <data name="Platform.Plugins.Title" xml:space="preserve">
+    <value>플러그인</value>
+  </data>
+  <data name="Platform.Plugins.Description" xml:space="preserve">
+    <value>플러그인은 선언형만 지원합니다. Plugins 폴더에 plugin.json이 있는 폴더가 대상이며 Tide는 플러그인 코드를 실행하지 않습니다. Tide 페이지 열기, Roblox 실행, 메시지 표시, URL 확인 후 https 페이지 열기만 가능합니다.</value>
+  </data>
+  <data name="Platform.Plugins.Empty" xml:space="preserve">
+    <value>플러그인이 없습니다. plugin.json이 들어 있는 폴더를 Plugins 폴더에 넣어주세요.</value>
+  </data>
+  <data name="Platform.Plugins.OpenFolder" xml:space="preserve">
+    <value>Plugins 폴더 열기</value>
+  </data>
+  <data name="Platform.Plugins.InvalidFormat" xml:space="preserve">
+    <value>이 플러그인은 잘못되어 실행되지 않습니다: {0}</value>
+  </data>
+  <data name="Platform.Cli.Title" xml:space="preserve">
+    <value>명령줄</value>
+  </data>
+  <data name="Platform.Cli.Description" xml:space="preserve">
+    <value>바로 가기나 스크립트에서 다음 플래그로 Tide를 조작할 수 있습니다:</value>
+  </data>
+  <data name="Tray.OpenSettings" xml:space="preserve">
+    <value>설정 열기</value>
+  </data>
+  <data name="Tray.LaunchPlayer" xml:space="preserve">
+    <value>Roblox Player 실행</value>
+  </data>
+  <data name="Tray.LaunchStudio" xml:space="preserve">
+    <value>Roblox Studio 실행</value>
+  </data>
+  <data name="Tray.Notifications" xml:space="preserve">
+    <value>알림</value>
+  </data>
+  <data name="Tray.Help" xml:space="preserve">
+    <value>도움말 / FAQ</value>
+  </data>
+  <data name="Tray.Exit" xml:space="preserve">
+    <value>트레이 상주 종료</value>
+  </data>
+  <data name="Cli.HelpText" xml:space="preserve">
+    <value>Tide 명령줄:
+  -menu                 설정 열기
+  -player               Roblox Player 실행
+  -studio               Roblox Studio 실행
+  -tray                 빠른 실행이 있는 트레이 상주
+  -portable             데이터를 exe 옆 TideData에 저장
+  -notifications        알림 센터에서 설정 열기
+  -help-page            내장 도움말 / FAQ 열기
+  -help                 이 목록 표시
+  -diagnostics          Logs 폴더에 진단 보고서 작성
+  -check-update         자동 업데이트 확인을 지금 한 번 실행</value>
+  </data>
+  <data name="Cli.DiagnosticsDone" xml:space="preserve">
+    <value>진단 보고서를 작성했습니다:
+{0}</value>
+  </data>
+  <data name="Cli.PortableNoUpdate" xml:space="preserve">
+    <value>휴대용 모드에서는 자동 업데이트가 비활성화되어 있습니다. Tide.exe를 직접 교체하세요. TideData 폴더는 그대로 유지됩니다.</value>
+  </data>
+  <data name="Plugin.ConfirmOpenUrl" xml:space="preserve">
+    <value>플러그인 "{0}"이(가) 다음 페이지를 열려고 합니다:
+{1}
+
+열까요?</value>
+  </data>
+  <data name="Help.Title" xml:space="preserve">
+    <value>도움말 / FAQ</value>
+  </data>
+  <data name="Help.Intro" xml:space="preserve">
+    <value>자주 묻는 질문에 대한 답으로, 오프라인에서도 볼 수 있게 Tide에 내장되어 있습니다.</value>
+  </data>
+  <data name="Help.Q1" xml:space="preserve">
+    <value>자동 업데이트는 어떻게 동작하나요?</value>
+  </data>
+  <data name="Help.A1" xml:space="preserve">
+    <value>업데이트 비밀번호로 활성화하면 Tide가 업데이트 서버를 확인하고 새 빌드를 다운로드한 뒤(델타 패치가 있으면 변경된 부분만) 크기, SHA-256, 버전, 서명을 검증하고 교체합니다. 하나라도 실패하면 아무것도 설치되지 않습니다.</value>
+  </data>
+  <data name="Help.Q2" xml:space="preserve">
+    <value>휴대용 모드란 무엇인가요?</value>
+  </data>
+  <data name="Help.A2" xml:space="preserve">
+    <value>Tide.exe 옆에 Tide.portable 파일을 두거나 -portable로 실행하세요. 모든 데이터가 exe 옆 TideData 폴더에 저장되고 설치된 복사본은 건드리지 않습니다. 이 모드에서는 자동 업데이트가 꺼져 있어 exe를 직접 교체해야 합니다.</value>
+  </data>
+  <data name="Help.Q3" xml:space="preserve">
+    <value>트레이 상주는 무엇을 하나요?</value>
+  </data>
+  <data name="Help.A3" xml:space="preserve">
+    <value>알림 영역에 Tide 아이콘을 상주시킵니다. 우클릭으로 Player, Studio, 설정, 알림을 빠르게 실행하고 더블클릭으로 설정을 엽니다. 플랫폼 페이지에서 활성화하거나 -tray로 실행하세요.</value>
+  </data>
+  <data name="Help.Q4" xml:space="preserve">
+    <value>플러그인은 안전한가요?</value>
+  </data>
+  <data name="Help.A4" xml:space="preserve">
+    <value>플러그인은 선언형 매니페스트(plugin.json)만 사용합니다. Tide는 플러그인 코드를 실행하지 않으며 플러그인은 프로그램을 실행하거나 계정을 읽을 수 없습니다. Tide 페이지 열기, Roblox 실행, 메시지 표시, URL 확인 후 https 페이지 열기만 가능합니다.</value>
+  </data>
+  <data name="Help.Q5" xml:space="preserve">
+    <value>UI 일부가 아직 영어인 이유는 무엇인가요?</value>
+  </data>
+  <data name="Help.A5" xml:space="preserve">
+    <value>일본어는 완전히 번역되어 있습니다. 한국어는 주요 화면을 지원하며, 아직 번역되지 않은 부분은 빈칸 대신 자동으로 영어로 표시됩니다.</value>
+  </data>
+  <data name="Help.Q6" xml:space="preserve">
+    <value>문제가 있을 때 무엇을 보내야 하나요?</value>
+  </data>
+  <data name="Help.A6" xml:space="preserve">
+    <value>-diagnostics로 실행하면 진단 보고서(버전과 경로만 포함, 쿠키나 비밀번호 없음)가 Logs 폴더에 작성됩니다. 같은 폴더의 최신 로그도 함께 보내주세요.</value>
+  </data>
+  <data name="Changelog.Title" xml:space="preserve">
+    <value>변경 내역</value>
+  </data>
+  <data name="Changelog.Next.Title" xml:space="preserve">
+    <value>다음 버전</value>
+  </data>
+  <data name="Changelog.Next.Body" xml:space="preserve">
+    <value>.NET 8로 이전했습니다. 델타(부분) 자동 업데이트, 휴대용 모드, 확장된 명령줄, 선언형 플러그인, 알림 센터, 빠른 실행이 있는 트레이 상주, 한국어 지원, 내장 도움말/FAQ와 이 변경 내역을 추가했습니다.</value>
+  </data>
+  <data name="Changelog.V1518.Title" xml:space="preserve">
+    <value>1.5.18</value>
+  </data>
+  <data name="Changelog.V1518.Body" xml:space="preserve">
+    <value>다운로드한 Roblox 빌드의 무결성 및 평판 검사와 검증에 실패한 빌드의 격리.</value>
+  </data>
+  <data name="Changelog.V1517.Title" xml:space="preserve">
+    <value>1.5.17</value>
+  </data>
+  <data name="Changelog.V1517.Body" xml:space="preserve">
+    <value>인스턴스(계정/설정 공유, 모드 등이 분리된 설치)와 아카이브 대체가 있는 Roblox 버전 다운그레이더.</value>
+  </data>
+  <data name="Changelog.V150.Title" xml:space="preserve">
+    <value>1.5.0</value>
+  </data>
+  <data name="Changelog.V150.Body" xml:space="preserve">
+    <value>매니저를 다시 만들고 VNG 전체 지원, 클래식 클라이언트, 수동 업데이트, 비밀번호로 보호되는 자동 업데이트를 추가했습니다.</value>
+  </data>
+  <data name="Changelog.V130.Title" xml:space="preserve">
+    <value>1.3.0</value>
+  </data>
+  <data name="Changelog.V130.Body" xml:space="preserve">
+    <value>런처 전체의 버그 및 취약점 감사 수정.</value>
+  </data>
+  <data name="Common.Apply" xml:space="preserve">
+    <value>적용</value>
+  </data>
+  <data name="Menu.Accounts.Title" xml:space="preserve">
+    <value>계정</value>
+  </data>
+  <data name="Menu.Behaviour.BestServer.Title" xml:space="preserve">
+    <value>가장 쾌적한 서버에 자동 참가</value>
+  </data>
+  <data name="Menu.Behaviour.MultiInstance.Title" xml:space="preserve">
+    <value>멀티 인스턴스 실행</value>
+  </data>
+  <data name="Menu.FastFlags.ImportExport.Title" xml:space="preserve">
+    <value>가져오기 / 내보내기</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Performance.Title" xml:space="preserve">
+    <value>성능</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.Quality.Title" xml:space="preserve">
+    <value>품질</value>
+  </data>
+  <data name="Menu.FastFlags.Presets.ResetDefaults.Title" xml:space="preserve">
+    <value>프리셋 플래그 초기화</value>
+  </data>
+  <data name="Menu.Games.Favorites.Title" xml:space="preserve">
+    <value>즐겨찾는 게임</value>
+  </data>
+  <data name="Menu.Games.Finder.Title" xml:space="preserve">
+    <value>플레이어 찾기</value>
+  </data>
+  <data name="Menu.Games.Friends.Title" xml:space="preserve">
+    <value>게임 중인 친구</value>
+  </data>
+  <data name="Menu.Games.Title" xml:space="preserve">
+    <value>게임</value>
+  </data>
+  <data name="Menu.Profile.Title" xml:space="preserve">
+    <value>프로필</value>
+  </data>
+  <data name="Menu.Manager.Title" xml:space="preserve">
+    <value>매니저</value>
+  </data>
+  <data name="Menu.Manager.Classic.Title" xml:space="preserve">
+    <value>클래식 클라이언트</value>
+  </data>
+  <data name="Menu.Manager.GithubApiKey.Title" xml:space="preserve">
+    <value>GitHub API 키 (선택)</value>
+  </data>
+  <data name="Menu.Mods.Misc.CustomFont.GoogleFonts.Title" xml:space="preserve">
+    <value>Google Fonts에서 선택</value>
+  </data>
+  <data name="Menu.Statistics.Title" xml:space="preserve">
+    <value>플레이 통계</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.Title" xml:space="preserve">
+    <value>앱 글꼴</value>
+  </data>
+  <data name="Menu.Bloxstrap.AppFont.GoogleFonts.Title" xml:space="preserve">
+    <value>Google Fonts에서 글꼴 추가</value>
+  </data>
+  <data name="Common.RobloxPlayer" xml:space="preserve">
+    <value>Roblox Player</value>
+  </data>
+  <data name="Common.RobloxStudio" xml:space="preserve">
+    <value>Roblox Studio</value>
+  </data>
+  <data name="Common.Settings" xml:space="preserve">
+    <value>설정</value>
+  </data>
+  <data name="Menu.Bloxstrap.Newsfeed.Title" xml:space="preserve">
+    <value>뉴스피드 표시</value>
+  </data>
+  <data name="Common.Launch" xml:space="preserve">
+    <value>실행</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.Title" xml:space="preserve">
+    <value>설정 내보내기 / 가져오기</value>
+  </data>
+  <data name="Menu.GithubPackages.Mod.Title" xml:space="preserve">
+    <value>GitHub에서 모드 설치</value>
+  </data>
+  <data name="Menu.GithubPackages.Theme.Title" xml:space="preserve">
+    <value>GitHub에서 사용자 지정 테마 설치</value>
+  </data>
+  <data name="Menu.Bloxstrap.GistBackup.Title" xml:space="preserve">
+    <value>GitHub Gist에 백업</value>
+  </data>
+  <data name="Menu.Bloxstrap.DiagnosticsGist.Title" xml:space="preserve">
+    <value>Gist로 진단 로그 공유</value>
+  </data>
+  <data name="Menu.AccountAssets.Title" xml:space="preserve">
+    <value>계정 에셋</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.Title" xml:space="preserve">
+    <value>최근 플레이</value>
+  </data>
+  <data name="Menu.GameExplorer.Search.Title" xml:space="preserve">
+    <value>게임 검색</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Title" xml:space="preserve">
+    <value>공개 서버</value>
+  </data>
+  <data name="Menu.GameExplorer.Title" xml:space="preserve">
+    <value>게임 탐색기</value>
+  </data>
+  <data name="Menu.Integrations.FavoriteEvents.Title" xml:space="preserve">
+    <value>즐겨찾는 게임 이벤트 알림</value>
+  </data>
+  <data name="Menu.Integrations.FavoriteNotifications.Title" xml:space="preserve">
+    <value>즐겨찾는 게임 업데이트 알림</value>
+  </data>
+  <data name="Menu.Integrations.FriendGameChange.Title" xml:space="preserve">
+    <value>친구가 게임을 바꿀 때 알림</value>
+  </data>
+  <data name="Menu.Integrations.FriendNotifications.Title" xml:space="preserve">
+    <value>친구가 플레이를 시작할 때 알림</value>
+  </data>
+  <data name="Menu.Integrations.Notifications.Title" xml:space="preserve">
+    <value>알림</value>
+  </data>
+  <data name="Menu.Integrations.ServerLocationProvider.Title" xml:space="preserve">
+    <value>서버 위치 제공자</value>
+  </data>
+  <data name="Menu.Manager.Disk.Title" xml:space="preserve">
+    <value>디스크 사용량</value>
+  </data>
+  <data name="Menu.Media.Gallery.Title" xml:space="preserve">
+    <value>갤러리</value>
+  </data>
+  <data name="Menu.Media.Title" xml:space="preserve">
+    <value>미디어</value>
+  </data>
+  <data name="Menu.Media.Volume.Keep.Title" xml:space="preserve">
+    <value>Roblox 볼륨 유지</value>
+  </data>
+  <data name="Menu.Media.Volume.Title" xml:space="preserve">
+    <value>Roblox 볼륨</value>
+  </data>
+  <data name="Menu.PcSpecs.Title" xml:space="preserve">
+    <value>PC 사양</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.Title" xml:space="preserve">
+    <value>게임별 FastFlag</value>
+  </data>
+  <data name="Menu.PrivateServers.Title" xml:space="preserve">
+    <value>비공개 서버</value>
+  </data>
+  <data name="Menu.Manager.Instance.Title" xml:space="preserve">
+    <value>인스턴스</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Title" xml:space="preserve">
+    <value>Roblox 버전 다운그레이더</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Title" xml:space="preserve">
+    <value>VirusTotal API 키 (선택)</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PostLaunchWatch.Title" xml:space="preserve">
+    <value>실행 후 플레이어 감시</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.RestrictedLaunch.Title" xml:space="preserve">
+    <value>제한 실행 (실험적)</value>
+  </data>
 </root>

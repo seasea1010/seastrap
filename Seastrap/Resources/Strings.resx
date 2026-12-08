@@ -1797,6 +1797,162 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   <data name="Menu.Statistics.TotalSessions" xml:space="preserve">
     <value>Sessions</value>
   </data>
+  <data name="Menu.Statistics.GraphTitle" xml:space="preserve">
+    <value>Play time graph</value>
+  </data>
+  <data name="Menu.Statistics.RangeDay" xml:space="preserve">
+    <value>Last 14 days</value>
+  </data>
+  <data name="Menu.Statistics.RangeWeek" xml:space="preserve">
+    <value>Last 12 weeks</value>
+  </data>
+  <data name="Menu.Statistics.RangeMonth" xml:space="preserve">
+    <value>Last 12 months</value>
+  </data>
+  <data name="Menu.Statistics.RankingTitle" xml:space="preserve">
+    <value>Game ranking</value>
+  </data>
+  <data name="Menu.Statistics.RankingLastPlayed" xml:space="preserve">
+    <value>last played {0}</value>
+  </data>
+  <data name="Menu.Statistics.SearchTitle" xml:space="preserve">
+    <value>Session history</value>
+  </data>
+  <data name="Menu.Statistics.SearchPlaceholder" xml:space="preserve">
+    <value>Search by game, place ID, server ID or date</value>
+  </data>
+  <data name="Menu.Statistics.SearchShowing" xml:space="preserve">
+    <value>Showing {0} of {1} sessions</value>
+  </data>
+  <data name="Menu.Statistics.SearchNoResults" xml:space="preserve">
+    <value>No sessions match your search.</value>
+  </data>
+  <data name="Menu.Statistics.ExportCsv" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="Menu.Statistics.ExportCsvFailed" xml:space="preserve">
+    <value>Failed to export the CSV file.</value>
+  </data>
+  <data name="Menu.Statistics.WrappedTitle" xml:space="preserve">
+    <value>Yearly summary</value>
+  </data>
+  <data name="Menu.Statistics.WrappedSummaryTitle" xml:space="preserve">
+    <value>{0} Wrapped</value>
+  </data>
+  <data name="Menu.Statistics.WrappedEmpty" xml:space="preserve">
+    <value>No play history was recorded for this year.</value>
+  </data>
+  <data name="Menu.Statistics.WrappedTopGame" xml:space="preserve">
+    <value>Most played game</value>
+  </data>
+  <data name="Menu.Statistics.WrappedMostActiveMonth" xml:space="preserve">
+    <value>Most active month</value>
+  </data>
+  <data name="Menu.Statistics.WrappedLongestSession" xml:space="preserve">
+    <value>Longest session</value>
+  </data>
+  <data name="Menu.Statistics.WrappedDistinctGames" xml:space="preserve">
+    <value>Different games</value>
+  </data>
+  <data name="Menu.Statistics.WrappedDistinctServers" xml:space="preserve">
+    <value>Different servers</value>
+  </data>
+  <data name="Menu.Statistics.WrappedBusiestDay" xml:space="preserve">
+    <value>Busiest day</value>
+  </data>
+  <data name="Menu.Statistics.WrappedCopy" xml:space="preserve">
+    <value>Copy summary</value>
+  </data>
+  <data name="Menu.Statistics.WrappedCopied" xml:space="preserve">
+    <value>Yearly summary copied to the clipboard.</value>
+  </data>
+  <data name="Menu.Statistics.CoPlayTitle" xml:space="preserve">
+    <value>Time played with friends</value>
+  </data>
+  <data name="Menu.Statistics.CoPlayEmpty" xml:space="preserve">
+    <value>No co-play time has been recorded yet. Recording starts with this version and needs a stored account and activity tracking; while you play, Tide checks whether friends are in the same server every few minutes, so short overlaps may be missed.</value>
+  </data>
+  <data name="Menu.Statistics.CoPlayDetail" xml:space="preserve">
+    <value>{0} sessions · last seen {1}</value>
+  </data>
+  <data name="Menu.Statistics.ServerStatsTitle" xml:space="preserve">
+    <value>Server joins</value>
+  </data>
+  <data name="Menu.Statistics.ServerTotalJoins" xml:space="preserve">
+    <value>Total joins</value>
+  </data>
+  <data name="Menu.Statistics.ServerDistinctServers" xml:space="preserve">
+    <value>Different servers</value>
+  </data>
+  <data name="Menu.Statistics.ServerDistinctPlaces" xml:space="preserve">
+    <value>Different places</value>
+  </data>
+  <data name="Menu.Statistics.ServerRepeatRate" xml:space="preserve">
+    <value>Repeat joins to the same server</value>
+  </data>
+  <data name="Menu.Statistics.ServerMostJoined" xml:space="preserve">
+    <value>Most joined server</value>
+  </data>
+  <data name="Menu.Statistics.LaunchTitle" xml:space="preserve">
+    <value>Launches</value>
+  </data>
+  <data name="Menu.Statistics.LaunchAttempts" xml:space="preserve">
+    <value>Launch attempts</value>
+  </data>
+  <data name="Menu.Statistics.LaunchSuccesses" xml:space="preserve">
+    <value>Successful joins</value>
+  </data>
+  <data name="Menu.Statistics.LaunchSuccessRate" xml:space="preserve">
+    <value>Success rate</value>
+  </data>
+  <data name="Menu.Statistics.DownloadTitle" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="Menu.Statistics.DownloadEstimate" xml:space="preserve">
+    <value>Downloaded (estimate)</value>
+  </data>
+  <data name="Menu.Statistics.DownloadCacheNow" xml:space="preserve">
+    <value>Download cache now</value>
+  </data>
+  <data name="Menu.Statistics.DownloadCacheDetail" xml:space="preserve">
+    <value>{0} in {1} files</value>
+  </data>
+  <data name="Menu.Statistics.DownloadNote" xml:space="preserve">
+    <value>Download volume is estimated from growth of the package download cache between launches; cache deletions make it under-count, so treat it as a lower bound.</value>
+  </data>
+  <data name="Menu.Statistics.RecordingSinceNote" xml:space="preserve">
+    <value>Launch, download and co-play recording started on {0}; earlier activity is not included. Successful joins are only counted while activity tracking is enabled.</value>
+  </data>
+  <data name="Menu.Statistics.RecordingNotStartedNote" xml:space="preserve">
+    <value>Launch, download and co-play recording starts with your next launch; earlier activity is not included. Successful joins are only counted while activity tracking is enabled.</value>
+  </data>
+  <data name="Menu.Statistics.BackupTitle" xml:space="preserve">
+    <value>Export and backup</value>
+  </data>
+  <data name="Menu.Statistics.BackupDescription" xml:space="preserve">
+    <value>Export your session history as CSV, or back up all statistics (history and counters) to a JSON file you can restore later. The backup contains private-server access codes from your history, so keep it somewhere private. The CSV does not contain access codes.</value>
+  </data>
+  <data name="Menu.Statistics.BackupExport" xml:space="preserve">
+    <value>Back up statistics</value>
+  </data>
+  <data name="Menu.Statistics.BackupRestore" xml:space="preserve">
+    <value>Restore backup</value>
+  </data>
+  <data name="Menu.Statistics.BackupExportFailed" xml:space="preserve">
+    <value>Failed to write the statistics backup.</value>
+  </data>
+  <data name="Menu.Statistics.BackupInvalid" xml:space="preserve">
+    <value>That file is not a valid Tide statistics backup.</value>
+  </data>
+  <data name="Menu.Statistics.BackupRestoreConfirm" xml:space="preserve">
+    <value>Restore this backup? Your current statistics will be replaced by {0} recorded sessions and the counters in the backup. This cannot be undone.</value>
+  </data>
+  <data name="Menu.Statistics.BackupRestoreFailed" xml:space="preserve">
+    <value>The backup could not be fully restored. Your existing statistics were left as they were where possible.</value>
+  </data>
+  <data name="Menu.Statistics.BackupRestoreDone" xml:space="preserve">
+    <value>Statistics restored from the backup.</value>
+  </data>
   <data name="Menu.Title" xml:space="preserve">
     <value>Tide Settings</value>
   </data>
@@ -4757,5 +4913,2114 @@ Tide will still run the full integrity checks (digital signatures, suspicious-fi
   </data>
   <data name="Integrity.Reason.PublisherCheckFailed" xml:space="preserve">
     <value>Publisher signature check failed</value>
+  </data>
+  <data name="Menu.Media.SearchPlaceholder" xml:space="preserve">
+    <value>Search by file name, game or date (yyyy-MM-dd)</value>
+  </data>
+  <data name="Menu.Media.ConvertJpeg" xml:space="preserve">
+    <value>Convert shown images to JPEG</value>
+  </data>
+  <data name="Menu.Media.ConvertPng" xml:space="preserve">
+    <value>Convert shown images to PNG</value>
+  </data>
+  <data name="Menu.Media.ConvertPickFolder" xml:space="preserve">
+    <value>Choose where to save the converted copies. Originals are not changed.</value>
+  </data>
+  <data name="Menu.Media.ConvertDone" xml:space="preserve">
+    <value>Converted {0} image(s), {1} failed. Saved to: {2}</value>
+  </data>
+  <data name="Menu.Media.ConvertNone" xml:space="preserve">
+    <value>No images are currently shown to convert.</value>
+  </data>
+  <data name="Menu.Media.TrimStart" xml:space="preserve">
+    <value>Trim start (m:ss)</value>
+  </data>
+  <data name="Menu.Media.TrimDuration" xml:space="preserve">
+    <value>Length (m:ss)</value>
+  </data>
+  <data name="Menu.Media.Trim" xml:space="preserve">
+    <value>Trim</value>
+  </data>
+  <data name="Menu.Media.TrimDone" xml:space="preserve">
+    <value>Trimmed copy saved as: {0}</value>
+  </data>
+  <data name="Menu.Media.TrimFailed" xml:space="preserve">
+    <value>Trimming failed: {0}</value>
+  </data>
+  <data name="Menu.Media.TrimNoFfmpeg" xml:space="preserve">
+    <value>ffmpeg was not found on this PC, so Tide cannot trim videos. Tide does not bundle ffmpeg. Install ffmpeg (for example with winget install Gyan.FFmpeg) and try again, or trim the file with Clipchamp or another video editor.</value>
+  </data>
+  <data name="Menu.Media.TrimInvalidTime" xml:space="preserve">
+    <value>Enter the trim start and length as m:ss (for example 0:10 and 0:30). The length must be longer than zero.</value>
+  </data>
+  <data name="Menu.Integrations.FriendProfileChanges.Title" xml:space="preserve">
+    <value>Friend profile change notifications</value>
+  </data>
+  <data name="Menu.Integrations.FriendProfileChanges.Description" xml:space="preserve">
+    <value>Notify when a friend changes their display name or username. Checked about every 30 minutes while Tide is open.</value>
+  </data>
+  <data name="Menu.Integrations.GroupNews.Title" xml:space="preserve">
+    <value>Group news notifications</value>
+  </data>
+  <data name="Menu.Integrations.GroupNews.Description" xml:space="preserve">
+    <value>Notify when a group you belong to posts a new shout. Checked about every 30 minutes while Tide is open.</value>
+  </data>
+  <data name="Notifications.FriendProfileChanged.Title" xml:space="preserve">
+    <value>Friend profile changed</value>
+  </data>
+  <data name="Notifications.FriendProfileChanged.DisplayName" xml:space="preserve">
+    <value>{0} changed their display name to {1}.</value>
+  </data>
+  <data name="Notifications.FriendProfileChanged.Username" xml:space="preserve">
+    <value>{0} changed their username from {1} to {2}.</value>
+  </data>
+  <data name="Notifications.GroupNews.Title" xml:space="preserve">
+    <value>Group news</value>
+  </data>
+  <data name="Notifications.GroupNews.Message" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Notifications.Social.SummaryTitle" xml:space="preserve">
+    <value>Social updates</value>
+  </data>
+  <data name="Notifications.Social.SummaryMessage" xml:space="preserve">
+    <value>{0} friend profile or group updates.</value>
+  </data>
+  <data name="Menu.Profile.ExportAvatarPng" xml:space="preserve">
+    <value>Save avatar as transparent PNG</value>
+  </data>
+  <data name="Menu.Profile.ExportAvatarDone" xml:space="preserve">
+    <value>Avatar saved as a transparent PNG: {0}</value>
+  </data>
+  <data name="Menu.Profile.ExportAvatarFailed" xml:space="preserve">
+    <value>The avatar image could not be saved. Try refreshing the profile first.</value>
+  </data>
+  <data name="Menu.Profile.SaveProfileCard" xml:space="preserve">
+    <value>Save profile card image</value>
+  </data>
+  <data name="Menu.Profile.ProfileCardDone" xml:space="preserve">
+    <value>Profile card saved: {0}</value>
+  </data>
+  <data name="Menu.Profile.ProfileCardFailed" xml:space="preserve">
+    <value>The profile card could not be saved.</value>
+  </data>
+  <data name="Menu.Profile.CardCreated" xml:space="preserve">
+    <value>Joined {0}</value>
+  </data>
+  <data name="Menu.Profile.PoseFront" xml:space="preserve">
+    <value>Front</value>
+  </data>
+  <data name="Menu.Profile.PoseThreeQuarter" xml:space="preserve">
+    <value>Angle</value>
+  </data>
+  <data name="Menu.Profile.PoseSide" xml:space="preserve">
+    <value>Side</value>
+  </data>
+  <data name="Menu.Profile.PoseBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Menu.Games.Friends.SearchPlaceholder" xml:space="preserve">
+    <value>Search friends or games</value>
+  </data>
+  <data name="Menu.Games.Friends.SortGame" xml:space="preserve">
+    <value>Sort: game</value>
+  </data>
+  <data name="Menu.Games.Friends.SortName" xml:space="preserve">
+    <value>Sort: display name</value>
+  </data>
+  <data name="Menu.Games.Friends.SortUsername" xml:space="preserve">
+    <value>Sort: username</value>
+  </data>
+  <data name="Menu.Games.Friends.CountText" xml:space="preserve">
+    <value>Showing {0} of {1} friend(s) in a game</value>
+  </data>
+  <data name="Menu.FastFlags.Catalog.Title" xml:space="preserve"><value>Flag explanations</value></data>
+  <data name="Menu.FastFlags.Catalog.Description" xml:space="preserve"><value>What each flag you have set does, and how risky changing it is. Flags Tide does not know are labelled honestly instead of guessed.</value></data>
+  <data name="Menu.FastFlags.Catalog.SearchPlaceholder" xml:space="preserve"><value>Filter by flag name</value></data>
+  <data name="Menu.FastFlags.Catalog.Empty" xml:space="preserve"><value>No flags are set (or none match the filter).</value></data>
+  <data name="Menu.FastFlags.Catalog.DangerSafe" xml:space="preserve"><value>Safe</value></data>
+  <data name="Menu.FastFlags.Catalog.DangerCaution" xml:space="preserve"><value>Caution</value></data>
+  <data name="Menu.FastFlags.Catalog.DangerHigh" xml:space="preserve"><value>High risk</value></data>
+  <data name="Menu.FastFlags.Catalog.DangerUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Menu.FastFlags.Catalog.ManualFullscreen" xml:space="preserve"><value>Handles Alt+Enter fullscreen manually instead of letting the client do it. Tide keeps this off.</value></data>
+  <data name="Menu.FastFlags.Catalog.DisableScaling" xml:space="preserve"><value>Disables DPI scaling, which can fix a blurry or wrongly sized window on high-DPI displays.</value></data>
+  <data name="Menu.FastFlags.Catalog.Msaa" xml:space="preserve"><value>Forces an MSAA anti-aliasing sample count. Higher values smooth edges but cost performance.</value></data>
+  <data name="Menu.FastFlags.Catalog.TextureOverride" xml:space="preserve"><value>Enables the texture quality override below.</value></data>
+  <data name="Menu.FastFlags.Catalog.TextureLevel" xml:space="preserve"><value>Texture quality level (0 lowest to 3 highest) used while the override is enabled.</value></data>
+  <data name="Menu.FastFlags.Catalog.D3D11" xml:space="preserve"><value>Prefers the Direct3D 11 renderer. Forcing a renderer can break rendering on some drivers.</value></data>
+  <data name="Menu.FastFlags.Catalog.D3D11FL10" xml:space="preserve"><value>Prefers Direct3D 11 feature level 10. Forcing a renderer can break rendering on some drivers.</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericHigh" xml:space="preserve"><value>Not a flag Tide sets. Its name suggests it can affect rendering, physics, networking or stability; a wrong value can break the client.</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericCaution" xml:space="preserve"><value>Not a flag Tide sets. Its name suggests a debug or override switch; change it only if you know what it does.</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericBool" xml:space="preserve"><value>An on/off flag Tide does not set and cannot explain. It may stop working or change meaning after a Roblox update.</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericInt" xml:space="preserve"><value>A numeric flag Tide does not set and cannot explain. Out-of-range values may be ignored or break things.</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericString" xml:space="preserve"><value>A text flag Tide does not set and cannot explain.</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericUnknown" xml:space="preserve"><value>A flag Tide does not recognise. It may be ignored by the client entirely.</value></data>
+  <data name="Menu.FastFlags.ShareCode.Title" xml:space="preserve"><value>Preset share code</value></data>
+  <data name="Menu.FastFlags.ShareCode.Description" xml:space="preserve"><value>Copy your current flags as one short code to share, or paste a code to import it. Imported codes go through the same validation as imported JSON.</value></data>
+  <data name="Menu.FastFlags.ShareCode.Placeholder" xml:space="preserve"><value>Paste a TIDE-FF1 share code</value></data>
+  <data name="Menu.FastFlags.ShareCode.Copy" xml:space="preserve"><value>Copy my code</value></data>
+  <data name="Menu.FastFlags.ShareCode.Import" xml:space="preserve"><value>Import code</value></data>
+  <data name="Menu.FastFlags.ShareCode.Copied" xml:space="preserve"><value>Share code copied to the clipboard.</value></data>
+  <data name="Menu.FastFlags.ShareCode.Invalid" xml:space="preserve"><value>That is not a valid share code (it may be truncated or mistyped). Nothing was imported.</value></data>
+  <data name="Menu.FastFlags.History.Title" xml:space="preserve"><value>Change history</value></data>
+  <data name="Menu.FastFlags.History.Description" xml:space="preserve"><value>Every saved flag state is recorded here (latest 30). Roll back to restore an earlier state; the rollback itself is recorded when you save.</value></data>
+  <data name="Menu.FastFlags.History.Empty" xml:space="preserve"><value>No history yet. Save your flags once and a snapshot will appear here.</value></data>
+  <data name="Menu.FastFlags.History.EntryLine" xml:space="preserve"><value>{0} - {1} flag(s), changed: {2}</value></data>
+  <data name="Menu.FastFlags.History.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Menu.FastFlags.History.Rollback" xml:space="preserve"><value>Roll back</value></data>
+  <data name="Menu.FastFlags.History.Clear" xml:space="preserve"><value>Clear history</value></data>
+  <data name="Menu.FastFlags.History.ConfirmRollback" xml:space="preserve"><value>Restore the flag state saved at {0} ({1} flag(s))? Your current unsaved edits will be replaced. Save afterwards to keep the rollback.</value></data>
+  <data name="Menu.FastFlags.History.ConfirmClear" xml:space="preserve"><value>Delete all FastFlag history snapshots? This cannot be undone.</value></data>
+  <data name="Menu.FastFlags.History.RolledBack" xml:space="preserve"><value>Rolled back. Save your settings to keep this state.</value></data>
+  <data name="Menu.Diagnostics.Title" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="Menu.Diagnostics.Description" xml:space="preserve">
+    <value>Logs, network, disk usage, cache cleaning, integrity rechecks, quarantine, audit history, and PC changes — in one place.</value>
+  </data>
+  <data name="Menu.Diagnostics.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Menu.Diagnostics.OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Menu.Diagnostics.Copied" xml:space="preserve">
+    <value>Copied to the clipboard (secrets are masked).</value>
+  </data>
+  <data name="Menu.Diagnostics.Failed" xml:space="preserve">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="Menu.Diagnostics.Passed" xml:space="preserve">
+    <value>passed</value>
+  </data>
+  <data name="Menu.Diagnostics.FailedVerdict" xml:space="preserve">
+    <value>FAILED</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Title" xml:space="preserve">
+    <value>Log viewer</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Description" xml:space="preserve">
+    <value>Tide and Roblox client logs, newest first. Only the tail is loaded. Cookies, tickets, keys and similar secrets are masked before display and copying.</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.SearchPlaceholder" xml:space="preserve">
+    <value>Search in this log</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Follow" xml:space="preserve">
+    <value>Follow tail</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Copy" xml:space="preserve">
+    <value>Copy shown log</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.None" xml:space="preserve">
+    <value>No log files were found.</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Status" xml:space="preserve">
+    <value>{0}: showing {1} lines (file size {2}). Secrets are masked.</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.StatusTruncated" xml:space="preserve">
+    <value>{0}: showing the last {1} lines (file size {2}). Secrets are masked.</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.SummaryTitle" xml:space="preserve">
+    <value>Auto-summary (heuristic)</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.SummaryCounts" xml:space="preserve">
+    <value>{0} lines shown: {1} error-like, {2} warning-like. Most repeated errors:</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Title" xml:space="preserve">
+    <value>Network diagnostics</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Description" xml:space="preserve">
+    <value>Checks whether the Roblox setup mirrors and client-settings CDN are reachable, measures response time, and downloads up to 8 MiB from the setup CDN to estimate speed. No account data is sent.</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Run" xml:space="preserve">
+    <value>Run network check</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Ok" xml:space="preserve">
+    <value>OK    {0}  {1} ms (DNS {2} ms)</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Failed" xml:space="preserve">
+    <value>FAIL  {0}  {1}</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Speed" xml:space="preserve">
+    <value>CDN download speed (short burst): about {0} MiB/s, measured over {1}.</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.SpeedUnavailable" xml:space="preserve">
+    <value>CDN download speed could not be measured: {0}</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Title" xml:space="preserve">
+    <value>Disk usage</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Total" xml:space="preserve">
+    <value>Total counted: {0}. A trailing + means part of a folder could not be counted (links are never followed).</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Row" xml:space="preserve">
+    <value>{0} ({1} files)</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Versions" xml:space="preserve">
+    <value>Roblox versions</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.VersionsVng" xml:space="preserve">
+    <value>Roblox versions (VNG)</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Classic" xml:space="preserve">
+    <value>Classic clients</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Downloads" xml:space="preserve">
+    <value>Package downloads (cache)</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.ImageCache" xml:space="preserve">
+    <value>Image cache</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Logs" xml:space="preserve">
+    <value>Tide logs</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Quarantine" xml:space="preserve">
+    <value>Quarantine</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Modifications" xml:space="preserve">
+    <value>Modifications</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Instances" xml:space="preserve">
+    <value>Instances</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.CustomThemes" xml:space="preserve">
+    <value>Custom themes</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Fonts" xml:space="preserve">
+    <value>Fonts</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Integrations" xml:space="preserve">
+    <value>Integrations</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Temp" xml:space="preserve">
+    <value>Tide temp files</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.RobloxLogs" xml:space="preserve">
+    <value>Roblox client logs</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Other" xml:space="preserve">
+    <value>Other files in the Tide folder</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Title" xml:space="preserve">
+    <value>Bulk cache clean</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Description" xml:space="preserve">
+    <value>Only the checked categories are deleted, after confirmation. The current, latest, pinned and in-use versions, instance data, Modifications, themes and quarantine are never deleted here.</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Clean" xml:space="preserve">
+    <value>Clean selected caches</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Confirm" xml:space="preserve">
+    <value>Delete these caches? This cannot be undone.
+
+{0}</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Done" xml:space="preserve">
+    <value>Freed {0}. Deleted {1} item(s), {2} could not be deleted.</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.NoneSelected" xml:space="preserve">
+    <value>Nothing is selected (or nothing can be cleaned right now).</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.OldVersions" xml:space="preserve">
+    <value>Old version folders</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Downloads" xml:space="preserve">
+    <value>Package download cache</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.ImageCache" xml:space="preserve">
+    <value>Image cache</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.OldLogs" xml:space="preserve">
+    <value>Old Tide logs (newest 5 kept)</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Temp" xml:space="preserve">
+    <value>Tide temp files (older than 1 hour)</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.RobloxLogs" xml:space="preserve">
+    <value>Roblox client logs (older than 30 days)</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Title" xml:space="preserve">
+    <value>Periodic integrity recheck</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Description" xml:space="preserve">
+    <value>Re-verifies the installed Roblox build (signatures and hash pin) on a schedule. Tide has no background service, so a due check runs when this page is opened, hourly while it stays open, or with Run now. Results are recorded in the audit log below.</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Enable" xml:space="preserve">
+    <value>Enable periodic recheck</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Interval" xml:space="preserve">
+    <value>Interval</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Daily" xml:space="preserve">
+    <value>Daily</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Weekly" xml:space="preserve">
+    <value>Weekly</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Monthly" xml:space="preserve">
+    <value>Monthly (30 days)</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.RunNow" xml:space="preserve">
+    <value>Run now</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Running" xml:space="preserve">
+    <value>Running the integrity recheck…</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.NeverRun" xml:space="preserve">
+    <value>Not run yet from here.</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.LastRun" xml:space="preserve">
+    <value>Last run: {0} — {1} ({2}, {3} finding(s)).</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.NextDue" xml:space="preserve">
+    <value>Next due: {0}.</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.NoBuild" xml:space="preserve">
+    <value>No installed Roblox Player build was found, so there is nothing to recheck yet.</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.FailedWarning" xml:space="preserve">
+    <value>Integrity recheck FAILED for {0} ({1} finding(s)). See the audit log and consider reinstalling that build.</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Title" xml:space="preserve">
+    <value>Quarantine</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Description" xml:space="preserve">
+    <value>Builds that failed integrity verification are kept here with their reports. There is no restore button on purpose: a quarantined build failed verification, so reinstall instead of putting it back.</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.None" xml:space="preserve">
+    <value>The quarantine folder is empty.</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Count" xml:space="preserve">
+    <value>{0} quarantined item(s), {1} in total.</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Row" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.HasBuild" xml:space="preserve">
+    <value>build kept</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.ReportOnly" xml:space="preserve">
+    <value>report only</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Delete" xml:space="preserve">
+    <value>Delete selected</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.DeleteConfirm" xml:space="preserve">
+    <value>Permanently delete the quarantined item &quot;{0}&quot; ({1})? The evidence and its reports will be gone.</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.DeleteFailed" xml:space="preserve">
+    <value>Could not delete that quarantine entry. It may be in use; close anything using it and try again.</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.Title" xml:space="preserve">
+    <value>Integrity audit log</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.Description" xml:space="preserve">
+    <value>Every integrity verification Tide recorded (install-time and rechecks), newest first.</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.None" xml:space="preserve">
+    <value>No audit log yet. It appears after the first integrity verification.</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.Count" xml:space="preserve">
+    <value>{0} recorded check(s); {1} malformed line(s) skipped.</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.FailuresOnly" xml:space="preserve">
+    <value>Failures only</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.Title" xml:space="preserve">
+    <value>PC spec changes &amp; GPU driver</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.Description" xml:space="preserve">
+    <value>Compares a stable snapshot of your PC (CPU, GPU, RAM, disks, board, OS, displays) with the previous check. Refreshing acknowledges changes and becomes the new baseline.</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.Refresh" xml:space="preserve">
+    <value>Refresh &amp; set baseline</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.FirstSnapshot" xml:space="preserve">
+    <value>First snapshot saved. Future changes will be shown here.</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.NoChange" xml:space="preserve">
+    <value>No changes since {0}.</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.Changed" xml:space="preserve">
+    <value>{1} change(s) since {0}:</value>
+  </data>
+  <data name="Menu.Diagnostics.Driver.Title" xml:space="preserve">
+    <value>GPU driver</value>
+  </data>
+  <data name="Menu.Diagnostics.Driver.Ok" xml:space="preserve">
+    <value>No GPU driver older than {0} days was found. (Tide cannot check the vendor&#x27;s latest version, only the installed driver&#x27;s age.)</value>
+  </data>
+  <data name="Menu.Diagnostics.Driver.Old" xml:space="preserve">
+    <value>The driver for {0} (version {1}, dated {2}) is {3} days old. A newer driver may be available from the vendor.</value>
+  </data>
+  <data name="Menu.Diagnostics.Driver.OpenPage" xml:space="preserve">
+    <value>Open vendor driver page</value>
+  </data>
+  <data name="Platform.Title" xml:space="preserve">
+    <value>Platform</value>
+  </data>
+  <data name="Platform.Description" xml:space="preserve">
+    <value>Notifications, tray resident, portable mode, plugins and command-line options.</value>
+  </data>
+  <data name="Platform.Notifications.Title" xml:space="preserve">
+    <value>Notification center</value>
+  </data>
+  <data name="Platform.Notifications.Empty" xml:space="preserve">
+    <value>No notifications yet.</value>
+  </data>
+  <data name="Platform.Notifications.MarkAllRead" xml:space="preserve">
+    <value>Mark all as read</value>
+  </data>
+  <data name="Platform.Notifications.Clear" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="Platform.Notifications.UnreadFormat" xml:space="preserve">
+    <value>Notifications ({0} unread)</value>
+  </data>
+  <data name="Platform.Tray.Title" xml:space="preserve">
+    <value>Tray resident</value>
+  </data>
+  <data name="Platform.Tray.Description" xml:space="preserve">
+    <value>Keep a Tide icon in the notification area for quick launch of Roblox Player, Studio, settings and notifications. It runs as its own process, so closing settings does not stop it.</value>
+  </data>
+  <data name="Platform.Tray.StartNow" xml:space="preserve">
+    <value>Start now</value>
+  </data>
+  <data name="Platform.Portable.Title" xml:space="preserve">
+    <value>Portable mode</value>
+  </data>
+  <data name="Platform.Portable.Description" xml:space="preserve">
+    <value>Put a file named Tide.portable next to Tide.exe (or start with -portable) and all data is kept in a TideData folder next to the exe, without touching the installed copy. Automatic updates are off in portable mode; replace the exe by hand to update.</value>
+  </data>
+  <data name="Platform.Portable.Active" xml:space="preserve">
+    <value>Portable mode is active. Data folder: {0}</value>
+  </data>
+  <data name="Platform.Portable.Inactive" xml:space="preserve">
+    <value>Portable mode is not active; the installed data folder is in use.</value>
+  </data>
+  <data name="Platform.Plugins.Title" xml:space="preserve">
+    <value>Plugins</value>
+  </data>
+  <data name="Platform.Plugins.Description" xml:space="preserve">
+    <value>Plugins are declarative only: a folder with a plugin.json manifest in the Plugins folder. Tide never runs code from a plugin; actions can only open Tide pages, launch Roblox, show a message, or open an https page after you confirm the exact URL.</value>
+  </data>
+  <data name="Platform.Plugins.Empty" xml:space="preserve">
+    <value>No plugins found. Put a plugin folder containing plugin.json into the Plugins folder.</value>
+  </data>
+  <data name="Platform.Plugins.OpenFolder" xml:space="preserve">
+    <value>Open Plugins folder</value>
+  </data>
+  <data name="Platform.Plugins.InvalidFormat" xml:space="preserve">
+    <value>This plugin is invalid and will not run: {0}</value>
+  </data>
+  <data name="Platform.Cli.Title" xml:space="preserve">
+    <value>Command line</value>
+  </data>
+  <data name="Platform.Cli.Description" xml:space="preserve">
+    <value>Tide can be driven from shortcuts and scripts with these flags:</value>
+  </data>
+  <data name="Tray.OpenSettings" xml:space="preserve">
+    <value>Open settings</value>
+  </data>
+  <data name="Tray.LaunchPlayer" xml:space="preserve">
+    <value>Launch Roblox Player</value>
+  </data>
+  <data name="Tray.LaunchStudio" xml:space="preserve">
+    <value>Launch Roblox Studio</value>
+  </data>
+  <data name="Tray.Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Tray.Help" xml:space="preserve">
+    <value>Help / FAQ</value>
+  </data>
+  <data name="Tray.Exit" xml:space="preserve">
+    <value>Exit tray resident</value>
+  </data>
+  <data name="Cli.HelpText" xml:space="preserve">
+    <value>Tide command line:
+  -menu                 Open settings
+  -player               Launch Roblox Player
+  -studio               Launch Roblox Studio
+  -tray                 Tray resident with quick launch
+  -portable             Keep data in TideData next to the exe
+  -notifications        Open settings at the notification center
+  -help-page            Open the built-in help / FAQ
+  -help                 Show this reference
+  -diagnostics          Write a diagnostics report to the Logs folder
+  -check-update         Run one automatic-update check now</value>
+  </data>
+  <data name="Cli.DiagnosticsDone" xml:space="preserve">
+    <value>Diagnostics report written to:
+{0}</value>
+  </data>
+  <data name="Cli.PortableNoUpdate" xml:space="preserve">
+    <value>Automatic updates are disabled in portable mode. Replace Tide.exe by hand to update; your TideData folder is kept as-is.</value>
+  </data>
+  <data name="Plugin.ConfirmOpenUrl" xml:space="preserve">
+    <value>Plugin "{0}" wants to open this page:
+{1}
+
+Open it?</value>
+  </data>
+  <data name="Help.Title" xml:space="preserve">
+    <value>Help / FAQ</value>
+  </data>
+  <data name="Help.Intro" xml:space="preserve">
+    <value>Answers to common questions, built into Tide so they work offline.</value>
+  </data>
+  <data name="Help.Q1" xml:space="preserve">
+    <value>How do automatic updates work?</value>
+  </data>
+  <data name="Help.A1" xml:space="preserve">
+    <value>When enabled with the update password, Tide checks the update server, downloads the new build (only the changed parts when a delta patch is available), and verifies its size, SHA-256, version and signature before replacing itself. If any check fails, nothing is installed.</value>
+  </data>
+  <data name="Help.Q2" xml:space="preserve">
+    <value>What is portable mode?</value>
+  </data>
+  <data name="Help.A2" xml:space="preserve">
+    <value>Place a file named Tide.portable next to Tide.exe, or start with -portable. All data then lives in a TideData folder next to the exe and the installed copy is untouched. Automatic updates are off in this mode; replace the exe by hand.</value>
+  </data>
+  <data name="Help.Q3" xml:space="preserve">
+    <value>What does the tray resident do?</value>
+  </data>
+  <data name="Help.A3" xml:space="preserve">
+    <value>It keeps a Tide icon in the notification area. Right-click for quick launch of Player, Studio, settings and notifications; double-click opens settings. Enable it on the Platform page or start Tide with -tray.</value>
+  </data>
+  <data name="Help.Q4" xml:space="preserve">
+    <value>Are plugins safe?</value>
+  </data>
+  <data name="Help.A4" xml:space="preserve">
+    <value>Plugins are declarative manifests (plugin.json) only. Tide never runs plugin code, and a plugin cannot start programs or read your account. It can only ask Tide to open its own pages, launch Roblox, show a message, or open an https page after you confirm the exact URL.</value>
+  </data>
+  <data name="Help.Q5" xml:space="preserve">
+    <value>Why is part of the UI still in English?</value>
+  </data>
+  <data name="Help.A5" xml:space="preserve">
+    <value>Japanese is fully translated. Korean covers the main screens; anything not yet translated falls back to English automatically instead of showing blanks.</value>
+  </data>
+  <data name="Help.Q6" xml:space="preserve">
+    <value>Something is wrong. What should I send?</value>
+  </data>
+  <data name="Help.A6" xml:space="preserve">
+    <value>Run Tide with -diagnostics to write a report (versions and paths only, no cookies or passwords) into the Logs folder, and include the newest log file from the same folder.</value>
+  </data>
+  <data name="Changelog.Title" xml:space="preserve">
+    <value>Changelog</value>
+  </data>
+  <data name="Changelog.Next.Title" xml:space="preserve">
+    <value>Next version</value>
+  </data>
+  <data name="Changelog.Next.Body" xml:space="preserve">
+    <value>Moved to .NET 8. Added delta (partial) automatic updates, portable mode, an expanded command line, declarative plugins, a notification center, tray resident with quick launch, Korean language support, built-in help/FAQ and this changelog.</value>
+  </data>
+  <data name="Changelog.V1518.Title" xml:space="preserve">
+    <value>1.5.18</value>
+  </data>
+  <data name="Changelog.V1518.Body" xml:space="preserve">
+    <value>Build integrity and reputation checks for downloaded Roblox builds, with quarantine for builds that fail verification.</value>
+  </data>
+  <data name="Changelog.V1517.Title" xml:space="preserve">
+    <value>1.5.17</value>
+  </data>
+  <data name="Changelog.V1517.Body" xml:space="preserve">
+    <value>Instances (separate mod/version setups sharing account and settings) and a Roblox version downgrader with archive fallback.</value>
+  </data>
+  <data name="Changelog.V150.Title" xml:space="preserve">
+    <value>1.5.0</value>
+  </data>
+  <data name="Changelog.V150.Body" xml:space="preserve">
+    <value>Manager rebuilt with full VNG and classic-client support, manual updates, and password-gated automatic updates.</value>
+  </data>
+  <data name="Changelog.V130.Title" xml:space="preserve">
+    <value>1.3.0</value>
+  </data>
+  <data name="Changelog.V130.Body" xml:space="preserve">
+    <value>Full bug and vulnerability audit fixes across the launcher.</value>
+  </data>
+  <data name="Menu.GameInsights.Title" xml:space="preserve">
+    <value>Favorite game insights</value>
+  </data>
+  <data name="Menu.GameInsights.Description" xml:space="preserve">
+    <value>Memo and tags, concurrent-player history, update history and events for your favorite games. Player counts and updates are recorded when Tide itself observes them, because Roblox only publishes the current values.</value>
+  </data>
+  <data name="Menu.GameInsights.NoFavorites" xml:space="preserve">
+    <value>No favorite games yet. Add favorites on the Games tab first.</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.Title" xml:space="preserve">
+    <value>Memo and tags</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.Description" xml:space="preserve">
+    <value>A private note for the selected game. Tags can be used to filter the favorites list.</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.MemoLabel" xml:space="preserve">
+    <value>Memo</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.TagsLabel" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.TagsHint" xml:space="preserve">
+    <value>e.g. horror, with friends (comma separated)</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.Save" xml:space="preserve">
+    <value>Save memo</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.SaveFailed" xml:space="preserve">
+    <value>The memo could not be saved.</value>
+  </data>
+  <data name="Menu.GameInsights.Chart.Title" xml:space="preserve">
+    <value>Concurrent players</value>
+  </data>
+  <data name="Menu.GameInsights.Chart.Description" xml:space="preserve">
+    <value>History of the selected game's player count as observed by Tide (from searches and refreshes here). Gaps mean Tide was not observing at that time.</value>
+  </data>
+  <data name="Menu.GameInsights.Chart.Empty" xml:space="preserve">
+    <value>No player-count history for this game yet. Refresh below, or search for the game, to record the first point.</value>
+  </data>
+  <data name="Menu.GameInsights.Chart.Summary" xml:space="preserve">
+    <value>Latest {0} players • max {1} • min {2} • {3} observations ({4} to {5})</value>
+  </data>
+  <data name="Menu.GameInsights.Stats.Refresh" xml:space="preserve">
+    <value>Refresh counts and updates</value>
+  </data>
+  <data name="Menu.GameInsights.Stats.Loading" xml:space="preserve">
+    <value>Checking favorite games...</value>
+  </data>
+  <data name="Menu.GameInsights.Stats.Checked" xml:space="preserve">
+    <value>Checked {0} favorite game(s); {1} had updated since the last check.</value>
+  </data>
+  <data name="Menu.GameInsights.Stats.Failed" xml:space="preserve">
+    <value>Favorite games could not be checked. Try again later.</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Title" xml:space="preserve">
+    <value>Update history</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Description" xml:space="preserve">
+    <value>When each favorite game's publish timestamp advanced, as observed by Tide. Roblox does not publish a changelog, so what changed is not shown, and history starts at Tide's first check.</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Empty" xml:space="preserve">
+    <value>No updates recorded yet. Refresh above to check your favorite games.</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Baseline" xml:space="preserve">
+    <value>First checked by Tide; last published {0}</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Updated" xml:space="preserve">
+    <value>Updated {0}</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Title" xml:space="preserve">
+    <value>Event calendar</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Description" xml:space="preserve">
+    <value>Upcoming and ongoing events in your favorite games, soonest first.</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Refresh" xml:space="preserve">
+    <value>Refresh events</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Loading" xml:space="preserve">
+    <value>Checking events...</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Empty" xml:space="preserve">
+    <value>No upcoming events in your favorite games.</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Partial" xml:space="preserve">
+    <value>Some games' events could not be checked, so this list may be incomplete.</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Failed" xml:space="preserve">
+    <value>Events could not be checked. Try again later.</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Ongoing" xml:space="preserve">
+    <value>Ongoing now</value>
+  </data>
+  <data name="Menu.GameInsights.Events.OngoingUntil" xml:space="preserve">
+    <value>Ongoing now, until {0}</value>
+  </data>
+  <data name="Menu.GameInsights.Events.StartsAt" xml:space="preserve">
+    <value>Starts {0}</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Range" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="Menu.GameInsights.Events.NoDate" xml:space="preserve">
+    <value>Date not announced</value>
+  </data>
+  <data name="Menu.GameExplorer.SavedSearches.Title" xml:space="preserve">
+    <value>Saved searches</value>
+  </data>
+  <data name="Menu.GameExplorer.SavedSearches.Save" xml:space="preserve">
+    <value>Save this search</value>
+  </data>
+  <data name="Menu.GameExplorer.SavedSearches.Delete" xml:space="preserve">
+    <value>Delete saved search</value>
+  </data>
+  <data name="Menu.GameExplorer.SavedSearches.Saved" xml:space="preserve">
+    <value>Search saved.</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.SortLastPlayed" xml:space="preserve">
+    <value>Sort: last played</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.SortName" xml:space="preserve">
+    <value>Sort: name</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.SortPlayTime" xml:space="preserve">
+    <value>Sort: total play time</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.SortPlayCount" xml:space="preserve">
+    <value>Sort: play count</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.PlayStats" xml:space="preserve">
+    <value>{0} session(s) • {1} total</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.DurationHours" xml:space="preserve">
+    <value>{0}h {1}m</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.DurationMinutes" xml:space="preserve">
+    <value>{0}m</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.SortLowestPing" xml:space="preserve">
+    <value>Lowest ping first</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.PingNote" xml:space="preserve">
+    <value>Ping is the value Roblox itself reports for each server. Tide cannot measure a listed server directly, because the server list does not include an address to measure. Ping order applies to the servers loaded so far.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.RegionKnown" xml:space="preserve">
+    <value>Region: {0}</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.RegionFilterPlaceholder" xml:space="preserve">
+    <value>Filter by known region (e.g. Tokyo, Japan)</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.RegionFilterNote" xml:space="preserve">
+    <value>Roblox does not publish a region for listed servers. Only servers you have joined before (with server details enabled) have a known region, and filtering hides every server whose region is unknown.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.FilteredCount" xml:space="preserve">
+    <value>Showing {0} of {1} loaded server(s) with a matching known region.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitForSlot" xml:space="preserve">
+    <value>Wait for a slot</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.CancelWait" xml:space="preserve">
+    <value>Stop waiting</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Waiting" xml:space="preserve">
+    <value>Waiting for a slot to open... (check {0} of {1}, every 20 seconds)</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitJoined" xml:space="preserve">
+    <value>A slot opened. Joining...</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitNotFound" xml:space="preserve">
+    <value>The server could no longer be found in the list, so waiting stopped. It may have closed.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitGaveUp" xml:space="preserve">
+    <value>No slot opened within the waiting limit, so waiting stopped.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitCancelled" xml:space="preserve">
+    <value>Waiting cancelled.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitFailed" xml:space="preserve">
+    <value>Waiting failed. Try refreshing the server list.</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitRateLimited" xml:space="preserve">
+    <value>Roblox rate limited the checks. Waiting {0} seconds before continuing.</value>
+  </data>
+  <data name="Menu.Games.Favorites.FilterPlaceholder" xml:space="preserve">
+    <value>Filter by name, tag or memo</value>
+  </data>
+  <data name="Menu.Games.Favorites.FilterNoResults" xml:space="preserve">
+    <value>No favorite games match the filter.</value>
+  </data>
+  <data name="Menu.PrivateServers.Expires" xml:space="preserve">
+    <value>Expires {0}</value>
+  </data>
+  <data name="Menu.PrivateServers.ExpiresSoon" xml:space="preserve">
+    <value>Expires {0} ({1} day(s) left)</value>
+  </data>
+  <data name="Menu.PrivateServers.Expired" xml:space="preserve">
+    <value>Expired {0}</value>
+  </data>
+  <data name="Menu.PrivateServers.ExpiryNotificationTitle" xml:space="preserve">
+    <value>Private server expiring soon</value>
+  </data>
+  <data name="Menu.PrivateServers.ExpiryNotificationMessage" xml:space="preserve">
+    <value>"{0}" ({1}) expires on {2}.</value>
+  </data>
+  <data name="Menu.Mods.Conflicts.Title" xml:space="preserve"><value>Mod conflicts</value></data>
+  <data name="Menu.Mods.Conflicts.Description" xml:space="preserve"><value>Files claimed by more than one mod or preset. Only one of them can actually be in effect, so the others silently do nothing for that file.</value></data>
+  <data name="Menu.Mods.Conflicts.None" xml:space="preserve"><value>No conflicts found.</value></data>
+  <data name="Menu.Mods.Conflicts.Line" xml:space="preserve"><value>{0} - claimed by: {1}</value></data>
+  <data name="Menu.Mods.Conflicts.Refresh" xml:space="preserve"><value>Check again</value></data>
+  <data name="Menu.Mods.Toggle.Title" xml:space="preserve"><value>Enable / disable mods</value></data>
+  <data name="Menu.Mods.Toggle.Description" xml:space="preserve"><value>Disabling a GitHub-installed mod moves its files out of the Modifications folder without deleting them; enabling moves them back. Built-in presets keep their own switches above.</value></data>
+  <data name="Menu.Mods.Toggle.NoPackages" xml:space="preserve"><value>No GitHub-installed mods to toggle.</value></data>
+  <data name="Menu.Mods.Toggle.Button" xml:space="preserve"><value>Toggle selected</value></data>
+  <data name="Menu.Mods.Toggle.EnabledState" xml:space="preserve"><value>enabled</value></data>
+  <data name="Menu.Mods.Toggle.DisabledState" xml:space="preserve"><value>disabled</value></data>
+  <data name="Menu.Mods.Toggle.ConfirmDisable" xml:space="preserve"><value>Disable {0}? Its files will be moved aside (not deleted) and Roblox will stop seeing them.</value></data>
+  <data name="Menu.Mods.Toggle.ConfirmEnable" xml:space="preserve"><value>Enable {0} again? Its files will be moved back into the Modifications folder.</value></data>
+  <data name="Menu.Mods.Toggle.Failed" xml:space="preserve"><value>The mod could not be toggled: {0}</value></data>
+  <data name="Menu.Mods.Toggle.Collision" xml:space="preserve"><value>These files already exist in the Modifications folder, so nothing was moved: {0}</value></data>
+  <data name="Menu.Mods.FontPreview.Title" xml:space="preserve"><value>Font preview</value></data>
+  <data name="Menu.Mods.FontPreview.Description" xml:space="preserve"><value>Type your own text to preview it in the selected custom or Google font.</value></data>
+  <data name="Menu.Mods.FontPreview.Placeholder" xml:space="preserve"><value>Type preview text (leave empty for the sample)</value></data>
+  <data name="Menu.Mods.Cursor.Title" xml:space="preserve"><value>Custom cursor</value></data>
+  <data name="Menu.Mods.Cursor.Description" xml:space="preserve"><value>Use your own PNG images for the mouse cursor, on top of the cursor preset above. Removing only deletes images imported here.</value></data>
+  <data name="Menu.Mods.Cursor.Status" xml:space="preserve"><value>Arrow cursor: {0}. Far cursor: {1}.</value></data>
+  <data name="Menu.Mods.Cursor.CustomState" xml:space="preserve"><value>custom</value></data>
+  <data name="Menu.Mods.Cursor.DefaultState" xml:space="preserve"><value>default / preset</value></data>
+  <data name="Menu.Mods.Cursor.ChooseArrow" xml:space="preserve"><value>Choose arrow PNG</value></data>
+  <data name="Menu.Mods.Cursor.ChooseFar" xml:space="preserve"><value>Choose far PNG</value></data>
+  <data name="Menu.Mods.Cursor.Remove" xml:space="preserve"><value>Remove custom</value></data>
+  <data name="Menu.Mods.Cursor.ConfirmRemove" xml:space="preserve"><value>Remove the custom cursor images imported here?</value></data>
+  <data name="Menu.Mods.Cursor.Invalid" xml:space="preserve"><value>That file is not a valid PNG image (or it is too large).</value></data>
+  <data name="Menu.Mods.Cursor.Failed" xml:space="preserve"><value>The cursor could not be updated: {0}</value></data>
+  <data name="Menu.Mods.Sound.Title" xml:space="preserve"><value>Custom character sounds</value></data>
+  <data name="Menu.Mods.Sound.Description" xml:space="preserve"><value>Replace individual character sounds with your own MP3 files, on top of the old-sounds preset above. Removing only deletes files imported here.</value></data>
+  <data name="Menu.Mods.Sound.Status" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Menu.Mods.Sound.Choose" xml:space="preserve"><value>Choose MP3</value></data>
+  <data name="Menu.Mods.Sound.Play" xml:space="preserve"><value>Play preview</value></data>
+  <data name="Menu.Mods.Sound.Remove" xml:space="preserve"><value>Remove custom</value></data>
+  <data name="Menu.Mods.Sound.ConfirmRemove" xml:space="preserve"><value>Remove the custom sound for {0}?</value></data>
+  <data name="Menu.Mods.Sound.Invalid" xml:space="preserve"><value>That file is not a valid MP3 file (or it is too large).</value></data>
+  <data name="Menu.Mods.Sound.Failed" xml:space="preserve"><value>The sound could not be updated: {0}</value></data>
+  <data name="Menu.Mods.Sound.NothingToPlay" xml:space="preserve"><value>No custom sound is set for this slot yet, so there is nothing to preview.</value></data>
+  <data name="Menu.Appearance.ThemePreview.Title" xml:space="preserve"><value>Theme preview</value></data>
+  <data name="Menu.Appearance.ThemePreview.Description" xml:space="preserve"><value>Preview a theme's colors and a sample card before applying it. Selecting a theme here changes nothing until you apply it.</value></data>
+  <data name="Menu.Appearance.ThemePreview.Apply" xml:space="preserve"><value>Apply previewed theme</value></data>
+  <data name="Menu.Appearance.ThemePreview.IsCurrent" xml:space="preserve"><value>This is your current theme.</value></data>
+  <data name="Menu.Appearance.ThemePreview.SampleTitle" xml:space="preserve"><value>Sample card</value></data>
+  <data name="Menu.Appearance.ThemePreview.SampleBody" xml:space="preserve"><value>This is how text and controls look in the previewed theme.</value></data>
+  <data name="Menu.Mods.AutoUpdate.Title" xml:space="preserve"><value>Mod / theme update checks</value></data>
+  <data name="Menu.Mods.AutoUpdate.Description" xml:space="preserve"><value>Check GitHub-installed mods and themes for updates on startup at the interval below. Updates are only badged, never installed automatically.</value></data>
+  <data name="Menu.Mods.AutoUpdate.IntervalHours" xml:space="preserve"><value>Check every (hours, 1-168)</value></data>
+  <data name="Menu.Mods.AutoUpdate.LastCheck" xml:space="preserve"><value>Last check: {0}</value></data>
+  <data name="Menu.Mods.AutoUpdate.NeverChecked" xml:space="preserve"><value>Never checked yet.</value></data>
+  <data name="Menu.Mods.AutoUpdate.CheckNow" xml:space="preserve"><value>Check now</value></data>
+  <data name="Menu.Mods.AutoUpdate.Checking" xml:space="preserve"><value>Checking for updates...</value></data>
+  <data name="Menu.Mods.AutoUpdate.Done" xml:space="preserve"><value>{0} mod update(s), {1} theme update(s) available.</value></data>
+  <data name="Menu.Mods.AutoUpdate.Failed" xml:space="preserve"><value>The update check failed. Try again later.</value></data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Applied" xml:space="preserve">
+    <value>Applied {0} settings ({1} skipped). Some pages may need Tide to be reopened to reflect everything.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Failed" xml:space="preserve">
+    <value>That did not work. See the log for details.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Title" xml:space="preserve">
+    <value>Settings backups (generations)</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Description" xml:space="preserve">
+    <value>Keeps rotating copies of your settings so a bad change can be undone. Backups never contain passwords, API keys or account cookies, and restoring one first backs up the current settings.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Auto" xml:space="preserve">
+    <value>Back up automatically when settings open</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Keep" xml:space="preserve">
+    <value>Generations to keep</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Create" xml:space="preserve">
+    <value>Back up now</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Created" xml:space="preserve">
+    <value>Backup created: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Restore" xml:space="preserve">
+    <value>Restore selected</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.RestoreConfirm" xml:space="preserve">
+    <value>Restore the settings in {0}? The current settings are backed up first, and stored passwords and API keys are not overwritten.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Delete" xml:space="preserve">
+    <value>Delete selected</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.DeleteConfirm" xml:space="preserve">
+    <value>Delete the backup {0}?</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Deleted" xml:space="preserve">
+    <value>Backup deleted.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.OpenFolder" xml:space="preserve">
+    <value>Open backup folder</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Diff.Show" xml:space="preserve">
+    <value>Show differences</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Diff.Title" xml:space="preserve">
+    <value>Differences from current settings: {0} (current -&gt; other)</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Diff.None" xml:space="preserve">
+    <value>No differences.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Title" xml:space="preserve">
+    <value>Extra backup destination</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Description" xml:space="preserve">
+    <value>Also write generational backups to a folder you choose, for example one your OneDrive or Google Drive app syncs. Tide writes the file into that folder; syncing itself is done by that app, and Tide holds no cloud account or credentials.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Placeholder" xml:space="preserve">
+    <value>No folder chosen</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Choose" xml:space="preserve">
+    <value>Choose folder</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Backup" xml:space="preserve">
+    <value>Back up to folder now</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.BackupDone" xml:space="preserve">
+    <value>Wrote {0} to the chosen folder.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.RestoreLatest" xml:space="preserve">
+    <value>Restore latest from folder</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.None" xml:space="preserve">
+    <value>No Tide settings backup was found in that folder.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Title" xml:space="preserve">
+    <value>Settings profiles</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Description" xml:space="preserve">
+    <value>Save the current settings under a name and switch between sets. Profiles never contain passwords, API keys or cookies, and switching first backs up the current settings. Saving with an existing name updates that profile.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.NamePlaceholder" xml:space="preserve">
+    <value>Profile name</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Create" xml:space="preserve">
+    <value>Save current as profile</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Created" xml:space="preserve">
+    <value>Profile saved: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.InvalidName" xml:space="preserve">
+    <value>Enter a profile name (up to 40 characters) and select a profile first where needed.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Apply" xml:space="preserve">
+    <value>Apply selected</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.ApplyConfirm" xml:space="preserve">
+    <value>Apply the profile {0}? The current settings are backed up first, and stored passwords and API keys are not overwritten.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Delete" xml:space="preserve">
+    <value>Delete selected</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.DeleteConfirm" xml:space="preserve">
+    <value>Delete the profile {0}? Schedules using it are deleted too.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Deleted" xml:space="preserve">
+    <value>Profile deleted.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Active" xml:space="preserve">
+    <value>Active profile: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.NoneActive" xml:space="preserve">
+    <value>No profile applied yet.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Title" xml:space="preserve">
+    <value>Profile schedule</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Description" xml:space="preserve">
+    <value>Switch to the selected profile at a set time on set days. Checked when the settings window opens and once a minute while it is open; Tide has no background service, so nothing switches while Tide is closed (the next open catches up).</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Add" xml:space="preserve">
+    <value>Add schedule for selected profile</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Added" xml:space="preserve">
+    <value>Schedule added.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Delete" xml:space="preserve">
+    <value>Delete selected schedule</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Deleted" xml:space="preserve">
+    <value>Schedule deleted.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Invalid" xml:space="preserve">
+    <value>Pick at least one day and enter a time like 09:00.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.AppliedNotice" xml:space="preserve">
+    <value>The schedule switched settings to the profile {0}.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.SearchHistory.Title" xml:space="preserve">
+    <value>Recent searches</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.SearchHistory.Description" xml:space="preserve">
+    <value>Settings searches you ran with Enter (or by clicking a result) are remembered on this PC only and never included in exports or backups. They appear under the search box above.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.SearchHistory.Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.SearchHistory.Cleared" xml:space="preserve">
+    <value>Search history cleared.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Title" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Description" xml:space="preserve">
+    <value>Shortcuts for this settings window. A custom shortcut needs Ctrl, Alt or Win (or a function key) so it cannot fire while you type. Press Change, then press the keys; Esc cancels.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.ResetAll" xml:space="preserve">
+    <value>Reset all shortcuts</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.ResetDone" xml:space="preserve">
+    <value>Shortcuts reset to defaults.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.PressKeys" xml:space="preserve">
+    <value>Press keys...</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.CaptureHint" xml:space="preserve">
+    <value>Press the new shortcut keys (Esc cancels).</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Invalid" xml:space="preserve">
+    <value>That shortcut needs Ctrl, Alt or Win, or a function key.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Conflict" xml:space="preserve">
+    <value>That shortcut is already used for: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Assigned" xml:space="preserve">
+    <value>{0} is now {1}.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Save" xml:space="preserve">
+    <value>Save settings</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.SaveAndLaunch" xml:space="preserve">
+    <value>Save and launch Roblox</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Close" xml:space="preserve">
+    <value>Close settings window</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.FocusSearch" xml:space="preserve">
+    <value>Focus settings search</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.NextPage" xml:space="preserve">
+    <value>Next page</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.PreviousPage" xml:space="preserve">
+    <value>Previous page</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Startup.Title" xml:space="preserve">
+    <value>Startup page</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Startup.Description" xml:space="preserve">
+    <value>Which page the settings window opens on.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Startup.LastPage" xml:space="preserve">
+    <value>Last opened page</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Title" xml:space="preserve">
+    <value>Window and display</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Description" xml:space="preserve">
+    <value>The settings window remembers its position, size and maximised state, including on monitors left of or above the main one. If a monitor is unplugged, the window is pulled back on screen. Scaling follows each monitor's Windows display scaling.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Info" xml:space="preserve">
+    <value>This window: {0}% scaling. Monitors: {1} ({2}; * = main).</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Fit" xml:space="preserve">
+    <value>Fit window to this monitor</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Fitted" xml:space="preserve">
+    <value>Window fitted to its monitor.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Reset" xml:space="preserve">
+    <value>Reset window position/size</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.ResetDone" xml:space="preserve">
+    <value>Window position and size reset.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.Title" xml:space="preserve">
+    <value>Accessibility</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.Description" xml:space="preserve">
+    <value>UI size scales Tide's own windows (text and controls together). High contrast switches to a flat black/white palette; the Windows high-contrast setting is followed too.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.FontScale" xml:space="preserve">
+    <value>UI size (%)</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.HighContrast" xml:space="preserve">
+    <value>High contrast</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.WindowsHighContrastOn" xml:space="preserve">
+    <value>Windows high contrast is on, so the high-contrast palette is already applied.</value>
+  </data>
+  <data name="Menu.Manager.Launch.Title" xml:space="preserve">
+    <value>Instance launch</value>
+  </data>
+  <data name="Menu.Manager.Launch.Description" xml:space="preserve">
+    <value>Launch options for the instance selected above: pinned account, argument preset, per-game auto-select, export and more.</value>
+  </data>
+  <data name="Menu.Manager.Launch.NoSelectedInstance" xml:space="preserve">
+    <value>Select an instance above to change its launch options. Bulk launch, import and history below work without a selection.</value>
+  </data>
+  <data name="Menu.Manager.Launch.SelectedInstance" xml:space="preserve">
+    <value>Selected instance: {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.LaunchSelected" xml:space="preserve">
+    <value>Launch this instance</value>
+  </data>
+  <data name="Menu.Manager.Launch.Launched" xml:space="preserve">
+    <value>Launched {0}.</value>
+  </data>
+  <data name="Menu.Manager.Launch.LaunchFailed" xml:space="preserve">
+    <value>The instance could not be launched. If it has a pinned account, its login may have expired.</value>
+  </data>
+  <data name="Menu.Manager.Launch.CreateShortcut" xml:space="preserve">
+    <value>Desktop shortcut</value>
+  </data>
+  <data name="Menu.Manager.Launch.ShortcutCreated" xml:space="preserve">
+    <value>Created the desktop shortcut &quot;{0}&quot;.</value>
+  </data>
+  <data name="Menu.Manager.Launch.ShortcutFileName" xml:space="preserve">
+    <value>Tide - {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.Export" xml:space="preserve">
+    <value>Export zip</value>
+  </data>
+  <data name="Menu.Manager.Launch.ExportNote" xml:space="preserve">
+    <value>Exports contain the name, version pin, preset, per-game mappings and Modifications. The pinned account and anything that looks like a credential are never included.</value>
+  </data>
+  <data name="Menu.Manager.Launch.Exported" xml:space="preserve">
+    <value>Exported {0} ({1} mod file(s)).</value>
+  </data>
+  <data name="Menu.Manager.Launch.ExportFailed" xml:space="preserve">
+    <value>The instance could not be exported.</value>
+  </data>
+  <data name="Menu.Manager.Launch.Import" xml:space="preserve">
+    <value>Import instance zip</value>
+  </data>
+  <data name="Menu.Manager.Launch.Imported" xml:space="preserve">
+    <value>Imported instance &quot;{0}&quot;.</value>
+  </data>
+  <data name="Menu.Manager.Launch.ImportFailed" xml:space="preserve">
+    <value>That zip could not be imported as an instance. It needs a tide-instance.json manifest from an export.</value>
+  </data>
+  <data name="Menu.Manager.Launch.ImportedInstanceName" xml:space="preserve">
+    <value>Imported instance</value>
+  </data>
+  <data name="Menu.Manager.Launch.ShowChecklist" xml:space="preserve">
+    <value>Show pre-launch checklist</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistToggle" xml:space="preserve">
+    <value>Show the pre-launch checklist before every Player launch</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistTitle" xml:space="preserve">
+    <value>Pre-launch checklist</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistInstance" xml:space="preserve">
+    <value>Instance: {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPin" xml:space="preserve">
+    <value>Version: pinned to {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPinLatest" xml:space="preserve">
+    <value>Version: follows the latest</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistMods" xml:space="preserve">
+    <value>Mod files: {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistFastFlags" xml:space="preserve">
+    <value>FastFlags: {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistAccountPinned" xml:space="preserve">
+    <value>Account: {0} (@{1}, pinned to this instance)</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistAccountActive" xml:space="preserve">
+    <value>Account: {0} (@{1}, currently active)</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistAccountNone" xml:space="preserve">
+    <value>Account: none registered in Tide (the client&#x27;s own session is used)</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPreset" xml:space="preserve">
+    <value>Launch preset: {0} ({1})</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPresetNone" xml:space="preserve">
+    <value>Launch preset: none</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPlace" xml:space="preserve">
+    <value>Place ID: {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistConfirm" xml:space="preserve">
+    <value>Launch with these settings?</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountPinTitle" xml:space="preserve">
+    <value>Pinned account</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountPinDescription" xml:space="preserve">
+    <value>Selecting this instance, or launching it, switches the active account to the pinned one. Launches started from Tide sign in as that account; browser launches keep the ticket the browser handed over.</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountNone" xml:space="preserve">
+    <value>No pinned account</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountPinned" xml:space="preserve">
+    <value>Pinned {0} to {1} and switched to it.</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountUnpinned" xml:space="preserve">
+    <value>Removed the pinned account from {0}.</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetTitle" xml:space="preserve">
+    <value>Launch argument preset</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetDescription" xml:space="preserve">
+    <value>A named set of Tide launch flags applied to this instance. Flags already on the command line win over the preset. Only the flags below can be preset; there is no free-form argument string.</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetNone" xml:space="preserve">
+    <value>No preset</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetNoFlags" xml:space="preserve">
+    <value>no flags</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetNamePlaceholder" xml:space="preserve">
+    <value>Preset name</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetChannelPlaceholder" xml:space="preserve">
+    <value>Channel (optional, e.g. zcanary)</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetForce" xml:space="preserve">
+    <value>-force (force upgrade check)</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetVng" xml:space="preserve">
+    <value>-vng (launch VNG)</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetNoVng" xml:space="preserve">
+    <value>-novng (never VNG)</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetQuiet" xml:space="preserve">
+    <value>-quiet (hide bootstrapper)</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetCreate" xml:space="preserve">
+    <value>Create preset</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetCreated" xml:space="preserve">
+    <value>Created preset &quot;{0}&quot;.</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetCreateFailed" xml:space="preserve">
+    <value>The preset could not be created. The name may already be in use.</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetChannelInvalid" xml:space="preserve">
+    <value>That channel name cannot be used. Use letters, digits, - and _ only.</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetDelete" xml:space="preserve">
+    <value>Delete preset</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetDeleteConfirm" xml:space="preserve">
+    <value>Delete the preset &quot;{0}&quot;? Instances using it will have no preset.</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetDeleted" xml:space="preserve">
+    <value>Preset deleted.</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetAssigned" xml:space="preserve">
+    <value>Assigned preset {0} to {1}.</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetUnassigned" xml:space="preserve">
+    <value>Removed the preset from {0}.</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingTitle" xml:space="preserve">
+    <value>Per-game auto-select</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingDescription" xml:space="preserve">
+    <value>When a launch joins this place and does not name an instance itself, this instance is used for that launch only. The saved selection does not change.</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingPlaceIdPlaceholder" xml:space="preserve">
+    <value>Place ID</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingGameNamePlaceholder" xml:space="preserve">
+    <value>Game name (optional)</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingAdd" xml:space="preserve">
+    <value>Map to this instance</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingAdded" xml:space="preserve">
+    <value>Place {0} now auto-selects {1}.</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingPlaceIdInvalid" xml:space="preserve">
+    <value>Enter a numeric Place ID.</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingListTitle" xml:space="preserve">
+    <value>Game to instance mappings</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingRow" xml:space="preserve">
+    <value>{0} (Place {1}) -&gt; {2}</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingPlaceFallback" xml:space="preserve">
+    <value>Place {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingRemove" xml:space="preserve">
+    <value>Remove selected mapping</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingRemoved" xml:space="preserve">
+    <value>Mapping removed.</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffTitle" xml:space="preserve">
+    <value>Compare with another environment</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffRun" xml:space="preserve">
+    <value>Show diff</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffHeader" xml:space="preserve">
+    <value>Diff: {0} vs {1}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffPin" xml:space="preserve">
+    <value>Version pin: {0} / {1}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffModsHeader" xml:space="preserve">
+    <value>Mod files: {0} / {1} ({2} identical)</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffOnlyIn" xml:space="preserve">
+    <value>  only in {0}: {1}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffSizeDiffers" xml:space="preserve">
+    <value>  size differs: {0} ({1} / {2} bytes)</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffFlagsHeader" xml:space="preserve">
+    <value>FastFlags: {0} / {1}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffFlagOnlyIn" xml:space="preserve">
+    <value>  only in {0}: {1} = {2}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffFlagChanged" xml:space="preserve">
+    <value>  changed: {0} = {1} / {2}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffMore" xml:space="preserve">
+    <value>  ... and {0} more</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffIdentical" xml:space="preserve">
+    <value>No differences in pin, mod files or FastFlags.</value>
+  </data>
+  <data name="Menu.Manager.Launch.AutoRestart" xml:space="preserve">
+    <value>Restart automatically after a crash</value>
+  </data>
+  <data name="Menu.Manager.Launch.AutoRestartDescription" xml:space="preserve">
+    <value>A crash means the client exited with a non-zero exit code. The same instance (and place, when known) is relaunched, at most twice per 30 minutes so a crash loop cannot spin forever.</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkLaunch" xml:space="preserve">
+    <value>Launch checked instances</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkNote" xml:space="preserve">
+    <value>Tick the checkboxes in the instance list above. With nothing ticked, every instance is launched, one after another with a few seconds between them.</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkCheckToolTip" xml:space="preserve">
+    <value>Include in bulk launch</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkNone" xml:space="preserve">
+    <value>There are no instances to launch.</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkConfirm" xml:space="preserve">
+    <value>Launch {0} instance(s)?</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkMultiInstanceOff" xml:space="preserve">
+    <value>Multi-instance is off, so each new client may close or take over the previous one. Turn on multi-instance in Behaviour settings to run them side by side.</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkResult" xml:space="preserve">
+    <value>Bulk launch: {0} started, {1} failed.</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryTitle" xml:space="preserve">
+    <value>Launch history</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistorySummary" xml:space="preserve">
+    <value>{0} measured launch(es), average {1:0.0}s until the client appeared, {2} crash(es) recorded.</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryNoMeasurements" xml:space="preserve">
+    <value>No launches measured yet. Launching the Player records how long the client took to appear and how it exited.</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryEmpty" xml:space="preserve">
+    <value>No launch history yet.</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryPlace" xml:space="preserve">
+    <value> (Place {0})</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryAppearance" xml:space="preserve">
+    <value>appeared in {0:0.0}s</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryNoAppearance" xml:space="preserve">
+    <value>client never appeared</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryRestarted" xml:space="preserve">
+    <value> · auto-restarted</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryClear" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryCleared" xml:space="preserve">
+    <value>Launch history cleared.</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeRunning" xml:space="preserve">
+    <value>running</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeExited" xml:space="preserve">
+    <value>exited normally</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeCrashed" xml:space="preserve">
+    <value>crashed (exit code {0})</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeShortExit" xml:space="preserve">
+    <value>exited right away</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeTimeout" xml:space="preserve">
+    <value>timed out</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Tab" xml:space="preserve">
+    <value>Security &amp; more</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Description" xml:space="preserve">
+    <value>Security status, sessions, playtime, groups, outfit presets, friend requests and the block list. Everything except the overview acts on the active account.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.ActiveAccountFormat" xml:space="preserve">
+    <value>Active account: {0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.NoActiveAccount" xml:space="preserve">
+    <value>No account is registered with Tide. Add an account in the account management tab first.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.LoadFailed" xml:space="preserve">
+    <value>Failed to load. Please try again later.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.OverviewTitle" xml:space="preserve">
+    <value>Accounts overview</value>
+  </data>
+  <data name="Menu.Accounts.Extras.OverviewDescription" xml:space="preserve">
+    <value>Group names are a Tide-only label used to sort this list and the switch-hotkey order. Playtime comes from sessions Tide recorded on this PC.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.GroupLabel" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Menu.Accounts.Extras.GroupPlaceholder" xml:space="preserve">
+    <value>e.g. Main / Sub</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SaveGroups" xml:space="preserve">
+    <value>Save groups</value>
+  </data>
+  <data name="Menu.Accounts.Extras.GroupsSaved" xml:space="preserve">
+    <value>Groups saved.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SaveFailed" xml:space="preserve">
+    <value>Could not save. The previous state was kept.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PlaytimeFormat" xml:space="preserve">
+    <value>Playtime (Tide-recorded): {0} in {1} session(s)</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PlaytimeUnknownFormat" xml:space="preserve">
+    <value>Playtime from sessions recorded before accounts were tracked ({0}) is not attributed to any account.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.DurationHours" xml:space="preserve">
+    <value>{0}h {1}m</value>
+  </data>
+  <data name="Menu.Accounts.Extras.DurationMinutes" xml:space="preserve">
+    <value>{0}m</value>
+  </data>
+  <data name="Menu.Accounts.Extras.AgeFormat" xml:space="preserve">
+    <value>Created {0} · account age {1} · {2}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.AnniversaryFormat" xml:space="preserve">
+    <value>next anniversary {0} ({1} day(s) away)</value>
+  </data>
+  <data name="Menu.Accounts.Extras.AnniversaryToday" xml:space="preserve">
+    <value>today is the account anniversary!</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeFormat" xml:space="preserve">
+    <value>Login cookie saved {0} day(s) ago · {1}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeFresh" xml:space="preserve">
+    <value>still fresh</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeAging" xml:space="preserve">
+    <value>getting old; re-adding the account soon is a good idea</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeOld" xml:space="preserve">
+    <value>old; it may stop working at any time</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeUnknown" xml:space="preserve">
+    <value>Login cookie save date unknown</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieNote" xml:space="preserve">
+    <value>Roblox does not publish a cookie expiry date, and signing out, changing the password or Roblox-side rotation can invalidate a cookie at any time. The age above is only a rough guide; use the check button to see whether each cookie still works right now.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CheckCookies" xml:space="preserve">
+    <value>Check saved cookies</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieValid" xml:space="preserve">
+    <value>Cookie check: still valid</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieInvalid" xml:space="preserve">
+    <value>Cookie check: rejected by Roblox. Add the account again to refresh it.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieCheckUnknown" xml:space="preserve">
+    <value>Cookie check: could not check (offline or rate limited)</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SecurityTitle" xml:space="preserve">
+    <value>Account security</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SecurityNote" xml:space="preserve">
+    <value>Only whether each item is set/verified is shown; the email address and phone number themselves are never displayed or stored by Tide.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SecurityUnknown" xml:space="preserve">
+    <value>Could not load the security status. The saved login may have expired, or Roblox could not be reached.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.TwoStepFormat" xml:space="preserve">
+    <value>2-step verification: {0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.TwoStepOnFormat" xml:space="preserve">
+    <value>on ({0})</value>
+  </data>
+  <data name="Menu.Accounts.Extras.EmailFormat" xml:space="preserve">
+    <value>Email: {0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PhoneFormat" xml:space="preserve">
+    <value>Phone: {0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.On" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Off" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Unknown" xml:space="preserve">
+    <value>unknown</value>
+  </data>
+  <data name="Menu.Accounts.Extras.NotSet" xml:space="preserve">
+    <value>not set</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SetVerified" xml:space="preserve">
+    <value>set and verified</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SetUnverified" xml:space="preserve">
+    <value>set, but not verified</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SetUnknownVerified" xml:space="preserve">
+    <value>set (verification unknown)</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionsTitle" xml:space="preserve">
+    <value>Where you're logged in</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionsFormat" xml:space="preserve">
+    <value>Roblox reports {0} session(s) for this account.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionsUnknown" xml:space="preserve">
+    <value>Could not load the session list.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionUnknownDevice" xml:space="preserve">
+    <value>Unknown device</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionCurrent" xml:space="preserve">
+    <value>(this session)</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionsNote" xml:space="preserve">
+    <value>Tide can list sessions, but Roblox does not offer a way for Tide to end individual sessions. To sign out a session (or all other sessions), use Roblox's own security settings.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.OpenSecuritySettings" xml:space="preserve">
+    <value>Open Roblox security settings</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyTitle" xml:space="preserve">
+    <value>Account switch hotkey</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyDescription" xml:space="preserve">
+    <value>While a Tide settings/menu window process is running, this global hotkey cycles the active account (in group order) from any app. It only changes Tide's active account; it does not launch or sign in. Format: modifiers + key, e.g. Ctrl+Alt+A (keys A-Z, 0-9, F1-F12).</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyInvalid" xml:space="preserve">
+    <value>That hotkey could not be understood. Use modifiers + key, e.g. Ctrl+Alt+A.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyInUse" xml:space="preserve">
+    <value>Could not register the hotkey; another app may already use this combination.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyDisabled" xml:space="preserve">
+    <value>Hotkey is off.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyActiveFormat" xml:space="preserve">
+    <value>Hotkey active: {0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyNotRegistered" xml:space="preserve">
+    <value>Hotkey is on but not registered yet. It registers while a Tide settings/menu window process is running.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeySwitchedTitle" xml:space="preserve">
+    <value>Active account switched</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeySwitchedMessage" xml:space="preserve">
+    <value>Active account: {0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetsTitle" xml:space="preserve">
+    <value>Avatar outfit presets</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetsDescription" xml:space="preserve">
+    <value>Save the outfit the active account is wearing now (assets, body colours, scales, R6/R15) as a Tide-local preset, and re-apply it later. Items you no longer own may be skipped by Roblox.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetNamePlaceholder" xml:space="preserve">
+    <value>Preset name (optional)</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SavePreset" xml:space="preserve">
+    <value>Save current outfit</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetDefaultName" xml:space="preserve">
+    <value>Outfit {0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetDetail" xml:space="preserve">
+    <value>{0} item(s) · saved {1}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetSavedFormat" xml:space="preserve">
+    <value>Saved preset "{0}" ({1} item(s)).</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetSaveFailed" xml:space="preserve">
+    <value>Could not save the outfit preset.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.ApplyPreset" xml:space="preserve">
+    <value>Wear</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetApplyConfirm" xml:space="preserve">
+    <value>Apply preset "{0}" to the active account? Its current outfit, body colours and scales will be replaced.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetAppliedFormat" xml:space="preserve">
+    <value>Applied preset "{0}".</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetAppliedInvalidFormat" xml:space="preserve">
+    <value>Applied preset "{0}", but Roblox skipped {1} item(s) (for example, no longer owned).</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetApplyFailed" xml:space="preserve">
+    <value>Could not apply the preset. Part of it may already have been applied; check the avatar on Roblox.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetWrongAccount" xml:space="preserve">
+    <value>This preset belongs to a different account. Switch the active account first.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestsTitle" xml:space="preserve">
+    <value>Friend requests</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestNotifications" xml:space="preserve">
+    <value>Notify me about new friend requests</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestNotificationsDescription" xml:space="preserve">
+    <value>While a Tide settings/menu window process is running, the active account is checked every few minutes and a Windows notification is shown for new requests. Requests already pending when this is first turned on are not announced.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestsFormat" xml:space="preserve">
+    <value>{0} pending friend request(s).</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestsNone" xml:space="preserve">
+    <value>No pending friend requests.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestsUnknown" xml:space="preserve">
+    <value>Could not load friend requests.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockedTitle" xml:space="preserve">
+    <value>Blocked users</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockUsernamePlaceholder" xml:space="preserve">
+    <value>Username to block</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Block" xml:space="preserve">
+    <value>Block</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockConfirm" xml:space="preserve">
+    <value>Block {0}? They will no longer be able to contact this account.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockUserNotFound" xml:space="preserve">
+    <value>No Roblox user with that exact username was found.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockSelf" xml:space="preserve">
+    <value>You cannot block the active account itself.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockedFormat" xml:space="preserve">
+    <value>{0} blocked user(s).</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockedNone" xml:space="preserve">
+    <value>Nobody is blocked.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockedUnknown" xml:space="preserve">
+    <value>Could not load the blocked list. It may still exist; check Roblox's privacy settings.</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Unblock" xml:space="preserve">
+    <value>Unblock</value>
+  </data>
+  <data name="Menu.Accounts.Extras.UnblockConfirm" xml:space="preserve">
+    <value>Unblock {0}?</value>
+  </data>
+  <data name="Menu.Accounts.Extras.OpenPrivacySettings" xml:space="preserve">
+    <value>Open Roblox privacy settings</value>
+  </data>
+  <data name="Menu.Accounts.Extras.ActionFailed" xml:space="preserve">
+    <value>The action failed. Roblox may have rejected it, or the saved login has expired.</value>
+  </data>
+  <data name="Notifications.FriendRequest.Title" xml:space="preserve">
+    <value>New friend request</value>
+  </data>
+  <data name="Notifications.FriendRequest.Message" xml:space="preserve">
+    <value>{0} sent you a friend request.</value>
+  </data>
+  <data name="Notifications.FriendRequest.SummaryMessage" xml:space="preserve">
+    <value>{0} new friend requests: {1}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Title" xml:space="preserve">
+    <value>Version tools</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Description" xml:space="preserve">
+    <value>Compare installed versions, bookmark favorites, add memos, switch channels, downgrade Studio, and manage old-version cleanup.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Failed" xml:space="preserve">
+    <value>That did not work. See the log for details.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.FavoritesOnly" xml:space="preserve">
+    <value>Show favorites only</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Favorite" xml:space="preserve">
+    <value>Favorite</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Unfavorite" xml:space="preserve">
+    <value>Unfavorite</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Favorited" xml:space="preserve">
+    <value>Bookmarked {0} as a favorite.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Unfavorited" xml:space="preserve">
+    <value>Removed {0} from favorites.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.BadgeFavorite" xml:space="preserve">
+    <value>Favorite</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.KeptFavorite" xml:space="preserve">
+    <value>Kept: favorite version</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.KeptArchived" xml:space="preserve">
+    <value>Kept: archived version</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.GuidPlaceholder" xml:space="preserve">
+    <value>version-...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffTitle" xml:space="preserve">
+    <value>Compare two installed versions</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffDescription" xml:space="preserve">
+    <value>File-level diff between two version folders already on disk. Executables and libraries are hash-checked; same-size content files count as unchanged. Tide does not download a version just to compare it.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffRun" xml:space="preserve">
+    <value>Compare</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffWorking" xml:space="preserve">
+    <value>Comparing version folders...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffPickTwo" xml:space="preserve">
+    <value>Pick two different installed versions to compare.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffNotInstalled" xml:space="preserve">
+    <value>Both versions must be installed (folder on disk) to compare them.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffSummary" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} added, {3} removed, {4} changed, {5} unchanged. Size {6} -&gt; {7} ({8}).</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffTruncated" xml:space="preserve">
+    <value>(more differences not shown)</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesTitle" xml:space="preserve">
+    <value>Release info</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesDescription" xml:space="preserve">
+    <value>What can be verified about one version: its version number, deploy date, and whether it is installed.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesRun" xml:space="preserve">
+    <value>Look up</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesOpenHistory" xml:space="preserve">
+    <value>Open DeployHistory.txt</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesWorking" xml:space="preserve">
+    <value>Looking up release info...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesGuid" xml:space="preserve">
+    <value>Version GUID: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesVersion" xml:space="preserve">
+    <value>Version number: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesDate" xml:space="preserve">
+    <value>Deployed / first seen: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesInstalled" xml:space="preserve">
+    <value>Installed on this PC: yes</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesNotInstalled" xml:space="preserve">
+    <value>Installed on this PC: no</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesUnavailable" xml:space="preserve">
+    <value>Roblox does not publish per-version release notes for the Windows client, so there is no official changelog to show for this version. The facts above are everything Tide could verify.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoTitle" xml:space="preserve">
+    <value>Per-version memo</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoDescription" xml:space="preserve">
+    <value>A short note kept with a version GUID. It shows under the version in the list above and is included in list search. Save an empty memo to clear it.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoPlaceholder" xml:space="preserve">
+    <value>Memo (up to 500 characters)</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoSave" xml:space="preserve">
+    <value>Save memo</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoSaved" xml:space="preserve">
+    <value>Memo saved for {0}.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoCleared" xml:space="preserve">
+    <value>Memo cleared.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoNone" xml:space="preserve">
+    <value>No memos yet.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveTitle" xml:space="preserve">
+    <value>Archive old versions</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveDescription" xml:space="preserve">
+    <value>Archived versions are recorded in the version history and protected from every cleanup, so the version you switch away from stays recoverable. The folder stays where it is; nothing is copied.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.AutoArchiveToggle" xml:space="preserve">
+    <value>Archive the current version automatically before switching versions here</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveCurrent" xml:space="preserve">
+    <value>Archive current version now</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveList" xml:space="preserve">
+    <value>Archived versions:</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveNone" xml:space="preserve">
+    <value>No archived versions.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveNoCurrent" xml:space="preserve">
+    <value>No current version is recorded yet.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Archived" xml:space="preserve">
+    <value>Archived {0}.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Unarchive" xml:space="preserve">
+    <value>Unarchive</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Unarchived" xml:space="preserve">
+    <value>Unarchived {0}. It can be cleaned up again.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelTitle" xml:space="preserve">
+    <value>Deployment channel</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelDescription" xml:space="preserve">
+    <value>Switch the Player between Roblox deployment channels. Most non-production channels are not public: Tide checks first and reports the refusal instead of pretending. A version pin outranks the channel, so unpin before switching.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelCurrent" xml:space="preserve">
+    <value>Recorded channel: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelCheck" xml:space="preserve">
+    <value>Check channels</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelChecking" xml:space="preserve">
+    <value>Checking channels...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelSwitch" xml:space="preserve">
+    <value>Switch</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelCurrentBadge" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelAvailable" xml:space="preserve">
+    <value>Available: {0} ({1})</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelRefused" xml:space="preserve">
+    <value>Not available: Roblox refused the request (HTTP {0}). This channel is not public.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelUnknown" xml:space="preserve">
+    <value>Could not check this channel (network error).</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelPinned" xml:space="preserve">
+    <value>A version is pinned, and the pin outranks the channel. Remove the pin (back to latest) before switching channels.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelConfirm" xml:space="preserve">
+    <value>Switch the Player to the {0} channel and deploy its current version now?</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelSwitching" xml:space="preserve">
+    <value>Deploying the {0} channel version...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelSwitched" xml:space="preserve">
+    <value>Switched to the {0} channel ({1}).</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelFailed" xml:space="preserve">
+    <value>The channel switch deployment failed, so the previous channel was restored.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioTitle" xml:space="preserve">
+    <value>Studio downgrader</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioDescription" xml:space="preserve">
+    <value>Deploy a specific Studio version from the Roblox CDN. Studio has no pin: the next Studio launch may update it back to the latest. Versions the CDN no longer serves cannot be fetched - the community archives hold Player builds only, and Tide will not substitute one for Studio.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioCurrent" xml:space="preserve">
+    <value>Current Studio version: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioCurrentUnknown" xml:space="preserve">
+    <value>Current Studio version: unknown (Studio may not be installed).</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioRefresh" xml:space="preserve">
+    <value>Load Studio versions</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioLoading" xml:space="preserve">
+    <value>Loading Studio versions...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioNone" xml:space="preserve">
+    <value>No Studio versions found yet. Install Studio once, or enter a GUID manually.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioLatest" xml:space="preserve">
+    <value>Latest</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioSeen" xml:space="preserve">
+    <value>Seen by Tide</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioApply" xml:space="preserve">
+    <value>Deploy</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioManualPlaceholder" xml:space="preserve">
+    <value>Studio version GUID (version-...)</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioManualApply" xml:space="preserve">
+    <value>Deploy this GUID</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioBackToLatest" xml:space="preserve">
+    <value>Back to latest Studio</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioRunning" xml:space="preserve">
+    <value>Roblox Studio is running. Close it first.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioConfirm" xml:space="preserve">
+    <value>Deploy Studio version {0} now? The next Studio launch may update it back to the latest.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioDeploying" xml:space="preserve">
+    <value>Deploying Studio {0}...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioDeployingLatest" xml:space="preserve">
+    <value>Deploying the latest Studio...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioApplied" xml:space="preserve">
+    <value>Studio {0} deployed.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioBackToLatestDone" xml:space="preserve">
+    <value>Studio is back on the latest version.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioFailed" xml:space="preserve">
+    <value>The Studio deployment failed; Studio was left as it was.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioGone" xml:space="preserve">
+    <value>The Roblox CDN no longer serves Studio {0}, and the community archives hold Player builds only, so this Studio version cannot be fetched.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupTitle" xml:space="preserve">
+    <value>Old-version capacity rules</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupDescription" xml:space="preserve">
+    <value>When enabled, these rules run once when the Manager opens. Only folders already classified as safe are deleted: current, latest, pinned, favorite, archived, running and linked folders are always kept, and every folder is re-checked right before deletion. A limit of 0 turns that rule off.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupEnabled" xml:space="preserve">
+    <value>Run these rules automatically when the Manager opens</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupKeep" xml:space="preserve">
+    <value>Keep newest old versions</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupMaxGb" xml:space="preserve">
+    <value>Versions folder limit (GB, 0 = off)</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupMaxAge" xml:space="preserve">
+    <value>Delete old versions older than (days, 0 = off)</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupSave" xml:space="preserve">
+    <value>Save rules</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupRun" xml:space="preserve">
+    <value>Run rules now</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupBadNumber" xml:space="preserve">
+    <value>Enter whole numbers only.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupRulesSaved" xml:space="preserve">
+    <value>Cleanup rules saved.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupLatestUnknown" xml:space="preserve">
+    <value>The latest versions could not be checked, so nothing was deleted.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupNone" xml:space="preserve">
+    <value>Nothing to clean up under these rules.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupConfirm" xml:space="preserve">
+    <value>Delete {0} old version folder(s), freeing about {1}?</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupDone" xml:space="preserve">
+    <value>Deleted {0} folder(s), freed {1}. Kept after re-check: {2}. Failed: {3}.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryTitle" xml:space="preserve">
+    <value>Pin expiry</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryDescription" xml:space="preserve">
+    <value>Automatically remove the selected scope's version pin after a number of days. The expiry is checked when the Manager opens or refreshes; there is no background timer.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryDays" xml:space="preserve">
+    <value>Days from now</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpirySetButton" xml:space="preserve">
+    <value>Set expiry</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryClearButton" xml:space="preserve">
+    <value>Clear expiry</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryNone" xml:space="preserve">
+    <value>No expiry is set for this scope.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryCurrent" xml:space="preserve">
+    <value>Pin {0} expires on {1}.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryNoPin" xml:space="preserve">
+    <value>No version is pinned in this scope, so there is nothing to expire.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpirySet" xml:space="preserve">
+    <value>Pin {0} will be removed on {1}.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryCleared" xml:space="preserve">
+    <value>Pin expiry cleared.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpired" xml:space="preserve">
+    <value>The pin on {0} expired and was removed; this scope follows the latest version again.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotifyTitle" xml:space="preserve">
+    <value>New-version notifications</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotifyDescription" xml:space="preserve">
+    <value>When Tide opens, check whether Roblox published a new Player, Studio or VNG version and show one notification per new version. A pinned Player is not announced. Observed changes are listed below.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotifyToggle" xml:space="preserve">
+    <value>Notify me about new Roblox versions</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckWorking" xml:space="preserve">
+    <value>Checking for new versions...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckUpdate" xml:space="preserve">
+    <value>{0}: new version available ({1} -&gt; {2}).</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckPinned" xml:space="preserve">
+    <value>{0}: pinned at {1}; latest is {2} (not announced while pinned).</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckCurrent" xml:space="preserve">
+    <value>{0}: up to date ({1}).</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckNone" xml:space="preserve">
+    <value>No installed products could be checked.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChangeLogTitle" xml:space="preserve">
+    <value>Recently observed version changes:</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChangeLogNone" xml:space="preserve">
+    <value>No version changes observed yet.</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChangeLogLine" xml:space="preserve">
+    <value>{0} {1}: {2} -&gt; {3}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioPrefixUnsupported" xml:space="preserve">
+    <value>Studio {0} is only served under the CDN prefix "{1}", which the Studio deployment path cannot use, so Tide cannot deploy it. A complete copy already on disk would still work.</value>
   </data>
 </root>

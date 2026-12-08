@@ -1796,6 +1796,162 @@
   <data name="Menu.Statistics.TotalSessions" xml:space="preserve">
     <value>プレイ回数</value>
   </data>
+  <data name="Menu.Statistics.GraphTitle" xml:space="preserve">
+    <value>プレイ時間グラフ</value>
+  </data>
+  <data name="Menu.Statistics.RangeDay" xml:space="preserve">
+    <value>過去14日</value>
+  </data>
+  <data name="Menu.Statistics.RangeWeek" xml:space="preserve">
+    <value>過去12週</value>
+  </data>
+  <data name="Menu.Statistics.RangeMonth" xml:space="preserve">
+    <value>過去12か月</value>
+  </data>
+  <data name="Menu.Statistics.RankingTitle" xml:space="preserve">
+    <value>ゲームランキング</value>
+  </data>
+  <data name="Menu.Statistics.RankingLastPlayed" xml:space="preserve">
+    <value>最終プレイ {0}</value>
+  </data>
+  <data name="Menu.Statistics.SearchTitle" xml:space="preserve">
+    <value>セッション履歴</value>
+  </data>
+  <data name="Menu.Statistics.SearchPlaceholder" xml:space="preserve">
+    <value>ゲーム名・プレイスID・サーバーID・日付で検索</value>
+  </data>
+  <data name="Menu.Statistics.SearchShowing" xml:space="preserve">
+    <value>{1} 件中 {0} 件を表示</value>
+  </data>
+  <data name="Menu.Statistics.SearchNoResults" xml:space="preserve">
+    <value>検索に一致するセッションはありません。</value>
+  </data>
+  <data name="Menu.Statistics.ExportCsv" xml:space="preserve">
+    <value>CSVを書き出す</value>
+  </data>
+  <data name="Menu.Statistics.ExportCsvFailed" xml:space="preserve">
+    <value>CSVファイルの書き出しに失敗しました。</value>
+  </data>
+  <data name="Menu.Statistics.WrappedTitle" xml:space="preserve">
+    <value>年間のまとめ</value>
+  </data>
+  <data name="Menu.Statistics.WrappedSummaryTitle" xml:space="preserve">
+    <value>{0} 年のまとめ</value>
+  </data>
+  <data name="Menu.Statistics.WrappedEmpty" xml:space="preserve">
+    <value>この年のプレイ履歴は記録されていません。</value>
+  </data>
+  <data name="Menu.Statistics.WrappedTopGame" xml:space="preserve">
+    <value>一番遊んだゲーム</value>
+  </data>
+  <data name="Menu.Statistics.WrappedMostActiveMonth" xml:space="preserve">
+    <value>一番遊んだ月</value>
+  </data>
+  <data name="Menu.Statistics.WrappedLongestSession" xml:space="preserve">
+    <value>最長セッション</value>
+  </data>
+  <data name="Menu.Statistics.WrappedDistinctGames" xml:space="preserve">
+    <value>遊んだゲーム数</value>
+  </data>
+  <data name="Menu.Statistics.WrappedDistinctServers" xml:space="preserve">
+    <value>入ったサーバー数</value>
+  </data>
+  <data name="Menu.Statistics.WrappedBusiestDay" xml:space="preserve">
+    <value>一番遊んだ日</value>
+  </data>
+  <data name="Menu.Statistics.WrappedCopy" xml:space="preserve">
+    <value>まとめをコピー</value>
+  </data>
+  <data name="Menu.Statistics.WrappedCopied" xml:space="preserve">
+    <value>年間のまとめをクリップボードにコピーしました。</value>
+  </data>
+  <data name="Menu.Statistics.CoPlayTitle" xml:space="preserve">
+    <value>フレンドと一緒に遊んだ時間</value>
+  </data>
+  <data name="Menu.Statistics.CoPlayEmpty" xml:space="preserve">
+    <value>一緒に遊んだ時間はまだ記録されていません。記録はこのバージョンから始まり、アカウントの保存とアクティビティ追跡が必要です。プレイ中、数分ごとにフレンドが同じサーバーにいるか確認するため、短い重なりは記録されないことがあります。</value>
+  </data>
+  <data name="Menu.Statistics.CoPlayDetail" xml:space="preserve">
+    <value>{0} 回 · 最終 {1}</value>
+  </data>
+  <data name="Menu.Statistics.ServerStatsTitle" xml:space="preserve">
+    <value>サーバー参加</value>
+  </data>
+  <data name="Menu.Statistics.ServerTotalJoins" xml:space="preserve">
+    <value>参加回数</value>
+  </data>
+  <data name="Menu.Statistics.ServerDistinctServers" xml:space="preserve">
+    <value>入ったサーバー数</value>
+  </data>
+  <data name="Menu.Statistics.ServerDistinctPlaces" xml:space="preserve">
+    <value>入ったプレイス数</value>
+  </data>
+  <data name="Menu.Statistics.ServerRepeatRate" xml:space="preserve">
+    <value>同じサーバーへの再参加率</value>
+  </data>
+  <data name="Menu.Statistics.ServerMostJoined" xml:space="preserve">
+    <value>一番入ったサーバー</value>
+  </data>
+  <data name="Menu.Statistics.LaunchTitle" xml:space="preserve">
+    <value>起動</value>
+  </data>
+  <data name="Menu.Statistics.LaunchAttempts" xml:space="preserve">
+    <value>起動回数</value>
+  </data>
+  <data name="Menu.Statistics.LaunchSuccesses" xml:space="preserve">
+    <value>参加成功</value>
+  </data>
+  <data name="Menu.Statistics.LaunchSuccessRate" xml:space="preserve">
+    <value>成功率</value>
+  </data>
+  <data name="Menu.Statistics.DownloadTitle" xml:space="preserve">
+    <value>ダウンロード</value>
+  </data>
+  <data name="Menu.Statistics.DownloadEstimate" xml:space="preserve">
+    <value>ダウンロード量（推定）</value>
+  </data>
+  <data name="Menu.Statistics.DownloadCacheNow" xml:space="preserve">
+    <value>現在のダウンロードキャッシュ</value>
+  </data>
+  <data name="Menu.Statistics.DownloadCacheDetail" xml:space="preserve">
+    <value>{0}（{1} ファイル）</value>
+  </data>
+  <data name="Menu.Statistics.DownloadNote" xml:space="preserve">
+    <value>ダウンロード量は、起動ごとのパッケージダウンロードキャッシュの増加から推定しています。キャッシュが削除されると少なく数えるため、下限として見てください。</value>
+  </data>
+  <data name="Menu.Statistics.RecordingSinceNote" xml:space="preserve">
+    <value>起動・ダウンロード・フレンドとの同席の記録は {0} から始まっています。それ以前は含まれません。参加成功はアクティビティ追跡が有効なときだけ数えます。</value>
+  </data>
+  <data name="Menu.Statistics.RecordingNotStartedNote" xml:space="preserve">
+    <value>起動・ダウンロード・フレンドとの同席の記録は次回起動から始まります。それ以前は含まれません。参加成功はアクティビティ追跡が有効なときだけ数えます。</value>
+  </data>
+  <data name="Menu.Statistics.BackupTitle" xml:space="preserve">
+    <value>書き出しとバックアップ</value>
+  </data>
+  <data name="Menu.Statistics.BackupDescription" xml:space="preserve">
+    <value>セッション履歴をCSVで書き出したり、統計全体（履歴とカウンター）をJSONファイルにバックアップして後で復元できます。バックアップには履歴内のプライベートサーバーのアクセスコードが含まれるため、他人に見られない場所に保管してください。CSVにはアクセスコードは含まれません。</value>
+  </data>
+  <data name="Menu.Statistics.BackupExport" xml:space="preserve">
+    <value>統計をバックアップ</value>
+  </data>
+  <data name="Menu.Statistics.BackupRestore" xml:space="preserve">
+    <value>バックアップを復元</value>
+  </data>
+  <data name="Menu.Statistics.BackupExportFailed" xml:space="preserve">
+    <value>統計バックアップの書き出しに失敗しました。</value>
+  </data>
+  <data name="Menu.Statistics.BackupInvalid" xml:space="preserve">
+    <value>そのファイルは有効な Tide 統計バックアップではありません。</value>
+  </data>
+  <data name="Menu.Statistics.BackupRestoreConfirm" xml:space="preserve">
+    <value>このバックアップを復元しますか？現在の統計は、バックアップ内の {0} 件のセッションとカウンターに置き換わります。元に戻せません。</value>
+  </data>
+  <data name="Menu.Statistics.BackupRestoreFailed" xml:space="preserve">
+    <value>バックアップを完全に復元できませんでした。既存の統計は可能な範囲でそのまま残しています。</value>
+  </data>
+  <data name="Menu.Statistics.BackupRestoreDone" xml:space="preserve">
+    <value>バックアップから統計を復元しました。</value>
+  </data>
   <data name="Menu.Title" xml:space="preserve">
     <value>Tide 設定</value>
   </data>
@@ -4756,5 +4912,2114 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   </data>
   <data name="Integrity.Reason.PublisherCheckFailed" xml:space="preserve">
     <value>発行者の署名チェックに失敗しました</value>
+  </data>
+  <data name="Menu.Media.SearchPlaceholder" xml:space="preserve">
+    <value>ファイル名・ゲーム名・日付（yyyy-MM-dd）で検索</value>
+  </data>
+  <data name="Menu.Media.ConvertJpeg" xml:space="preserve">
+    <value>表示中の画像をJPEGに変換</value>
+  </data>
+  <data name="Menu.Media.ConvertPng" xml:space="preserve">
+    <value>表示中の画像をPNGに変換</value>
+  </data>
+  <data name="Menu.Media.ConvertPickFolder" xml:space="preserve">
+    <value>変換したコピーの保存先を選んでください。元のファイルは変更されません。</value>
+  </data>
+  <data name="Menu.Media.ConvertDone" xml:space="preserve">
+    <value>{0} 件を変換しました（失敗 {1} 件）。保存先: {2}</value>
+  </data>
+  <data name="Menu.Media.ConvertNone" xml:space="preserve">
+    <value>変換できる画像が表示されていません。</value>
+  </data>
+  <data name="Menu.Media.TrimStart" xml:space="preserve">
+    <value>切り取り開始（分:秒）</value>
+  </data>
+  <data name="Menu.Media.TrimDuration" xml:space="preserve">
+    <value>長さ（分:秒）</value>
+  </data>
+  <data name="Menu.Media.Trim" xml:space="preserve">
+    <value>切り取る</value>
+  </data>
+  <data name="Menu.Media.TrimDone" xml:space="preserve">
+    <value>切り取ったコピーを保存しました: {0}</value>
+  </data>
+  <data name="Menu.Media.TrimFailed" xml:space="preserve">
+    <value>切り取りに失敗しました: {0}</value>
+  </data>
+  <data name="Menu.Media.TrimNoFfmpeg" xml:space="preserve">
+    <value>このPCにffmpegが見つからないため、動画を切り取れません。Tideにはffmpegは同梱されていません。ffmpegをインストール（例: winget install Gyan.FFmpeg）してからもう一度試すか、Clipchampなどの動画編集アプリで切り取ってください。</value>
+  </data>
+  <data name="Menu.Media.TrimInvalidTime" xml:space="preserve">
+    <value>切り取り開始と長さを 分:秒（例: 0:10 と 0:30）で入力してください。長さは0より大きくしてください。</value>
+  </data>
+  <data name="Menu.Integrations.FriendProfileChanges.Title" xml:space="preserve">
+    <value>フレンドのプロフィール変更通知</value>
+  </data>
+  <data name="Menu.Integrations.FriendProfileChanges.Description" xml:space="preserve">
+    <value>フレンドが表示名やユーザー名を変えたときに通知します。Tideを開いている間、約30分ごとに確認します。</value>
+  </data>
+  <data name="Menu.Integrations.GroupNews.Title" xml:space="preserve">
+    <value>グループのお知らせ通知</value>
+  </data>
+  <data name="Menu.Integrations.GroupNews.Description" xml:space="preserve">
+    <value>参加しているグループが新しいお知らせ（シャウト）を出したときに通知します。Tideを開いている間、約30分ごとに確認します。</value>
+  </data>
+  <data name="Notifications.FriendProfileChanged.Title" xml:space="preserve">
+    <value>フレンドのプロフィールが変わりました</value>
+  </data>
+  <data name="Notifications.FriendProfileChanged.DisplayName" xml:space="preserve">
+    <value>{0} さんが表示名を {1} に変えました。</value>
+  </data>
+  <data name="Notifications.FriendProfileChanged.Username" xml:space="preserve">
+    <value>{0} さんがユーザー名を {1} から {2} に変えました。</value>
+  </data>
+  <data name="Notifications.GroupNews.Title" xml:space="preserve">
+    <value>グループのお知らせ</value>
+  </data>
+  <data name="Notifications.GroupNews.Message" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Notifications.Social.SummaryTitle" xml:space="preserve">
+    <value>ソーシャル更新</value>
+  </data>
+  <data name="Notifications.Social.SummaryMessage" xml:space="preserve">
+    <value>フレンドのプロフィール／グループの更新が {0} 件あります。</value>
+  </data>
+  <data name="Menu.Profile.ExportAvatarPng" xml:space="preserve">
+    <value>アバターを透過PNGで保存</value>
+  </data>
+  <data name="Menu.Profile.ExportAvatarDone" xml:space="preserve">
+    <value>アバターを透過PNGで保存しました: {0}</value>
+  </data>
+  <data name="Menu.Profile.ExportAvatarFailed" xml:space="preserve">
+    <value>アバター画像を保存できませんでした。先にプロフィールを更新してみてください。</value>
+  </data>
+  <data name="Menu.Profile.SaveProfileCard" xml:space="preserve">
+    <value>プロフィールカード画像を保存</value>
+  </data>
+  <data name="Menu.Profile.ProfileCardDone" xml:space="preserve">
+    <value>プロフィールカードを保存しました: {0}</value>
+  </data>
+  <data name="Menu.Profile.ProfileCardFailed" xml:space="preserve">
+    <value>プロフィールカードを保存できませんでした。</value>
+  </data>
+  <data name="Menu.Profile.CardCreated" xml:space="preserve">
+    <value>{0} に参加</value>
+  </data>
+  <data name="Menu.Profile.PoseFront" xml:space="preserve">
+    <value>正面</value>
+  </data>
+  <data name="Menu.Profile.PoseThreeQuarter" xml:space="preserve">
+    <value>斜め</value>
+  </data>
+  <data name="Menu.Profile.PoseSide" xml:space="preserve">
+    <value>横</value>
+  </data>
+  <data name="Menu.Profile.PoseBack" xml:space="preserve">
+    <value>背面</value>
+  </data>
+  <data name="Menu.Games.Friends.SearchPlaceholder" xml:space="preserve">
+    <value>フレンド名・ゲーム名で検索</value>
+  </data>
+  <data name="Menu.Games.Friends.SortGame" xml:space="preserve">
+    <value>並び順: ゲーム名</value>
+  </data>
+  <data name="Menu.Games.Friends.SortName" xml:space="preserve">
+    <value>並び順: 表示名</value>
+  </data>
+  <data name="Menu.Games.Friends.SortUsername" xml:space="preserve">
+    <value>並び順: ユーザー名</value>
+  </data>
+  <data name="Menu.Games.Friends.CountText" xml:space="preserve">
+    <value>ゲーム中のフレンド {1} 人中 {0} 人を表示中</value>
+  </data>
+  <data name="Menu.Diagnostics.Title" xml:space="preserve">
+    <value>診断・保守</value>
+  </data>
+  <data name="Menu.Diagnostics.Description" xml:space="preserve">
+    <value>ログ、ネットワーク、ディスク使用量、キャッシュ掃除、整合性の再チェック、隔離、監査履歴、PC構成の変化をまとめて確認できます。</value>
+  </data>
+  <data name="Menu.Diagnostics.Refresh" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Menu.Diagnostics.OpenFolder" xml:space="preserve">
+    <value>フォルダーを開く</value>
+  </data>
+  <data name="Menu.Diagnostics.Copied" xml:space="preserve">
+    <value>クリップボードにコピーしました（秘密情報は伏せてあります）。</value>
+  </data>
+  <data name="Menu.Diagnostics.Failed" xml:space="preserve">
+    <value>失敗しました: {0}</value>
+  </data>
+  <data name="Menu.Diagnostics.Passed" xml:space="preserve">
+    <value>合格</value>
+  </data>
+  <data name="Menu.Diagnostics.FailedVerdict" xml:space="preserve">
+    <value>不合格</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Title" xml:space="preserve">
+    <value>ログビューア</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Description" xml:space="preserve">
+    <value>TideとRobloxクライアントのログを新しい順に表示します。末尾だけを読み込み、Cookie・チケット・キーなどの秘密情報は表示・コピーの前に伏せます。</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.SearchPlaceholder" xml:space="preserve">
+    <value>このログ内を検索</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Follow" xml:space="preserve">
+    <value>末尾を追従</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Copy" xml:space="preserve">
+    <value>表示中のログをコピー</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.None" xml:space="preserve">
+    <value>ログファイルが見つかりませんでした。</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.Status" xml:space="preserve">
+    <value>{0}: {1}行を表示中（ファイルサイズ {2}）。秘密情報は伏せてあります。</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.StatusTruncated" xml:space="preserve">
+    <value>{0}: 末尾{1}行を表示中（ファイルサイズ {2}）。秘密情報は伏せてあります。</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.SummaryTitle" xml:space="preserve">
+    <value>自動要約（目安）</value>
+  </data>
+  <data name="Menu.Diagnostics.Log.SummaryCounts" xml:space="preserve">
+    <value>表示中{0}行: エラーらしい行{1}件、警告らしい行{2}件。繰り返しの多いエラー:</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Title" xml:space="preserve">
+    <value>ネットワーク診断</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Description" xml:space="preserve">
+    <value>Robloxのセットアップミラーとクライアント設定CDNへ届くか確認し、応答時間と、セットアップCDNから最大8 MiBダウンロードして速度の目安を測ります。アカウント情報は送りません。</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Run" xml:space="preserve">
+    <value>ネットワークチェックを実行</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Ok" xml:space="preserve">
+    <value>OK    {0}  {1} ms（DNS {2} ms）</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Failed" xml:space="preserve">
+    <value>失敗  {0}  {1}</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.Speed" xml:space="preserve">
+    <value>CDNダウンロード速度（短時間の目安）: 約{0} MiB/s（{1}で測定）。</value>
+  </data>
+  <data name="Menu.Diagnostics.Network.SpeedUnavailable" xml:space="preserve">
+    <value>CDNダウンロード速度を測れませんでした: {0}</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Title" xml:space="preserve">
+    <value>ディスク使用量</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Total" xml:space="preserve">
+    <value>合計: {0}。末尾の「+」は一部を数えられなかった印です（リンク先は辿りません）。</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Row" xml:space="preserve">
+    <value>{0}（{1}ファイル）</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Versions" xml:space="preserve">
+    <value>Robloxバージョン</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.VersionsVng" xml:space="preserve">
+    <value>Robloxバージョン（VNG）</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Classic" xml:space="preserve">
+    <value>クラシッククライアント</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Downloads" xml:space="preserve">
+    <value>パッケージダウンロード（キャッシュ）</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.ImageCache" xml:space="preserve">
+    <value>画像キャッシュ</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Logs" xml:space="preserve">
+    <value>Tideのログ</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Quarantine" xml:space="preserve">
+    <value>隔離フォルダー</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Modifications" xml:space="preserve">
+    <value>Modifications</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Instances" xml:space="preserve">
+    <value>インスタンス</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.CustomThemes" xml:space="preserve">
+    <value>カスタムテーマ</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Fonts" xml:space="preserve">
+    <value>フォント</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Integrations" xml:space="preserve">
+    <value>連携</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Temp" xml:space="preserve">
+    <value>Tideの一時ファイル</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.RobloxLogs" xml:space="preserve">
+    <value>Robloxクライアントのログ</value>
+  </data>
+  <data name="Menu.Diagnostics.Disk.Other" xml:space="preserve">
+    <value>Tideフォルダー内のその他のファイル</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Title" xml:space="preserve">
+    <value>キャッシュ一括掃除</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Description" xml:space="preserve">
+    <value>チェックした項目だけを、確認のうえ削除します。現在・最新・固定中・使用中のバージョン、インスタンスのデータ、Modifications、テーマ、隔離フォルダーはここでは消しません。</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Clean" xml:space="preserve">
+    <value>選択したキャッシュを掃除</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Confirm" xml:space="preserve">
+    <value>これらのキャッシュを削除しますか？元に戻せません。
+
+{0}</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Done" xml:space="preserve">
+    <value>{0}空きました。{1}件削除、{2}件は削除できませんでした。</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.NoneSelected" xml:space="preserve">
+    <value>何も選択されていません（または今掃除できるものがありません）。</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.OldVersions" xml:space="preserve">
+    <value>古いバージョンフォルダー</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Downloads" xml:space="preserve">
+    <value>パッケージダウンロードキャッシュ</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.ImageCache" xml:space="preserve">
+    <value>画像キャッシュ</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.OldLogs" xml:space="preserve">
+    <value>古いTideログ（最新5件は残します）</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.Temp" xml:space="preserve">
+    <value>Tideの一時ファイル（1時間より古いもの）</value>
+  </data>
+  <data name="Menu.Diagnostics.Cache.RobloxLogs" xml:space="preserve">
+    <value>Robloxクライアントのログ（30日より古いもの）</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Title" xml:space="preserve">
+    <value>定期整合性チェック</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Description" xml:space="preserve">
+    <value>インストール済みRobloxビルド（署名とハッシュ固定）を定期的に再検証します。Tideに常駐サービスはないため、期限が来たチェックはこのページを開いたとき、開いている間は1時間ごと、または「今すぐ実行」で行われます。結果は下の監査ログに残ります。</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Enable" xml:space="preserve">
+    <value>定期チェックを有効にする</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Interval" xml:space="preserve">
+    <value>間隔</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Daily" xml:space="preserve">
+    <value>毎日</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Weekly" xml:space="preserve">
+    <value>毎週</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Monthly" xml:space="preserve">
+    <value>毎月（30日）</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.RunNow" xml:space="preserve">
+    <value>今すぐ実行</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.Running" xml:space="preserve">
+    <value>整合性チェックを実行中…</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.NeverRun" xml:space="preserve">
+    <value>ここからはまだ実行していません。</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.LastRun" xml:space="preserve">
+    <value>前回: {0} — {1}（{2}、検出{3}件）。</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.NextDue" xml:space="preserve">
+    <value>次回予定: {0}。</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.NoBuild" xml:space="preserve">
+    <value>インストール済みのRoblox Playerが見つからないため、再チェックするものがまだありません。</value>
+  </data>
+  <data name="Menu.Diagnostics.Schedule.FailedWarning" xml:space="preserve">
+    <value>{0}の整合性チェックが不合格でした（検出{1}件）。監査ログを確認し、そのビルドの入れ直しを検討してください。</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Title" xml:space="preserve">
+    <value>隔離フォルダー</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Description" xml:space="preserve">
+    <value>整合性チェックに不合格だったビルドがレポートと一緒にここに保管されます。復元ボタンはあえてありません。不合格のビルドは戻さず、入れ直してください。</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.None" xml:space="preserve">
+    <value>隔離フォルダーは空です。</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Count" xml:space="preserve">
+    <value>隔離{0}件、合計{1}。</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Row" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.HasBuild" xml:space="preserve">
+    <value>ビルド保管あり</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.ReportOnly" xml:space="preserve">
+    <value>レポートのみ</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.Delete" xml:space="preserve">
+    <value>選択したものを削除</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.DeleteConfirm" xml:space="preserve">
+    <value>隔離項目「{0}」（{1}）を完全に削除しますか？証拠とレポートも消えます。</value>
+  </data>
+  <data name="Menu.Diagnostics.Quarantine.DeleteFailed" xml:space="preserve">
+    <value>その隔離項目を削除できませんでした。使用中の可能性があります。使っているものを閉じて再試行してください。</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.Title" xml:space="preserve">
+    <value>整合性監査ログ</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.Description" xml:space="preserve">
+    <value>Tideが記録した整合性チェック（インストール時と再チェック）を新しい順に表示します。</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.None" xml:space="preserve">
+    <value>監査ログはまだありません。最初の整合性チェックのあとに現れます。</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.Count" xml:space="preserve">
+    <value>記録{0}件、不正な行{1}件を読み飛ばしました。</value>
+  </data>
+  <data name="Menu.Diagnostics.Audit.FailuresOnly" xml:space="preserve">
+    <value>不合格のみ</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.Title" xml:space="preserve">
+    <value>PC構成の変化とGPUドライバー</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.Description" xml:space="preserve">
+    <value>PCの安定した構成（CPU、GPU、RAM、ディスク、マザーボード、OS、ディスプレイ）を前回チェックと比べます。更新すると変化を確認したことになり、新しい基準になります。</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.Refresh" xml:space="preserve">
+    <value>更新して基準にする</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.FirstSnapshot" xml:space="preserve">
+    <value>最初のスナップショットを保存しました。今後の変化はここに表示されます。</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.NoChange" xml:space="preserve">
+    <value>{0}から変化はありません。</value>
+  </data>
+  <data name="Menu.Diagnostics.Spec.Changed" xml:space="preserve">
+    <value>{0}から{1}件の変化:</value>
+  </data>
+  <data name="Menu.Diagnostics.Driver.Title" xml:space="preserve">
+    <value>GPUドライバー</value>
+  </data>
+  <data name="Menu.Diagnostics.Driver.Ok" xml:space="preserve">
+    <value>{0}日より古いGPUドライバーは見つかりませんでした。（Tideはメーカーの最新版までは確認できず、入っているドライバーの古さだけを見ます。）</value>
+  </data>
+  <data name="Menu.Diagnostics.Driver.Old" xml:space="preserve">
+    <value>{0}のドライバー（バージョン{1}、{2}付）は{3}日前のものです。メーカーから新しいドライバーが出ているかもしれません。</value>
+  </data>
+  <data name="Menu.Diagnostics.Driver.OpenPage" xml:space="preserve">
+    <value>メーカーのドライバーページを開く</value>
+  </data>
+  <data name="Platform.Title" xml:space="preserve">
+    <value>基盤</value>
+  </data>
+  <data name="Platform.Description" xml:space="preserve">
+    <value>通知・トレイ常駐・ポータブルモード・プラグイン・コマンドラインオプション。</value>
+  </data>
+  <data name="Platform.Notifications.Title" xml:space="preserve">
+    <value>通知センター</value>
+  </data>
+  <data name="Platform.Notifications.Empty" xml:space="preserve">
+    <value>通知はまだありません。</value>
+  </data>
+  <data name="Platform.Notifications.MarkAllRead" xml:space="preserve">
+    <value>すべて既読にする</value>
+  </data>
+  <data name="Platform.Notifications.Clear" xml:space="preserve">
+    <value>すべて消去</value>
+  </data>
+  <data name="Platform.Notifications.UnreadFormat" xml:space="preserve">
+    <value>通知（未読 {0} 件）</value>
+  </data>
+  <data name="Platform.Tray.Title" xml:space="preserve">
+    <value>トレイ常駐</value>
+  </data>
+  <data name="Platform.Tray.Description" xml:space="preserve">
+    <value>通知領域に Tide アイコンを常駐させ、Roblox Player／Studio／設定／通知をすばやく起動できます。別プロセスで動くので、設定を閉じても止まりません。</value>
+  </data>
+  <data name="Platform.Tray.StartNow" xml:space="preserve">
+    <value>今すぐ起動</value>
+  </data>
+  <data name="Platform.Portable.Title" xml:space="preserve">
+    <value>ポータブルモード</value>
+  </data>
+  <data name="Platform.Portable.Description" xml:space="preserve">
+    <value>Tide.exe の隣に Tide.portable というファイルを置く（または -portable で起動する）と、全データが exe の隣の TideData フォルダに入り、インストール済みコピーには触れません。ポータブルモードでは自動更新はオフで、更新は exe の手動差し替えです。</value>
+  </data>
+  <data name="Platform.Portable.Active" xml:space="preserve">
+    <value>ポータブルモード有効。データフォルダ: {0}</value>
+  </data>
+  <data name="Platform.Portable.Inactive" xml:space="preserve">
+    <value>ポータブルモードは無効です。インストール先のデータフォルダを使っています。</value>
+  </data>
+  <data name="Platform.Plugins.Title" xml:space="preserve">
+    <value>プラグイン</value>
+  </data>
+  <data name="Platform.Plugins.Description" xml:space="preserve">
+    <value>プラグインは宣言型のみです。Plugins フォルダに plugin.json を置いたフォルダが対象で、Tide がプラグインのコードを実行することはありません。できるのは Tide のページを開く、Roblox を起動する、メッセージを表示する、URL を確認した上で https ページを開くことだけです。</value>
+  </data>
+  <data name="Platform.Plugins.Empty" xml:space="preserve">
+    <value>プラグインがありません。plugin.json を含むフォルダを Plugins フォルダに入れてください。</value>
+  </data>
+  <data name="Platform.Plugins.OpenFolder" xml:space="preserve">
+    <value>Plugins フォルダを開く</value>
+  </data>
+  <data name="Platform.Plugins.InvalidFormat" xml:space="preserve">
+    <value>このプラグインは不正なため実行されません: {0}</value>
+  </data>
+  <data name="Platform.Cli.Title" xml:space="preserve">
+    <value>コマンドライン</value>
+  </data>
+  <data name="Platform.Cli.Description" xml:space="preserve">
+    <value>ショートカットやスクリプトから次のフラグで Tide を操作できます:</value>
+  </data>
+  <data name="Tray.OpenSettings" xml:space="preserve">
+    <value>設定を開く</value>
+  </data>
+  <data name="Tray.LaunchPlayer" xml:space="preserve">
+    <value>Roblox Player を起動</value>
+  </data>
+  <data name="Tray.LaunchStudio" xml:space="preserve">
+    <value>Roblox Studio を起動</value>
+  </data>
+  <data name="Tray.Notifications" xml:space="preserve">
+    <value>通知</value>
+  </data>
+  <data name="Tray.Help" xml:space="preserve">
+    <value>ヘルプ／FAQ</value>
+  </data>
+  <data name="Tray.Exit" xml:space="preserve">
+    <value>トレイ常駐を終了</value>
+  </data>
+  <data name="Cli.HelpText" xml:space="preserve">
+    <value>Tide コマンドライン:
+  -menu                 設定を開く
+  -player               Roblox Player を起動
+  -studio               Roblox Studio を起動
+  -tray                 クイック起動付きトレイ常駐
+  -portable             データを exe の隣の TideData に置く
+  -notifications        設定を通知センターで開く
+  -help-page            内蔵ヘルプ／FAQ を開く
+  -help                 この一覧を表示
+  -diagnostics          診断レポートを Logs フォルダに書く
+  -check-update         自動更新チェックを今すぐ1回実行</value>
+  </data>
+  <data name="Cli.DiagnosticsDone" xml:space="preserve">
+    <value>診断レポートを書き出しました:
+{0}</value>
+  </data>
+  <data name="Cli.PortableNoUpdate" xml:space="preserve">
+    <value>ポータブルモードでは自動更新は無効です。更新は Tide.exe の手動差し替えで、TideData フォルダはそのまま残ります。</value>
+  </data>
+  <data name="Plugin.ConfirmOpenUrl" xml:space="preserve">
+    <value>プラグイン「{0}」が次のページを開こうとしています:
+{1}
+
+開きますか？</value>
+  </data>
+  <data name="Help.Title" xml:space="preserve">
+    <value>ヘルプ／FAQ</value>
+  </data>
+  <data name="Help.Intro" xml:space="preserve">
+    <value>よくある質問への回答。オフラインでも読めるよう Tide に内蔵されています。</value>
+  </data>
+  <data name="Help.Q1" xml:space="preserve">
+    <value>自動更新はどう動きますか？</value>
+  </data>
+  <data name="Help.A1" xml:space="preserve">
+    <value>更新パスワードで有効にすると、Tide は更新サーバーを確認し、新しいビルドをダウンロードして（差分パッチがある場合は変わった部分だけ）、サイズ・SHA-256・バージョン・署名を検証してから置き換えます。どれか失敗すれば何もインストールされません。</value>
+  </data>
+  <data name="Help.Q2" xml:space="preserve">
+    <value>ポータブルモードとは？</value>
+  </data>
+  <data name="Help.A2" xml:space="preserve">
+    <value>Tide.exe の隣に Tide.portable というファイルを置くか、-portable で起動してください。全データが exe の隣の TideData フォルダに入り、インストール済みコピーには触れません。このモードでは自動更新はオフで、exe は手動で差し替えます。</value>
+  </data>
+  <data name="Help.Q3" xml:space="preserve">
+    <value>トレイ常駐は何をしますか？</value>
+  </data>
+  <data name="Help.A3" xml:space="preserve">
+    <value>通知領域に Tide アイコンを常駐させます。右クリックで Player／Studio／設定／通知をすばやく起動でき、ダブルクリックで設定が開きます。基盤ページで有効にするか、-tray で起動してください。</value>
+  </data>
+  <data name="Help.Q4" xml:space="preserve">
+    <value>プラグインは安全ですか？</value>
+  </data>
+  <data name="Help.A4" xml:space="preserve">
+    <value>プラグインは宣言型マニフェスト（plugin.json）のみです。Tide がプラグインのコードを実行することはなく、プラグインがプログラムを起動したりアカウントを読んだりもできません。できるのは、Tide のページを開く・Roblox を起動する・メッセージを表示する・URL を確認した上で https ページを開くことだけです。</value>
+  </data>
+  <data name="Help.Q5" xml:space="preserve">
+    <value>UI の一部が英語のままなのはなぜですか？</value>
+  </data>
+  <data name="Help.A5" xml:space="preserve">
+    <value>日本語は全訳済みです。韓国語は主要画面をカバーし、未訳の部分は空白にならず自動で英語にフォールバックします。</value>
+  </data>
+  <data name="Help.Q6" xml:space="preserve">
+    <value>調子が悪いとき、何を送ればいいですか？</value>
+  </data>
+  <data name="Help.A6" xml:space="preserve">
+    <value>-diagnostics で起動すると、診断レポート（バージョンとパスだけで、Cookie やパスワードは含みません）が Logs フォルダに書かれます。同じフォルダの最新ログも一緒に送ってください。</value>
+  </data>
+  <data name="Changelog.Title" xml:space="preserve">
+    <value>変更履歴</value>
+  </data>
+  <data name="Changelog.Next.Title" xml:space="preserve">
+    <value>次のバージョン</value>
+  </data>
+  <data name="Changelog.Next.Body" xml:space="preserve">
+    <value>.NET 8 へ移行。差分（部分）自動更新、ポータブルモード、コマンドライン拡充、宣言型プラグイン、通知センター、クイック起動付きトレイ常駐、韓国語対応、内蔵ヘルプ／FAQ、この変更履歴を追加。</value>
+  </data>
+  <data name="Changelog.V1518.Title" xml:space="preserve">
+    <value>1.5.18</value>
+  </data>
+  <data name="Changelog.V1518.Body" xml:space="preserve">
+    <value>ダウンロードした Roblox ビルドの整合性・評判チェックと、検証に失敗したビルドの隔離。</value>
+  </data>
+  <data name="Changelog.V1517.Title" xml:space="preserve">
+    <value>1.5.17</value>
+  </data>
+  <data name="Changelog.V1517.Body" xml:space="preserve">
+    <value>インスタンス（アカウント／設定共有で Mod 等が分かれた導入先）と、アーカイブ取得付きの Roblox バージョンダウングレーダー。</value>
+  </data>
+  <data name="Changelog.V150.Title" xml:space="preserve">
+    <value>1.5.0</value>
+  </data>
+  <data name="Changelog.V150.Body" xml:space="preserve">
+    <value>マネージャーを作り直し、VNG フル対応・クラシック対応・手動更新・パスワード付き自動更新を追加。</value>
+  </data>
+  <data name="Changelog.V130.Title" xml:space="preserve">
+    <value>1.3.0</value>
+  </data>
+  <data name="Changelog.V130.Body" xml:space="preserve">
+    <value>ランチャー全体のバグ・脆弱性監査の修正。</value>
+  </data>
+  <data name="Menu.GameInsights.Title" xml:space="preserve">
+    <value>お気に入りゲームの記録</value>
+  </data>
+  <data name="Menu.GameInsights.Description" xml:space="preserve">
+    <value>お気に入りゲームのメモ・タグ、同時接続数の推移、更新履歴、イベントです。Roblox は現在の値しか公開していないため、同時接続数と更新は Tide が確認した時点で記録されます。</value>
+  </data>
+  <data name="Menu.GameInsights.NoFavorites" xml:space="preserve">
+    <value>お気に入りゲームがまだありません。先にゲームタブでお気に入りを追加してください。</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.Title" xml:space="preserve">
+    <value>メモとタグ</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.Description" xml:space="preserve">
+    <value>選択中のゲームへの自分用メモです。タグはお気に入り一覧の絞り込みに使えます。</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.MemoLabel" xml:space="preserve">
+    <value>メモ</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.TagsLabel" xml:space="preserve">
+    <value>タグ</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.TagsHint" xml:space="preserve">
+    <value>例: ホラー, 友達と（カンマ区切り）</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.Save" xml:space="preserve">
+    <value>メモを保存</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.Saved" xml:space="preserve">
+    <value>保存しました。</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.SaveFailed" xml:space="preserve">
+    <value>メモを保存できませんでした。</value>
+  </data>
+  <data name="Menu.GameInsights.Chart.Title" xml:space="preserve">
+    <value>同時接続数</value>
+  </data>
+  <data name="Menu.GameInsights.Chart.Description" xml:space="preserve">
+    <value>選択中のゲームの同時接続数を、Tide が確認した時点（検索やここの更新）で記録した推移です。間隔が空いている時間帯は Tide が確認していなかった時間です。</value>
+  </data>
+  <data name="Menu.GameInsights.Chart.Empty" xml:space="preserve">
+    <value>このゲームの同時接続数の記録はまだありません。下の更新か、ゲーム検索で最初の記録が残ります。</value>
+  </data>
+  <data name="Menu.GameInsights.Chart.Summary" xml:space="preserve">
+    <value>最新 {0} 人 • 最大 {1} 人 • 最小 {2} 人 • {3} 回の記録（{4} 〜 {5}）</value>
+  </data>
+  <data name="Menu.GameInsights.Stats.Refresh" xml:space="preserve">
+    <value>接続数と更新を確認</value>
+  </data>
+  <data name="Menu.GameInsights.Stats.Loading" xml:space="preserve">
+    <value>お気に入りゲームを確認中...</value>
+  </data>
+  <data name="Menu.GameInsights.Stats.Checked" xml:space="preserve">
+    <value>お気に入り {0} 件を確認しました。前回から更新があったのは {1} 件です。</value>
+  </data>
+  <data name="Menu.GameInsights.Stats.Failed" xml:space="preserve">
+    <value>お気に入りゲームを確認できませんでした。しばらくしてから再試行してください。</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Title" xml:space="preserve">
+    <value>更新履歴</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Description" xml:space="preserve">
+    <value>お気に入りゲームの公開日時が進んだ記録です。Roblox は変更内容を公開していないため内容は分からず、履歴は Tide が最初に確認した時点から始まります。</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Empty" xml:space="preserve">
+    <value>更新の記録はまだありません。上の更新でお気に入りゲームを確認してください。</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Baseline" xml:space="preserve">
+    <value>Tide の初回確認時点。最終公開 {0}</value>
+  </data>
+  <data name="Menu.GameInsights.Updates.Updated" xml:space="preserve">
+    <value>{0} に更新</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Title" xml:space="preserve">
+    <value>イベントカレンダー</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Description" xml:space="preserve">
+    <value>お気に入りゲームの開催中・開催予定のイベントを、近い順に表示します。</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Refresh" xml:space="preserve">
+    <value>イベントを確認</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Loading" xml:space="preserve">
+    <value>イベントを確認中...</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Empty" xml:space="preserve">
+    <value>お気に入りゲームに開催予定のイベントはありません。</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Partial" xml:space="preserve">
+    <value>一部のゲームのイベントを確認できなかったため、一覧が不完全な場合があります。</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Failed" xml:space="preserve">
+    <value>イベントを確認できませんでした。しばらくしてから再試行してください。</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Ongoing" xml:space="preserve">
+    <value>開催中</value>
+  </data>
+  <data name="Menu.GameInsights.Events.OngoingUntil" xml:space="preserve">
+    <value>開催中（{0} まで）</value>
+  </data>
+  <data name="Menu.GameInsights.Events.StartsAt" xml:space="preserve">
+    <value>{0} 開始</value>
+  </data>
+  <data name="Menu.GameInsights.Events.Range" xml:space="preserve">
+    <value>{0} 〜 {1}</value>
+  </data>
+  <data name="Menu.GameInsights.Events.NoDate" xml:space="preserve">
+    <value>日時未発表</value>
+  </data>
+  <data name="Menu.GameExplorer.SavedSearches.Title" xml:space="preserve">
+    <value>保存した検索</value>
+  </data>
+  <data name="Menu.GameExplorer.SavedSearches.Save" xml:space="preserve">
+    <value>この検索を保存</value>
+  </data>
+  <data name="Menu.GameExplorer.SavedSearches.Delete" xml:space="preserve">
+    <value>保存した検索を削除</value>
+  </data>
+  <data name="Menu.GameExplorer.SavedSearches.Saved" xml:space="preserve">
+    <value>検索を保存しました。</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.SortLastPlayed" xml:space="preserve">
+    <value>並び順: 最近プレイした順</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.SortName" xml:space="preserve">
+    <value>並び順: 名前順</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.SortPlayTime" xml:space="preserve">
+    <value>並び順: 合計プレイ時間順</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.SortPlayCount" xml:space="preserve">
+    <value>並び順: プレイ回数順</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.PlayStats" xml:space="preserve">
+    <value>{0} 回 • 合計 {1}</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.DurationHours" xml:space="preserve">
+    <value>{0}時間{1}分</value>
+  </data>
+  <data name="Menu.GameExplorer.Recent.DurationMinutes" xml:space="preserve">
+    <value>{0}分</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.SortLowestPing" xml:space="preserve">
+    <value>Ping が低い順</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.PingNote" xml:space="preserve">
+    <value>Ping は Roblox が各サーバーについて報告している値です。サーバー一覧には計測先のアドレスが含まれないため、Tide が直接計測することはできません。Ping 順は読み込み済みのサーバーの中での並び替えです。</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.RegionKnown" xml:space="preserve">
+    <value>地域: {0}</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.RegionFilterPlaceholder" xml:space="preserve">
+    <value>分かっている地域で絞り込み（例: Tokyo, Japan）</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.RegionFilterNote" xml:space="preserve">
+    <value>Roblox は一覧のサーバーの地域を公開していません。地域が分かるのは、以前に参加したサーバー（サーバー詳細が有効な場合）だけです。絞り込み中は地域不明のサーバーは表示されません。</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.FilteredCount" xml:space="preserve">
+    <value>読み込み済み {1} 件中、地域が一致する {0} 件を表示しています。</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitForSlot" xml:space="preserve">
+    <value>空き待ち</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.CancelWait" xml:space="preserve">
+    <value>待機をやめる</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.Waiting" xml:space="preserve">
+    <value>空きが出るのを待っています...（{1} 回中 {0} 回目の確認、20秒ごと）</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitJoined" xml:space="preserve">
+    <value>空きが出ました。参加しています...</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitNotFound" xml:space="preserve">
+    <value>サーバーが一覧で見つからなくなったため、待機を終了しました。閉じた可能性があります。</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitGaveUp" xml:space="preserve">
+    <value>待機の上限までに空きが出なかったため、待機を終了しました。</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitCancelled" xml:space="preserve">
+    <value>待機をキャンセルしました。</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitFailed" xml:space="preserve">
+    <value>待機に失敗しました。サーバー一覧を更新してみてください。</value>
+  </data>
+  <data name="Menu.GameExplorer.Servers.WaitRateLimited" xml:space="preserve">
+    <value>Roblox のレート制限にかかりました。{0} 秒待ってから続けます。</value>
+  </data>
+  <data name="Menu.Games.Favorites.FilterPlaceholder" xml:space="preserve">
+    <value>名前・タグ・メモで絞り込み</value>
+  </data>
+  <data name="Menu.Games.Favorites.FilterNoResults" xml:space="preserve">
+    <value>絞り込みに一致するお気に入りゲームはありません。</value>
+  </data>
+  <data name="Menu.PrivateServers.Expires" xml:space="preserve">
+    <value>有効期限 {0}</value>
+  </data>
+  <data name="Menu.PrivateServers.ExpiresSoon" xml:space="preserve">
+    <value>有効期限 {0}（あと {1} 日）</value>
+  </data>
+  <data name="Menu.PrivateServers.Expired" xml:space="preserve">
+    <value>{0} に期限切れ</value>
+  </data>
+  <data name="Menu.PrivateServers.ExpiryNotificationTitle" xml:space="preserve">
+    <value>プライベートサーバーの期限が近づいています</value>
+  </data>
+  <data name="Menu.PrivateServers.ExpiryNotificationMessage" xml:space="preserve">
+    <value>「{0}」（{1}）の有効期限は {2} です。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Applied" xml:space="preserve">
+    <value>設定を{0}件適用しました（{1}件スキップ）。一部のページは Tide を開き直すまで反映されないことがあります。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Failed" xml:space="preserve">
+    <value>うまくいきませんでした。詳しくはログを見てください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Title" xml:space="preserve">
+    <value>設定の世代バックアップ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Description" xml:space="preserve">
+    <value>設定のコピーを世代で残すので、変な変更をしても戻せます。バックアップにパスワード・APIキー・アカウントの Cookie は入りません。復元するときは先に今の設定をバックアップします。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Auto" xml:space="preserve">
+    <value>設定を開いたときに自動でバックアップ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Keep" xml:space="preserve">
+    <value>残す世代数</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Create" xml:space="preserve">
+    <value>今すぐバックアップ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Created" xml:space="preserve">
+    <value>バックアップを作りました: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Restore" xml:space="preserve">
+    <value>選択中を復元</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.RestoreConfirm" xml:space="preserve">
+    <value>{0} の設定を復元しますか？今の設定は先にバックアップされ、保存済みのパスワードや APIキーは上書きされません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Delete" xml:space="preserve">
+    <value>選択中を削除</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.DeleteConfirm" xml:space="preserve">
+    <value>バックアップ {0} を削除しますか？</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.Deleted" xml:space="preserve">
+    <value>バックアップを削除しました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Backup.OpenFolder" xml:space="preserve">
+    <value>バックアップフォルダを開く</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Diff.Show" xml:space="preserve">
+    <value>差分を見る</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Diff.Title" xml:space="preserve">
+    <value>今の設定との差分: {0}（今 -&gt; 相手）</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Diff.None" xml:space="preserve">
+    <value>差分はありません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Title" xml:space="preserve">
+    <value>追加のバックアップ先</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Description" xml:space="preserve">
+    <value>選んだフォルダにも世代バックアップを書きます。OneDrive や Google ドライブのアプリが同期するフォルダがおすすめです。Tide はそのフォルダにファイルを書くだけで、同期はそのアプリが行います。Tide がクラウドのアカウントや認証情報を持つことはありません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Placeholder" xml:space="preserve">
+    <value>フォルダ未選択</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Choose" xml:space="preserve">
+    <value>フォルダを選ぶ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.Backup" xml:space="preserve">
+    <value>フォルダへ今すぐバックアップ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.BackupDone" xml:space="preserve">
+    <value>選んだフォルダに {0} を書きました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.RestoreLatest" xml:space="preserve">
+    <value>フォルダの最新を復元</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Folder.None" xml:space="preserve">
+    <value>そのフォルダに Tide の設定バックアップが見つかりませんでした。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Title" xml:space="preserve">
+    <value>設定プロファイル</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Description" xml:space="preserve">
+    <value>今の設定に名前を付けて保存し、セットを切り替えられます。プロファイルにパスワード・APIキー・Cookie は入りません。切り替え時は先に今の設定をバックアップします。同じ名前で保存するとそのプロファイルを更新します。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.NamePlaceholder" xml:space="preserve">
+    <value>プロファイル名</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Create" xml:space="preserve">
+    <value>今の設定をプロファイルに保存</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Created" xml:space="preserve">
+    <value>プロファイルを保存しました: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.InvalidName" xml:space="preserve">
+    <value>プロファイル名を入れてください（40文字まで）。必要なところでは先にプロファイルを選んでください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Apply" xml:space="preserve">
+    <value>選択中を適用</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.ApplyConfirm" xml:space="preserve">
+    <value>プロファイル {0} を適用しますか？今の設定は先にバックアップされ、保存済みのパスワードや APIキーは上書きされません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Delete" xml:space="preserve">
+    <value>選択中を削除</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.DeleteConfirm" xml:space="preserve">
+    <value>プロファイル {0} を削除しますか？それを使うスケジュールも一緒に消えます。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Deleted" xml:space="preserve">
+    <value>プロファイルを削除しました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.Active" xml:space="preserve">
+    <value>使用中のプロファイル: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Profile.NoneActive" xml:space="preserve">
+    <value>まだプロファイルは適用されていません。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Title" xml:space="preserve">
+    <value>プロファイルのスケジュール</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Description" xml:space="preserve">
+    <value>決めた曜日・時刻に選択中のプロファイルへ切り替えます。設定画面を開いたときと、開いている間1分ごとに確認します。Tide に常駐サービスはないので、閉じている間は切り替わりません（次に開いたときに追いつきます）。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Add" xml:space="preserve">
+    <value>選択中プロファイルのスケジュールを追加</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Added" xml:space="preserve">
+    <value>スケジュールを追加しました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Delete" xml:space="preserve">
+    <value>選択中スケジュールを削除</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Deleted" xml:space="preserve">
+    <value>スケジュールを削除しました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.Invalid" xml:space="preserve">
+    <value>曜日を1つ以上選んで、09:00 のような時刻を入れてください。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Schedule.AppliedNotice" xml:space="preserve">
+    <value>スケジュールで設定をプロファイル {0} に切り替えました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.SearchHistory.Title" xml:space="preserve">
+    <value>最近の検索</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.SearchHistory.Description" xml:space="preserve">
+    <value>Enter で実行した設定検索（結果をクリックした場合も）はこの PC にだけ覚えられ、エクスポートやバックアップには入りません。上の検索ボックスの下に表示されます。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.SearchHistory.Clear" xml:space="preserve">
+    <value>消す</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.SearchHistory.Cleared" xml:space="preserve">
+    <value>検索履歴を消しました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Title" xml:space="preserve">
+    <value>キーボードショートカット</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Description" xml:space="preserve">
+    <value>この設定画面のショートカットです。カスタムには Ctrl・Alt・Win のどれか（またはファンクションキー）が必要です。入力中に誤爆しないためです。「変更」を押してからキーを押してください。Esc でキャンセルします。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Change" xml:space="preserve">
+    <value>変更</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Reset" xml:space="preserve">
+    <value>戻す</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.ResetAll" xml:space="preserve">
+    <value>全部デフォルトに戻す</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.ResetDone" xml:space="preserve">
+    <value>ショートカットをデフォルトに戻しました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.PressKeys" xml:space="preserve">
+    <value>キーを押して...</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.CaptureHint" xml:space="preserve">
+    <value>新しいショートカットのキーを押してください（Esc でキャンセル）。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Invalid" xml:space="preserve">
+    <value>そのショートカットには Ctrl・Alt・Win のどれか、またはファンクションキーが必要です。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Conflict" xml:space="preserve">
+    <value>そのショートカットは既に使われています: {0}</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Assigned" xml:space="preserve">
+    <value>{0} を {1} にしました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Save" xml:space="preserve">
+    <value>設定を保存</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.SaveAndLaunch" xml:space="preserve">
+    <value>保存して Roblox を起動</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.Close" xml:space="preserve">
+    <value>設定画面を閉じる</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.FocusSearch" xml:space="preserve">
+    <value>設定検索にフォーカス</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.NextPage" xml:space="preserve">
+    <value>次のページ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Shortcuts.PreviousPage" xml:space="preserve">
+    <value>前のページ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Startup.Title" xml:space="preserve">
+    <value>最初に開くページ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Startup.Description" xml:space="preserve">
+    <value>設定画面を開いたときに最初に表示するページです。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Startup.LastPage" xml:space="preserve">
+    <value>前回開いていたページ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Title" xml:space="preserve">
+    <value>ウィンドウとディスプレイ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Description" xml:space="preserve">
+    <value>設定画面は位置・サイズ・最大化状態を覚えます。メインより左や上のモニターでも大丈夫です。モニターを外したら画面内に戻します。拡大率は各モニターの Windows の表示スケールに追従します。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Info" xml:space="preserve">
+    <value>この画面: {0}% スケール。モニター: {1}台（{2}、* がメイン）。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Fit" xml:space="preserve">
+    <value>このモニターに収める</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Fitted" xml:space="preserve">
+    <value>ウィンドウをモニターに収めました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.Reset" xml:space="preserve">
+    <value>ウィンドウ位置・サイズをリセット</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Display.ResetDone" xml:space="preserve">
+    <value>ウィンドウの位置とサイズをリセットしました。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.Title" xml:space="preserve">
+    <value>アクセシビリティ</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.Description" xml:space="preserve">
+    <value>UI サイズは Tide 自身の画面を文字とコントロールごと拡大します。ハイコントラストは白黒のはっきりした配色に切り替えます。Windows のハイコントラスト設定にも追従します。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.FontScale" xml:space="preserve">
+    <value>UI サイズ（%）</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.HighContrast" xml:space="preserve">
+    <value>ハイコントラスト</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsPlus.Accessibility.WindowsHighContrastOn" xml:space="preserve">
+    <value>Windows のハイコントラストがオンなので、既にハイコントラスト配色が適用されています。</value>
+  </data>
+  <data name="Menu.Manager.Launch.Title" xml:space="preserve">
+    <value>インスタンスの起動</value>
+  </data>
+  <data name="Menu.Manager.Launch.Description" xml:space="preserve">
+    <value>上で選択したインスタンスの起動まわりの設定です。アカウント固定、起動引数プリセット、ゲームごとの自動選択、エクスポートなどができます。</value>
+  </data>
+  <data name="Menu.Manager.Launch.NoSelectedInstance" xml:space="preserve">
+    <value>起動設定を変えるには、上のインスタンスを選択してください。一括起動・インポート・履歴は選択なしでも使えます。</value>
+  </data>
+  <data name="Menu.Manager.Launch.SelectedInstance" xml:space="preserve">
+    <value>選択中のインスタンス: {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.LaunchSelected" xml:space="preserve">
+    <value>このインスタンスで起動</value>
+  </data>
+  <data name="Menu.Manager.Launch.Launched" xml:space="preserve">
+    <value>{0} を起動しました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.LaunchFailed" xml:space="preserve">
+    <value>インスタンスを起動できませんでした。固定アカウントがある場合は、ログインが切れている可能性があります。</value>
+  </data>
+  <data name="Menu.Manager.Launch.CreateShortcut" xml:space="preserve">
+    <value>デスクトップにショートカット</value>
+  </data>
+  <data name="Menu.Manager.Launch.ShortcutCreated" xml:space="preserve">
+    <value>デスクトップにショートカット「{0}」を作成しました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.ShortcutFileName" xml:space="preserve">
+    <value>Tide - {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.Export" xml:space="preserve">
+    <value>zipにエクスポート</value>
+  </data>
+  <data name="Menu.Manager.Launch.ExportNote" xml:space="preserve">
+    <value>エクスポートには名前・バージョン固定・プリセット・ゲームごとの対応付け・Modifications が入ります。固定アカウントと、認証情報らしく見えるファイルは含めません。</value>
+  </data>
+  <data name="Menu.Manager.Launch.Exported" xml:space="preserve">
+    <value>{0} をエクスポートしました（Modファイル {1} 件）。</value>
+  </data>
+  <data name="Menu.Manager.Launch.ExportFailed" xml:space="preserve">
+    <value>インスタンスをエクスポートできませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Launch.Import" xml:space="preserve">
+    <value>インスタンスzipをインポート</value>
+  </data>
+  <data name="Menu.Manager.Launch.Imported" xml:space="preserve">
+    <value>インスタンス「{0}」をインポートしました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.ImportFailed" xml:space="preserve">
+    <value>そのzipはインスタンスとしてインポートできませんでした。エクスポートで作られた tide-instance.json が必要です。</value>
+  </data>
+  <data name="Menu.Manager.Launch.ImportedInstanceName" xml:space="preserve">
+    <value>インポートしたインスタンス</value>
+  </data>
+  <data name="Menu.Manager.Launch.ShowChecklist" xml:space="preserve">
+    <value>起動前チェックを表示</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistToggle" xml:space="preserve">
+    <value>Player起動のたびに起動前チェックを表示して確認する</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistTitle" xml:space="preserve">
+    <value>起動前チェック</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistInstance" xml:space="preserve">
+    <value>インスタンス: {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPin" xml:space="preserve">
+    <value>バージョン: {0} に固定</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPinLatest" xml:space="preserve">
+    <value>バージョン: 最新版に追従</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistMods" xml:space="preserve">
+    <value>Modファイル: {0} 件</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistFastFlags" xml:space="preserve">
+    <value>FastFlags: {0} 件</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistAccountPinned" xml:space="preserve">
+    <value>アカウント: {0} (@{1}、このインスタンスに固定)</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistAccountActive" xml:space="preserve">
+    <value>アカウント: {0} (@{1}、現在のアカウント)</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistAccountNone" xml:space="preserve">
+    <value>アカウント: Tideに未登録（クライアント側のログインを使います）</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPreset" xml:space="preserve">
+    <value>起動プリセット: {0} ({1})</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPresetNone" xml:space="preserve">
+    <value>起動プリセット: なし</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistPlace" xml:space="preserve">
+    <value>Place ID: {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.ChecklistConfirm" xml:space="preserve">
+    <value>この内容で起動しますか？</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountPinTitle" xml:space="preserve">
+    <value>固定アカウント</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountPinDescription" xml:space="preserve">
+    <value>このインスタンスを選択・起動すると、使用中アカウントが固定アカウントに切り替わります。Tideから起動した場合はそのアカウントでログインします。ブラウザからの起動は、ブラウザが渡したチケットのままです。</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountNone" xml:space="preserve">
+    <value>固定しない</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountPinned" xml:space="preserve">
+    <value>{0} を {1} に固定して切り替えました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.AccountUnpinned" xml:space="preserve">
+    <value>{0} の固定アカウントを外しました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetTitle" xml:space="preserve">
+    <value>起動引数プリセット</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetDescription" xml:space="preserve">
+    <value>このインスタンスに適用する、名前付きの起動フラグの組み合わせです。コマンドラインで指定済みのフラグが優先されます。プリセットできるのは下のフラグだけで、自由な引数文字列は使えません。</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetNone" xml:space="preserve">
+    <value>プリセットなし</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetNoFlags" xml:space="preserve">
+    <value>フラグなし</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetNamePlaceholder" xml:space="preserve">
+    <value>プリセット名</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetChannelPlaceholder" xml:space="preserve">
+    <value>チャンネル（任意、例: zcanary）</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetForce" xml:space="preserve">
+    <value>-force（アップグレード確認を強制）</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetVng" xml:space="preserve">
+    <value>-vng（VNGで起動）</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetNoVng" xml:space="preserve">
+    <value>-novng（VNGにしない）</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetQuiet" xml:space="preserve">
+    <value>-quiet（起動画面を隠す）</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetCreate" xml:space="preserve">
+    <value>プリセットを作成</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetCreated" xml:space="preserve">
+    <value>プリセット「{0}」を作成しました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetCreateFailed" xml:space="preserve">
+    <value>プリセットを作成できませんでした。名前が重複している可能性があります。</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetChannelInvalid" xml:space="preserve">
+    <value>そのチャンネル名は使えません。英数字と - _ だけを使ってください。</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetDelete" xml:space="preserve">
+    <value>プリセットを削除</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetDeleteConfirm" xml:space="preserve">
+    <value>プリセット「{0}」を削除しますか？使っているインスタンスはプリセットなしになります。</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetDeleted" xml:space="preserve">
+    <value>プリセットを削除しました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetAssigned" xml:space="preserve">
+    <value>プリセット {0} を {1} に割り当てました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.PresetUnassigned" xml:space="preserve">
+    <value>{0} のプリセットを外しました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingTitle" xml:space="preserve">
+    <value>ゲームごとの自動選択</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingDescription" xml:space="preserve">
+    <value>このPlaceへ参加する起動で、インスタンスが指定されていないとき、その起動だけこのインスタンスを使います。保存された選択は変わりません。</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingPlaceIdPlaceholder" xml:space="preserve">
+    <value>Place ID</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingGameNamePlaceholder" xml:space="preserve">
+    <value>ゲーム名（任意）</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingAdd" xml:space="preserve">
+    <value>このインスタンスに対応付け</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingAdded" xml:space="preserve">
+    <value>Place {0} は {1} を自動選択するようになりました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingPlaceIdInvalid" xml:space="preserve">
+    <value>数字のPlace IDを入力してください。</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingListTitle" xml:space="preserve">
+    <value>ゲームとインスタンスの対応付け</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingRow" xml:space="preserve">
+    <value>{0} (Place {1}) -&gt; {2}</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingPlaceFallback" xml:space="preserve">
+    <value>Place {0}</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingRemove" xml:space="preserve">
+    <value>選択した対応付けを削除</value>
+  </data>
+  <data name="Menu.Manager.Launch.MappingRemoved" xml:space="preserve">
+    <value>対応付けを削除しました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffTitle" xml:space="preserve">
+    <value>別の環境と比較</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffRun" xml:space="preserve">
+    <value>差分を表示</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffHeader" xml:space="preserve">
+    <value>差分: {0} と {1}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffPin" xml:space="preserve">
+    <value>バージョン固定: {0} / {1}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffModsHeader" xml:space="preserve">
+    <value>Modファイル: {0} 件 / {1} 件（同じもの {2} 件）</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffOnlyIn" xml:space="preserve">
+    <value>  {0} にだけある: {1}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffSizeDiffers" xml:space="preserve">
+    <value>  サイズが違う: {0} ({1} / {2} バイト)</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffFlagsHeader" xml:space="preserve">
+    <value>FastFlags: {0} 件 / {1} 件</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffFlagOnlyIn" xml:space="preserve">
+    <value>  {0} にだけある: {1} = {2}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffFlagChanged" xml:space="preserve">
+    <value>  値が違う: {0} = {1} / {2}</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffMore" xml:space="preserve">
+    <value>  …ほか {0} 件</value>
+  </data>
+  <data name="Menu.Manager.Launch.DiffIdentical" xml:space="preserve">
+    <value>固定バージョン・Modファイル・FastFlagsに差分はありません。</value>
+  </data>
+  <data name="Menu.Manager.Launch.AutoRestart" xml:space="preserve">
+    <value>クラッシュしたら自動で再起動する</value>
+  </data>
+  <data name="Menu.Manager.Launch.AutoRestartDescription" xml:space="preserve">
+    <value>クラッシュは、クライアントが0以外の終了コードで終わった場合を指します。同じインスタンス（Placeが分かれば同じPlace）を再起動します。無限ループ防止のため30分に最大2回までです。</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkLaunch" xml:space="preserve">
+    <value>チェックしたインスタンスを一括起動</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkNote" xml:space="preserve">
+    <value>上のインスタンス一覧のチェックボックスで選んでください。何も選んでいない場合は全インスタンスを、数秒ずつ間隔を空けて順番に起動します。</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkCheckToolTip" xml:space="preserve">
+    <value>一括起動に含める</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkNone" xml:space="preserve">
+    <value>起動できるインスタンスがありません。</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkConfirm" xml:space="preserve">
+    <value>{0} 件のインスタンスを起動しますか？</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkMultiInstanceOff" xml:space="preserve">
+    <value>マルチインスタンスがオフのため、新しいクライアントが前のものを閉じたり引き継いだりする可能性があります。並べて動かすには、動作設定でマルチインスタンスをオンにしてください。</value>
+  </data>
+  <data name="Menu.Manager.Launch.BulkResult" xml:space="preserve">
+    <value>一括起動: {0} 件開始、{1} 件失敗。</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryTitle" xml:space="preserve">
+    <value>起動履歴</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistorySummary" xml:space="preserve">
+    <value>計測した起動 {0} 件、クライアント出現まで平均 {1:0.0} 秒、クラッシュ記録 {2} 件。</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryNoMeasurements" xml:space="preserve">
+    <value>まだ計測がありません。Playerを起動すると、クライアント出現までの時間と終了の仕方を記録します。</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryEmpty" xml:space="preserve">
+    <value>起動履歴はまだありません。</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryPlace" xml:space="preserve">
+    <value> (Place {0})</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryAppearance" xml:space="preserve">
+    <value>出現まで {0:0.0} 秒</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryNoAppearance" xml:space="preserve">
+    <value>クライアントが出現せず</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryRestarted" xml:space="preserve">
+    <value> · 自動再起動済み</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryClear" xml:space="preserve">
+    <value>履歴を消す</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryCleared" xml:space="preserve">
+    <value>起動履歴を消しました。</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeRunning" xml:space="preserve">
+    <value>実行中</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeExited" xml:space="preserve">
+    <value>正常終了</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeCrashed" xml:space="preserve">
+    <value>クラッシュ（終了コード {0}）</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeShortExit" xml:space="preserve">
+    <value>すぐ終了</value>
+  </data>
+  <data name="Menu.Manager.Launch.OutcomeTimeout" xml:space="preserve">
+    <value>タイムアウト</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Tab" xml:space="preserve">
+    <value>セキュリティ・その他</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Description" xml:space="preserve">
+    <value>セキュリティ状態・セッション・プレイ時間・グループ・アバタープリセット・フレンド申請・ブロックリストです。一覧以外はアクティブなアカウントが対象です。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.ActiveAccountFormat" xml:space="preserve">
+    <value>アクティブなアカウント：{0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.NoActiveAccount" xml:space="preserve">
+    <value>Tide にアカウントが登録されていません。先にアカウント管理タブでアカウントを追加してください。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.LoadFailed" xml:space="preserve">
+    <value>読み込みに失敗しました。時間をおいて再度お試しください。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.OverviewTitle" xml:space="preserve">
+    <value>アカウント一覧</value>
+  </data>
+  <data name="Menu.Accounts.Extras.OverviewDescription" xml:space="preserve">
+    <value>グループ名は Tide 内だけのラベルで、この一覧の並びと切り替えホットキーの順番に使います。プレイ時間はこの PC で Tide が記録したセッションから集計します。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.GroupLabel" xml:space="preserve">
+    <value>グループ</value>
+  </data>
+  <data name="Menu.Accounts.Extras.GroupPlaceholder" xml:space="preserve">
+    <value>例：メイン／サブ</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SaveGroups" xml:space="preserve">
+    <value>グループを保存</value>
+  </data>
+  <data name="Menu.Accounts.Extras.GroupsSaved" xml:space="preserve">
+    <value>グループを保存しました。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SaveFailed" xml:space="preserve">
+    <value>保存できませんでした。以前の状態のままです。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PlaytimeFormat" xml:space="preserve">
+    <value>プレイ時間（Tide 記録分）：{0}（{1} セッション）</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PlaytimeUnknownFormat" xml:space="preserve">
+    <value>アカウントを記録していなかった頃のセッション（{0}）は、どのアカウントの分にも数えていません。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.DurationHours" xml:space="preserve">
+    <value>{0}時間{1}分</value>
+  </data>
+  <data name="Menu.Accounts.Extras.DurationMinutes" xml:space="preserve">
+    <value>{0}分</value>
+  </data>
+  <data name="Menu.Accounts.Extras.AgeFormat" xml:space="preserve">
+    <value>作成日 {0}・アカウント年齢 {1}・{2}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.AnniversaryFormat" xml:space="preserve">
+    <value>次の記念日 {0}（あと{1}日）</value>
+  </data>
+  <data name="Menu.Accounts.Extras.AnniversaryToday" xml:space="preserve">
+    <value>今日がアカウント記念日です！</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeFormat" xml:space="preserve">
+    <value>ログイン Cookie を保存してから {0} 日・{1}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeFresh" xml:space="preserve">
+    <value>まだ新しいです</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeAging" xml:space="preserve">
+    <value>古くなってきています。そろそろアカウントを追加し直すのがおすすめです</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeOld" xml:space="preserve">
+    <value>古いため、いつ使えなくなってもおかしくありません</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieAgeUnknown" xml:space="preserve">
+    <value>ログイン Cookie の保存日は不明です</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieNote" xml:space="preserve">
+    <value>Roblox は Cookie の有効期限を公表しておらず、ログアウト・パスワード変更・Roblox 側の更新でいつ無効になってもおかしくありません。上の日数は目安です。今も使えるかは確認ボタンで確かめてください。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CheckCookies" xml:space="preserve">
+    <value>保存済み Cookie を確認</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieValid" xml:space="preserve">
+    <value>Cookie 確認：まだ有効です</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieInvalid" xml:space="preserve">
+    <value>Cookie 確認：Roblox に拒否されました。アカウントを追加し直してください。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.CookieCheckUnknown" xml:space="preserve">
+    <value>Cookie 確認：確認できませんでした（オフラインまたはレート制限）</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SecurityTitle" xml:space="preserve">
+    <value>アカウントのセキュリティ</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SecurityNote" xml:space="preserve">
+    <value>設定・確認済みかどうかだけを表示します。メールアドレスや電話番号そのものを Tide が表示・保存することはありません。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SecurityUnknown" xml:space="preserve">
+    <value>セキュリティ状態を取得できませんでした。保存されたログインが切れているか、Roblox に接続できなかった可能性があります。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.TwoStepFormat" xml:space="preserve">
+    <value>2段階認証：{0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.TwoStepOnFormat" xml:space="preserve">
+    <value>オン（{0}）</value>
+  </data>
+  <data name="Menu.Accounts.Extras.EmailFormat" xml:space="preserve">
+    <value>メールアドレス：{0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PhoneFormat" xml:space="preserve">
+    <value>電話番号：{0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.On" xml:space="preserve">
+    <value>オン</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Off" xml:space="preserve">
+    <value>オフ</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Unknown" xml:space="preserve">
+    <value>不明</value>
+  </data>
+  <data name="Menu.Accounts.Extras.NotSet" xml:space="preserve">
+    <value>未設定</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SetVerified" xml:space="preserve">
+    <value>設定・確認済み</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SetUnverified" xml:space="preserve">
+    <value>設定済み・未確認</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SetUnknownVerified" xml:space="preserve">
+    <value>設定済み（確認状態は不明）</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionsTitle" xml:space="preserve">
+    <value>ログイン中のセッション</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionsFormat" xml:space="preserve">
+    <value>Roblox によると、このアカウントのセッションは {0} 件です。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionsUnknown" xml:space="preserve">
+    <value>セッション一覧を取得できませんでした。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionUnknownDevice" xml:space="preserve">
+    <value>不明なデバイス</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionCurrent" xml:space="preserve">
+    <value>（このセッション）</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SessionsNote" xml:space="preserve">
+    <value>Tide では一覧表示のみ可能です。個別のセッションを終了させる方法は Roblox から提供されていないため、ログアウトは Roblox 公式のセキュリティ設定から行ってください。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.OpenSecuritySettings" xml:space="preserve">
+    <value>Roblox のセキュリティ設定を開く</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyTitle" xml:space="preserve">
+    <value>アカウント切り替えホットキー</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyDescription" xml:space="preserve">
+    <value>Tide の設定／メニュー画面のプロセスが動いている間、このグローバルホットキーでどのアプリからでもアクティブなアカウントを順に切り替えられます（グループ順）。切り替わるのは Tide のアクティブアカウントだけで、起動やログインはしません。形式は修飾キー＋キー（例：Ctrl+Alt+A、キーは A〜Z・0〜9・F1〜F12）です。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyInvalid" xml:space="preserve">
+    <value>そのホットキーは解釈できませんでした。Ctrl+Alt+A のように修飾キー＋キーで指定してください。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyInUse" xml:space="preserve">
+    <value>ホットキーを登録できませんでした。別のアプリが同じ組み合わせを使っている可能性があります。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyDisabled" xml:space="preserve">
+    <value>ホットキーはオフです。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyActiveFormat" xml:space="preserve">
+    <value>ホットキー有効：{0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeyNotRegistered" xml:space="preserve">
+    <value>ホットキーはオンですが、まだ登録されていません。Tide の設定／メニュー画面のプロセスが動いている間に登録されます。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeySwitchedTitle" xml:space="preserve">
+    <value>アクティブなアカウントを切り替えました</value>
+  </data>
+  <data name="Menu.Accounts.Extras.HotkeySwitchedMessage" xml:space="preserve">
+    <value>アクティブなアカウント：{0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetsTitle" xml:space="preserve">
+    <value>アバタープリセット</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetsDescription" xml:space="preserve">
+    <value>アクティブなアカウントが今着ている姿（アイテム・体の色・スケール・R6/R15）を Tide 内のプリセットとして保存し、あとで着せ直せます。所有していないアイテムは Roblox 側で省かれることがあります。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetNamePlaceholder" xml:space="preserve">
+    <value>プリセット名（省略可）</value>
+  </data>
+  <data name="Menu.Accounts.Extras.SavePreset" xml:space="preserve">
+    <value>今の姿を保存</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetDefaultName" xml:space="preserve">
+    <value>プリセット {0}</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetDetail" xml:space="preserve">
+    <value>{0} アイテム・{1} 保存</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetSavedFormat" xml:space="preserve">
+    <value>プリセット「{0}」を保存しました（{1} アイテム）。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetSaveFailed" xml:space="preserve">
+    <value>アバタープリセットを保存できませんでした。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.ApplyPreset" xml:space="preserve">
+    <value>着る</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetApplyConfirm" xml:space="preserve">
+    <value>プリセット「{0}」をアクティブなアカウントに適用しますか？今の姿・体の色・スケールが置き換わります。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetAppliedFormat" xml:space="preserve">
+    <value>プリセット「{0}」を適用しました。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetAppliedInvalidFormat" xml:space="preserve">
+    <value>プリセット「{0}」を適用しましたが、Roblox が {1} アイテムを省きました（所有していない等）。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetApplyFailed" xml:space="preserve">
+    <value>プリセットを適用できませんでした。一部だけ適用されている可能性があるため、Roblox 側のアバターを確認してください。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.PresetWrongAccount" xml:space="preserve">
+    <value>このプリセットは別のアカウントのものです。先にアクティブなアカウントを切り替えてください。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestsTitle" xml:space="preserve">
+    <value>フレンド申請</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestNotifications" xml:space="preserve">
+    <value>新しいフレンド申請を通知する</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestNotificationsDescription" xml:space="preserve">
+    <value>Tide の設定／メニュー画面のプロセスが動いている間、数分ごとにアクティブなアカウントを確認し、新しい申請があれば Windows の通知を表示します。オンにした時点で既に届いている申請は通知しません。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestsFormat" xml:space="preserve">
+    <value>保留中のフレンド申請が {0} 件あります。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestsNone" xml:space="preserve">
+    <value>保留中のフレンド申請はありません。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.FriendRequestsUnknown" xml:space="preserve">
+    <value>フレンド申請を取得できませんでした。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Accept" xml:space="preserve">
+    <value>承認</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Decline" xml:space="preserve">
+    <value>拒否</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockedTitle" xml:space="preserve">
+    <value>ブロック中のユーザー</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockUsernamePlaceholder" xml:space="preserve">
+    <value>ブロックするユーザー名</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Block" xml:space="preserve">
+    <value>ブロック</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockConfirm" xml:space="preserve">
+    <value>{0} をブロックしますか？このアカウントへ連絡できなくなります。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockUserNotFound" xml:space="preserve">
+    <value>そのユーザー名の Roblox ユーザーが見つかりませんでした。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockSelf" xml:space="preserve">
+    <value>アクティブなアカウント自身はブロックできません。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockedFormat" xml:space="preserve">
+    <value>ブロック中：{0} 人</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockedNone" xml:space="preserve">
+    <value>ブロック中のユーザーはいません。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.BlockedUnknown" xml:space="preserve">
+    <value>ブロックリストを取得できませんでした。リスト自体は存在する可能性があるため、Roblox のプライバシー設定で確認してください。</value>
+  </data>
+  <data name="Menu.Accounts.Extras.Unblock" xml:space="preserve">
+    <value>ブロック解除</value>
+  </data>
+  <data name="Menu.Accounts.Extras.UnblockConfirm" xml:space="preserve">
+    <value>{0} のブロックを解除しますか？</value>
+  </data>
+  <data name="Menu.Accounts.Extras.OpenPrivacySettings" xml:space="preserve">
+    <value>Roblox のプライバシー設定を開く</value>
+  </data>
+  <data name="Menu.Accounts.Extras.ActionFailed" xml:space="preserve">
+    <value>操作に失敗しました。Roblox に拒否されたか、保存されたログインが切れている可能性があります。</value>
+  </data>
+  <data name="Notifications.FriendRequest.Title" xml:space="preserve">
+    <value>新しいフレンド申請</value>
+  </data>
+  <data name="Notifications.FriendRequest.Message" xml:space="preserve">
+    <value>{0} からフレンド申請が届きました。</value>
+  </data>
+  <data name="Menu.FastFlags.Catalog.Title" xml:space="preserve"><value>フラグの説明</value></data>
+  <data name="Menu.FastFlags.Catalog.Description" xml:space="preserve"><value>設定中の各フラグが何をするかと、変更の危険度です。Tide が知らないフラグは推測せず、正直にそう表示します。</value></data>
+  <data name="Menu.FastFlags.Catalog.SearchPlaceholder" xml:space="preserve"><value>フラグ名で絞り込み</value></data>
+  <data name="Menu.FastFlags.Catalog.Empty" xml:space="preserve"><value>設定中のフラグがありません（または絞り込みに一致しません）。</value></data>
+  <data name="Menu.FastFlags.Catalog.DangerSafe" xml:space="preserve"><value>安全</value></data>
+  <data name="Menu.FastFlags.Catalog.DangerCaution" xml:space="preserve"><value>注意</value></data>
+  <data name="Menu.FastFlags.Catalog.DangerHigh" xml:space="preserve"><value>高リスク</value></data>
+  <data name="Menu.FastFlags.Catalog.DangerUnknown" xml:space="preserve"><value>不明</value></data>
+  <data name="Menu.FastFlags.Catalog.ManualFullscreen" xml:space="preserve"><value>Alt+Enter のフルスクリーンをクライアント任せにせず手動で処理します。Tide はこれをオフに保ちます。</value></data>
+  <data name="Menu.FastFlags.Catalog.DisableScaling" xml:space="preserve"><value>DPI スケーリングを無効化します。高DPI画面でぼやけたりサイズがおかしい場合に効くことがあります。</value></data>
+  <data name="Menu.FastFlags.Catalog.Msaa" xml:space="preserve"><value>MSAA アンチエイリアスのサンプル数を強制します。大きいほど滑らかですが重くなります。</value></data>
+  <data name="Menu.FastFlags.Catalog.TextureOverride" xml:space="preserve"><value>下のテクスチャ品質の上書きを有効にします。</value></data>
+  <data name="Menu.FastFlags.Catalog.TextureLevel" xml:space="preserve"><value>上書き有効時のテクスチャ品質レベル（0が最低、3が最高）です。</value></data>
+  <data name="Menu.FastFlags.Catalog.D3D11" xml:space="preserve"><value>Direct3D 11 レンダラーを優先します。レンダラーの強制はドライバーによって描画を壊すことがあります。</value></data>
+  <data name="Menu.FastFlags.Catalog.D3D11FL10" xml:space="preserve"><value>Direct3D 11 機能レベル10を優先します。レンダラーの強制はドライバーによって描画を壊すことがあります。</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericHigh" xml:space="preserve"><value>Tide が設定するフラグではありません。名前から描画・物理・ネットワーク・安定性に影響しそうで、値が悪いとクライアントが壊れることがあります。</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericCaution" xml:space="preserve"><value>Tide が設定するフラグではありません。名前からデバッグや上書き系のスイッチらしく、意味が分かる場合だけ変更してください。</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericBool" xml:space="preserve"><value>Tide が設定しておらず説明できないオン/オフのフラグです。Roblox の更新で効かなくなったり意味が変わることがあります。</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericInt" xml:space="preserve"><value>Tide が設定しておらず説明できない数値フラグです。範囲外の値は無視されたり壊れたりします。</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericString" xml:space="preserve"><value>Tide が設定しておらず説明できない文字列フラグです。</value></data>
+  <data name="Menu.FastFlags.Catalog.GenericUnknown" xml:space="preserve"><value>Tide が認識できないフラグです。クライアントに完全に無視されている可能性があります。</value></data>
+  <data name="Menu.FastFlags.ShareCode.Title" xml:space="preserve"><value>プリセット共有コード</value></data>
+  <data name="Menu.FastFlags.ShareCode.Description" xml:space="preserve"><value>今のフラグを短いコード1つにして共有したり、コードを貼って取り込んだりできます。取り込みは JSON 取り込みと同じ検証を通ります。</value></data>
+  <data name="Menu.FastFlags.ShareCode.Placeholder" xml:space="preserve"><value>TIDE-FF1 共有コードを貼り付け</value></data>
+  <data name="Menu.FastFlags.ShareCode.Copy" xml:space="preserve"><value>自分のコードをコピー</value></data>
+  <data name="Menu.FastFlags.ShareCode.Import" xml:space="preserve"><value>コードを取り込む</value></data>
+  <data name="Menu.FastFlags.ShareCode.Copied" xml:space="preserve"><value>共有コードをクリップボードにコピーしました。</value></data>
+  <data name="Menu.FastFlags.ShareCode.Invalid" xml:space="preserve"><value>有効な共有コードではありません（途中で切れているか打ち間違いの可能性があります）。何も取り込んでいません。</value></data>
+  <data name="Menu.FastFlags.History.Title" xml:space="preserve"><value>変更履歴</value></data>
+  <data name="Menu.FastFlags.History.Description" xml:space="preserve"><value>保存したフラグの状態がここに記録されます（最新30件）。ロールバックで以前の状態に戻せます。ロールバック自体も保存時に記録されます。</value></data>
+  <data name="Menu.FastFlags.History.Empty" xml:space="preserve"><value>履歴はまだありません。フラグを一度保存するとスナップショットがここに出ます。</value></data>
+  <data name="Menu.FastFlags.History.EntryLine" xml:space="preserve"><value>{0} - フラグ{1}件、変更: {2}</value></data>
+  <data name="Menu.FastFlags.History.Refresh" xml:space="preserve"><value>更新</value></data>
+  <data name="Menu.FastFlags.History.Rollback" xml:space="preserve"><value>ロールバック</value></data>
+  <data name="Menu.FastFlags.History.Clear" xml:space="preserve"><value>履歴を消す</value></data>
+  <data name="Menu.FastFlags.History.ConfirmRollback" xml:space="preserve"><value>{0} に保存したフラグの状態（{1}件）に戻しますか？未保存の編集は置き換わります。戻した状態を保つには後で保存してください。</value></data>
+  <data name="Menu.FastFlags.History.ConfirmClear" xml:space="preserve"><value>FastFlag の履歴スナップショットを全部消しますか？元に戻せません。</value></data>
+  <data name="Menu.FastFlags.History.RolledBack" xml:space="preserve"><value>ロールバックしました。この状態を保つには設定を保存してください。</value></data>
+  <data name="Menu.Mods.Conflicts.Title" xml:space="preserve"><value>Mod の競合</value></data>
+  <data name="Menu.Mods.Conflicts.Description" xml:space="preserve"><value>複数の Mod やプリセットが取り合っているファイルです。実際に効くのは1つだけなので、他はそのファイルについては何もしていないのと同じになります。</value></data>
+  <data name="Menu.Mods.Conflicts.None" xml:space="preserve"><value>競合は見つかりませんでした。</value></data>
+  <data name="Menu.Mods.Conflicts.Line" xml:space="preserve"><value>{0} - 取り合っているもの: {1}</value></data>
+  <data name="Menu.Mods.Conflicts.Refresh" xml:space="preserve"><value>もう一度チェック</value></data>
+  <data name="Menu.Mods.Toggle.Title" xml:space="preserve"><value>Mod の有効 / 無効</value></data>
+  <data name="Menu.Mods.Toggle.Description" xml:space="preserve"><value>GitHub から入れた Mod を無効にすると、ファイルは削除されずに Modifications フォルダの外へ移動します。有効に戻すと元に戻ります。内蔵プリセットは上のそれぞれのスイッチを使ってください。</value></data>
+  <data name="Menu.Mods.Toggle.NoPackages" xml:space="preserve"><value>切り替えられる GitHub 導入 Mod がありません。</value></data>
+  <data name="Menu.Mods.Toggle.Button" xml:space="preserve"><value>選択中を切り替え</value></data>
+  <data name="Menu.Mods.Toggle.EnabledState" xml:space="preserve"><value>有効</value></data>
+  <data name="Menu.Mods.Toggle.DisabledState" xml:space="preserve"><value>無効</value></data>
+  <data name="Menu.Mods.Toggle.ConfirmDisable" xml:space="preserve"><value>{0} を無効にしますか？ファイルは削除されずに脇へ移動し、Roblox から見えなくなります。</value></data>
+  <data name="Menu.Mods.Toggle.ConfirmEnable" xml:space="preserve"><value>{0} をもう一度有効にしますか？ファイルは Modifications フォルダへ戻ります。</value></data>
+  <data name="Menu.Mods.Toggle.Failed" xml:space="preserve"><value>Mod を切り替えられませんでした: {0}</value></data>
+  <data name="Menu.Mods.Toggle.Collision" xml:space="preserve"><value>次のファイルが Modifications フォルダに既にあるため、何も移動していません: {0}</value></data>
+  <data name="Menu.Mods.FontPreview.Title" xml:space="preserve"><value>フォントプレビュー</value></data>
+  <data name="Menu.Mods.FontPreview.Description" xml:space="preserve"><value>好きな文字を入れて、選択中のカスタムフォントや Google フォントでプレビューできます。</value></data>
+  <data name="Menu.Mods.FontPreview.Placeholder" xml:space="preserve"><value>プレビュー文字を入力（空ならサンプル）</value></data>
+  <data name="Menu.Mods.Cursor.Title" xml:space="preserve"><value>カスタムカーソル</value></data>
+  <data name="Menu.Mods.Cursor.Description" xml:space="preserve"><value>上のカーソルプリセットに加えて、自分の PNG 画像をマウスカーソルに使えます。削除はここで取り込んだ画像だけが対象です。</value></data>
+  <data name="Menu.Mods.Cursor.Status" xml:space="preserve"><value>矢印カーソル: {0}。遠距離カーソル: {1}。</value></data>
+  <data name="Menu.Mods.Cursor.CustomState" xml:space="preserve"><value>カスタム</value></data>
+  <data name="Menu.Mods.Cursor.DefaultState" xml:space="preserve"><value>デフォルト / プリセット</value></data>
+  <data name="Menu.Mods.Cursor.ChooseArrow" xml:space="preserve"><value>矢印 PNG を選ぶ</value></data>
+  <data name="Menu.Mods.Cursor.ChooseFar" xml:space="preserve"><value>遠距離 PNG を選ぶ</value></data>
+  <data name="Menu.Mods.Cursor.Remove" xml:space="preserve"><value>カスタムを削除</value></data>
+  <data name="Menu.Mods.Cursor.ConfirmRemove" xml:space="preserve"><value>ここで取り込んだカスタムカーソル画像を削除しますか？</value></data>
+  <data name="Menu.Mods.Cursor.Invalid" xml:space="preserve"><value>そのファイルは有効な PNG 画像ではありません（または大きすぎます）。</value></data>
+  <data name="Menu.Mods.Cursor.Failed" xml:space="preserve"><value>カーソルを更新できませんでした: {0}</value></data>
+  <data name="Menu.Mods.Sound.Title" xml:space="preserve"><value>カスタムキャラクターサウンド</value></data>
+  <data name="Menu.Mods.Sound.Description" xml:space="preserve"><value>上の旧サウンドプリセットに加えて、キャラクターの音を1つずつ自分の MP3 に置き換えられます。削除はここで取り込んだファイルだけが対象です。</value></data>
+  <data name="Menu.Mods.Sound.Status" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Menu.Mods.Sound.Choose" xml:space="preserve"><value>MP3 を選ぶ</value></data>
+  <data name="Menu.Mods.Sound.Play" xml:space="preserve"><value>プレビュー再生</value></data>
+  <data name="Menu.Mods.Sound.Remove" xml:space="preserve"><value>カスタムを削除</value></data>
+  <data name="Menu.Mods.Sound.ConfirmRemove" xml:space="preserve"><value>{0} のカスタムサウンドを削除しますか？</value></data>
+  <data name="Menu.Mods.Sound.Invalid" xml:space="preserve"><value>そのファイルは有効な MP3 ではありません（または大きすぎます）。</value></data>
+  <data name="Menu.Mods.Sound.Failed" xml:space="preserve"><value>サウンドを更新できませんでした: {0}</value></data>
+  <data name="Menu.Mods.Sound.NothingToPlay" xml:space="preserve"><value>このスロットにはまだカスタムサウンドが設定されていないので、再生するものがありません。</value></data>
+  <data name="Menu.Appearance.ThemePreview.Title" xml:space="preserve"><value>テーマプレビュー</value></data>
+  <data name="Menu.Appearance.ThemePreview.Description" xml:space="preserve"><value>適用する前にテーマの色とサンプルカードを確認できます。ここでテーマを選んでも、適用するまでは何も変わりません。</value></data>
+  <data name="Menu.Appearance.ThemePreview.Apply" xml:space="preserve"><value>プレビュー中のテーマを適用</value></data>
+  <data name="Menu.Appearance.ThemePreview.IsCurrent" xml:space="preserve"><value>今のテーマです。</value></data>
+  <data name="Menu.Appearance.ThemePreview.SampleTitle" xml:space="preserve"><value>サンプルカード</value></data>
+  <data name="Menu.Appearance.ThemePreview.SampleBody" xml:space="preserve"><value>プレビュー中のテーマで文字やコントロールがこう見えます。</value></data>
+  <data name="Menu.Mods.AutoUpdate.Title" xml:space="preserve"><value>Mod / テーマの更新チェック</value></data>
+  <data name="Menu.Mods.AutoUpdate.Description" xml:space="preserve"><value>下の間隔で、起動時に GitHub 導入の Mod とテーマの更新をチェックします。更新はバッジ表示だけで、自動ではインストールされません。</value></data>
+  <data name="Menu.Mods.AutoUpdate.IntervalHours" xml:space="preserve"><value>チェック間隔（時間、1〜168）</value></data>
+  <data name="Menu.Mods.AutoUpdate.LastCheck" xml:space="preserve"><value>最終チェック: {0}</value></data>
+  <data name="Menu.Mods.AutoUpdate.NeverChecked" xml:space="preserve"><value>まだチェックしていません。</value></data>
+  <data name="Menu.Mods.AutoUpdate.CheckNow" xml:space="preserve"><value>今すぐチェック</value></data>
+  <data name="Menu.Mods.AutoUpdate.Checking" xml:space="preserve"><value>更新をチェック中...</value></data>
+  <data name="Menu.Mods.AutoUpdate.Done" xml:space="preserve"><value>Mod の更新 {0} 件、テーマの更新 {1} 件があります。</value></data>
+  <data name="Menu.Mods.AutoUpdate.Failed" xml:space="preserve"><value>更新チェックに失敗しました。後でもう一度お試しください。</value></data>
+  <data name="Notifications.FriendRequest.SummaryMessage" xml:space="preserve">
+    <value>新しいフレンド申請が {0} 件あります：{1}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Title" xml:space="preserve">
+    <value>バージョンツール</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Description" xml:space="preserve">
+    <value>インストール済みバージョンの比較、お気に入り、メモ、チャンネル切替、Studio のダウングレード、古いバージョンの整理ができます。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Failed" xml:space="preserve">
+    <value>うまくいきませんでした。詳しくはログを見てください。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.FavoritesOnly" xml:space="preserve">
+    <value>お気に入りだけ表示</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Favorite" xml:space="preserve">
+    <value>お気に入り</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Unfavorite" xml:space="preserve">
+    <value>お気に入り解除</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Favorited" xml:space="preserve">
+    <value>{0} をお気に入りに追加しました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Unfavorited" xml:space="preserve">
+    <value>{0} をお気に入りから外しました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.BadgeFavorite" xml:space="preserve">
+    <value>お気に入り</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.KeptFavorite" xml:space="preserve">
+    <value>保持: お気に入りのバージョン</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.KeptArchived" xml:space="preserve">
+    <value>保持: アーカイブ済みバージョン</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.GuidPlaceholder" xml:space="preserve">
+    <value>version-...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffTitle" xml:space="preserve">
+    <value>インストール済みバージョン同士の比較</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffDescription" xml:space="preserve">
+    <value>ディスク上にある2つのバージョンフォルダのファイル単位の差分です。実行ファイルとライブラリはハッシュで確認し、同じサイズのコンテンツファイルは変更なしとして扱います。比較のためだけにダウンロードはしません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffFrom" xml:space="preserve">
+    <value>比較元</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffTo" xml:space="preserve">
+    <value>比較先</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffRun" xml:space="preserve">
+    <value>比較する</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffWorking" xml:space="preserve">
+    <value>バージョンフォルダを比較しています...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffPickTwo" xml:space="preserve">
+    <value>比較する2つの異なるインストール済みバージョンを選んでください。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffNotInstalled" xml:space="preserve">
+    <value>比較するには両方のバージョンがインストール済み（フォルダがディスク上にある）必要があります。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffSummary" xml:space="preserve">
+    <value>{0} -&gt; {1}: 追加 {2}、削除 {3}、変更 {4}、変更なし {5}。サイズ {6} -&gt; {7}（{8}）。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.DiffTruncated" xml:space="preserve">
+    <value>（これ以上の差分は表示していません）</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesTitle" xml:space="preserve">
+    <value>リリース情報</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesDescription" xml:space="preserve">
+    <value>1つのバージョンについて確認できる情報です: バージョン番号、配信日、インストール済みかどうか。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesRun" xml:space="preserve">
+    <value>調べる</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesOpenHistory" xml:space="preserve">
+    <value>DeployHistory.txt を開く</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesWorking" xml:space="preserve">
+    <value>リリース情報を調べています...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesGuid" xml:space="preserve">
+    <value>バージョン GUID: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesVersion" xml:space="preserve">
+    <value>バージョン番号: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesDate" xml:space="preserve">
+    <value>配信日 / 初めて確認した日: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesInstalled" xml:space="preserve">
+    <value>この PC にインストール済み: はい</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesNotInstalled" xml:space="preserve">
+    <value>この PC にインストール済み: いいえ</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotesUnavailable" xml:space="preserve">
+    <value>Roblox は Windows クライアントのバージョンごとのリリースノートを公開していないため、このバージョンの公式な変更履歴はありません。上記が Tide で確認できた情報のすべてです。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoTitle" xml:space="preserve">
+    <value>バージョンごとのメモ</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoDescription" xml:space="preserve">
+    <value>バージョン GUID に付ける短いメモです。上のリストでバージョンの下に表示され、リスト検索の対象にもなります。空で保存すると消えます。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoPlaceholder" xml:space="preserve">
+    <value>メモ（500文字まで）</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoSave" xml:space="preserve">
+    <value>メモを保存</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoSaved" xml:space="preserve">
+    <value>{0} のメモを保存しました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoCleared" xml:space="preserve">
+    <value>メモを消しました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.MemoNone" xml:space="preserve">
+    <value>メモはまだありません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveTitle" xml:space="preserve">
+    <value>古いバージョンのアーカイブ</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveDescription" xml:space="preserve">
+    <value>アーカイブしたバージョンはバージョン履歴に記録され、すべての整理から守られるので、切り替え前のバージョンへ戻れます。フォルダはそのままの場所にあり、コピーはしません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.AutoArchiveToggle" xml:space="preserve">
+    <value>ここでバージョンを切り替える前に、現在のバージョンを自動でアーカイブする</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveCurrent" xml:space="preserve">
+    <value>現在のバージョンを今アーカイブ</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveList" xml:space="preserve">
+    <value>アーカイブ済みバージョン:</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveNone" xml:space="preserve">
+    <value>アーカイブ済みバージョンはありません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ArchiveNoCurrent" xml:space="preserve">
+    <value>現在のバージョンがまだ記録されていません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Archived" xml:space="preserve">
+    <value>{0} をアーカイブしました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Unarchive" xml:space="preserve">
+    <value>アーカイブ解除</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.Unarchived" xml:space="preserve">
+    <value>{0} のアーカイブを解除しました。再び整理の対象になります。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelTitle" xml:space="preserve">
+    <value>配信チャンネル</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelDescription" xml:space="preserve">
+    <value>Player の Roblox 配信チャンネルを切り替えます。production 以外の多くは非公開のため、Tide は事前に確認し、拒否されたらそのまま伝えます。バージョン固定がチャンネルより優先されるので、切り替え前に固定を外してください。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelCurrent" xml:space="preserve">
+    <value>記録されているチャンネル: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelCheck" xml:space="preserve">
+    <value>チャンネルを確認</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelChecking" xml:space="preserve">
+    <value>チャンネルを確認しています...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelSwitch" xml:space="preserve">
+    <value>切り替える</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelCurrentBadge" xml:space="preserve">
+    <value>現在</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelAvailable" xml:space="preserve">
+    <value>利用可能: {0}（{1}）</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelRefused" xml:space="preserve">
+    <value>利用できません: Roblox がリクエストを拒否しました（HTTP {0}）。このチャンネルは非公開です。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelUnknown" xml:space="preserve">
+    <value>このチャンネルを確認できませんでした（ネットワークエラー）。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelPinned" xml:space="preserve">
+    <value>バージョンが固定されていて、固定がチャンネルより優先されます。チャンネルを切り替える前に固定を外してください（最新に戻す）。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelConfirm" xml:space="preserve">
+    <value>Player を {0} チャンネルに切り替えて、その現在のバージョンを今デプロイしますか？</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelSwitching" xml:space="preserve">
+    <value>{0} チャンネルのバージョンをデプロイしています...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelSwitched" xml:space="preserve">
+    <value>{0} チャンネルに切り替えました（{1}）。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChannelFailed" xml:space="preserve">
+    <value>チャンネル切替のデプロイに失敗したため、前のチャンネルに戻しました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioTitle" xml:space="preserve">
+    <value>Studio ダウングレーダー</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioDescription" xml:space="preserve">
+    <value>Roblox CDN から特定の Studio バージョンをデプロイします。Studio には固定機能がないため、次回 Studio 起動時に最新へ戻ることがあります。CDN がもう配信していないバージョンは取得できません。コミュニティアーカイブにあるのは Player のビルドだけなので、Studio の代わりには使いません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioCurrent" xml:space="preserve">
+    <value>現在の Studio バージョン: {0}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioCurrentUnknown" xml:space="preserve">
+    <value>現在の Studio バージョン: 不明（Studio がインストールされていない可能性があります）。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioRefresh" xml:space="preserve">
+    <value>Studio バージョンを読み込む</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioLoading" xml:space="preserve">
+    <value>Studio バージョンを読み込んでいます...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioNone" xml:space="preserve">
+    <value>Studio バージョンがまだ見つかりません。Studio を一度インストールするか、GUID を手入力してください。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioLatest" xml:space="preserve">
+    <value>最新</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioSeen" xml:space="preserve">
+    <value>Tide が確認済み</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioApply" xml:space="preserve">
+    <value>デプロイ</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioManualPlaceholder" xml:space="preserve">
+    <value>Studio バージョン GUID（version-...）</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioManualApply" xml:space="preserve">
+    <value>この GUID をデプロイ</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioBackToLatest" xml:space="preserve">
+    <value>最新の Studio に戻す</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioRunning" xml:space="preserve">
+    <value>Roblox Studio が起動中です。先に閉じてください。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioConfirm" xml:space="preserve">
+    <value>Studio バージョン {0} を今デプロイしますか？次回 Studio 起動時に最新へ戻ることがあります。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioDeploying" xml:space="preserve">
+    <value>Studio {0} をデプロイしています...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioDeployingLatest" xml:space="preserve">
+    <value>最新の Studio をデプロイしています...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioApplied" xml:space="preserve">
+    <value>Studio {0} をデプロイしました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioBackToLatestDone" xml:space="preserve">
+    <value>Studio は最新バージョンに戻りました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioFailed" xml:space="preserve">
+    <value>Studio のデプロイに失敗しました。Studio は元のままです。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioGone" xml:space="preserve">
+    <value>Roblox CDN は Studio {0} をもう配信しておらず、コミュニティアーカイブにあるのは Player のビルドだけなので、この Studio バージョンは取得できません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupTitle" xml:space="preserve">
+    <value>古いバージョンの容量ルール</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupDescription" xml:space="preserve">
+    <value>有効にすると、マネージャーを開いたときに1回実行されます。削除されるのは安全と判定済みのフォルダだけです。現在・最新・固定・お気に入り・アーカイブ済み・起動中・リンクのフォルダは常に保持され、削除直前にも再確認されます。0 の制限はそのルールを無効にします。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupEnabled" xml:space="preserve">
+    <value>マネージャーを開いたときにこのルールを自動で実行する</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupKeep" xml:space="preserve">
+    <value>残す古いバージョンの数（新しい順）</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupMaxGb" xml:space="preserve">
+    <value>バージョンフォルダの上限（GB、0 = 無効）</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupMaxAge" xml:space="preserve">
+    <value>これより古いバージョンを削除（日、0 = 無効）</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupSave" xml:space="preserve">
+    <value>ルールを保存</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupRun" xml:space="preserve">
+    <value>今すぐルールを実行</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupBadNumber" xml:space="preserve">
+    <value>整数だけを入力してください。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupRulesSaved" xml:space="preserve">
+    <value>整理ルールを保存しました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupLatestUnknown" xml:space="preserve">
+    <value>最新バージョンを確認できなかったため、何も削除しませんでした。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupNone" xml:space="preserve">
+    <value>このルールで整理するものはありません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupConfirm" xml:space="preserve">
+    <value>古いバージョンフォルダ {0} 件を削除して、約 {1} 空けますか？</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CleanupDone" xml:space="preserve">
+    <value>{0} 件のフォルダを削除し、{1} 空けました。再確認で保持: {2} 件。失敗: {3} 件。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryTitle" xml:space="preserve">
+    <value>固定の期限</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryDescription" xml:space="preserve">
+    <value>選択中の範囲のバージョン固定を、指定した日数のあと自動で外します。期限はマネージャーを開いたとき／更新したときに確認されます。バックグラウンドのタイマーはありません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryDays" xml:space="preserve">
+    <value>今から何日後</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpirySetButton" xml:space="preserve">
+    <value>期限を設定</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryClearButton" xml:space="preserve">
+    <value>期限を消す</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryNone" xml:space="preserve">
+    <value>この範囲に期限は設定されていません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryCurrent" xml:space="preserve">
+    <value>固定 {0} は {1} に期限切れになります。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryNoPin" xml:space="preserve">
+    <value>この範囲ではバージョンが固定されていないため、期限を設定できません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpirySet" xml:space="preserve">
+    <value>固定 {0} は {1} に外れます。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpiryCleared" xml:space="preserve">
+    <value>固定の期限を消しました。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.PinExpired" xml:space="preserve">
+    <value>{0} の固定が期限切れで外れました。この範囲は再び最新バージョンに追従します。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotifyTitle" xml:space="preserve">
+    <value>新バージョン通知</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotifyDescription" xml:space="preserve">
+    <value>Tide を開いたときに、Roblox が新しい Player / Studio / VNG バージョンを配信したか確認し、新バージョンごとに1回通知します。固定中の Player は通知しません。確認した変更は下に表示されます。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.NotifyToggle" xml:space="preserve">
+    <value>Roblox の新バージョンを通知する</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckNow" xml:space="preserve">
+    <value>今すぐ確認</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckWorking" xml:space="preserve">
+    <value>新バージョンを確認しています...</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckUpdate" xml:space="preserve">
+    <value>{0}: 新バージョンがあります（{1} -&gt; {2}）。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckPinned" xml:space="preserve">
+    <value>{0}: {1} に固定中です。最新は {2} です（固定中は通知しません）。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckCurrent" xml:space="preserve">
+    <value>{0}: 最新です（{1}）。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.CheckNone" xml:space="preserve">
+    <value>確認できるインストール済み製品がありませんでした。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChangeLogTitle" xml:space="preserve">
+    <value>最近確認したバージョン変更:</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChangeLogNone" xml:space="preserve">
+    <value>バージョン変更はまだ確認されていません。</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.ChangeLogLine" xml:space="preserve">
+    <value>{0} {1}: {2} -&gt; {3}</value>
+  </data>
+  <data name="Menu.Manager.VersionExtras.StudioPrefixUnsupported" xml:space="preserve">
+    <value>Studio {0} は CDN プレフィックス「{1}」でしか配信されておらず、Studio のデプロイ経路では使えないため、Tide ではデプロイできません。完全なコピーがディスク上にあればそちらは使えます。</value>
   </data>
 </root>
