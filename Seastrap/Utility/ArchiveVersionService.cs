@@ -1199,7 +1199,6 @@ namespace Seastrap.Utility
                     // were all validated above, before any download
                     string packageDir = packageMap[package.Name];
 
-                    string packageUrl = $"https://setup.rbxcdn.com{prefix}/{versionGuid}-{package.Name}";
                     string partialPath = Path.Combine(Paths.Downloads, $"archive-{versionGuid}-{package.Name}-{stamp}.partial");
 
                     try
