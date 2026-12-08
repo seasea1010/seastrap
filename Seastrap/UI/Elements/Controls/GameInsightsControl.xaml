@@ -1,0 +1,103 @@
+<UserControl x:Class="Seastrap.UI.Elements.Controls.GameInsightsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:models="clr-namespace:Seastrap.UI.ViewModels.Settings"
+             xmlns:resources="clr-namespace:Seastrap.Resources"
+             d:DataContext="{d:DesignInstance Type=models:GameInsightsViewModel}"
+             mc:Ignorable="d"
+             d:DesignHeight="900" d:DesignWidth="800">
+    <StackPanel>
+        <TextBlock Text="{x:Static resources:Strings.Menu_GameInsights_Title}" FontSize="20" FontWeight="Medium" />
+        <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_GameInsights_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+        <TextBlock Margin="0,12,0,0" Text="{x:Static resources:Strings.Menu_GameInsights_NoFavorites}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding NoFavoritesVisibility, Mode=OneWay}" />
+
+        <!-- Favorite picker shared by memo/tags and the player chart -->
+        <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
+            <ComboBox Width="320" Padding="10,5,10,5" ItemsSource="{Binding FavoriteGames, Mode=OneWay}" SelectedItem="{Binding SelectedGame, Mode=TwoWay}" DisplayMemberPath="Name" />
+            <ui:Button Margin="8,0,0,0" Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_Games_Friends_Refresh}" Command="{Binding ReloadFavoritesCommand}" />
+        </StackPanel>
+
+        <!-- Per-game memo and tags (36) -->
+        <StackPanel Visibility="{Binding MemoEditorVisibility, Mode=OneWay}">
+            <TextBlock Text="{x:Static resources:Strings.Menu_GameInsights_Memo_Title}" FontSize="16" FontWeight="Medium" Margin="0,24,0,0" />
+            <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_GameInsights_Memo_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+            <TextBlock Margin="0,12,0,0" Text="{x:Static resources:Strings.Menu_GameInsights_Memo_MemoLabel}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <ui:TextBox Margin="0,4,0,0" MinHeight="64" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Text="{Binding MemoText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Margin="0,12,0,0" Text="{x:Static resources:Strings.Menu_GameInsights_Memo_TagsLabel}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <ui:TextBox Margin="0,4,0,0" PlaceholderText="{x:Static resources:Strings.Menu_GameInsights_Memo_TagsHint}" Text="{Binding TagsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+            <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                <ui:Button Appearance="Primary" Content="{x:Static resources:Strings.Menu_GameInsights_Memo_Save}" Command="{Binding SaveMemoCommand}" />
+                <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding MemoStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Concurrent players chart (38) and update history (35) share
+             one refresh: a single batched fetch records both -->
+        <TextBlock Text="{x:Static resources:Strings.Menu_GameInsights_Chart_Title}" FontSize="16" FontWeight="Medium" Margin="0,32,0,0" />
+        <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_GameInsights_Chart_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+        <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+            <ui:Button Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_GameInsights_Stats_Refresh}" Command="{Binding RefreshStatsCommand}" IsEnabled="{Binding RefreshStatsEnabled, Mode=OneWay}" />
+            <ui:ProgressRing Width="20" Height="20" Margin="12,0,0,0" IsIndeterminate="True" VerticalAlignment="Center" Visibility="{Binding StatsBusyVisibility, Mode=OneWay}" />
+            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding StatsStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <TextBlock Margin="0,12,0,0" Text="{Binding ChartSummaryText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+        <Border Margin="0,8,0,0" Padding="8" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}" Visibility="{Binding ChartVisibility, Mode=OneWay}">
+            <Viewbox Height="160" Stretch="Uniform">
+                <Canvas Width="640" Height="160">
+                    <Polyline Points="{Binding ChartPoints, Mode=OneWay}" Stroke="{DynamicResource AccentFillColorDefaultBrush}" StrokeThickness="2" StrokeLineJoin="Round" />
+                </Canvas>
+            </Viewbox>
+        </Border>
+
+        <TextBlock Text="{x:Static resources:Strings.Menu_GameInsights_Updates_Title}" FontSize="16" FontWeight="Medium" Margin="0,32,0,0" />
+        <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_GameInsights_Updates_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+        <TextBlock Margin="0,12,0,0" Text="{x:Static resources:Strings.Menu_GameInsights_Updates_Empty}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding UpdateHistoryEmptyVisibility, Mode=OneWay}" />
+
+        <ItemsControl ItemsSource="{Binding UpdateHistory}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ui:Card Margin="0,8,0,0" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Text="{Binding TitleText, Mode=OneWay}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </ui:Card>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Favorite-game event calendar (39) -->
+        <TextBlock Text="{x:Static resources:Strings.Menu_GameInsights_Events_Title}" FontSize="16" FontWeight="Medium" Margin="0,32,0,0" />
+        <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_GameInsights_Events_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+        <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+            <ui:Button Icon="ArrowClockwise24" Content="{x:Static resources:Strings.Menu_GameInsights_Events_Refresh}" Command="{Binding RefreshEventsCommand}" IsEnabled="{Binding RefreshEventsEnabled, Mode=OneWay}" />
+            <ui:ProgressRing Width="20" Height="20" Margin="12,0,0,0" IsIndeterminate="True" VerticalAlignment="Center" Visibility="{Binding EventsBusyVisibility, Mode=OneWay}" />
+            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding EventsStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ItemsControl ItemsSource="{Binding Events}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ui:Card Margin="0,8,0,0" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Text="{Binding TitleText, Mode=OneWay}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </ui:Card>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

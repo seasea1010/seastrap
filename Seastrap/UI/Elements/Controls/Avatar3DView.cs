@@ -100,6 +100,17 @@ namespace Seastrap.UI.Elements.Controls
             _camera.Position = new Point3D(0, 0, DefaultCameraDistance);
         }
 
+        /// <summary>Preset viewing angle ("pose"). The OBJ avatar is a
+        /// static mesh with no skeleton, so presets rotate/zoom the
+        /// whole model; dragging afterwards still works from there.</summary>
+        public void SetPose(double yawDegrees, double pitchDegrees, double cameraDistance = DefaultCameraDistance)
+        {
+            _yawRotation.Angle = yawDegrees;
+            _pitchRotation.Angle = Math.Clamp(pitchDegrees, -75, 75);
+            _camera.Position = new Point3D(0, 0,
+                Math.Clamp(cameraDistance, MinCameraDistance, MaxCameraDistance));
+        }
+
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonDown(e);
