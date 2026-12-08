@@ -20,7 +20,7 @@ namespace Seastrap.Utility
     /// (item 74), so a synced folder (OneDrive / Google Drive desktop
     /// client) can carry them without Tide talking to any cloud API.
     /// </summary>
-    internal static class SettingsBackupService
+    public static class SettingsBackupService
     {
         private const string LOG_IDENT = "SettingsBackupService";
 

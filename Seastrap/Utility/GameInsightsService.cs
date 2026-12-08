@@ -1,7 +1,7 @@
 ﻿namespace Seastrap.Utility
 {
     /// <summary>One upcoming/ongoing virtual event of a favorite game (item 39).</summary>
-    internal sealed class FavoriteGameEventInfo
+    public sealed class FavoriteGameEventInfo
     {
         public long PlaceId { get; init; }
 

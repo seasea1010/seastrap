@@ -43,7 +43,7 @@
     /// changelog, so this history starts at Tide's first observation
     /// (marked <see cref="Baseline"/>) and grows from there.
     /// </summary>
-    internal sealed class GameUpdateObservation
+    public sealed class GameUpdateObservation
     {
         [JsonPropertyName("placeId")]
         public long PlaceId { get; set; }

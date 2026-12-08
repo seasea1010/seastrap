@@ -9,7 +9,7 @@ namespace Seastrap.Utility
     /// date. Stored in a sidecar JSON under Paths.Base, never written
     /// into the original file; converted copies additionally carry the
     /// tag as embedded Title/Keywords metadata.</summary>
-    internal sealed class MediaTag
+    public sealed class MediaTag
     {
         public string GameName { get; set; } = string.Empty;
         public long PlaceId { get; set; }
