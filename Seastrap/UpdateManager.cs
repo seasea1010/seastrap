@@ -33,6 +33,16 @@ namespace Seastrap
 
         private const string PasswordHeaderName = "X-Tide-Update-Password";
 
+        // Absolute ceiling on an update download, independent of whatever
+        // size the feed advertises: a compromised or buggy feed must not
+        // be able to make the client fetch an arbitrarily large file.
+        // Tide.exe is roughly 11 MB, so 64 MiB leaves ample headroom.
+        private const long MaxUpdateSizeBytes = 64L * 1024 * 1024;
+
+        // Release notes are feed-controlled text shown in a dialog; cap
+        // them so a hostile feed cannot flood the UI.
+        private const int MaxNotesLength = 2000;
+
         // dedicated client with a long timeout: the shared App.HttpClient has
         // a 30 second total timeout, which is far too short for exe downloads
         // AllowAutoRedirect stays off: the password header must only ever
@@ -263,7 +273,7 @@ namespace Seastrap
                         digestUsable = false;
                     }
 
-                    if (feed.Size <= 0 || !digestUsable)
+                    if (feed.Size <= 0 || feed.Size > MaxUpdateSizeBytes || !digestUsable)
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Update feed contained an unusable size or SHA-256 digest, aborting update");
                         RegisterFailure();
@@ -279,9 +289,13 @@ namespace Seastrap
                         return;
                     }
 
-                    string message = String.IsNullOrEmpty(feed.Notes)
+                    string? notes = feed.Notes is { Length: > MaxNotesLength }
+                        ? feed.Notes[..MaxNotesLength] + "…"
+                        : feed.Notes;
+
+                    string message = String.IsNullOrEmpty(notes)
                         ? String.Format(Strings.Dialog_UpdateAvailable_MessageNoNotes, feed.Version)
-                        : String.Format(Strings.Dialog_UpdateAvailable_Message, feed.Version, feed.Notes);
+                        : String.Format(Strings.Dialog_UpdateAvailable_Message, feed.Version, notes);
 
                     // do not re-prompt for the same version on every
                     // periodic check after the user already declined it
@@ -398,7 +412,7 @@ namespace Seastrap
                                 // enforce the advertised size while streaming,
                                 // not just after the fact, so a buggy or hostile
                                 // feed cannot fill the disk with an endless body
-                                if (feed.Size > 0 && totalRead > feed.Size)
+                                if (totalRead > MaxUpdateSizeBytes || (feed.Size > 0 && totalRead > feed.Size))
                                     throw new InvalidDataException("Downloaded update is larger than the size advertised by the feed");
 
                                 hash.AppendData(buffer, 0, read);
@@ -432,6 +446,26 @@ namespace Seastrap
 
                         if (!CryptographicOperations.FixedTimeEquals(hash.GetHashAndReset(), expectedHash))
                             throw new InvalidDataException("Downloaded update hash does not match the feed");
+
+                        // The downloaded executable must actually be the
+                        // version the feed advertised, and newer than the
+                        // running build. Without this, a feed (or a
+                        // swapped artifact behind it) could hand back an
+                        // older, known-vulnerable signed build and the
+                        // hash/signature gates would still pass, because
+                        // both only prove the file is the one the feed
+                        // pointed at. Fail closed on unparseable versions.
+                        string? productVersion = FileVersionInfo.GetVersionInfo(downloadLocation).ProductVersion;
+
+                        if (!TryNormalizeVersion(productVersion, out var downloadedVersion)
+                            || !TryNormalizeVersion(feed.Version, out var feedVersion)
+                            || !TryNormalizeVersion(App.Version, out var currentVersion)
+                            || downloadedVersion != feedVersion
+                            || downloadedVersion <= currentVersion)
+                        {
+                            throw new InvalidDataException(
+                                $"Downloaded update version mismatch (product={productVersion ?? "<none>"}, feed={feed.Version}, current={App.Version})");
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -499,7 +533,12 @@ namespace Seastrap
 
                     foreach (string arg in App.LaunchSettings.Args)
                     {
-                        if (arg != "-upgrade")
+                        // Never forward destructive or privileged flags,
+                        // or a Roblox launch URI (which carries an auth
+                        // ticket), to the downloaded executable: the
+                        // arguments that happened to start this process
+                        // must not be replayed into the replacement.
+                        if (!IsDangerousForwardedArg(arg))
                             startInfo.ArgumentList.Add(arg);
                     }
 
@@ -544,6 +583,82 @@ namespace Seastrap
 
                 RegisterFailure();
             }
+        }
+
+        /// <summary>
+        /// Parses a version string into a comparable form, tolerating a
+        /// leading "v", build/prerelease suffixes, and a trailing ".0"
+        /// revision (ProductVersion may be four-part while the feed and
+        /// App.Version are three-part). Returns false on anything else.
+        /// </summary>
+        private static bool TryNormalizeVersion(string? value, out Version version)
+        {
+            version = new Version(0, 0);
+
+            if (String.IsNullOrWhiteSpace(value))
+                return false;
+
+            string text = value.Trim();
+
+            if (text.StartsWith('v') || text.StartsWith('V'))
+                text = text[1..];
+
+            int suffixIdx = text.IndexOfAny(new[] { '-', '+' });
+            if (suffixIdx != -1)
+                text = text[..suffixIdx];
+
+            string[] parts = text.Split('.');
+
+            if (parts.Length is < 2 or > 4)
+                return false;
+
+            int[] numbers = new int[parts.Length];
+
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (!Int32.TryParse(parts[i], out numbers[i]) || numbers[i] < 0)
+                    return false;
+            }
+
+            // a zero revision carries no information beyond the
+            // three-part form; a non-zero one must still distinguish
+            version = numbers.Length == 4 && numbers[3] != 0
+                ? new Version(numbers[0], numbers[1], numbers[2], numbers[3])
+                : new Version(numbers[0], numbers[1], numbers.Length >= 3 ? numbers[2] : 0);
+
+            return true;
+        }
+
+        private static bool IsDangerousForwardedArg(string arg)
+        {
+            if (String.IsNullOrWhiteSpace(arg))
+                return true;
+
+            string trimmed = arg.Trim();
+
+            // roblox:, roblox-player:, roblox-studio:, roblox-studio-auth:
+            // launch URIs embed an authentication ticket
+            if (trimmed.StartsWith("roblox", StringComparison.OrdinalIgnoreCase)
+                && trimmed.Contains(':'))
+                return true;
+
+            if (trimmed.Contains("authTicket", StringComparison.OrdinalIgnoreCase)
+                || trimmed.Contains("ticket=", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // flag name up to any "=value" / ":value" suffix
+            string flag = trimmed.TrimStart('-');
+            int sepIdx = flag.IndexOfAny(new[] { '=', ':' });
+            if (sepIdx != -1)
+                flag = flag[..sepIdx];
+
+            return flag.Equals("upgrade", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("uninstall", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("quiet", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("classic-setup", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("classic-clear", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("watcher", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("backgroundupdater", StringComparison.OrdinalIgnoreCase);
         }
 
         private static void RegisterFailure()

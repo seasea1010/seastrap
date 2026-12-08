@@ -349,10 +349,12 @@ namespace Seastrap.UI.ViewModels.Settings
                     };
 
                     // an export is something the user may hand to someone
-                    // for support: never include stored credentials such as the auto-update
-                    // password or GitHub API key (even vault-protected, it is a credential
-                    // blob bound to this machine). Swap the settings file
-                    // for a sanitized copy, and leave the settings out
+                    // for support: never include stored credentials (the auto-update
+                    // password, GitHub/IpGeolocation/VirusTotal API keys; even
+                    // vault-protected, they are credential blobs bound to this
+                    // machine) or unknown fields a newer build may have written.
+                    // Swap the settings file for a sanitized copy built from the
+                    // SettingsTransfer allowlist, and leave the settings out
                     // entirely if that copy cannot be made.
                     string? sanitizedSettings = TryCreateSanitizedSettingsCopy();
 
@@ -371,7 +373,10 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 if (ShouldExportLogs && Directory.Exists(Paths.Logs))
                 {
-                    var files = Directory.GetFiles(Paths.Logs)
+                    // only Tide's own logs, same pattern Logger cleanup
+                    // uses: anything else the user (or another program)
+                    // put in the Logs folder is not ours to hand over
+                    var files = Directory.GetFiles(Paths.Logs, $"{App.ProjectName}_*.log")
                         .Where(x => !x.Equals(App.Logger.FileLocation, StringComparison.OrdinalIgnoreCase));
 
                     AddFilesToZipStream(zipStream, files, "Logs/");
@@ -997,13 +1002,15 @@ namespace Seastrap.UI.ViewModels.Settings
 
             try
             {
-                var node = JsonNode.Parse(File.ReadAllText(App.Settings.FileLocation)) as JsonObject;
-
-                if (node is null)
-                    return null;
-
-                node.Remove("AutoUpdatePassword");
-                node.Remove("GithubApiToken");
+                // allowlist, not a denylist of known secret keys:
+                // BuildExportObject drops every preserved secret
+                // (AutoUpdatePassword, GithubApiToken,
+                // IpGeolocationApiKey, VirusTotalApiKey), the
+                // UnknownFields bag, and any other key this build does
+                // not recognise, so a future secret field cannot leak
+                // into a support zip just because this copy was made
+                // by hand-removing the secrets known today
+                var node = SettingsTransfer.BuildExportObject(App.Settings.Prop);
 
                 string directory = Path.Combine(Path.GetTempPath(), $"tide-export-{Guid.NewGuid():N}");
                 Directory.CreateDirectory(directory);

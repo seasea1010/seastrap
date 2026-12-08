@@ -706,9 +706,11 @@ namespace Seastrap
 
             if (cookie is not null)
             {
-                // the cookie must only ever go to Roblox's own endpoints,
-                // in a header (never in a URL, where it would end up in logs)
+                // the cookie must only ever go to Roblox's own endpoints
+                // over https, in a header (never in a URL, where it
+                // would end up in logs)
                 if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
+                    || uri.Scheme != Uri.UriSchemeHttps
                     || !(uri.Host.EndsWith(".roblox.com", StringComparison.OrdinalIgnoreCase)
                         || uri.Host.Equals("roblox.com", StringComparison.OrdinalIgnoreCase)))
                     throw new InvalidOperationException("Refusing to send the account cookie to a non-Roblox host");
@@ -719,7 +721,14 @@ namespace Seastrap
             if (body is not null)
                 request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
 
-            using var response = await App.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            // cookie-bearing requests go through the no-redirect
+            // client so the cookie can never be forwarded to a
+            // redirect target; a 3xx fails EnsureSuccessStatusCode
+            // and the section is reported as failed by the caller.
+            // unauthenticated requests keep the shared client.
+            HttpClient client = cookie is not null ? App.AuthenticatedHttpClient : App.HttpClient;
+
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
 
             response.EnsureSuccessStatusCode();
 

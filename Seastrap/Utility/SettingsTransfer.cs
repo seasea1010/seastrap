@@ -16,7 +16,7 @@ namespace Seastrap.Utility
     ///
     /// Safety rules, enforced here so no caller can bypass them:
     /// - Stored secrets never travel. AutoUpdatePassword,
-    ///   GithubApiToken and IpGeolocationApiKey are excluded from exports and are never
+    ///   GithubApiToken, IpGeolocationApiKey and VirusTotalApiKey are excluded from exports and are never
     ///   overwritten by an import (the current values are restored onto
     ///   the merged settings). Account cookies are not part of Settings
     ///   and are never touched.
@@ -33,6 +33,15 @@ namespace Seastrap.Utility
     ///   dangling id from another machine is skipped instead of
     ///   silently selecting nothing (or, worse, a future instance
     ///   that happens to reuse the id).
+    /// - CustomIntegrations are programs Tide launches on every
+    ///   Roblox launch, so an imported integration is only accepted
+    ///   when its Location is an absolute local .exe path (see
+    ///   IsValidCustomIntegrationLocation); relative, UNC, device
+    ///   and non-.exe locations are dropped and counted as skipped
+    ///   instead of becoming a launch-time code execution vector
+    ///   planted by a settings file. The launch site re-validates
+    ///   with the same check, so a hand-edited Settings.json cannot
+    ///   bypass this either.
     /// </summary>
     internal static class SettingsTransfer
     {
@@ -62,8 +71,8 @@ namespace Seastrap.Utility
         private const string WrapperFormatVersionKey = "FormatVersion";
 
         /// <summary>
-        /// Keys that must never be exported or imported. The first two
-        /// are vault-protected secrets; AutoUpdateEnabled is bound to the
+        /// Keys that must never be exported or imported. All but the
+        /// last are vault-protected secrets; AutoUpdateEnabled is bound to the
         /// stored update password (see class summary).
         /// </summary>
         private static readonly HashSet<string> PreservedKeys = new(StringComparer.Ordinal)
@@ -71,6 +80,7 @@ namespace Seastrap.Utility
             nameof(Settings.AutoUpdatePassword),
             nameof(Settings.GithubApiToken),
             nameof(Settings.IpGeolocationApiKey),
+            nameof(Settings.VirusTotalApiKey),
             nameof(Settings.AutoUpdateEnabled)
         };
 
@@ -335,7 +345,7 @@ namespace Seastrap.Utility
                 string sourceKey = pair.Value.SourceKey;
                 PropertyInfo property = properties[targetKey];
 
-                if (TryConvertValue(targetKey, property.PropertyType, pair.Value.Value, out object? converted))
+                if (TryConvertValue(targetKey, property.PropertyType, pair.Value.Value, skippedKeys, out object? converted))
                 {
                     property.SetValue(merged, converted);
                     importedKeys.Add(sourceKey);
@@ -354,6 +364,7 @@ namespace Seastrap.Utility
             merged.AutoUpdatePassword = current.AutoUpdatePassword;
             merged.GithubApiToken = current.GithubApiToken;
             merged.IpGeolocationApiKey = current.IpGeolocationApiKey;
+            merged.VirusTotalApiKey = current.VirusTotalApiKey;
             merged.AutoUpdateEnabled = current.AutoUpdateEnabled;
 
             ApplyImportFallbacks(merged, importedKeys);
@@ -490,6 +501,7 @@ namespace Seastrap.Utility
                     AutoUpdatePassword = current.AutoUpdatePassword,
                     GithubApiToken = current.GithubApiToken,
                     IpGeolocationApiKey = current.IpGeolocationApiKey,
+                    VirusTotalApiKey = current.VirusTotalApiKey,
                     AutoUpdateEnabled = current.AutoUpdateEnabled
                 };
             }
@@ -531,7 +543,7 @@ namespace Seastrap.Utility
         /// Convert one source value to the target property type,
         /// rejecting anything of the wrong shape or out of range.
         /// </summary>
-        private static bool TryConvertValue(string key, Type propertyType, JsonNode? node, out object? converted)
+        private static bool TryConvertValue(string key, Type propertyType, JsonNode? node, List<string> skippedKeys, out object? converted)
         {
             converted = null;
 
@@ -607,7 +619,7 @@ namespace Seastrap.Utility
                 return TryConvertEnum(propertyType, node, out converted);
 
             if (propertyType == typeof(ObservableCollection<CustomIntegration>))
-                return TryConvertCustomIntegrations(node, out converted);
+                return TryConvertCustomIntegrations(node, skippedKeys, out converted);
 
             if (propertyType == typeof(List<string>))
                 return TryConvertStringList(node, out converted);
@@ -784,35 +796,60 @@ namespace Seastrap.Utility
             return false;
         }
 
-        private static bool TryConvertCustomIntegrations(JsonNode? node, out object? converted)
+        private static bool TryConvertCustomIntegrations(JsonNode? node, List<string> skippedKeys, out object? converted)
         {
             converted = null;
 
             if (node is not JsonArray array)
                 return false;
 
+            // far more entries than any settings UI produces (the cap
+            // below accepts 64): reject the key outright instead of
+            // building an unbounded skipped-keys list from a crafted
+            // import file
+            if (array.Count > 1024)
+                return false;
+
             var integrations = new ObservableCollection<CustomIntegration>();
 
-            foreach (JsonNode? entry in array)
+            for (int i = 0; i < array.Count; i++)
             {
-                if (integrations.Count >= MaxCustomIntegrations)
-                    break;
+                // every dropped entry counts as skipped, by index only:
+                // the location and launch args of a rejected entry are
+                // never logged (launch args may carry secrets)
+                string skippedKey = $"{nameof(Settings.CustomIntegrations)}[{i}]";
 
-                if (entry is not JsonObject obj)
+                if (integrations.Count >= MaxCustomIntegrations)
+                {
+                    skippedKeys.Add(skippedKey);
                     continue;
+                }
+
+                if (array[i] is not JsonObject obj)
+                {
+                    skippedKeys.Add(skippedKey);
+                    continue;
+                }
 
                 string name = GetOptionalString(obj, nameof(CustomIntegration.Name)) ?? "";
                 string? location = GetOptionalString(obj, nameof(CustomIntegration.Location));
                 string launchArgs = GetOptionalString(obj, nameof(CustomIntegration.LaunchArgs)) ?? "";
 
                 // an integration without a program to launch is useless,
-                // and oversized strings are not something a settings UI
-                // produced
+                // oversized strings are not something a settings UI
+                // produced, and the location must be an absolute local
+                // .exe path: anything else (relative paths resolved
+                // against whatever folder Tide happens to run from,
+                // UNC/device paths, scripts and shortcuts the shell
+                // would interpret) would turn a settings import into
+                // code execution on the next Roblox launch
                 if (String.IsNullOrWhiteSpace(location)
                     || name.Length > MaxTitleLength
                     || location.Length > MaxStringLength
-                    || launchArgs.Length > MaxStringLength)
+                    || launchArgs.Length > MaxStringLength
+                    || !IsValidCustomIntegrationLocation(location))
                 {
+                    skippedKeys.Add(skippedKey);
                     continue;
                 }
 
@@ -833,6 +870,64 @@ namespace Seastrap.Utility
             }
 
             converted = integrations;
+            return true;
+        }
+
+        /// <summary>
+        /// Whether a custom integration location may be launched: an
+        /// absolute local Windows path to an .exe file, e.g.
+        /// C:\Tools\overlay.exe. Relative and drive-relative paths,
+        /// root-relative paths, UNC paths (\\server\share\...),
+        /// device paths (\\?\..., \\.\...) and anything that is not
+        /// an .exe are all refused. Used on settings import and
+        /// again at the launch site in Bootstrapper, so no path into
+        /// the settings (import, hand edit, older Tide) can launch
+        /// anything this check rejects.
+        /// </summary>
+        internal static bool IsValidCustomIntegrationLocation(string? location)
+        {
+            if (String.IsNullOrWhiteSpace(location) || location.Length > MaxStringLength)
+                return false;
+
+            // no surrounding whitespace, quotes or control characters:
+            // the location is handed to Process.Start as a single
+            // file name and must mean exactly what it says
+            if (location.Trim() != location
+                || location.Any(c => c == '"' || Char.IsControl(c)))
+                return false;
+
+            // absolute local path means a drive letter, a colon and a
+            // separator (C:\ or C:/). This alone excludes relative
+            // paths, drive-relative paths (C:overlay.exe),
+            // root-relative paths (\overlay.exe), UNC paths and
+            // device paths, which all start differently
+            if (location.Length < 4
+                || !(location[0] is >= 'a' and <= 'z' or >= 'A' and <= 'Z')
+                || location[1] != ':'
+                || (location[2] != Path.DirectorySeparatorChar && location[2] != Path.AltDirectorySeparatorChar))
+                return false;
+
+            // a second colon can only be an alternate data stream
+            // (overlay.exe:hidden) or similar trickery
+            if (location.IndexOf(':', 2) >= 0)
+                return false;
+
+            if (!Path.IsPathFullyQualified(location))
+                return false;
+
+            // .exe only, with a real file name in front of it; a
+            // trailing dot or space would be stripped by Windows and
+            // could turn "overlay.exe." into a different file than
+            // the extension check saw
+            if (location.EndsWith('.') || location.EndsWith(' '))
+                return false;
+
+            if (!String.Equals(Path.GetExtension(location), ".exe", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (String.IsNullOrEmpty(Path.GetFileNameWithoutExtension(location)))
+                return false;
+
             return true;
         }
 

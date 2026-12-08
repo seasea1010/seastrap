@@ -528,7 +528,10 @@ namespace Seastrap.Utility
             {
                 if (Directory.Exists(Paths.Logs))
                 {
-                    var pastLogs = new DirectoryInfo(Paths.Logs).GetFiles()
+                    // only Tide's own logs, same pattern Logger cleanup
+                    // uses: anything else in the Logs folder must not
+                    // be uploaded just because it sits next to them
+                    var pastLogs = new DirectoryInfo(Paths.Logs).GetFiles($"{App.ProjectName}_*.log")
                         .Where(x => !String.Equals(x.FullName, App.Logger.FileLocation, StringComparison.OrdinalIgnoreCase))
                         .OrderByDescending(x => x.LastWriteTimeUtc)
                         .ToList();
@@ -659,7 +662,7 @@ namespace Seastrap.Utility
 
         #endregion
 
-        #region Redaction (diagnostics gist only)
+        #region Redaction (diagnostics gist / exception dialog)
 
         private static readonly TimeSpan RedactTimeout = TimeSpan.FromSeconds(2);
 
@@ -675,13 +678,39 @@ namespace Seastrap.Utility
             @"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b",
             RegexOptions.Compiled, RedactTimeout);
 
+        // CookieVault blobs (Accounts.json / Settings.json values):
+        // machine-bound, but still credential material that must not
+        // travel in a log, gist or issue. The scheme prefix is kept
+        // because which scheme was in use is useful diagnostics.
+        private static readonly Regex VaultBlobPattern = new(
+            @"(?<prefix>\b(?:TPM1|DPAPI1):)[A-Za-z0-9+/=_\-]{4,}",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled, RedactTimeout);
+
+        // a secret gist's id is the only thing protecting it, so any
+        // URL carrying one (page, raw or API form, with or without
+        // the user-name segment) loses the id
+        private static readonly Regex GistUrlPattern = new(
+            @"(?<prefix>\b(?:https?://)?(?:gist\.github\.com/(?:[A-Za-z0-9_.\-]{1,64}/)?|gist\.githubusercontent\.com/(?:[A-Za-z0-9_.\-]{1,64}/)?|api\.github\.com/gists/))[A-Za-z0-9]{5,}",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled, RedactTimeout);
+
+        // the roblox-player launch URI ticket form
+        // (roblox-player:1+launchmode:play+gameinfo:<ticket>+...):
+        // '+' separates the URI fields, so the ticket stops there
+        private static readonly Regex GameInfoTicketPattern = new(
+            @"(?<prefix>\bgameinfo:)[^\s+&;,""'<>\]\)}]+",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled, RedactTimeout);
+
         // a key/name containing one of the secret-ish words; the
-        // bounded runs keep matching linear on pathological input
+        // bounded runs keep matching linear on pathological input.
+        // key/code/gameinfo/launchdata are deliberately broad
+        // (apiKey, accessCode/linkCode/shareCode, launchData all
+        // match): over-redacting an errorCode is acceptable,
+        // leaking a private-server code is not
         private const string SecretKeyFragment =
-            @"[A-Za-z0-9_.\-]{0,64}?(?:password|passwd|token|cookie|secret|ticket|auth)[A-Za-z0-9_.\-]{0,64}";
+            @"[A-Za-z0-9_.\-]{0,64}?(?:password|passwd|token|cookie|secret|ticket|auth|key|code|gameinfo|launchdata)[A-Za-z0-9_.\-]{0,64}";
 
         private static readonly Regex QueryParamPattern = new(
-            @"(?<prefix>[?&][A-Za-z0-9_.\-]{0,64}?(?:password|passwd|token|cookie|secret|ticket|auth|key|sig|signature)[A-Za-z0-9_.\-]{0,64}=)(?<value>(?!\[redacted\])[^&\s""'#]+)",
+            @"(?<prefix>[?&][A-Za-z0-9_.\-]{0,64}?(?:password|passwd|token|cookie|secret|ticket|auth|key|sig|signature|accesscode|linkcode|sharecode|gameinfo|launchdata|code)[A-Za-z0-9_.\-]{0,64}=)(?<value>(?!\[redacted\])[^&\s""'#]+)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled, RedactTimeout);
 
         private static readonly Regex QuotedAssignmentPattern = new(
@@ -697,14 +726,19 @@ namespace Seastrap.Utility
             RegexOptions.IgnoreCase | RegexOptions.Compiled, RedactTimeout);
 
         /// <summary>
-        /// Extra secret scrubbing for content that leaves the machine
-        /// in a diagnostics gist. The zip export keeps raw logs (the
-        /// user hands that file over deliberately); a gist link can be
-        /// forwarded by anyone, so known secret shapes are removed
-        /// here even though Tide never logs credentials on purpose.
+        /// Extra secret scrubbing for content that leaves the machine:
+        /// a diagnostics gist, or the log text the exception dialog
+        /// puts into a GitHub issue URL / the clipboard. The zip
+        /// export keeps raw logs (the user hands that file over
+        /// deliberately); a gist or issue link can be forwarded by
+        /// anyone, so known secret shapes are removed here even
+        /// though Tide never logs credentials on purpose.
         /// Over-redaction is acceptable; under-redaction is not.
+        /// Throws <see cref="GistSyncException"/> when scrubbing
+        /// times out: callers must then share nothing rather than
+        /// fall back to the raw text.
         /// </summary>
-        private static string Redact(string text)
+        internal static string Redact(string text)
         {
             if (String.IsNullOrEmpty(text))
                 return text;
@@ -730,6 +764,14 @@ namespace Seastrap.Utility
                 // Bearer <token>" loses the token, not just "Bearer"
                 result = BearerPattern.Replace(result, "Bearer [redacted]");
                 result = GithubTokenPattern.Replace(result, "[redacted]");
+                // standalone secret shapes the assignment patterns
+                // cannot see (no secret-ish key in front of them);
+                // gameinfo first so the launch URI keeps its other
+                // fields instead of the assignment value swallowing
+                // everything up to the next whitespace
+                result = VaultBlobPattern.Replace(result, "${prefix}[redacted]");
+                result = GistUrlPattern.Replace(result, "${prefix}[redacted]");
+                result = GameInfoTicketPattern.Replace(result, "${prefix}[redacted]");
                 // before the assignment patterns, so a query value
                 // stops at '&' instead of swallowing the rest of the URL
                 result = QueryParamPattern.Replace(result, "${prefix}[redacted]");

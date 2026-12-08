@@ -295,7 +295,11 @@
         {
             try
             {
-                using var process = Process.Start(new ProcessStartInfo("ipconfig.exe", "/flushdns")
+                // absolute System32 path: a bare "ipconfig.exe" would
+                // be resolved through the working directory/PATH, and
+                // this runs in the elevated setup process too
+                using var process = Process.Start(new ProcessStartInfo(
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "ipconfig.exe"), "/flushdns")
                 {
                     CreateNoWindow = true,
                     UseShellExecute = false
@@ -324,13 +328,24 @@
 
         public static string ResultFilePath => Path.Combine(Path.GetTempPath(), "tide-classic-setup.txt");
 
+        // First line of every result file this build writes. The
+        // elevated writer and the non-elevated reader are the same
+        // executable (the setup run is Tide.exe -classic-setup), so
+        // requiring the marker keeps the two sides in step while
+        // making a planted or stale-format file recognisable as
+        // "not a result" instead of a fake success.
+        private const string ResultMagic = "tide-classic-setup-result-v2";
+
+        private const long MaxResultFileBytes = 64 * 1024;
+
         /// <summary>Deletes a result file left by an earlier run so the
-        /// caller never reads a stale success.</summary>
+        /// caller never reads a stale success. Deleting a planted
+        /// symlink removes the link itself, never its target.</summary>
         public static void DeleteStaleResult()
         {
             try
             {
-                if (File.Exists(ResultFilePath))
+                if (File.Exists(ResultFilePath) || new FileInfo(ResultFilePath).LinkTarget is not null)
                     File.Delete(ResultFilePath);
             }
             catch (Exception ex)
@@ -341,18 +356,83 @@
         }
 
         /// <summary>
+        /// Whether the result path currently names something other
+        /// than a plain regular file: a symlink/junction (reparse
+        /// point, including a dangling one File.Exists reports as
+        /// missing) or a directory. Neither side of the result
+        /// protocol may follow such an entry: the writer runs
+        /// elevated, so following a planted link would overwrite
+        /// whatever it points at with administrator rights, and the
+        /// reader would report a planted file as the setup outcome.
+        /// </summary>
+        private static bool IsReparsePointOrDirectory(string path)
+        {
+            try
+            {
+                if (new FileInfo(path).LinkTarget is not null)
+                    return true;
+
+                if (Directory.Exists(path))
+                    return true;
+
+                return File.Exists(path)
+                    && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+            }
+            catch (Exception ex)
+            {
+                // cannot tell what this entry is: refuse to treat it
+                // as a plain result file
+                App.Logger.WriteLine(LOG_IDENT, "Could not inspect the setup result file");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return true;
+            }
+        }
+
+        /// <summary>
         /// The failure lines of the last setup run ("hosts=FAIL ...",
         /// "urlacl=FAIL ..."), or an empty list when it succeeded or no
-        /// result file was written.
+        /// result file was written. A result path that is a reparse
+        /// point/directory, oversized, or missing the marker line
+        /// the elevated writer always writes is reported as a
+        /// failure instead of being trusted.
         /// </summary>
         public static List<string> ReadFailures()
         {
             try
             {
+                if (IsReparsePointOrDirectory(ResultFilePath))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing to read the setup result: the result path is not a regular file");
+                    return new List<string> { "result=FAIL the setup result file is not a regular file" };
+                }
+
                 if (!File.Exists(ResultFilePath))
                     return new List<string>();
 
-                return File.ReadAllLines(ResultFilePath)
+                var lines = new List<string>();
+
+                using (var stream = new FileStream(ResultFilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    if (stream.Length > MaxResultFileBytes)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Refusing to read the setup result: the result file is too large");
+                        return new List<string> { "result=FAIL the setup result file is too large" };
+                    }
+
+                    using var reader = new StreamReader(stream, new UTF8Encoding(false));
+
+                    while (reader.ReadLine() is string line)
+                        lines.Add(line);
+                }
+
+                if (lines.Count == 0 || lines[0] != ResultMagic)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing to trust the setup result: the marker line is missing");
+                    return new List<string> { "result=FAIL the setup result file was not written by the setup run" };
+                }
+
+                return lines
+                    .Skip(1)
                     .Where(line => line.Contains("=FAIL", StringComparison.Ordinal))
                     .ToList();
             }
@@ -361,6 +441,52 @@
                 App.Logger.WriteLine(LOG_IDENT, "Could not read the setup result file");
                 App.Logger.WriteException(LOG_IDENT, ex);
                 return new List<string>();
+            }
+        }
+
+        /// <summary>
+        /// Writes the result file from the elevated setup process.
+        /// The file is created with FileMode.CreateNew and an
+        /// existing reparse point is refused outright, so a symlink
+        /// or hardlink planted at the predictable temp path is never
+        /// followed or overwritten with administrator rights: a
+        /// stale regular file (or a hardlink name, whose removal
+        /// leaves the linked file untouched) is deleted first and
+        /// the result is then created as a brand-new file, and if
+        /// anything reappears at the path in between, CreateNew
+        /// fails instead of writing through it.
+        /// </summary>
+        private static void WriteResultFile(List<string> lines)
+        {
+            try
+            {
+                if (IsReparsePointOrDirectory(ResultFilePath))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing to write the setup result: the result path is not a regular file");
+                    return;
+                }
+
+                if (File.Exists(ResultFilePath))
+                    File.Delete(ResultFilePath);
+
+                using var stream = new FileStream(ResultFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+
+                if ((File.GetAttributes(ResultFilePath) & FileAttributes.ReparsePoint) != 0)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing to write the setup result: the created file is a reparse point");
+                    return;
+                }
+
+                using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+                writer.WriteLine(ResultMagic);
+
+                foreach (string line in lines)
+                    writer.WriteLine(line);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not write the setup result file");
+                App.Logger.WriteException(LOG_IDENT, ex);
             }
         }
 
@@ -394,15 +520,7 @@
                 }
             }
 
-            try
-            {
-                File.WriteAllLines(ResultFilePath, lines);
-            }
-            catch (Exception ex)
-            {
-                App.Logger.WriteLine(LOG_IDENT, "Could not write the setup result file");
-                App.Logger.WriteException(LOG_IDENT, ex);
-            }
+            WriteResultFile(lines);
         }
 
         private static string EnsureUrlAcl()
@@ -437,7 +555,11 @@
 
         private static (int ExitCode, string Output) RunNetsh(string arguments)
         {
-            var startInfo = new ProcessStartInfo("netsh.exe", arguments)
+            // absolute System32 path: a bare "netsh.exe" would be
+            // resolved through the working directory/PATH, and this
+            // process runs elevated
+            var startInfo = new ProcessStartInfo(
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "netsh.exe"), arguments)
             {
                 CreateNoWindow = true,
                 UseShellExecute = false,

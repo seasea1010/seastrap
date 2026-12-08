@@ -80,6 +80,12 @@ namespace Seastrap.Models.Persistable
         /// IpGeolocation.
         /// </summary>
         public string IpGeolocationApiKey { get; set; } = "";
+        /// <summary>
+        /// Optional VirusTotal API key, CookieVault-protected, never
+        /// plaintext. Only used for hash lookups (never uploads) by
+        /// VirusTotalService during build integrity checks.
+        /// </summary>
+        public string VirusTotalApiKey { get; set; } = "";
         public ObservableCollection<CustomIntegration> CustomIntegrations { get; set; } = new();
 
         // notification configuration (all opt-in; polling only runs
@@ -96,6 +102,13 @@ namespace Seastrap.Models.Persistable
         public bool RobloxVolumeControlEnabled { get; set; } = false;
         public double RobloxVolumePercent { get; set; } = 100;
         public bool RobloxVolumeMuted { get; set; } = false;
+
+        // integrity / behaviour watch (see Utility/ProcessWatch.cs
+        // and Utility/RestrictedLaunch.cs). The post-launch watch
+        // is alert-only and on by default; restricted launch is
+        // experimental and strictly opt-in.
+        public bool PostLaunchWatchEnabled { get; set; } = true;
+        public bool RestrictedLaunchEnabled { get; set; } = false;
 
         // mod preset configuration
         public bool UseDisableAppPatch { get; set; } = false;
@@ -131,6 +144,7 @@ namespace Seastrap.Models.Persistable
             AutoUpdatePassword ??= "";
             GithubApiToken ??= "";
             IpGeolocationApiKey ??= "";
+            VirusTotalApiKey ??= "";
             AppFontFamilyName ??= "";
             SelectedInstanceId = (SelectedInstanceId ?? "").Trim();
 
@@ -152,8 +166,23 @@ namespace Seastrap.Models.Persistable
                 Locale = "nil";
 
             // SelectedCustomTheme is legitimately null (no theme picked),
-            // but an empty name can only be corruption
-            if (SelectedCustomTheme == "")
+            // but an empty name can only be corruption. The name also
+            // becomes a folder under Paths.CustomThemes (and is joined
+            // into delete/rename/export paths), so like
+            // SelectedInstanceId above it must be a plain name: any
+            // separator, traversal segment or other character a plain
+            // folder name cannot contain clears it instead of letting
+            // a hand-edited Settings.json point theme operations
+            // outside the custom themes folder. A well-formed name
+            // whose theme is merely missing right now is kept.
+            if (SelectedCustomTheme is not null
+                && (String.IsNullOrWhiteSpace(SelectedCustomTheme)
+                    || SelectedCustomTheme.Length > 255
+                    || SelectedCustomTheme is "." or ".."
+                    || SelectedCustomTheme.EndsWith('.')
+                    || SelectedCustomTheme.EndsWith(' ')
+                    || SelectedCustomTheme.IndexOfAny(new[] { '/', '\\' }) >= 0
+                    || SelectedCustomTheme.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
                 SelectedCustomTheme = null;
 
             FriendNotificationPollIntervalMinutes = Math.Clamp(FriendNotificationPollIntervalMinutes, 2, 15);

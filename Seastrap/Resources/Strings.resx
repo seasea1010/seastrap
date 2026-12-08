@@ -4424,4 +4424,338 @@ Each download is verified before anything is switched, including checking that t
   <data name="Menu.Manager.Downgrader.ArchiveApplied" xml:space="preserve">
     <value>Installed {0} from {1} and pinned it.</value>
   </data>
+  <data name="Integrity.Layer.Authenticode" xml:space="preserve">
+    <value>Digital signature (Authenticode)</value>
+  </data>
+  <data name="Integrity.Layer.PeAnomaly" xml:space="preserve">
+    <value>Suspicious file check</value>
+  </data>
+  <data name="Integrity.Layer.HashPin" xml:space="preserve">
+    <value>Hash pinning</value>
+  </data>
+  <data name="Integrity.Layer.Defender" xml:space="preserve">
+    <value>Windows Defender scan</value>
+  </data>
+  <data name="Integrity.Layer.VirusTotal" xml:space="preserve">
+    <value>VirusTotal lookup</value>
+  </data>
+  <data name="Integrity.Verdict.Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="Integrity.Verdict.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Integrity.Verdict.Skipped" xml:space="preserve">
+    <value>Skipped</value>
+  </data>
+  <data name="Integrity.Progress.Authenticode" xml:space="preserve">
+    <value>Checking digital signatures...</value>
+  </data>
+  <data name="Integrity.Progress.PeAnomaly" xml:space="preserve">
+    <value>Checking for suspicious files...</value>
+  </data>
+  <data name="Integrity.Progress.HashPin" xml:space="preserve">
+    <value>Checking hashes...</value>
+  </data>
+  <data name="Integrity.Progress.Defender" xml:space="preserve">
+    <value>Scanning with Windows Defender...</value>
+  </data>
+  <data name="Integrity.Progress.VirusTotal" xml:space="preserve">
+    <value>Checking with VirusTotal...</value>
+  </data>
+  <data name="Integrity.Reason.UnsignedBinary" xml:space="preserve">
+    <value>No digital signature</value>
+  </data>
+  <data name="Integrity.Reason.WrongPublisher" xml:space="preserve">
+    <value>Signed by an unexpected publisher</value>
+  </data>
+  <data name="Integrity.Reason.SelfSignedPublisher" xml:space="preserve">
+    <value>Self-signed certificate (not publicly trusted)</value>
+  </data>
+  <data name="Integrity.Reason.UntrustedChain" xml:space="preserve">
+    <value>Certificate chain is not trusted</value>
+  </data>
+  <data name="Integrity.Reason.RevokedCertificate" xml:space="preserve">
+    <value>Certificate has been revoked</value>
+  </data>
+  <data name="Integrity.Reason.ExpiredCertificate" xml:space="preserve">
+    <value>Certificate has expired</value>
+  </data>
+  <data name="Integrity.Reason.SignatureHashMismatch" xml:space="preserve">
+    <value>File contents do not match the signature</value>
+  </data>
+  <data name="Integrity.Reason.UnknownPublisher" xml:space="preserve">
+    <value>Publisher could not be identified</value>
+  </data>
+  <data name="Integrity.Reason.ScriptFilePresent" xml:space="preserve">
+    <value>Script file in the client folder</value>
+  </data>
+  <data name="Integrity.Reason.DoubleExtension" xml:space="preserve">
+    <value>Double file extension (disguised file name)</value>
+  </data>
+  <data name="Integrity.Reason.DisguisedExecutable" xml:space="preserve">
+    <value>Executable disguised as another file type</value>
+  </data>
+  <data name="Integrity.Reason.ExecutableInContentFolder" xml:space="preserve">
+    <value>Executable inside the content folder</value>
+  </data>
+  <data name="Integrity.Reason.SuspiciousImports" xml:space="preserve">
+    <value>Imports suspicious Windows APIs</value>
+  </data>
+  <data name="Integrity.Reason.HashPinMismatch" xml:space="preserve">
+    <value>Hash differs from the previously verified build</value>
+  </data>
+  <data name="Integrity.Reason.DefenderInfected" xml:space="preserve">
+    <value>Windows Defender detected malware</value>
+  </data>
+  <data name="Integrity.Reason.VirusTotalMalicious" xml:space="preserve">
+    <value>VirusTotal reports this file as malicious</value>
+  </data>
+  <data name="Integrity.Reason.PeOverlayData" xml:space="preserve">
+    <value>Extra data appended to the executable</value>
+  </data>
+  <data name="Integrity.Reason.EntryPointAnomaly" xml:space="preserve">
+    <value>Unusual program entry point</value>
+  </data>
+  <data name="Integrity.Reason.WritableExecutableSection" xml:space="preserve">
+    <value>Executable code section is writable</value>
+  </data>
+  <data name="Integrity.Reason.AbnormalSections" xml:space="preserve">
+    <value>Abnormal executable section layout</value>
+  </data>
+  <data name="Integrity.Reason.PeTimestampAnomaly" xml:space="preserve">
+    <value>Suspicious build timestamp</value>
+  </data>
+  <data name="Integrity.Reason.ChecksumMismatch" xml:space="preserve">
+    <value>Executable checksum does not match</value>
+  </data>
+  <data name="Integrity.Reason.TlsCallbacksPresent" xml:space="preserve">
+    <value>TLS callbacks present (code runs before the entry point)</value>
+  </data>
+  <data name="Integrity.Reason.PackedLookingCode" xml:space="preserve">
+    <value>Code looks packed or obfuscated</value>
+  </data>
+  <data name="Integrity.Reason.CredentialAccessImports" xml:space="preserve">
+    <value>Imports credential-access APIs</value>
+  </data>
+  <data name="Integrity.Reason.KeyloggingImports" xml:space="preserve">
+    <value>Imports keylogging-style APIs</value>
+  </data>
+  <data name="Integrity.Reason.ExfiltrationEndpoint" xml:space="preserve">
+    <value>Contains a data-exfiltration endpoint</value>
+  </data>
+  <data name="Integrity.Reason.StealerIndicator" xml:space="preserve">
+    <value>Indicators of a cookie/account stealer</value>
+  </data>
+  <data name="Integrity.Reason.DllSideloadingRisk" xml:space="preserve">
+    <value>DLL sideloading risk next to the player</value>
+  </data>
+  <data name="Integrity.Reason.AlternateDataStream" xml:space="preserve">
+    <value>Alternate data stream attached to the file</value>
+  </data>
+  <data name="Integrity.Reason.HiddenExecutable" xml:space="preserve">
+    <value>Hidden executable file</value>
+  </data>
+  <data name="Integrity.Reason.FilenameTrick" xml:space="preserve">
+    <value>Tricky file name (look-alike characters or similar)</value>
+  </data>
+  <data name="Integrity.Reason.SizeAnomaly" xml:space="preserve">
+    <value>Unusual file size</value>
+  </data>
+  <data name="Integrity.Reason.CertThumbprintChanged" xml:space="preserve">
+    <value>Signing certificate changed from the verified build</value>
+  </data>
+  <data name="Integrity.Reason.KnownBadHash" xml:space="preserve">
+    <value>Hash matches a known-bad file</value>
+  </data>
+  <data name="Integrity.Reason.MalformedPe" xml:space="preserve">
+    <value>Malformed executable file</value>
+  </data>
+  <data name="Integrity.Reason.ReputationMalicious" xml:space="preserve">
+    <value>Reputation service reports this file as malicious</value>
+  </data>
+  <data name="Integrity.Reason.LocalRuleMatch" xml:space="preserve">
+    <value>Matches a local detection rule</value>
+  </data>
+  <data name="Integrity.Reason.EmbeddedPeResource" xml:space="preserve">
+    <value>Another executable is embedded as a resource</value>
+  </data>
+  <data name="Integrity.Reason.VersionInfoSpoofing" xml:space="preserve">
+    <value>Version information looks spoofed</value>
+  </data>
+  <data name="Integrity.Reason.ManagedAssemblyPresent" xml:space="preserve">
+    <value>Unexpected .NET assembly in the client folder</value>
+  </data>
+  <data name="Integrity.Reason.ClamAvInfected" xml:space="preserve">
+    <value>ClamAV detected malware</value>
+  </data>
+  <data name="Integrity.Reason.ExtraReputationMalicious" xml:space="preserve">
+    <value>Additional reputation check reports this file as malicious</value>
+  </data>
+  <data name="Integrity.Reason.SelfIntegrityMismatch" xml:space="preserve">
+    <value>Tide's own files do not match their expected state</value>
+  </data>
+  <data name="Integrity.Reason.ResourceAnomaly" xml:space="preserve">
+    <value>Abnormal resources inside the executable</value>
+  </data>
+  <data name="Integrity.Reason.FuzzyHashNearMatch" xml:space="preserve">
+    <value>Nearly identical to a known-bad file (fuzzy hash)</value>
+  </data>
+  <data name="Integrity.Reason.ImphashChanged" xml:space="preserve">
+    <value>Imported functions changed from the verified build</value>
+  </data>
+  <data name="Integrity.Reason.MitigationFlagsMissing" xml:space="preserve">
+    <value>Exploit-mitigation flags are missing</value>
+  </data>
+  <data name="Integrity.Reason.CompileTimestampAnomaly" xml:space="preserve">
+    <value>Suspicious compile timestamp</value>
+  </data>
+  <data name="Integrity.Reason.DebugInfoAnomaly" xml:space="preserve">
+    <value>Abnormal debug information</value>
+  </data>
+  <data name="Integrity.Reason.DelayLoadAnomaly" xml:space="preserve">
+    <value>Abnormal delay-loaded DLLs</value>
+  </data>
+  <data name="Integrity.Reason.RevocationUnknown" xml:space="preserve">
+    <value>Certificate revocation status could not be confirmed</value>
+  </data>
+  <data name="Integrity.Reason.CountersignatureAnomaly" xml:space="preserve">
+    <value>Abnormal timestamp countersignature</value>
+  </data>
+  <data name="Integrity.Reason.MarkOfTheWeb" xml:space="preserve">
+    <value>File carries a Mark of the Web (downloaded from the internet)</value>
+  </data>
+  <data name="Integrity.Reason.UnexpectedFile" xml:space="preserve">
+    <value>Unexpected file in the client folder</value>
+  </data>
+  <data name="Integrity.Reason.MissingExpectedFile" xml:space="preserve">
+    <value>An expected file is missing</value>
+  </data>
+  <data name="Integrity.Reason.StealerDomainEmbedded" xml:space="preserve">
+    <value>Contains a domain associated with stealers</value>
+  </data>
+  <data name="Integrity.Summary.Title" xml:space="preserve">
+    <value>Integrity check result</value>
+  </data>
+  <data name="Integrity.Summary.PassedHeader" xml:space="preserve">
+    <value>Integrity check for {0}: passed ({1})</value>
+  </data>
+  <data name="Integrity.Summary.FailedHeader" xml:space="preserve">
+    <value>Integrity check for {0}: FAILED ({1})</value>
+  </data>
+  <data name="Integrity.Summary.LayerLine" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Integrity.Summary.LayerLineDetail" xml:space="preserve">
+    <value>{0}: {1} ({2})</value>
+  </data>
+  <data name="Integrity.Summary.FindingLine" xml:space="preserve">
+    <value>- {0} - {1}</value>
+  </data>
+  <data name="Integrity.Summary.FindingLineDetail" xml:space="preserve">
+    <value>- {0} - {1} ({2})</value>
+  </data>
+  <data name="Integrity.Summary.MoreFindings" xml:space="preserve">
+    <value>...and {0} more finding(s)</value>
+  </data>
+  <data name="Integrity.Summary.QuarantinePath" xml:space="preserve">
+    <value>Quarantined to: {0}</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Title" xml:space="preserve">
+    <value>VirusTotal API key (optional)</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Description" xml:space="preserve">
+    <value>Optional. When set, file hashes (never the files themselves) are looked up on VirusTotal during integrity checks. A file VirusTotal has never seen is unknown, not safe.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Placeholder" xml:space="preserve">
+    <value>VirusTotal API key</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Clear" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.StateSet" xml:space="preserve">
+    <value>API key is set</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.StateNotSet" xml:space="preserve">
+    <value>No API key set</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Saved" xml:space="preserve">
+    <value>VirusTotal API key saved.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Cleared" xml:space="preserve">
+    <value>VirusTotal API key removed.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.SaveFailed" xml:space="preserve">
+    <value>The VirusTotal API key could not be saved. Check the key and try again.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.LowestTrustConfirm" xml:space="preserve">
+    <value>The remaining source for {0} is the CedarCoder index on Google Drive. This is the lowest-trust source: it publishes no hashes, so nothing ties the download to Roblox except the checks Tide runs itself.
+
+Tide will still run the full integrity checks (digital signatures, suspicious-file checks, hash pinning, Defender scan, and VirusTotal if a key is set) and will refuse and quarantine the build if anything fails. Continue with this source?</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ReverificationWarning" xml:space="preserve">
+    <value>Warning: the installed build {0} no longer matches what was verified. Files may have been changed, added, or swapped after installation. Do not sign in with your main account until you have checked this.
+
+{1}</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SelfIntegrityWarning" xml:space="preserve">
+    <value>Warning: Tide's own files do not match their expected state. Tide itself may have been modified. Reinstall Tide from a trusted copy before trusting its checks.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.StealerWarning" xml:space="preserve">
+    <value>Old or archive-sourced builds carry a cookie-theft risk if they have been tampered with: a modified client can steal the sign-in cookie and take over the account. The checks above reduce that risk but cannot prove a build is clean. Test first with an alt account, not your main account.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Copy" xml:space="preserve">
+    <value>Copy report</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Save" xml:space="preserve">
+    <value>Save report (.txt)</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Copied" xml:space="preserve">
+    <value>Integrity report copied to the clipboard.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Saved" xml:space="preserve">
+    <value>Integrity report saved to {0}.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.SaveFailed" xml:space="preserve">
+    <value>The integrity report could not be exported.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.DialogFilter" xml:space="preserve">
+    <value>Text file (*.txt)|*.txt</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Recheck" xml:space="preserve">
+    <value>Re-check installed build</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Rechecking" xml:space="preserve">
+    <value>Re-checking the installed build...</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.RecheckNoBuild" xml:space="preserve">
+    <value>There is no installed build to re-check yet.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.RecheckFailed" xml:space="preserve">
+    <value>The re-check could not be completed.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PostLaunchWatch.Title" xml:space="preserve">
+    <value>Watch the player after launch</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PostLaunchWatch.Description" xml:space="preserve">
+    <value>After Roblox starts, watch the player process for suspicious behavior (recommended for pinned or archive-sourced builds).</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.RestrictedLaunch.Title" xml:space="preserve">
+    <value>Restricted launch (experimental)</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.RestrictedLaunch.Description" xml:space="preserve">
+    <value>Experimental. Puts the player process in a restricted job object after launch. This can break some client features; leave it off unless you know you need it.</value>
+  </data>
+  <data name="Integrity.Reason.LayerCheckFailed" xml:space="preserve">
+    <value>This check could not be completed</value>
+  </data>
+  <data name="Integrity.Reason.HeuristicCheckFailed" xml:space="preserve">
+    <value>The suspicious-file check could not be completed</value>
+  </data>
+  <data name="Integrity.Reason.PublisherCheckFailed" xml:space="preserve">
+    <value>Publisher signature check failed</value>
+  </data>
 </root>

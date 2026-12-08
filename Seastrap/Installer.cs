@@ -117,29 +117,102 @@ namespace Seastrap
 
         private bool ValidateLocation()
         {
+            // Only an absolute, canonical path may be installed to:
+            // a relative path would resolve against whatever the
+            // current directory happens to be at launch time.
+            if (String.IsNullOrWhiteSpace(InstallLocation)
+                || !Path.IsPathFullyQualified(InstallLocation))
+                return false;
+
+            string location;
+
+            try
+            {
+                location = Path.GetFullPath(InstallLocation);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+
+            // unc path, just to be safe (GetFullPath keeps the \\ prefix)
+            if (location.StartsWith("\\\\", StringComparison.Ordinal))
+                return false;
+
             // prevent from installing to the root of a drive
-            if (InstallLocation.Length <= 3)
+            string? root = Path.GetPathRoot(location);
+
+            if (String.IsNullOrEmpty(root)
+                || String.Equals(location.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                                 root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                                 StringComparison.OrdinalIgnoreCase)
+                || location.Length <= 3)
                 return false;
 
-            // unc path, just to be safe
-            if (InstallLocation.StartsWith("\\\\"))
+            string[] segments = location.Split(
+                new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                StringSplitOptions.RemoveEmptyEntries);
+
+            // prevent from installing into the program files folder
+            // (case-insensitive, whole segment: "program files" as a
+            // substring both missed case variants and caught folders
+            // that merely contain the words)
+            if (segments.Any(x => String.Equals(x, "Program Files", StringComparison.OrdinalIgnoreCase)
+                               || String.Equals(x, "Program Files (x86)", StringComparison.OrdinalIgnoreCase)))
                 return false;
 
-            if (InstallLocation.StartsWith(Path.GetTempPath(), StringComparison.InvariantCultureIgnoreCase)
-                || InstallLocation.Contains("\\Temp\\", StringComparison.InvariantCultureIgnoreCase))
+            // prevent from installing somewhere every local user can
+            // write to (e.g. C:\\Users\\Public): another account could
+            // then replace the executable that protocol handlers and
+            // shortcuts point at
+            string? publicFolder = Environment.GetEnvironmentVariable("PUBLIC");
+
+            if (!String.IsNullOrEmpty(publicFolder))
+            {
+                string publicFull = Path.GetFullPath(publicFolder)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+                if (String.Equals(location.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), publicFull, StringComparison.OrdinalIgnoreCase)
+                    || location.StartsWith(publicFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+
+            for (int i = 0; i + 1 < segments.Length; i++)
+            {
+                if (String.Equals(segments[i], "Users", StringComparison.OrdinalIgnoreCase)
+                    && String.Equals(segments[i + 1], "Public", StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+
+            if (location.StartsWith(Path.GetTempPath(), StringComparison.InvariantCultureIgnoreCase)
+                || location.Contains("\\Temp\\", StringComparison.InvariantCultureIgnoreCase))
                 return false;
 
             // prevent from installing to a onedrive folder
-            if (InstallLocation.Contains("OneDrive", StringComparison.InvariantCultureIgnoreCase))
+            if (location.Contains("OneDrive", StringComparison.InvariantCultureIgnoreCase))
                 return false;
 
             // prevent from installing to an essential user profile folder (e.g. Documents, Downloads, Contacts idk)
-            if (String.Compare(Directory.GetParent(InstallLocation)?.FullName, Paths.UserProfile, StringComparison.InvariantCultureIgnoreCase) == 0)
+            if (String.Compare(Directory.GetParent(location)?.FullName, Paths.UserProfile, StringComparison.InvariantCultureIgnoreCase) == 0)
                 return false;
 
-            // prevent from installing into the program files folder
-            if (InstallLocation.Contains("Program Files"))
+            // a reparse point (junction/symlink) at the install path
+            // would silently redirect the install - and later the
+            // uninstaller's recursive deletes - somewhere else entirely
+            try
+            {
+                if ((Directory.Exists(location) || File.Exists(location))
+                    && (File.GetAttributes(location) & FileAttributes.ReparsePoint) != 0)
+                    return false;
+            }
+            catch (Exception)
+            {
                 return false;
+            }
+
+            // downstream code (registry values, shortcuts, containment
+            // checks) should only ever see the canonical form
+            InstallLocation = location.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
             return true;
         }
@@ -332,10 +405,27 @@ namespace Seastrap
             {
                 cleanupSequence.AddRange(new List<Action>
                 {
-                    () => Directory.Delete(Paths.Modifications, true),
-                    () => Directory.Delete(Paths.Logs, true),
+                    () => DeleteContainedDirectory(Paths.Modifications),
+                    () => DeleteContainedDirectory(Paths.Logs),
 
-                    () => File.Delete(App.Settings.FileLocation)
+                    // instance data (per-instance mods/FastFlags) and the
+                    // other data directories under the install folder
+                    () => DeleteContainedDirectory(Paths.Instances),
+                    () => DeleteContainedDirectory(Paths.CustomThemes),
+                    () => DeleteContainedDirectory(Paths.Fonts),
+                    () => DeleteContainedDirectory(Paths.Classic),
+                    () => DeleteContainedDirectory(Paths.Integrations),
+                    () => DeleteContainedDirectory(Paths.Quarantine),
+
+                    () => File.Delete(App.Settings.FileLocation),
+
+                    // every other known data file (accounts with their
+                    // encrypted cookies, gist backup state, reputation
+                    // keys, activity history, ...), including the .bak
+                    // rotations and .tmp leftovers JsonManager leaves
+                    // next to them: "do not keep my data" must not leave
+                    // the sensitive stores behind
+                    () => DeleteKnownDataFiles()
                 });
             }
 
@@ -379,7 +469,12 @@ namespace Seastrap
 
                 Process.Start(new ProcessStartInfo()
                 {
-                    FileName = "cmd.exe",
+                    // absolute path: a bare "cmd.exe" would be resolved
+                    // through the current directory / PATH, where a
+                    // planted cmd.exe could be picked up instead
+                    FileName = Path.Combine(
+                        String.IsNullOrEmpty(Paths.System) ? Environment.SystemDirectory : Paths.System,
+                        "cmd.exe"),
                     Arguments = $"/c timeout 5 && {deleteCommand}",
                     UseShellExecute = true,
                     WindowStyle = ProcessWindowStyle.Hidden
@@ -387,6 +482,146 @@ namespace Seastrap
             }
 
             App.SendStat("installAction", "uninstall");
+        }
+
+        /// <summary>
+        /// True only when <paramref name="path"/> canonicalizes to a
+        /// location strictly inside the install folder. Every recursive
+        /// or bulk delete in the uninstaller goes through this, so a
+        /// corrupted Paths value can never turn into deleting elsewhere.
+        /// </summary>
+        private static bool IsContainedInBase(string path)
+        {
+            try
+            {
+                if (String.IsNullOrEmpty(Paths.Base) || String.IsNullOrEmpty(path))
+                    return false;
+
+                string baseFull = Path.GetFullPath(Paths.Base)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    + Path.DirectorySeparatorChar;
+
+                return Path.GetFullPath(path).StartsWith(baseFull, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void DeleteContainedFile(string path)
+        {
+            if (IsContainedInBase(path) && File.Exists(path))
+                File.Delete(path);
+        }
+
+        private static void DeleteContainedDirectory(string path)
+        {
+            if (!IsContainedInBase(path) || !Directory.Exists(path))
+                return;
+
+            // never recurse through a junction/symlink: removing the
+            // link itself is the whole job in that case, and recursing
+            // would delete the target's contents instead
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            {
+                Directory.Delete(path, false);
+                return;
+            }
+
+            // Remove nested junctions/symlinks first, walking manually
+            // so the walk itself never descends through one (a plain
+            // AllDirectories enumeration would follow them outside the
+            // install folder).
+            var pending = new Stack<string>();
+            pending.Push(path);
+
+            while (pending.Count > 0)
+            {
+                string current = pending.Pop();
+
+                foreach (string sub in Directory.EnumerateDirectories(current).ToList())
+                {
+                    try
+                    {
+                        if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0)
+                            Directory.Delete(sub, false);
+                        else
+                            pending.Push(sub);
+                    }
+                    catch (Exception)
+                    {
+                        // the recursive delete below reports any real failure
+                    }
+                }
+            }
+
+            Directory.Delete(path, true);
+        }
+
+        /// <summary>
+        /// Deletes every known Tide data file directly under the install
+        /// folder, plus each one's .bak rotation and .tmp leftovers.
+        /// Names are enumerated from the stores that create them
+        /// (JsonManager ClassName/FileName and the Paths file entries);
+        /// anything not listed here is deliberately left alone.
+        /// </summary>
+        private static void DeleteKnownDataFiles()
+        {
+            string[] dataFileNames =
+            {
+                "Settings.json",
+                "State.json",
+                "Accounts.json",
+                "GistBackup.json",
+                "ExtraReputationKeys.json",
+                "ExtraReputationCache.json",
+                "ActivityHistory.json",
+                "Favorites.json",
+                "InstanceStore.json",
+                "VersionHistoryStore.json",
+                "PlayerState.json",
+                "StudioState.json",
+                "VngState.json",
+                "RobloxState.json",
+                "PerGameFastFlags.json",
+                "PerGameFastFlags.recovery.json",
+                "GithubPackages.json",
+                "github-account.json",
+                "favorite-game-notifications.json",
+                "version-update-notice.json",
+                "classic-new-clients.json",
+                "RobloxCertPins.json",
+                "SelfIntegrityPin.json",
+                "ReputationCache.json",
+                "IntegrityCheckCache.json",
+                "IntegrityAuditLog.jsonl",
+                "FuzzyHashPins.json",
+                Path.GetFileName(Paths.VerifiedBuildPinsFile),
+                Path.GetFileName(Paths.VirusTotalCacheFile)
+            };
+
+            foreach (string name in dataFileNames.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                string file = Path.Combine(Paths.Base, name);
+
+                DeleteContainedFile(file);
+                DeleteContainedFile(file + ".bak");
+                DeleteContainedFile(file + ".tmp");
+
+                // JsonManager's atomic-save temporaries: .<name>.<guid>.tmp
+                if (Directory.Exists(Paths.Base))
+                {
+                    foreach (string temp in Directory.GetFiles(Paths.Base, $".{name}.*.tmp"))
+                        DeleteContainedFile(temp);
+
+                    foreach (string temp in Directory.GetFiles(Paths.Base, $"{name}.*.tmp"))
+                        DeleteContainedFile(temp);
+                }
+            }
+
+            // the previous executable kept as an upgrade safety backup
+            DeleteContainedFile(Paths.Application + ".bak");
         }
 
         /// <summary>
@@ -441,6 +676,20 @@ namespace Seastrap
             if (md5Equal)
                 return;
 
+            // version floor for the silent swap: the candidate must be
+            // strictly newer than the installed copy. A signed but older
+            // build (e.g. replayed from the update feed) must never
+            // silently replace a newer install, and an unparseable
+            // version on either side fails closed. The manual flow is
+            // exempt: there the user sees the versions and confirms,
+            // including an intentional downgrade.
+            if (!Utilities.TryCompareVersions(existingVer ?? "", currentVer ?? "", out var autoVersionComparison)
+                || autoVersionComparison != VersionComparison.LessThan)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Auto-upgrade aborted: candidate version '{currentVer}' is not newer than installed version '{existingVer}'");
+                return;
+            }
+
             // being launched from the temp/updates folder is not proof of legitimacy:
             // a silent overwrite is only allowed when the running executable is signed
             // by the same signer as the installed executable, with an intact signature.
@@ -474,7 +723,7 @@ namespace Seastrap
                 throw;
             }
 
-            if (outcome == AutoUpgradeOutcome.SignerMismatch)
+            if (outcome == AutoUpgradeOutcome.SignerMismatch || outcome == AutoUpgradeOutcome.VersionFloor)
             {
                 Frontend.ShowMessageBox(
                     string.Format(Strings.Bootstrapper_AutoUpdateFailed, currentVer),
@@ -502,6 +751,7 @@ namespace Seastrap
         {
             Success,
             SignerMismatch,
+            VersionFloor,
             LockFailed,
             BackupFailed,
             CopyFailed
@@ -521,6 +771,16 @@ namespace Seastrap
         private static AutoUpgradeOutcome RunAutoUpgradeSwap(ManualUpdateProgressDialog progress, string? existingVer, string? currentVer)
         {
             const string LOG_IDENT = "Installer::HandleUpgrade";
+
+            // re-checked here so the swap itself can never run below the
+            // version floor, whatever its caller believed
+            if (!Utilities.TryCompareVersions(existingVer ?? "", currentVer ?? "", out var versionComparison)
+                || versionComparison != VersionComparison.LessThan)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Auto-upgrade aborted in swap: candidate version '{currentVer}' is not newer than installed version '{existingVer}'");
+                progress.FailPhase(2);
+                return AutoUpgradeOutcome.VersionFloor;
+            }
 
             if (!SignatureVerifier.IsSignedBySameSignerAs(Paths.Process, Paths.Application))
             {

@@ -7,14 +7,26 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <ApplicationIcon>App.ico</ApplicationIcon>
-    <Version>1.5.17</Version>
+    <Version>1.5.18</Version>
     <FileVersion>$(Version).0</FileVersion>
     <SatelliteResourceLanguages>ja</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- No hand-written unsafe code in Seastrap (verified by grep), but
+         Microsoft.Windows.CsWin32 generates unsafe P/Invoke wrappers
+         (e.g. the string-marshalling SHObjectProperties overload), so
+         this cannot be removed without breaking the build. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Product>Tide</Product>
+    <Company>seasea1019</Company>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AssemblyName>Tide</AssemblyName>
     <RootNamespace>Seastrap</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Release builds ship without PDBs; Debug keeps its symbols. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
   <ItemGroup>

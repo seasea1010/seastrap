@@ -355,10 +355,12 @@ namespace Seastrap.UI.Elements.Bootstrapper
             uiElement.FontWeight = GetFontWeightFromXElement(xmlElement);
             uiElement.FontStyle = GetFontStyleFromXElement(xmlElement);
 
-            // NOTE: font family can both be the name of the font or a uri
-            string? fontFamily = GetFullPath(dialog, xmlElement.Attribute("FontFamily")?.Value);
+            // NOTE: font family can be a plain family name or a font
+            // file inside the theme folder, never a URI (see
+            // GetFontFamilyFromXElement)
+            var fontFamily = GetFontFamilyFromXElement(dialog, xmlElement);
             if (fontFamily != null)
-                uiElement.FontFamily = new System.Windows.Media.FontFamily(fontFamily);
+                uiElement.FontFamily = fontFamily;
         }
 
         private static UIElement HandleXmlElement_BloxstrapCustomBootstrapper(CustomDialog dialog, XElement xmlElement)
@@ -553,10 +555,12 @@ namespace Seastrap.UI.Elements.Bootstrapper
             textBlock.IsHyphenationEnabled = ParseXmlAttribute<bool>(xmlElement, "IsHyphenationEnabled", false);
             textBlock.BaselineOffset = ParseXmlAttribute<double>(xmlElement, "BaselineOffset", double.NaN);
 
-            // NOTE: font family can both be the name of the font or a uri
-            string? fontFamily = GetFullPath(dialog, xmlElement.Attribute("FontFamily")?.Value);
+            // NOTE: font family can be a plain family name or a font
+            // file inside the theme folder, never a URI (see
+            // GetFontFamilyFromXElement)
+            var fontFamily = GetFontFamilyFromXElement(dialog, xmlElement);
             if (fontFamily != null)
-                textBlock.FontFamily = new System.Windows.Media.FontFamily(fontFamily);
+                textBlock.FontFamily = fontFamily;
 
             object? padding = GetThicknessFromXElement(xmlElement, "Padding");
             if (padding != null)

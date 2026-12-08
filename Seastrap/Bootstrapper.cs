@@ -1349,6 +1349,7 @@ namespace Seastrap
                 _appPid = process.Id;
                 _perGameClientStarted = true;
                 StartPerGameFastFlagRestoreWatcher();
+                StartPostLaunchWatch();
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
@@ -1393,7 +1394,24 @@ namespace Seastrap
             // launch custom integrations now
             foreach (var integration in App.Settings.Prop.CustomIntegrations)
             {
-                App.Logger.WriteLine(LOG_IDENT, $"Launching custom integration '{integration.Name}' ({integration.Location} {integration.LaunchArgs} - autoclose is {integration.AutoClose})");
+                // re-validate at the launch site with the same check
+                // settings import applies (absolute local .exe path
+                // only), so a hand-edited Settings.json or an older
+                // Tide's settings cannot launch a relative, UNC,
+                // device or non-.exe location. Only the integration
+                // name and the location's file name are ever logged:
+                // launch args may carry secrets and the full path is
+                // the user's own folder layout.
+                string logName = (integration.Name ?? "").Replace('\r', ' ').Replace('\n', ' ');
+                string logFileName = Path.GetFileName(integration.Location ?? "").Replace('\r', ' ').Replace('\n', ' ');
+
+                if (!SettingsTransfer.IsValidCustomIntegrationLocation(integration.Location))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Skipping custom integration '{logName}' ({logFileName}): location is not an absolute local .exe path");
+                    continue;
+                }
+
+                App.Logger.WriteLine(LOG_IDENT, $"Launching custom integration '{logName}' ({logFileName} - autoclose is {integration.AutoClose})");
 
                 int pid = 0;
 
@@ -1402,7 +1420,7 @@ namespace Seastrap
                     using var process = Process.Start(new ProcessStartInfo
                     {
                         FileName = integration.Location,
-                        Arguments = integration.LaunchArgs.Replace("\r\n", " "),
+                        Arguments = (integration.LaunchArgs ?? "").Replace("\r\n", " "),
                         WorkingDirectory = Path.GetDirectoryName(integration.Location),
                         UseShellExecute = true
                     })!;
@@ -1411,8 +1429,7 @@ namespace Seastrap
                 }
                 catch (Exception ex)
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"Failed to launch integration '{integration.Name}'!");
-                    App.Logger.WriteLine(LOG_IDENT, ex.Message);
+                    App.Logger.WriteLine(LOG_IDENT, $"Failed to launch integration '{logName}' ({logFileName}): {ex.GetType().Name}");
                 }
 
                 if (integration.AutoClose && pid != 0)
@@ -1463,6 +1480,49 @@ namespace Seastrap
 
             // allow for window to show, since the log is created pretty far beforehand
             Thread.Sleep(1000);
+        }
+
+        /// <summary>
+        /// Optional post-launch watch over the Player process
+        /// (opt-in setting; archive-sourced/pinned builds are the
+        /// ones it exists for). Player-only: Studio and VNG are
+        /// unchanged. A watch failure must never fail the launch.
+        /// </summary>
+        private void StartPostLaunchWatch()
+        {
+            const string LOG_IDENT = "Bootstrapper::StartPostLaunchWatch";
+
+            try
+            {
+                if (IsStudioLaunch || UseVng || _appPid <= 0)
+                    return;
+
+                // experimental restricted launch, independent of
+                // the watch setting
+                if (App.Settings.Prop.RestrictedLaunchEnabled)
+                {
+                    bool assigned = RestrictedLaunch.TryAssignToJobObject(_appPid, out string detail);
+                    App.Logger.WriteLine(LOG_IDENT,
+                        $"Restricted launch for PID {_appPid}: {(assigned ? "assigned" : "not assigned")} ({detail})");
+                }
+
+                if (!App.Settings.Prop.PostLaunchWatchEnabled)
+                    return;
+
+                // a pinned / explicitly versioned launch is the
+                // downgrade path, i.e. the build may have come
+                // from a community archive rather than the CDN
+                bool archiveSourced = InstanceManager.IsUsableVersionGuid(_pinnedVersionGuid)
+                    || App.LaunchSettings.VersionFlag.Active;
+
+                ProcessWatch.StartWatch(_appPid, AppData.Directory, archiveSourced);
+                App.Logger.WriteLine(LOG_IDENT, $"Post-launch watch started for PID {_appPid} (archive-sourced: {archiveSourced})");
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to start the post-launch watch");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
         }
 
         private bool ShouldRunAsAdmin()
@@ -2106,21 +2166,69 @@ namespace Seastrap
                 throw new InvalidOperationException("Roblox deployment was incomplete; the previous version was kept.");
             }
 
-            // Authenticode gate, same as every archive stage: a
+            // Full integrity gate, same as every archive stage: a
             // pinned / explicitly versioned build fetched from an
             // era CDN prefix must still be verifiably Roblox's own
             // before it becomes current. Package MD5s only tie the
             // download to the manifest that was fetched alongside
-            // it; the signature ties it back to Roblox.
+            // it; the layered verification (Authenticode, PE/file
+            // anomalies, hash pins, Defender, VirusTotal) ties it
+            // back to Roblox. Normal latest-version updates, Studio
+            // and VNG are deliberately unchanged.
             if (!IsStudioLaunch && !UseVng
                 && (InstanceManager.IsUsableVersionGuid(_pinnedVersionGuid)
-                    || App.LaunchSettings.VersionFlag.Active)
-                && !SignatureVerifier.VerifyPublisherSignature(
-                    Path.Combine(_latestVersionDirectory, "RobloxPlayerBeta.exe"), "ROBLOX CORPORATION"))
+                    || App.LaunchSettings.VersionFlag.Active))
             {
-                App.Logger.WriteLine(LOG_IDENT, $"Deployment {_latestVersionGuid} failed signature verification; keeping {AppData.DistributionState.VersionGuid} current");
-                _isInstalling = false;
-                throw new InvalidOperationException("Roblox deployment failed signature verification; the previous version was kept.");
+                ArchiveVersionService.LastIntegrityReport = null;
+
+                IntegrityReport report;
+
+                try
+                {
+                    report = await BuildIntegrityVerifier.VerifyAsync(
+                        _latestVersionDirectory,
+                        _latestVersionGuid,
+                        new Progress<IntegrityLayer>(layer =>
+                            SetStatus(ArchiveVersionService.IntegrityProgressText(layer))),
+                        _cancelTokenSource.Token,
+                        sourceDescription: "cdn-pin",
+                        allowCache: false);
+                }
+                catch (OperationCanceledException) when (_cancelTokenSource.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                ArchiveVersionService.LastIntegrityReport = report;
+
+                if (!report.Passed)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Deployment {_latestVersionGuid} failed integrity verification ({report.Findings.Count} finding(s)); keeping {AppData.DistributionState.VersionGuid} current");
+
+                    string? quarantinePath = null;
+
+                    try
+                    {
+                        // moves the deployed folder aside; nothing
+                        // below may touch _latestVersionDirectory
+                        quarantinePath = BuildQuarantine.Quarantine(
+                            _latestVersionDirectory, _latestVersionGuid, report);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Could not quarantine the rejected deployment {_latestVersionGuid}");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+
+                    ArchiveVersionService.LastQuarantinePath = quarantinePath;
+                    _isInstalling = false;
+                    throw new InvalidOperationException(quarantinePath is null
+                        ? "Roblox deployment failed integrity verification; the previous version was kept."
+                        : $"Roblox deployment failed integrity verification and was quarantined to {quarantinePath}; the previous version was kept.");
+                }
+
+                ArchiveVersionService.LastQuarantinePath = null;
+                App.Logger.WriteLine(LOG_IDENT, $"Deployment {_latestVersionGuid} passed integrity verification");
             }
 
             // finishing and cleanup

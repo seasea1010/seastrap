@@ -28,8 +28,15 @@ namespace Seastrap.UI.Elements.Dialogs
 
             string repoUrl = $"https://github.com/{App.ProjectRepository}";
 
-            string title = HttpUtility.UrlEncode($"[BUG] {exception.GetType()}: {exception.Message}");
-            string log = HttpUtility.UrlEncode(App.Logger.AsDocument);
+            // the issue URL and the clipboard leave this machine, so
+            // both only ever carry redacted text (same scrubbing as
+            // the diagnostics gist); the raw log stays in the local
+            // file the locate button opens. The title is redacted
+            // too: an exception message can embed a URL or path.
+            string redactedLog = RedactForSharing(App.Logger.AsDocument);
+
+            string title = HttpUtility.UrlEncode(RedactForSharing($"[BUG] {exception.GetType()}: {exception.Message}"));
+            string log = HttpUtility.UrlEncode(redactedLog);
 
             string issueUrl = $"{repoUrl}/issues/new?template=bug_report.yaml&title={title}&log={log}";
 
@@ -57,7 +64,7 @@ namespace Seastrap.UI.Elements.Dialogs
                 if (App.Logger.Initialized && !String.IsNullOrEmpty(App.Logger.FileLocation))
                     Utilities.ShellExecute(App.Logger.FileLocation);
                 else
-                    Clipboard.SetDataObject(App.Logger.AsDocument);
+                    Clipboard.SetDataObject(redactedLog);
             };
 
             CloseButton.Click += delegate
@@ -72,6 +79,21 @@ namespace Seastrap.UI.Elements.Dialogs
                 IntPtr hWnd = new WindowInteropHelper(this).Handle;
                 PInvoke.FlashWindow((HWND)hWnd, true);
             };
+        }
+
+        // Redact throws when scrubbing times out; sharing nothing is
+        // the only safe fallback, and the dialog itself must not die
+        // trying to report the original exception
+        private static string RedactForSharing(string text)
+        {
+            try
+            {
+                return GistSync.Redact(text);
+            }
+            catch (Exception)
+            {
+                return "[omitted: log redaction failed]";
+            }
         }
 
         private void AddException(Exception exception, bool inner = false)

@@ -51,6 +51,12 @@ namespace Seastrap
 
         public LaunchFlag ClassicSetupFlag          { get; } = new("classic-setup");
 
+        // companion to -classic-setup (remove the redirect instead of
+        // applying it); parsed as a real flag so the exclusivity rule
+        // below can switch it off, instead of only being scanned for
+        // in the raw arguments by ClassicSetupMode
+        public LaunchFlag ClassicClearFlag          { get; } = new("classic-clear");
+
         public LaunchFlag InstanceFlag              { get; } = new("instance");
 
 #if DEBUG
@@ -157,6 +163,38 @@ namespace Seastrap
                 }
             }
 
+            // A player/studio launch is the externally reachable entry
+            // point (the roblox:/roblox-player:/roblox-studio:
+            // protocol handlers and file association land here), so it
+            // must never double as a maintenance operation: when
+            // -player/-studio (or a bare player URI as the first
+            // argument) is present, the dangerous flags are ignored
+            // outright instead of winning over the launch further
+            // down the line. Companion flags a normal launch carries
+            // (-instance, -channel, -version, -force, -nolaunch,
+            // -vng/-novng, ...) are unaffected.
+            if (PlayerFlag.Active || StudioFlag.Active || RobloxLaunchMode == LaunchMode.Player)
+            {
+                foreach (var (flag, identifier) in new[]
+                {
+                    (UninstallFlag, "uninstall"),
+                    (QuietFlag, "quiet"),
+                    (ClassicSetupFlag, "classic-setup"),
+                    (ClassicClearFlag, "classic-clear"),
+                    (WatcherFlag, "watcher"),
+                    (BackgroundUpdaterFlag, "backgroundupdater"),
+                    (UpgradeFlag, "upgrade")
+                })
+                {
+                    if (!flag.Active)
+                        continue;
+
+                    flag.Active = false;
+                    flag.Data = null;
+                    App.Logger.WriteLine(LOG_IDENT, $"Ignoring -{identifier} alongside a player/studio launch");
+                }
+            }
+
             if (VersionFlag.Active)
                 RobloxLaunchMode = LaunchMode.Unknown; // determine in bootstrapper
 
@@ -172,14 +210,26 @@ namespace Seastrap
 
             RobloxLaunchMode = LaunchMode.Player;
 
-            if (!String.IsNullOrEmpty(data))
+            if (String.IsNullOrEmpty(data))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "No Roblox launch arguments were provided");
+            }
+            else if (data.StartsWith("roblox:", StringComparison.OrdinalIgnoreCase)
+                || data.StartsWith("roblox-player:", StringComparison.OrdinalIgnoreCase))
             {
                 App.Logger.WriteLine(LOG_IDENT, "Got Roblox launch arguments");
                 RobloxLaunchArgs = data;
             }
             else
             {
-                App.Logger.WriteLine(LOG_IDENT, "No Roblox launch arguments were provided");
+                // anything else (a local path, another scheme, a raw
+                // argument string) is not a player launch URI and
+                // must not be forwarded to the Roblox client as its
+                // command line; fall back to a plain player launch.
+                // The data itself is never logged: a real launch URI
+                // can carry an auth ticket.
+                App.Logger.WriteLine(LOG_IDENT, "Ignoring player launch data with an unrecognised scheme");
+                RobloxLaunchArgs = "";
             }
         }
 
@@ -195,12 +245,12 @@ namespace Seastrap
                 return;
             }
 
-            if (data.StartsWith("roblox-studio:"))
+            if (data.StartsWith("roblox-studio:", StringComparison.OrdinalIgnoreCase))
             {
                 App.Logger.WriteLine(LOG_IDENT, "Got Roblox Studio launch arguments");
                 RobloxLaunchArgs = data;
             }
-            else if (data.StartsWith("roblox-studio-auth:"))
+            else if (data.StartsWith("roblox-studio-auth:", StringComparison.OrdinalIgnoreCase))
             {
                 App.Logger.WriteLine(LOG_IDENT, "Got Roblox Studio Auth launch arguments");
                 RobloxLaunchMode = LaunchMode.StudioAuth;

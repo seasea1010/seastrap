@@ -4,11 +4,15 @@ updates:
     directory: "/"
     schedule:
       interval: "daily"
+  # NuGet projects live in these directories; "/" contains no project
+  # file, so the previous nuget entry never matched anything.
   - package-ecosystem: "nuget"
-    directory: "/"
+    directory: "/Seastrap"
     schedule:
       interval: "daily"
-  - package-ecosystem: "gitsubmodule"
-    directory: "/"
+  - package-ecosystem: "nuget"
+    directory: "/wpfui/src/Wpf.Ui"
     schedule:
       interval: "daily"
+  # No gitsubmodule entry: wpfui is vendored into the tree (there is no
+  # .gitmodules), so there is no submodule for Dependabot to update.

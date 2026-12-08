@@ -301,7 +301,10 @@ namespace Seastrap
             if (body is not null)
                 request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
 
-            using var response = await App.HttpClient.SendAsync(request, cancellationToken);
+            // no-redirect client: the cookie must never be forwarded to
+            // a redirect target; a 3xx fails EnsureSuccessStatusCode
+            // and is reported as a load error by the caller
+            using var response = await App.AuthenticatedHttpClient.SendAsync(request, cancellationToken);
 
             response.EnsureSuccessStatusCode();
 

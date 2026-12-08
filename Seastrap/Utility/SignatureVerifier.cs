@@ -4,6 +4,62 @@ using System.Security.Cryptography.X509Certificates;
 namespace Seastrap.Utility
 {
     /// <summary>
+    /// Detailed outcome of a strict publisher signature check.
+    /// Anything other than <see cref="Ok"/> is a rejection; the
+    /// distinction exists so callers can report *why* a binary
+    /// was refused instead of a bare pass/fail.
+    /// </summary>
+    public enum PublisherCheck
+    {
+        /// <summary>Trusted chain, intact hash, expected publisher.</summary>
+        Ok,
+
+        /// <summary>No embedded Authenticode signature at all.</summary>
+        Unsigned,
+
+        /// <summary>Signed, but not by one of the expected publishers.</summary>
+        WrongPublisher,
+
+        /// <summary>
+        /// Signer certificate is self-signed (subject == issuer).
+        /// Anyone can mint one claiming any publisher name.
+        /// </summary>
+        SelfSigned,
+
+        /// <summary>
+        /// Chain does not terminate in a root from the machine
+        /// trust store (CERT_E_UNTRUSTEDROOT / CERT_E_CHAINING).
+        /// </summary>
+        UntrustedChain,
+
+        /// <summary>CERT_E_REVOKED.</summary>
+        Revoked,
+
+        /// <summary>
+        /// CERT_E_EXPIRED. A genuine old build whose certificate
+        /// expired after signing does NOT land here when the
+        /// signature carries a trusted timestamp: WinVerifyTrust
+        /// validates the chain as of the timestamp and returns 0.
+        /// Reaching this value means there is no usable trusted
+        /// timestamp proving the signature predates expiry.
+        /// </summary>
+        Expired,
+
+        /// <summary>
+        /// TRUST_E_BAD_DIGEST: the file contents no longer match
+        /// the hash embedded in the signature (tampered file).
+        /// </summary>
+        HashMismatch,
+
+        /// <summary>
+        /// Any other WinVerifyTrust failure (including
+        /// CRYPT_E_NO_MATCH and a thrown interop call). Fail
+        /// closed: treat exactly like a rejection.
+        /// </summary>
+        Error
+    }
+
+    /// <summary>
     /// Authenticode verification used to self-pin Tide updates.
     ///
     /// Tide releases are signed with a self-signed certificate, so the usual
@@ -19,12 +75,25 @@ namespace Seastrap.Utility
         // CERT_E_UNTRUSTEDROOT - expected for a self-signed certificate whose
         // root is not in the machine trust store. The signature itself is intact.
         private const int CERT_E_UNTRUSTEDROOT = unchecked((int)0x800B0109);
+        private const int CERT_E_REVOKED = unchecked((int)0x800B010C);
+        private const int CERT_E_EXPIRED = unchecked((int)0x800B0101);
+        private const int CERT_E_CHAINING = unchecked((int)0x800B010A);
+        private const int TRUST_E_BAD_DIGEST = unchecked((int)0x80096010);
+        private const int TRUST_E_NOSIGNATURE = unchecked((int)0x800B0100);
 
         /// <summary>
         /// Gets the Authenticode signer certificate of a file, or null if the
         /// file is unsigned or its certificate cannot be read.
         /// </summary>
         public static X509Certificate2? GetSignerCertificate(string filePath)
+            => TryGetSignerCertificate(filePath, logFailure: true);
+
+        // Full-tree verification reads the signer of hundreds of
+        // files, some legitimately unsigned; logging a full
+        // exception for every one of those would bury the log.
+        // The detailed check below uses the quiet path and
+        // reports the outcome itself.
+        private static X509Certificate2? TryGetSignerCertificate(string filePath, bool logFailure)
         {
             try
             {
@@ -33,8 +102,12 @@ namespace Seastrap.Utility
             }
             catch (Exception ex)
             {
-                App.Logger.WriteLine(LOG_IDENT, $"Could not read signer certificate of '{filePath}' (file is unsigned or unreadable)");
-                App.Logger.WriteException(LOG_IDENT, ex);
+                if (logFailure)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Could not read signer certificate of '{filePath}' (file is unsigned or unreadable)");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+
                 return null;
             }
         }
@@ -74,37 +147,116 @@ namespace Seastrap.Utility
         /// signing still passes when the signature carries a
         /// trusted timestamp, which is how genuine old Roblox
         /// builds verify.
+        ///
+        /// With no expected fragments, any publicly trusted
+        /// publisher is accepted (still never unsigned,
+        /// self-signed, untrusted-chain or hash-mismatched).
         /// </summary>
         public static bool VerifyPublisherSignature(string filePath, params string[] expectedSubjectFragments)
+            => CheckPublisherSignature(filePath, out _, expectedSubjectFragments) == PublisherCheck.Ok;
+
+        /// <summary>
+        /// Detailed form of <see cref="VerifyPublisherSignature"/>:
+        /// same strictness, but reports why a binary was rejected.
+        /// <paramref name="subject"/> receives the signer subject
+        /// (empty when the file carries no readable signature).
+        ///
+        /// Timestamp sanity: the embedded PKCS#7 countersignature
+        /// signing time is not statically available here (the
+        /// Pkcs package is not referenced and there is no managed
+        /// API for the embedded signature blob), so this relies on
+        /// WinVerifyTrust semantics: result 0 with an already
+        /// expired signer certificate means a trusted timestamp
+        /// proved signing happened while the certificate was
+        /// valid, and is accepted; CERT_E_EXPIRED means no such
+        /// proof exists and is rejected. Revocation is likewise
+        /// only as strong as the offline, cache-only policy in
+        /// <see cref="WinVerifyTrustResult"/>: a revocation known
+        /// to the local cache surfaces as CERT_E_REVOKED, but no
+        /// network revocation fetch is attempted.
+        /// </summary>
+        public static PublisherCheck CheckPublisherSignature(string filePath, out string subject, params string[] expectedSubjectFragments)
+            => CheckPublisherSignature(filePath, out subject, out _, expectedSubjectFragments);
+
+        /// <summary>
+        /// As <see cref="CheckPublisherSignature(string, out string, string[])"/>,
+        /// additionally returning the raw WinVerifyTrust HRESULT
+        /// (0 when the call was not reached or succeeded, -1 when
+        /// the interop call itself threw) for diagnostics.
+        /// </summary>
+        public static PublisherCheck CheckPublisherSignature(string filePath, out string subject, out int hresult, params string[] expectedSubjectFragments)
         {
-            using X509Certificate2? cert = GetSignerCertificate(filePath);
+            subject = "";
+            hresult = 0;
+
+            using X509Certificate2? cert = TryGetSignerCertificate(filePath, logFailure: false);
 
             if (cert is null)
             {
-                App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' has no readable signer certificate; rejecting");
-                return false;
+                // No readable signer: distinguish "genuinely
+                // unsigned" from "something is wrong with this
+                // file" via WinVerifyTrust. TRUST_E_NOSIGNATURE
+                // is the unsigned answer; anything else (subject
+                // form unknown, unreadable file, interop throw)
+                // is an error, and both are rejections.
+                hresult = WinVerifyTrustResult(filePath);
+
+                PublisherCheck unsignedResult = hresult == TRUST_E_NOSIGNATURE
+                    ? PublisherCheck.Unsigned
+                    : PublisherCheck.Error;
+
+                App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' has no readable signer certificate (WinVerifyTrust 0x{hresult:X8}); rejecting as {unsignedResult}");
+                return unsignedResult;
             }
 
-            string subject = cert.Subject;
+            subject = cert.Subject;
 
-            if (!expectedSubjectFragments.Any(fragment =>
+            if (expectedSubjectFragments.Length > 0
+                && !expectedSubjectFragments.Any(fragment =>
                     subject.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
             {
                 App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' is signed by '{subject}', not an expected publisher; rejecting");
-                return false;
+                return PublisherCheck.WrongPublisher;
             }
 
             if (String.Equals(cert.Subject, cert.Issuer, StringComparison.OrdinalIgnoreCase))
             {
+                // Checked before WinVerifyTrust on purpose: a
+                // self-signed root the user (or an installer) put
+                // in the trust store would otherwise verify as 0.
                 App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' carries a self-signed certificate for '{subject}'; rejecting");
-                return false;
+                return PublisherCheck.SelfSigned;
             }
 
-            int result = WinVerifyTrustResult(filePath);
+            hresult = WinVerifyTrustResult(filePath);
 
-            App.Logger.WriteLine(LOG_IDENT, $"Strict WinVerifyTrust for '{filePath}' (signer '{subject}') returned 0x{result:X8}");
+            PublisherCheck result = hresult switch
+            {
+                0 => PublisherCheck.Ok,
+                CERT_E_REVOKED => PublisherCheck.Revoked,
+                CERT_E_EXPIRED => PublisherCheck.Expired,
+                CERT_E_UNTRUSTEDROOT => PublisherCheck.UntrustedChain,
+                CERT_E_CHAINING => PublisherCheck.UntrustedChain,
+                TRUST_E_BAD_DIGEST => PublisherCheck.HashMismatch,
+                TRUST_E_NOSIGNATURE => PublisherCheck.Unsigned,
+                // CRYPT_E_NO_MATCH (0x8009200D), TRUST_E_TIME_STAMP
+                // (0x80096005), CERT_E_WRONG_USAGE, -1 (interop
+                // threw) and everything else: fail closed.
+                _ => PublisherCheck.Error
+            };
 
-            return result == 0;
+            App.Logger.WriteLine(LOG_IDENT, $"Strict WinVerifyTrust for '{filePath}' (signer '{subject}') returned 0x{hresult:X8} -> {result}");
+
+            if (result == PublisherCheck.Ok && cert.NotAfter < DateTime.Now)
+            {
+                // Expired signer + WinVerifyTrust success can only
+                // mean a trusted timestamp countersignature proved
+                // the signature predates expiry (genuine old
+                // builds). Accepted, but worth a log line.
+                App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' signer certificate expired {cert.NotAfter:yyyy-MM-dd} but the timestamped signature verifies; accepting");
+            }
+
+            return result;
         }
 
         /// <summary>

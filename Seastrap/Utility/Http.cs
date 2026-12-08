@@ -20,16 +20,18 @@
         /// <param name="cancellationToken"></param>
         /// <exception cref="HttpRequestException"></exception>
         /// <exception cref="JsonException"></exception>
+        /// <exception cref="InvalidDataException">The response body exceeded the size cap</exception>
         /// <exception cref="OperationCanceledException"></exception>
-        public static async Task<T> GetJson<T>(string url, CancellationToken cancellationToken)
+        public static async Task<T> GetJson<T>(string url, CancellationToken cancellationToken, long maxBytes = HttpClientEx.DefaultMaxResponseBytes)
         {
-            using var response = await App.HttpClient.GetAsync(url, cancellationToken);
+            // ResponseHeadersRead + capped streaming read: the body is
+            // aborted past the cap instead of being buffered whole,
+            // however much the server sends
+            using var response = await App.HttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
             response.EnsureSuccessStatusCode();
 
-            string json = await response.Content.ReadAsStringAsync(cancellationToken);
-
-            return JsonSerializer.Deserialize<T>(json)
+            return await HttpClientEx.DeserializeCappedAsync<T>(response.Content, maxBytes, cancellationToken)
                 ?? throw new InvalidHTTPResponseException("Roblox API returned invalid data");
         }
     }

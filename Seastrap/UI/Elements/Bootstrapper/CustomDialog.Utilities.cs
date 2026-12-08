@@ -200,13 +200,127 @@ namespace Seastrap.UI.Elements.Bootstrapper
             return Strings.ResourceManager.GetStringSafe(resourceName);
         }
 
-        private static string? GetFullPath(CustomDialog dialog, string? sourcePath)
+        // Theme XML is untrusted input (themes are shared between users),
+        // so every external reference in it must stay inside the theme's
+        // own folder. A reference is either "theme://<relative path>" or
+        // a plain relative path; rooted paths, UNC paths, drive letters
+        // and URI forms (http:, file:, pack:, ...) are all rejected, and
+        // the fully-resolved path must still be contained in ThemeDir,
+        // so ".." segments and reparse points cannot escape it either.
+        private static bool TryResolveThemePath(CustomDialog dialog, string? sourcePath, out string fullPath)
         {
-            if (sourcePath == null)
+            fullPath = string.Empty;
+
+            if (String.IsNullOrWhiteSpace(sourcePath) || String.IsNullOrWhiteSpace(dialog.ThemeDir))
+                return false;
+
+            string relative = sourcePath.Trim();
+
+            if (relative.StartsWith("theme://", StringComparison.OrdinalIgnoreCase))
+                relative = relative["theme://".Length..];
+
+            // after the optional theme:// prefix only a plain relative
+            // path may remain: no scheme/drive/ADS colon, no rooted or
+            // UNC prefix
+            if (relative.Length == 0
+                || relative.IndexOfAny(new[] { ':', '\0' }) != -1
+                || Path.IsPathRooted(relative))
+                return false;
+
+            try
+            {
+                string themeRoot = Path.GetFullPath(dialog.ThemeDir)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+                // if the theme folder itself is a reparse point, compare
+                // against where it really points
+                string? resolvedRoot = ResolveReparsePoint(themeRoot);
+
+                if (resolvedRoot == string.Empty)
+                    return false;
+
+                if (resolvedRoot != null)
+                    themeRoot = resolvedRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+                string candidate = Path.GetFullPath(Path.Combine(themeRoot, relative));
+
+                if (!IsPathUnderDirectory(candidate, themeRoot))
+                    return false;
+
+                // a junction/symlink inside the theme folder must not
+                // smuggle the reference outside it either
+                string? realPath = ResolveReparsePointsUnder(themeRoot, candidate);
+
+                if (realPath == null || !IsPathUnderDirectory(realPath, themeRoot))
+                    return false;
+
+                fullPath = realPath;
+                return true;
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
+        private static bool IsPathUnderDirectory(string path, string directory)
+        {
+            string root = directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+
+            return path.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Walks the components of <paramref name="candidate"/> below
+        /// <paramref name="root"/>, replacing any reparse point with its
+        /// final target. Returns null if a reparse point's target cannot
+        /// be determined. Nonexistent components are left as-is (the
+        /// caller loading the file will report the missing file).
+        /// </summary>
+        private static string? ResolveReparsePointsUnder(string root, string candidate)
+        {
+            string relative = Path.GetRelativePath(root, candidate);
+            string current = root;
+
+            foreach (string segment in relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            {
+                if (segment.Length == 0 || segment == ".")
+                    continue;
+
+                current = Path.Combine(current, segment);
+
+                string? resolved = ResolveReparsePoint(current);
+
+                if (resolved == string.Empty)
+                    return null;
+
+                if (resolved != null)
+                    current = resolved;
+            }
+
+            return current;
+        }
+
+        /// <summary>
+        /// Returns the final target of <paramref name="path"/> if it is
+        /// an existing reparse point, an empty string if it is one but
+        /// its target cannot be determined, and null if it is not a
+        /// reparse point (or does not exist).
+        /// </summary>
+        private static string? ResolveReparsePoint(string path)
+        {
+            if (!File.Exists(path) && !Directory.Exists(path))
                 return null;
 
-            // TODO: this is bad :(
-            return sourcePath.Replace("theme://", $"{dialog.ThemeDir}\\");
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0)
+                return null;
+
+            FileSystemInfo info = Directory.Exists(path)
+                ? new DirectoryInfo(path)
+                : new FileInfo(path);
+
+            return info.ResolveLinkTarget(true)?.FullName ?? string.Empty;
         }
 
         private static GetImageSourceDataResult GetImageSourceData(CustomDialog dialog, string name, XElement xmlElement)
@@ -216,18 +330,78 @@ namespace Seastrap.UI.Elements.Bootstrapper
             if (path == "{Icon}")
                 return new GetImageSourceDataResult { IsIcon = true };
 
-            path = GetFullPath(dialog, path)!;
+            // images may only come from inside the theme folder: no
+            // http/file/UNC references to arbitrary locations
+            if (!TryResolveThemePath(dialog, path, out string fullPath))
+                throw new CustomThemeException("CustomTheme.Errors.ElementAttributeParseError", xmlElement.Name, name, "theme-local image path");
 
-            if (!Uri.TryCreate(path, UriKind.RelativeOrAbsolute, out Uri? result))
-                throw new CustomThemeException("CustomTheme.Errors.ElementAttributeParseError", xmlElement.Name, name, "Uri");
+            var result = new Uri(fullPath);
 
-            if (result == null)
-                throw new CustomThemeException("CustomTheme.Errors.ElementAttributeParseErrorNull", xmlElement.Name, name, "Uri");
-
-            if (result.Scheme != "file")
+            if (!result.IsFile || result.Host.Length != 0)
                 throw new CustomThemeException("CustomTheme.Errors.ElementAttributeBlacklistedUriScheme", xmlElement.Name, name, result.Scheme);
 
             return new GetImageSourceDataResult { Uri = result };
+        }
+
+        private static bool IsFontFileExtension(string extension)
+            => extension.Equals(".ttf", StringComparison.OrdinalIgnoreCase)
+                || extension.Equals(".otf", StringComparison.OrdinalIgnoreCase)
+                || extension.Equals(".ttc", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// FontFamily may be a plain installed family name (or a
+        /// comma-separated fallback list of them), or a font file inside
+        /// the theme folder ("theme://font.ttf#Family Name" or a plain
+        /// relative path). URI forms (http:, file:, pack:, UNC, rooted
+        /// paths) are rejected so a theme cannot make Tide fetch or
+        /// load fonts from outside its own folder.
+        /// </summary>
+        private static FontFamily? GetFontFamilyFromXElement(CustomDialog dialog, XElement xmlElement)
+        {
+            string? value = xmlElement.Attribute("FontFamily")?.Value?.Trim();
+
+            if (String.IsNullOrEmpty(value))
+                return null;
+
+            // split off the optional "#Family Name" fragment used by
+            // local font files
+            string pathPart = value;
+            string? familyPart = null;
+            int hashIdx = value.IndexOf('#');
+
+            if (hashIdx != -1)
+            {
+                pathPart = value[..hashIdx];
+                familyPart = value[(hashIdx + 1)..];
+
+                if (familyPart.Length == 0
+                    || familyPart.IndexOfAny(new[] { '/', '\\', ':', '<', '>', '"', '|', '?', '*', '\0' }) != -1)
+                    throw new CustomThemeException("CustomTheme.Errors.ElementAttributeParseError", xmlElement.Name, "FontFamily", "FontFamily");
+            }
+
+            bool looksLikePath = pathPart.StartsWith("theme://", StringComparison.OrdinalIgnoreCase)
+                || pathPart.IndexOfAny(new[] { '/', '\\' }) != -1
+                || IsFontFileExtension(Path.GetExtension(pathPart));
+
+            if (!looksLikePath)
+            {
+                // plain family name: no URI scheme and no fragment
+                if (familyPart != null
+                    || value.IndexOfAny(new[] { ':', '<', '>', '"', '|', '?', '*', '\0' }) != -1)
+                {
+                    int colonIdx = value.IndexOf(':');
+                    string scheme = colonIdx > 0 ? value[..colonIdx] : value;
+                    throw new CustomThemeException("CustomTheme.Errors.ElementAttributeBlacklistedUriScheme", xmlElement.Name, "FontFamily", scheme);
+                }
+
+                return new FontFamily(value);
+            }
+
+            if (!IsFontFileExtension(Path.GetExtension(pathPart))
+                || !TryResolveThemePath(dialog, pathPart, out string fullPath))
+                throw new CustomThemeException("CustomTheme.Errors.ElementAttributeParseError", xmlElement.Name, "FontFamily", "theme-local font file");
+
+            return new FontFamily(familyPart == null ? fullPath : $"{fullPath}#{familyPart}");
         }
 
         private static object? GetContentFromXElement(CustomDialog dialog, XElement xmlElement)

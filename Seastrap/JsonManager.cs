@@ -54,6 +54,39 @@
         /// </summary>
         public bool SuppressSaveFailureAlert { get; set; } = false;
 
+        /// <summary>
+        /// Opt out of .bak backup rotation on Save(): the previous
+        /// contents are not rotated into FileLocation + ".bak", and
+        /// any .bak left by an earlier save is removed after a
+        /// successful save, so values deleted from the main file
+        /// (a removed account, a cleared API key) cannot resurrect
+        /// from the backup copy. A property rather than a Save()
+        /// parameter, so virtual Save() overrides keep dispatching
+        /// normally. The one exception is a save after a failed
+        /// load: the .bak then holds the preserved unreadable
+        /// original and is kept (see SaveCore).
+        /// </summary>
+        public bool SuppressBackupRotation { get; set; } = false;
+
+        // files whose contents are credentials (vault-protected
+        // account cookies in Accounts.json; the auto-update
+        // password and GitHub/IpGeolocation/VirusTotal API keys in
+        // Settings.json) never rotate into a .bak, whether or not
+        // the caller remembered to opt out: a deleted account or
+        // cleared key must stay deleted. Detection is by file name
+        // because that is what determines the .bak on disk.
+        private bool IsSecretBearingFile
+            => String.Equals(FileName, "Accounts.json", StringComparison.OrdinalIgnoreCase)
+            || String.Equals(FileName, "Settings.json", StringComparison.OrdinalIgnoreCase)
+            // secret gist link / private-server access codes are
+            // credential material too; a rotated .bak must not
+            // resurrect them after the user clears them
+            || String.Equals(FileName, "GistBackup.json", StringComparison.OrdinalIgnoreCase)
+            || String.Equals(FileName, "ActivityHistory.json", StringComparison.OrdinalIgnoreCase);
+
+        private bool BackupRotationSuppressed
+            => SuppressBackupRotation || IsSecretBearingFile;
+
         // serialises Load/Save/Delete on this instance so two threads of
         // the same process cannot interleave a read with a replace
         private readonly object _ioLock = new();
@@ -197,7 +230,11 @@
         /// copy Save() rotates on every successful write (and the
         /// load-failure path preserves). Using it beats silently
         /// running on defaults, which for Settings/DistributionState
-        /// would drop the selected instance / version pin.
+        /// would drop the selected instance / version pin. For
+        /// secret-bearing files no new .bak is rotated and a clean
+        /// save deletes any stale one, so in practice only a
+        /// preserved unreadable original (or a pre-upgrade .bak the
+        /// first clean save has not removed yet) can be recovered.
         /// </summary>
         private bool TryRecoverFromBackup(string logIdent)
         {
@@ -249,11 +286,20 @@
 
             string directory = Path.GetDirectoryName(FileLocation)!;
 
+            // captured before a successful save clears LoadFailed:
+            // after a failed load the .bak is the preserved unreadable
+            // original (see below) and must survive this save even
+            // when backup rotation is suppressed
+            bool preserveExistingBackup = LoadFailed;
+
             // When the on-disk file could not be loaded this session, the
             // in-memory values are defaults, so saving would silently
             // replace data we never managed to read. Refresh the backup of
             // whatever is on disk right now before overwriting it, so the
-            // original stays recoverable from the .bak file.
+            // original stays recoverable from the .bak file. This is
+            // kept even for secret-bearing files: the alternative is
+            // destroying the only copy of accounts/settings we failed
+            // to read. The next clean save removes it again.
             if (LoadFailed && File.Exists(FileLocation))
             {
                 App.Logger.WriteLine(LOG_IDENT, "The file on disk could not be loaded this session; backing it up before overwriting");
@@ -291,6 +337,14 @@
 
                 LastFileHash = MD5Hash.FromBytes(bytes);
                 LastSaveSucceeded = true;
+
+                // suppressing rotation alone would leave a .bak from
+                // an older build/save on disk forever, still holding
+                // the deleted secret and still recoverable into
+                // memory by TryRecoverFromBackup; remove it now that
+                // the new contents are safely in place
+                if (BackupRotationSuppressed && !preserveExistingBackup)
+                    DeleteStaleBackupFile(LOG_IDENT);
 
                 // the in-memory values are now what is on disk, so later
                 // saves must not keep refreshing the .bak backup over the
@@ -355,7 +409,9 @@
         /// corruption always has a readable copy to recover from.
         /// After a failed load the existing .bak is the preserved
         /// original and must not be rotated over with the unreadable
-        /// main file, so no backup is taken then.
+        /// main file, so no backup is taken then. Secret-bearing
+        /// files (and explicit opt-outs) never rotate either; see
+        /// <see cref="SuppressBackupRotation"/>.
         /// </summary>
         private void ReplaceTempFile(string tempFileLocation)
         {
@@ -373,7 +429,7 @@
                 }
             }
 
-            string? backupLocation = LoadFailed ? null : FileLocation + ".bak";
+            string? backupLocation = LoadFailed || BackupRotationSuppressed ? null : FileLocation + ".bak";
 
             try
             {
@@ -392,6 +448,28 @@
             {
                 // target deleted between the check and the replace
                 File.Move(tempFileLocation, FileLocation);
+            }
+        }
+
+        /// <summary>
+        /// Remove a .bak left behind by an older build or an earlier
+        /// unsuppressed save. Best effort: a locked .bak must not
+        /// fail a save that already reached disk, but it is logged
+        /// because the stale copy may still hold a deleted secret.
+        /// </summary>
+        private void DeleteStaleBackupFile(string logIdent)
+        {
+            try
+            {
+                string backupLocation = FileLocation + ".bak";
+
+                if (File.Exists(backupLocation))
+                    File.Delete(backupLocation);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                App.Logger.WriteLine(logIdent, "Could not remove the stale .bak backup");
+                App.Logger.WriteException(logIdent, ex);
             }
         }
 

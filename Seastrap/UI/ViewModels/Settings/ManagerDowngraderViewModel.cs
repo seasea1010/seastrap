@@ -1,7 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+
+using Microsoft.Win32;
 
 using CommunityToolkit.Mvvm.Input;
 
@@ -110,6 +113,12 @@ namespace Seastrap.UI.ViewModels.Settings
         private string _renameText = String.Empty;
         private string _manualGuidText = String.Empty;
         private string _targetSearchText = String.Empty;
+        private string _integritySummaryText = String.Empty;
+        private string _reverificationWarningText = String.Empty;
+        private string _virusTotalKeyStateText = String.Empty;
+        private string _selfIntegrityWarningText = String.Empty;
+        private IntegrityReport? _lastIntegrityReport;
+        private string? _lastQuarantinePath;
 
         // the full candidate list runs to about a thousand rows
         // and would push the classic clients far down the page,
@@ -156,13 +165,27 @@ namespace Seastrap.UI.ViewModels.Settings
                 entry => entry is null ? Task.CompletedTask : ApplyVersionAsync(entry.VersionGuid));
             ApplyManualGuidCommand = new AsyncRelayCommand(ApplyManualGuidAsync);
             BackToLatestCommand = new AsyncRelayCommand(BackToLatestAsync);
+            // the PasswordBox itself is the command parameter:
+            // PasswordBox.Password cannot be bound, and this page's
+            // code-behind is not where downgrader logic lives
+            SaveVirusTotalKeyCommand = new RelayCommand<PasswordBox>(SaveVirusTotalKey);
+            ClearVirusTotalKeyCommand = new RelayCommand(ClearVirusTotalKey);
+            CopyIntegrityReportCommand = new RelayCommand(CopyIntegrityReport);
+            SaveIntegrityReportCommand = new RelayCommand(SaveIntegrityReport);
+            RecheckInstalledCommand = new AsyncRelayCommand(RecheckInstalledAsync);
 
             // keep the filtered view in step however Targets is
             // rebuilt (reload, current/pin rows inserted, ...)
             Targets.CollectionChanged += (_, _) => ApplyTargetFilter();
 
             RefreshLocal();
+            RefreshVirusTotalKeyState();
             _ = RefreshTargetsAsync();
+
+            // background re-check of the installed/pinned build;
+            // never blocks opening the page
+            _ = ReverifyInstalledAsync();
+            _ = CheckSelfIntegrityAsync();
         }
 
         public bool IsBusy
@@ -190,6 +213,104 @@ namespace Seastrap.UI.ViewModels.Settings
         }
 
         public Visibility StatusVisibility => String.IsNullOrEmpty(StatusText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public ICommand SaveVirusTotalKeyCommand { get; }
+
+        public ICommand ClearVirusTotalKeyCommand { get; }
+
+        public ICommand CopyIntegrityReportCommand { get; }
+
+        public ICommand SaveIntegrityReportCommand { get; }
+
+        public ICommand RecheckInstalledCommand { get; }
+
+        /// <summary>Per-layer verdict summary of the last integrity check, shown under the status line.</summary>
+        public string IntegritySummaryText
+        {
+            get => _integritySummaryText;
+            private set
+            {
+                _integritySummaryText = value;
+                OnPropertyChanged(nameof(IntegritySummaryText));
+                OnPropertyChanged(nameof(IntegritySummaryVisibility));
+            }
+        }
+
+        public Visibility IntegritySummaryVisibility =>
+            String.IsNullOrEmpty(IntegritySummaryText) ? Visibility.Collapsed : Visibility.Visible;
+
+        /// <summary>Enables the report export buttons once a check has produced a report.</summary>
+        public bool HasIntegrityReport => _lastIntegrityReport is not null;
+
+        /// <summary>Tamper warning from the page-open re-verification, when it found something.</summary>
+        public string ReverificationWarningText
+        {
+            get => _reverificationWarningText;
+            private set
+            {
+                _reverificationWarningText = value;
+                OnPropertyChanged(nameof(ReverificationWarningText));
+                OnPropertyChanged(nameof(ReverificationWarningVisibility));
+            }
+        }
+
+        public Visibility ReverificationWarningVisibility =>
+            String.IsNullOrEmpty(ReverificationWarningText) ? Visibility.Collapsed : Visibility.Visible;
+
+        public string VirusTotalKeyStateText
+        {
+            get => _virusTotalKeyStateText;
+            private set
+            {
+                _virusTotalKeyStateText = value;
+                OnPropertyChanged(nameof(VirusTotalKeyStateText));
+                OnPropertyChanged(nameof(VirusTotalClearVisibility));
+            }
+        }
+
+        public Visibility VirusTotalClearVisibility =>
+            VirusTotalKeyStateText == Strings.Menu_Manager_Downgrader_VirusTotal_StateSet
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+        /// <summary>Tide's own files failed self-integrity verification on page open.</summary>
+        public string SelfIntegrityWarningText
+        {
+            get => _selfIntegrityWarningText;
+            private set
+            {
+                _selfIntegrityWarningText = value;
+                OnPropertyChanged(nameof(SelfIntegrityWarningText));
+                OnPropertyChanged(nameof(SelfIntegrityWarningVisibility));
+            }
+        }
+
+        public Visibility SelfIntegrityWarningVisibility =>
+            String.IsNullOrEmpty(SelfIntegrityWarningText) ? Visibility.Collapsed : Visibility.Visible;
+
+        /// <summary>Experimental restricted (job object) launch.</summary>
+        public bool RestrictedLaunchEnabled
+        {
+            get => App.Settings.Prop.RestrictedLaunchEnabled;
+            set
+            {
+                App.Settings.Prop.RestrictedLaunchEnabled = value;
+                App.Settings.Save();
+                OnPropertyChanged(nameof(RestrictedLaunchEnabled));
+            }
+        }
+
+        /// <summary>Opt-in post-launch watch over the Player process.</summary>
+        public bool PostLaunchWatchEnabled
+        {
+            get => App.Settings.Prop.PostLaunchWatchEnabled;
+            set
+            {
+                App.Settings.Prop.PostLaunchWatchEnabled = value;
+                App.Settings.Save();
+                OnPropertyChanged(nameof(PostLaunchWatchEnabled));
+            }
+        }
 
         public string NewInstanceName
         {
@@ -980,6 +1101,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
 
             IsBusy = true;
+            SetLastIntegrityReport(null, null);
 
             try
             {
@@ -1106,7 +1228,8 @@ namespace Seastrap.UI.ViewModels.Settings
                     ? $"{index + 1}. {candidate.SourceName} ({candidate.Size / (1024.0 * 1024.0):0} MB)"
                     : $"{index + 1}. {candidate.SourceName}"));
             string confirm = String.Format(
-                Strings.Menu_Manager_Downgrader_ArchiveConfirm, scope, versionGuid, sourceList);
+                Strings.Menu_Manager_Downgrader_ArchiveConfirm, scope, versionGuid, sourceList)
+                + "\n\n" + Strings.Menu_Manager_Downgrader_StealerWarning;
 
             if (Frontend.ShowMessageBox(confirm, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
             {
@@ -1114,36 +1237,73 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            var result = await ArchiveVersionService.DeployChainAsync(
-                versionGuid,
-                candidates,
-                (sourceName, downloaded, total) =>
-                {
-                    // progress arrives on a background thread
-                    System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+            // per-layer verification progress and the lowest-trust
+            // (CedarCoder Google Drive) extra confirmation, both
+            // fed back from inside the chain
+            ArchiveVersionService.IntegrityProgressSink = new Progress<IntegrityLayer>(layer =>
+            {
+                System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+                    StatusText = ArchiveVersionService.IntegrityProgressText(layer));
+            });
+            ArchiveVersionService.LowestTrustConfirmationSink = guid =>
+            {
+                bool confirmed = false;
+                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                    confirmed = Frontend.ShowMessageBox(
+                        String.Format(Strings.Menu_Manager_Downgrader_LowestTrustConfirm, guid),
+                        MessageBoxImage.Warning,
+                        MessageBoxButton.YesNo) == MessageBoxResult.Yes);
+                return confirmed;
+            };
+
+            ArchiveVersionService.ArchiveResult result;
+
+            try
+            {
+                result = await ArchiveVersionService.DeployChainAsync(
+                    versionGuid,
+                    candidates,
+                    (sourceName, downloaded, total) =>
                     {
-                        StatusText = downloaded < 0
-                            ? String.Format(Strings.Menu_Manager_Downgrader_ArchiveVerifying, versionGuid, sourceName)
-                            : String.Format(
-                                Strings.Menu_Manager_Downgrader_ArchiveDownloading,
-                                versionGuid,
-                                sourceName,
-                                total > 0 ? downloaded * 100 / total : 0);
+                        // progress arrives on a background thread
+                        System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+                        {
+                            // downloaded < 0 is the verify/install
+                            // phase; the per-layer progress sink
+                            // owns the status line then, so only
+                            // download progress is shown here
+                            if (downloaded >= 0)
+                            {
+                                StatusText = String.Format(
+                                    Strings.Menu_Manager_Downgrader_ArchiveDownloading,
+                                    versionGuid,
+                                    sourceName,
+                                    total > 0 ? downloaded * 100 / total : 0);
+                            }
+                        });
                     });
-                });
+            }
+            finally
+            {
+                ArchiveVersionService.IntegrityProgressSink = null;
+                ArchiveVersionService.LowestTrustConfirmationSink = null;
+            }
+
+            SetLastIntegrityReport(
+                result.IntegrityReport ?? ArchiveVersionService.LastIntegrityReport,
+                result.QuarantinePath ?? ArchiveVersionService.LastQuarantinePath);
 
             if (!result.Success)
             {
-                StatusText = String.Empty;
-                Frontend.ShowMessageBox(
-                    result.InsufficientSpace
-                        ? Strings.Bootstrapper_NotEnoughSpace
-                        : String.Format(
-                            result.SignatureRejected
-                                ? Strings.Menu_Manager_Downgrader_ArchiveSignatureRejected
-                                : Strings.Menu_Manager_Downgrader_ArchiveFailed,
-                            versionGuid),
-                    MessageBoxImage.Error);
+                string failure = result.InsufficientSpace
+                    ? Strings.Bootstrapper_NotEnoughSpace
+                    : String.Format(
+                        result.SignatureRejected
+                            ? Strings.Menu_Manager_Downgrader_ArchiveSignatureRejected
+                            : Strings.Menu_Manager_Downgrader_ArchiveFailed,
+                        versionGuid);
+                StatusText = failure;
+                Frontend.ShowMessageBox(failure, MessageBoxImage.Error);
                 return;
             }
 
@@ -1182,6 +1342,382 @@ namespace Seastrap.UI.ViewModels.Settings
             _onStateChanged();
             StatusText = String.Format(
                 Strings.Menu_Manager_Downgrader_ArchiveApplied, versionGuid, result.SourceName);
+        }
+
+        // ---- integrity check UI ----
+
+        private void SetLastIntegrityReport(IntegrityReport? report, string? quarantinePath)
+        {
+            _lastIntegrityReport = report;
+            _lastQuarantinePath = quarantinePath;
+            IntegritySummaryText = report is null
+                ? String.Empty
+                : FormatIntegrityReport(report, quarantinePath);
+            OnPropertyChanged(nameof(HasIntegrityReport));
+        }
+
+        private static string LayerName(IntegrityLayer layer) => layer switch
+        {
+            IntegrityLayer.Authenticode => Strings.Integrity_Layer_Authenticode,
+            IntegrityLayer.PeAnomaly => Strings.Integrity_Layer_PeAnomaly,
+            IntegrityLayer.HashPin => Strings.Integrity_Layer_HashPin,
+            IntegrityLayer.Defender => Strings.Integrity_Layer_Defender,
+            IntegrityLayer.VirusTotal => Strings.Integrity_Layer_VirusTotal,
+            _ => layer.ToString()
+        };
+
+        private static string VerdictText(IntegrityVerdict verdict) => verdict switch
+        {
+            IntegrityVerdict.Passed => Strings.Integrity_Verdict_Passed,
+            IntegrityVerdict.Failed => Strings.Integrity_Verdict_Failed,
+            IntegrityVerdict.Skipped => Strings.Integrity_Verdict_Skipped,
+            _ => verdict.ToString()
+        };
+
+        /// <summary>
+        /// Localized text for a finding reason code. Unknown codes
+        /// (a newer verifier than this UI) fall back to the raw
+        /// code instead of disappearing.
+        /// </summary>
+        private static string ReasonText(string reasonCode) => reasonCode switch
+        {
+            "UnsignedBinary" => Strings.Integrity_Reason_UnsignedBinary,
+            "WrongPublisher" => Strings.Integrity_Reason_WrongPublisher,
+            "SelfSignedPublisher" => Strings.Integrity_Reason_SelfSignedPublisher,
+            "UntrustedChain" => Strings.Integrity_Reason_UntrustedChain,
+            "RevokedCertificate" => Strings.Integrity_Reason_RevokedCertificate,
+            "ExpiredCertificate" => Strings.Integrity_Reason_ExpiredCertificate,
+            "SignatureHashMismatch" => Strings.Integrity_Reason_SignatureHashMismatch,
+            "UnknownPublisher" => Strings.Integrity_Reason_UnknownPublisher,
+            "ScriptFilePresent" => Strings.Integrity_Reason_ScriptFilePresent,
+            "DoubleExtension" => Strings.Integrity_Reason_DoubleExtension,
+            "DisguisedExecutable" => Strings.Integrity_Reason_DisguisedExecutable,
+            "ExecutableInContentFolder" => Strings.Integrity_Reason_ExecutableInContentFolder,
+            "SuspiciousImports" => Strings.Integrity_Reason_SuspiciousImports,
+            "HashPinMismatch" => Strings.Integrity_Reason_HashPinMismatch,
+            "DefenderInfected" => Strings.Integrity_Reason_DefenderInfected,
+            "VirusTotalMalicious" => Strings.Integrity_Reason_VirusTotalMalicious,
+            "PeOverlayData" => Strings.Integrity_Reason_PeOverlayData,
+            "EntryPointAnomaly" => Strings.Integrity_Reason_EntryPointAnomaly,
+            "WritableExecutableSection" => Strings.Integrity_Reason_WritableExecutableSection,
+            "AbnormalSections" => Strings.Integrity_Reason_AbnormalSections,
+            "PeTimestampAnomaly" => Strings.Integrity_Reason_PeTimestampAnomaly,
+            "ChecksumMismatch" => Strings.Integrity_Reason_ChecksumMismatch,
+            "TlsCallbacksPresent" => Strings.Integrity_Reason_TlsCallbacksPresent,
+            "PackedLookingCode" => Strings.Integrity_Reason_PackedLookingCode,
+            "CredentialAccessImports" => Strings.Integrity_Reason_CredentialAccessImports,
+            "KeyloggingImports" => Strings.Integrity_Reason_KeyloggingImports,
+            "ExfiltrationEndpoint" => Strings.Integrity_Reason_ExfiltrationEndpoint,
+            "StealerIndicator" => Strings.Integrity_Reason_StealerIndicator,
+            "DllSideloadingRisk" => Strings.Integrity_Reason_DllSideloadingRisk,
+            "AlternateDataStream" => Strings.Integrity_Reason_AlternateDataStream,
+            "HiddenExecutable" => Strings.Integrity_Reason_HiddenExecutable,
+            "FilenameTrick" => Strings.Integrity_Reason_FilenameTrick,
+            "SizeAnomaly" => Strings.Integrity_Reason_SizeAnomaly,
+            "CertThumbprintChanged" => Strings.Integrity_Reason_CertThumbprintChanged,
+            "KnownBadHash" => Strings.Integrity_Reason_KnownBadHash,
+            "MalformedPe" => Strings.Integrity_Reason_MalformedPe,
+            "ReputationMalicious" => Strings.Integrity_Reason_ReputationMalicious,
+            "LocalRuleMatch" => Strings.Integrity_Reason_LocalRuleMatch,
+            "EmbeddedPeResource" => Strings.Integrity_Reason_EmbeddedPeResource,
+            "VersionInfoSpoofing" => Strings.Integrity_Reason_VersionInfoSpoofing,
+            "ManagedAssemblyPresent" => Strings.Integrity_Reason_ManagedAssemblyPresent,
+            "ClamAvInfected" => Strings.Integrity_Reason_ClamAvInfected,
+            "ExtraReputationMalicious" => Strings.Integrity_Reason_ExtraReputationMalicious,
+            "SelfIntegrityMismatch" => Strings.Integrity_Reason_SelfIntegrityMismatch,
+            "ResourceAnomaly" => Strings.Integrity_Reason_ResourceAnomaly,
+            "FuzzyHashNearMatch" => Strings.Integrity_Reason_FuzzyHashNearMatch,
+            "ImphashChanged" => Strings.Integrity_Reason_ImphashChanged,
+            "MitigationFlagsMissing" => Strings.Integrity_Reason_MitigationFlagsMissing,
+            "CompileTimestampAnomaly" => Strings.Integrity_Reason_CompileTimestampAnomaly,
+            "DebugInfoAnomaly" => Strings.Integrity_Reason_DebugInfoAnomaly,
+            "DelayLoadAnomaly" => Strings.Integrity_Reason_DelayLoadAnomaly,
+            "RevocationUnknown" => Strings.Integrity_Reason_RevocationUnknown,
+            "CountersignatureAnomaly" => Strings.Integrity_Reason_CountersignatureAnomaly,
+            "MarkOfTheWeb" => Strings.Integrity_Reason_MarkOfTheWeb,
+            "UnexpectedFile" => Strings.Integrity_Reason_UnexpectedFile,
+            "MissingExpectedFile" => Strings.Integrity_Reason_MissingExpectedFile,
+            "StealerDomainEmbedded" => Strings.Integrity_Reason_StealerDomainEmbedded,
+            "LayerCheckFailed" => Strings.Integrity_Reason_LayerCheckFailed,
+            "HeuristicCheckFailed" => Strings.Integrity_Reason_HeuristicCheckFailed,
+            "PublisherCheckFailed" => Strings.Integrity_Reason_PublisherCheckFailed,
+            _ => reasonCode
+        };
+
+        /// <summary>
+        /// Plain-text per-layer summary of a report, used both in
+        /// the page and for the clipboard/.txt export. Layer
+        /// Detail is shown verbatim: the skipped reason, and for
+        /// VirusTotal the detection count and permalink, live
+        /// there.
+        /// </summary>
+        private static string FormatIntegrityReport(IntegrityReport report, string? quarantinePath)
+        {
+            var lines = new List<string>
+            {
+                String.Format(
+                    report.Passed
+                        ? Strings.Integrity_Summary_PassedHeader
+                        : Strings.Integrity_Summary_FailedHeader,
+                    report.VersionGuid,
+                    report.CheckedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"))
+            };
+
+            foreach (var layer in report.Layers)
+            {
+                lines.Add(String.IsNullOrWhiteSpace(layer.Detail)
+                    ? String.Format(Strings.Integrity_Summary_LayerLine,
+                        LayerName(layer.Layer), VerdictText(layer.Verdict))
+                    : String.Format(Strings.Integrity_Summary_LayerLineDetail,
+                        LayerName(layer.Layer), VerdictText(layer.Verdict), layer.Detail));
+            }
+
+            const int maxFindingsShown = 20;
+
+            foreach (var finding in report.Findings.Take(maxFindingsShown))
+            {
+                lines.Add(String.IsNullOrWhiteSpace(finding.Detail)
+                    ? String.Format(Strings.Integrity_Summary_FindingLine,
+                        finding.RelativePath, ReasonText(finding.ReasonCode))
+                    : String.Format(Strings.Integrity_Summary_FindingLineDetail,
+                        finding.RelativePath, ReasonText(finding.ReasonCode), finding.Detail));
+            }
+
+            if (report.Findings.Count > maxFindingsShown)
+            {
+                lines.Add(String.Format(Strings.Integrity_Summary_MoreFindings,
+                    report.Findings.Count - maxFindingsShown));
+            }
+
+            if (!String.IsNullOrEmpty(quarantinePath))
+                lines.Add(String.Format(Strings.Integrity_Summary_QuarantinePath, quarantinePath));
+
+            return String.Join("\n", lines);
+        }
+
+        private void CopyIntegrityReport()
+        {
+            if (_lastIntegrityReport is null)
+                return;
+
+            try
+            {
+                Clipboard.SetText(FormatIntegrityReport(_lastIntegrityReport, _lastQuarantinePath));
+                StatusText = Strings.Menu_Manager_Downgrader_IntegrityReport_Copied;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to copy the integrity report");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                StatusText = Strings.Menu_Manager_Downgrader_IntegrityReport_SaveFailed;
+            }
+        }
+
+        private void SaveIntegrityReport()
+        {
+            if (_lastIntegrityReport is null)
+                return;
+
+            var dialog = new SaveFileDialog
+            {
+                Filter = Strings.Menu_Manager_Downgrader_IntegrityReport_DialogFilter,
+                FileName = $"integrity-report-{_lastIntegrityReport.VersionGuid}.txt"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                File.WriteAllText(dialog.FileName,
+                    FormatIntegrityReport(_lastIntegrityReport, _lastQuarantinePath));
+                StatusText = String.Format(
+                    Strings.Menu_Manager_Downgrader_IntegrityReport_Saved, dialog.FileName);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to save the integrity report");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                StatusText = Strings.Menu_Manager_Downgrader_IntegrityReport_SaveFailed;
+            }
+        }
+
+        /// <summary>
+        /// Page-open background re-check of the pinned/installed
+        /// build. Findings mean the folder on disk no longer
+        /// matches what was verified (tampering, a dropped file,
+        /// a swapped binary), so they get a standing warning
+        /// banner instead of a transient status line.
+        /// </summary>
+        /// <summary>
+        /// Forced re-check: drops any cached verdict for the
+        /// pinned/current build and verifies the installed folder
+        /// again from scratch, showing the fresh summary.
+        /// </summary>
+        private async Task RecheckInstalledAsync()
+        {
+            if (IsBusy)
+                return;
+
+            string guid = !String.IsNullOrEmpty(ActivePinGuid) ? ActivePinGuid : _currentVersionGuid;
+
+            if (String.IsNullOrEmpty(guid))
+            {
+                StatusText = Strings.Menu_Manager_Downgrader_IntegrityReport_RecheckNoBuild;
+                return;
+            }
+
+            IsBusy = true;
+            StatusText = Strings.Menu_Manager_Downgrader_IntegrityReport_Rechecking;
+
+            try
+            {
+                IntegrityCheckCache.Invalidate(guid);
+
+                var report = await ReverificationService.CheckInstalledAsync();
+
+                if (report is null)
+                {
+                    StatusText = Strings.Menu_Manager_Downgrader_IntegrityReport_RecheckNoBuild;
+                    return;
+                }
+
+                SetLastIntegrityReport(report, null);
+                StatusText = String.Empty;
+
+                if (!report.Passed || report.Findings.Count > 0)
+                {
+                    ReverificationWarningText = String.Format(
+                        Strings.Menu_Manager_Downgrader_ReverificationWarning,
+                        report.VersionGuid,
+                        FormatIntegrityReport(report, null));
+                }
+                else
+                {
+                    ReverificationWarningText = String.Empty;
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Forced re-check failed to run");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                StatusText = Strings.Menu_Manager_Downgrader_IntegrityReport_RecheckFailed;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        /// <summary>
+        /// Page-open check that Tide's own files are as expected;
+        /// a mismatch means the checker itself may be tampered
+        /// with, so it gets a standing banner.
+        /// </summary>
+        private async Task CheckSelfIntegrityAsync()
+        {
+            try
+            {
+                var result = await Task.Run(() => SelfIntegrity.VerifySelf());
+
+                // only a real mismatch banners; an unsigned
+                // development build or a failed check does not
+                if (result.Verdict == SelfIntegrityVerdict.Mismatch)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Self-integrity verification reported a mismatch");
+                    SelfIntegrityWarningText = Strings.Menu_Manager_Downgrader_SelfIntegrityWarning;
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Self-integrity verification failed to run");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        private async Task ReverifyInstalledAsync()
+        {
+            try
+            {
+                var report = await ReverificationService.CheckInstalledAsync();
+
+                if (report is null || (report.Passed && report.Findings.Count == 0))
+                    return;
+
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Re-verification of {report.VersionGuid} found {report.Findings.Count} problem(s)");
+
+                // keep it exportable like an install-time report,
+                // unless an install already produced a newer one
+                if (_lastIntegrityReport is null)
+                    SetLastIntegrityReport(report, null);
+
+                ReverificationWarningText = String.Format(
+                    Strings.Menu_Manager_Downgrader_ReverificationWarning,
+                    report.VersionGuid,
+                    FormatIntegrityReport(report, null));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Installed-build re-verification failed to run");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        private void RefreshVirusTotalKeyState()
+        {
+            try
+            {
+                VirusTotalKeyStateText = VirusTotalService.HasKey
+                    ? Strings.Menu_Manager_Downgrader_VirusTotal_StateSet
+                    : Strings.Menu_Manager_Downgrader_VirusTotal_StateNotSet;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to read the VirusTotal key state");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                VirusTotalKeyStateText = Strings.Menu_Manager_Downgrader_VirusTotal_StateNotSet;
+            }
+        }
+
+        private void SaveVirusTotalKey(PasswordBox? passwordBox)
+        {
+            string key = passwordBox?.Password.Trim() ?? String.Empty;
+
+            if (String.IsNullOrEmpty(key))
+                return;
+
+            try
+            {
+                VirusTotalService.SetKey(key);
+                passwordBox?.Clear();
+                RefreshVirusTotalKeyState();
+                StatusText = Strings.Menu_Manager_Downgrader_VirusTotal_Saved;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to save the VirusTotal API key");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                Frontend.ShowMessageBox(
+                    Strings.Menu_Manager_Downgrader_VirusTotal_SaveFailed, MessageBoxImage.Warning);
+            }
+        }
+
+        private void ClearVirusTotalKey()
+        {
+            try
+            {
+                VirusTotalService.ClearKey();
+                RefreshVirusTotalKeyState();
+                StatusText = Strings.Menu_Manager_Downgrader_VirusTotal_Cleared;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to clear the VirusTotal API key");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                Frontend.ShowMessageBox(
+                    Strings.Menu_Manager_Downgrader_VirusTotal_SaveFailed, MessageBoxImage.Warning);
+            }
         }
 
         private async Task BackToLatestAsync()

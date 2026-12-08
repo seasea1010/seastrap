@@ -5,17 +5,42 @@ namespace Seastrap
 {
     static class Utilities
     {
+        // extensions ShellExecute may hand to the shell: documents and
+        // images only. Anything executable or scriptable (.exe, .bat,
+        // .cmd, .ps1, .lnk, .msi, .hta, .url, .html, .svg, ...) is
+        // refused, so a crafted link or path can never turn a click in
+        // Tide into running a program
+        private static readonly HashSet<string> ShellExecuteSafeExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".log", ".txt", ".md", ".json", ".xml", ".csv",
+            ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico",
+            ".pdf"
+        };
+
+        /// <summary>
+        /// Opens a web page or a local file/folder with the shell.
+        /// Only http/https URLs, existing local directories, and
+        /// existing local files with a safe (non-executable) extension
+        /// are opened; anything else is refused and logged instead of
+        /// being handed to the shell. Callers are UI click handlers, so
+        /// a refused target is a no-op rather than an exception.
+        /// </summary>
         public static void ShellExecute(string? website)
         {
             if (String.IsNullOrWhiteSpace(website))
                 return;
 
+            string? target = ValidateShellExecuteTarget(website.Trim());
+
+            if (target == null)
+                return;
+
             try
             {
-                Process.Start(new ProcessStartInfo 
-                { 
-                    FileName = website, 
-                    UseShellExecute = true 
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = target,
+                    UseShellExecute = true
                 });
             }
             catch (Win32Exception ex)
@@ -27,12 +52,104 @@ namespace Seastrap
 
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = "rundll32.exe",
+                    // absolute System32 path: a bare "rundll32.exe" would
+                    // be resolved through the search path, where a planted
+                    // copy could win
+                    FileName = Path.Combine(Environment.SystemDirectory, "rundll32.exe"),
                     // quoted: an unquoted URL/path with spaces would be
-                    // split into extra rundll32 arguments
-                    Arguments = "shell32,OpenAs_RunDLL \"" + website.Replace("\"", "") + "\""
+                    // split into extra rundll32 arguments. the validated
+                    // target never contains a quote
+                    Arguments = "shell32,OpenAs_RunDLL \"" + target + "\""
                 });
             }
+        }
+
+        /// <summary>
+        /// Returns the normalized target ShellExecute may open, or null
+        /// (after logging why, without logging the target itself, which
+        /// may carry tokens in a query string) if it must be refused.
+        /// </summary>
+        private static string? ValidateShellExecuteTarget(string target)
+        {
+            const string LOG_IDENT = "Utilities::ShellExecute";
+
+            if (target.IndexOfAny(new[] { '"', '\0', '\r', '\n' }) != -1)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Refusing to open a target containing quote/control characters");
+                return null;
+            }
+
+            // anything URI-shaped must be a plain http/https URL
+            if (target.Contains("://"))
+            {
+                if (target.Any(c => c <= ' ')
+                    || !Uri.TryCreate(target, UriKind.Absolute, out Uri? uri)
+                    || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+                    || uri.Host.Length == 0
+                    || uri.UserInfo.Length != 0)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing to open a non-http(s) or malformed URL");
+                    return null;
+                }
+
+                return uri.AbsoluteUri;
+            }
+
+            // local path: no UNC (a network share is not local), no
+            // scheme/drive-relative/ADS colon other than "X:\"
+            bool hasDrivePrefix = target.Length >= 3
+                && Char.IsLetter(target[0]) && target[1] == ':'
+                && (target[2] == '\\' || target[2] == '/');
+
+            if (target.StartsWith("\\\\") || target.StartsWith("//")
+                || (target.Contains(':') && !hasDrivePrefix))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Refusing to open a UNC or scheme-like path");
+                return null;
+            }
+
+            string fullPath;
+
+            try
+            {
+                fullPath = Path.GetFullPath(target);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Refusing to open an unparsable path");
+                return null;
+            }
+
+            // Windows strips trailing dots/spaces when opening, so
+            // "evil.exe." or "evil.exe " must be judged as ".exe"
+            // (a drive root like "C:\" is left alone)
+            if (fullPath.Length > 3)
+                fullPath = fullPath.TrimEnd('.', ' ');
+
+            if (fullPath.IndexOf(':', 2) != -1)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Refusing to open a path with an alternate data stream");
+                return null;
+            }
+
+            if (Directory.Exists(fullPath))
+                return fullPath;
+
+            if (!File.Exists(fullPath))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Refusing to open a path that does not exist");
+                return null;
+            }
+
+            string extension = Path.GetExtension(fullPath);
+
+            if (!ShellExecuteSafeExtensions.Contains(extension))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Refusing to open a local file with extension '{extension}'");
+                return null;
+            }
+
+            return fullPath;
         }
 
         public static Version GetVersionFromString(string version)

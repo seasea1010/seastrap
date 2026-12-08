@@ -156,7 +156,9 @@ namespace Seastrap
         {
             using var request = CreateAuthenticatedRequest(HttpMethod.Get, "https://users.roblox.com/v1/users/authenticated", cookie);
 
-            using var response = await App.HttpClient.SendAsync(request);
+            // no-redirect client: the cookie must never be forwarded to
+            // a redirect target; a 3xx is treated as failure below
+            using var response = await App.AuthenticatedHttpClient.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -203,7 +205,9 @@ namespace Seastrap
                 if (csrfToken is not null)
                     request.Headers.TryAddWithoutValidation("X-CSRF-TOKEN", csrfToken);
 
-                using var response = await App.HttpClient.SendAsync(request);
+                // no-redirect client (see FetchAuthenticatedUserAsync);
+                // a 3xx falls through to EnsureSuccessStatusCode below
+                using var response = await App.AuthenticatedHttpClient.SendAsync(request);
 
                 if (response.IsSuccessStatusCode)
                 {

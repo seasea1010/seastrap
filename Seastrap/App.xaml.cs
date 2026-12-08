@@ -67,9 +67,37 @@ namespace Seastrap
 
         public static readonly FavoritesManager Favorites = new();
 
+        // shared client for unauthenticated requests. UseCookies is off:
+        // nothing relies on a cookie container (authenticated calls set
+        // the Cookie header explicitly, on AuthenticatedHttpClient), and
+        // a container would silently store and resend whatever cookies
+        // any endpoint set. Redirects stay on here because several
+        // public endpoints legitimately redirect.
         public static readonly HttpClient HttpClient = new(
             new HttpClientLoggingHandler(
-                new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }
+                new HttpClientHandler
+                {
+                    AutomaticDecompression = DecompressionMethods.All,
+                    UseCookies = false
+                }
+            )
+        );
+
+        // dedicated client for requests carrying the account cookie in
+        // a header. AllowAutoRedirect is off so the cookie can never be
+        // forwarded to a redirect target that was not re-validated
+        // against the Roblox host allowlist; a 3xx surfaces to the
+        // caller as a failed response instead. UseCookies is off so no
+        // container cookie is merged in or stored alongside the
+        // explicitly-set header.
+        public static readonly HttpClient AuthenticatedHttpClient = new(
+            new HttpClientLoggingHandler(
+                new HttpClientHandler
+                {
+                    AutomaticDecompression = DecompressionMethods.All,
+                    AllowAutoRedirect = false,
+                    UseCookies = false
+                }
             )
         );
 
@@ -260,6 +288,9 @@ namespace Seastrap
 
             HttpClient.Timeout = TimeSpan.FromSeconds(30);
             HttpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
+
+            AuthenticatedHttpClient.Timeout = TimeSpan.FromSeconds(30);
+            AuthenticatedHttpClient.DefaultRequestHeaders.Add("User-Agent", userAgent);
 
             LaunchSettings = new LaunchSettings(e.Args);
 

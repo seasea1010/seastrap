@@ -270,6 +270,7 @@
                         <!-- Version downgrader -->
                         <TextBlock Margin="0,20,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_Title}" FontSize="16" FontWeight="SemiBold" />
                         <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Margin="0,4,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_StealerWarning}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
                         <Border Margin="0,10,0,0" CornerRadius="6" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="12">
                             <StackPanel>
@@ -350,6 +351,65 @@
                                     </Grid.ColumnDefinitions>
                                     <ui:TextBox Grid.Column="0" PlaceholderText="{x:Static resources:Strings.Menu_Manager_Downgrader_ManualPlaceholder}" Text="{Binding ManualGuidText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_ManualApply}" Command="{Binding ApplyManualGuidCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                </Grid>
+                                <!-- Tide self-integrity warning -->
+                                <Border Margin="0,10,0,0" CornerRadius="4" Background="#40FFC107" Padding="10,7" Visibility="{Binding SelfIntegrityWarningVisibility, Mode=OneWay}">
+                                    <TextBlock Text="{Binding SelfIntegrityWarningText, Mode=OneWay}" TextWrapping="Wrap" />
+                                </Border>
+
+                                <!-- Page-open re-verification tamper warning -->
+                                <Border Margin="0,10,0,0" CornerRadius="4" Background="#40FFC107" Padding="10,7" Visibility="{Binding ReverificationWarningVisibility, Mode=OneWay}">
+                                    <TextBlock Text="{Binding ReverificationWarningText, Mode=OneWay}" TextWrapping="Wrap" />
+                                </Border>
+
+                                <!-- Integrity check summary + export -->
+                                <TextBlock Margin="0,10,0,0" Text="{x:Static resources:Strings.Integrity_Summary_Title}" FontWeight="SemiBold" Visibility="{Binding IntegritySummaryVisibility, Mode=OneWay}" />
+                                <TextBlock Margin="0,2,0,0" Text="{Binding IntegritySummaryText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Visibility="{Binding IntegritySummaryVisibility, Mode=OneWay}" />
+                                <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
+                                    <ui:Button Content="{x:Static resources:Strings.Menu_Manager_Downgrader_IntegrityReport_Copy}" Command="{Binding CopyIntegrityReportCommand, Mode=OneWay}" IsEnabled="{Binding HasIntegrityReport, Mode=OneWay}" />
+                                    <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_IntegrityReport_Save}" Command="{Binding SaveIntegrityReportCommand, Mode=OneWay}" IsEnabled="{Binding HasIntegrityReport, Mode=OneWay}" />
+                                    <ui:Button Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_IntegrityReport_Recheck}" Command="{Binding RecheckInstalledCommand, Mode=OneWay}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                </StackPanel>
+
+                                <!-- Optional VirusTotal API key (hash lookups only) -->
+                                <TextBlock Margin="0,14,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_VirusTotal_Title}" FontWeight="SemiBold" />
+                                <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_VirusTotal_Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <PasswordBox x:Name="VirusTotalKeyBox" Grid.Column="0" VerticalAlignment="Center" ToolTip="{x:Static resources:Strings.Menu_Manager_Downgrader_VirusTotal_Placeholder}" />
+                                    <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_VirusTotal_Save}" Command="{Binding SaveVirusTotalKeyCommand, Mode=OneWay}" CommandParameter="{Binding ElementName=VirusTotalKeyBox}" />
+                                    <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_VirusTotal_Clear}" Command="{Binding ClearVirusTotalKeyCommand, Mode=OneWay}" Visibility="{Binding VirusTotalClearVisibility, Mode=OneWay}" />
+                                </Grid>
+                                <TextBlock Margin="0,4,0,0" Text="{Binding VirusTotalKeyStateText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                                <!-- Post-launch watch toggle -->
+                                <Grid Margin="0,14,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{x:Static resources:Strings.Menu_Manager_Downgrader_PostLaunchWatch_Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_PostLaunchWatch_Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" IsChecked="{Binding PostLaunchWatchEnabled, Mode=TwoWay}" />
+                                </Grid>
+
+                                <!-- Restricted launch toggle (experimental) -->
+                                <Grid Margin="0,14,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{x:Static resources:Strings.Menu_Manager_Downgrader_RestrictedLaunch_Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Margin="0,2,0,0" Text="{x:Static resources:Strings.Menu_Manager_Downgrader_RestrictedLaunch_Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" IsChecked="{Binding RestrictedLaunchEnabled, Mode=TwoWay}" />
                                 </Grid>
                             </StackPanel>
                         </Border>

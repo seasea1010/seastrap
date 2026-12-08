@@ -57,15 +57,14 @@ namespace Seastrap.Utility
     /// check that ties a build back to Roblox itself is the
     /// Authenticode signature Roblox puts on its binaries, so
     /// every staged build - Wayback included, as defence in
-    /// depth - must pass VerifyStagedBuild before it is moved
-    /// into place: RobloxPlayerBeta.exe and every other root
-    /// executable / Roblox-named DLL must carry a valid,
-    /// publicly trusted Roblox Corporation signature, root DLLs
-    /// named like Windows system DLLs (the classic sideloading
-    /// trick for riding along with a genuine signed exe) must be
-    /// Microsoft-signed, and script/executable extras in the root
-    /// are refused outright. A source whose build fails this is
-    /// skipped like any other verification failure.
+    /// depth - must pass the full integrity verification
+    /// (BuildIntegrityVerifier: Authenticode publisher checks,
+    /// PE/file anomaly checks, hash pinning, a Defender scan and,
+    /// when a key is configured, VirusTotal hash lookups) before
+    /// it is moved into place. A source whose build fails is
+    /// quarantined (BuildQuarantine moves the staged folder aside
+    /// for inspection) and skipped like any other verification
+    /// failure, so the next source is tried.
     /// </summary>
     internal static class ArchiveVersionService
     {
@@ -110,6 +109,59 @@ namespace Seastrap.Utility
         private sealed class InsufficientSpaceException : Exception
         {
         }
+
+        /// <summary>
+        /// The most recent integrity verification, pass or fail,
+        /// whether it ran here (archive chain) or in the
+        /// bootstrapper's pinned/-version CDN gate. The downgrader
+        /// UI reads it to show the per-layer verdicts after an
+        /// install attempt. Cleared when a new verification starts
+        /// so a stale report is never shown for a later attempt.
+        /// </summary>
+        public static IntegrityReport? LastIntegrityReport { get; internal set; }
+
+        /// <summary>
+        /// Where the most recently rejected build was quarantined,
+        /// or null when the last verification passed (or the
+        /// quarantine move itself failed).
+        /// </summary>
+        public static string? LastQuarantinePath { get; internal set; }
+
+        /// <summary>
+        /// Optional sink for per-layer verification progress,
+        /// set by the downgrader UI while an archive deploy runs
+        /// and cleared afterwards. The bootstrapper reports
+        /// progress through its own dialog instead.
+        /// </summary>
+        public static IProgress<IntegrityLayer>? IntegrityProgressSink { get; set; }
+
+        /// <summary>
+        /// Extra confirmation for the lowest-trust source (the
+        /// CedarCoder Google Drive index, which publishes no
+        /// hashes): set by the downgrader UI while a chain runs.
+        /// Called with the version GUID just before that source
+        /// is attempted; returning false skips (aborts) that
+        /// source. When no sink is set the source is attempted
+        /// as before - the UI's archive confirmation has already
+        /// named every source by then.
+        /// </summary>
+        public static Func<string, bool>? LowestTrustConfirmationSink { get; set; }
+
+        // source currently being attempted by DeployChainAsync,
+        // for the verification audit trail ("archive:<source>");
+        // archive installs never use a cached verdict
+        private static string? _currentSourceName;
+
+        /// <summary>Localized "checking ..." line for a layer, shared by the UI and the bootstrapper dialog.</summary>
+        internal static string IntegrityProgressText(IntegrityLayer layer) => layer switch
+        {
+            IntegrityLayer.Authenticode => Strings.Integrity_Progress_Authenticode,
+            IntegrityLayer.PeAnomaly => Strings.Integrity_Progress_PeAnomaly,
+            IntegrityLayer.HashPin => Strings.Integrity_Progress_HashPin,
+            IntegrityLayer.Defender => Strings.Integrity_Progress_Defender,
+            IntegrityLayer.VirusTotal => Strings.Integrity_Progress_VirusTotal,
+            _ => Strings.Integrity_Progress_Authenticode
+        };
 
         /// <summary>
         /// Archive URLs and folder names are built from the GUID, so
@@ -247,6 +299,13 @@ namespace Seastrap.Utility
             public string SourceName { get; set; } = String.Empty;
             public long Size { get; set; }
 
+            /// <summary>
+            /// The CedarCoder Google Drive source: no published
+            /// hashes, so it needs the extra confirmation above
+            /// before it is attempted.
+            /// </summary>
+            public bool IsLowestTrustSource { get; set; }
+
             internal Func<string, Action<long, long>?, CancellationToken, Task<DeployOutcome>> Deploy { get; set; } = null!;
         }
 
@@ -265,6 +324,16 @@ namespace Seastrap.Utility
             /// specifically.
             /// </summary>
             public bool SignatureRejected { get; set; }
+
+            /// <summary>
+            /// The last integrity report produced during the chain
+            /// (the passing one on success, the most recent
+            /// rejection on failure), for the UI summary.
+            /// </summary>
+            public IntegrityReport? IntegrityReport { get; set; }
+
+            /// <summary>Quarantine folder of the most recently rejected build, if any.</summary>
+            public string? QuarantinePath { get; set; }
         }
 
         private interface IArchiveSource
@@ -390,10 +459,21 @@ namespace Seastrap.Utility
             }
 
             bool signatureRejected = false;
+            LastIntegrityReport = null;
+            LastQuarantinePath = null;
 
             foreach (var candidate in candidates)
             {
+                if (candidate.IsLowestTrustSource
+                    && LowestTrustConfirmationSink is not null
+                    && !LowestTrustConfirmationSink(versionGuid))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Lowest-trust source '{candidate.SourceName}' declined for {versionGuid}; skipping it");
+                    continue;
+                }
+
                 App.Logger.WriteLine(LOG_IDENT, $"Trying source '{candidate.SourceName}' for {versionGuid}");
+                _currentSourceName = candidate.SourceName;
 
                 try
                 {
@@ -408,7 +488,12 @@ namespace Seastrap.Utility
                     if (IsCompletePlayerFolder(targetDirectory))
                     {
                         App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' provided {versionGuid} (deploy reported {outcome})");
-                        return new ArchiveResult { Success = true, SourceName = candidate.SourceName };
+                        return new ArchiveResult
+                        {
+                            Success = true,
+                            SourceName = candidate.SourceName,
+                            IntegrityReport = LastIntegrityReport
+                        };
                     }
 
                     App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' failed for {versionGuid}; trying the next source");
@@ -422,7 +507,13 @@ namespace Seastrap.Utility
                     // every later source needs the same disk; stop
                     // instead of re-downloading into a full drive
                     App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' ran out of disk space for {versionGuid}; stopping the chain");
-                    return new ArchiveResult { Success = false, InsufficientSpace = true };
+                    return new ArchiveResult
+                    {
+                        Success = false,
+                        InsufficientSpace = true,
+                        IntegrityReport = LastIntegrityReport,
+                        QuarantinePath = LastQuarantinePath
+                    };
                 }
                 catch (Exception ex)
                 {
@@ -432,7 +523,13 @@ namespace Seastrap.Utility
             }
 
             App.Logger.WriteLine(LOG_IDENT, $"No archive source could provide {versionGuid}");
-            return new ArchiveResult { Success = false, SignatureRejected = signatureRejected };
+            return new ArchiveResult
+            {
+                Success = false,
+                SignatureRejected = signatureRejected,
+                IntegrityReport = LastIntegrityReport,
+                QuarantinePath = LastQuarantinePath
+            };
         }
 
         /// <summary>
@@ -696,9 +793,9 @@ namespace Seastrap.Utility
                     return DeployOutcome.Failed;
                 }
 
-                if (!VerifyStagedBuild(extractedRoot))
+                if (!await VerifyStagedBuildAsync(extractedRoot, versionGuid, cancellationToken))
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"Archived build {versionGuid} failed signature verification; not deploying");
+                    App.Logger.WriteLine(LOG_IDENT, $"Archived build {versionGuid} failed integrity verification; not deploying");
                     return DeployOutcome.SignatureRejected;
                 }
 
@@ -712,100 +809,81 @@ namespace Seastrap.Utility
             }
         }
 
-        // Root DLL names that Windows would load from the exe's own
-        // folder ahead of System32. A genuine Roblox folder does
-        // not ship these (mods add dxgi.dll separately, outside
-        // the version folder), so one appearing in an archived
-        // build is the classic way to ride along with a genuine
-        // signed exe: refuse it unless Microsoft signed it.
-        private static readonly HashSet<string> SystemDllNames = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "advapi32.dll", "bcrypt.dll", "crypt32.dll", "d3d11.dll", "d3d12.dll",
-            "d3d9.dll", "dbghelp.dll", "dinput8.dll", "dsound.dll", "dwmapi.dll",
-            "dxgi.dll", "gdi32.dll", "iphlpapi.dll", "kernel32.dll", "msimg32.dll",
-            "msvcrt.dll", "ncrypt.dll", "netapi32.dll", "ole32.dll", "opengl32.dll",
-            "powrprof.dll", "profapi.dll", "rpcrt4.dll", "samcli.dll", "secur32.dll",
-            "setupapi.dll", "shell32.dll", "sspicli.dll", "ucrtbase.dll", "user32.dll",
-            "userenv.dll", "uxtheme.dll", "version.dll", "winhttp.dll", "wininet.dll",
-            "winmm.dll", "ws2_32.dll", "wtsapi32.dll", "xinput1_3.dll", "xinput1_4.dll",
-
-            // not sideload names, but genuine copies are always
-            // Microsoft-signed, so an unsigned replacement of one
-            // of these is equally a rejection
-            "concrt140.dll", "d3dcompiler_43.dll", "d3dcompiler_47.dll",
-            "dxcompiler.dll", "dxil.dll", "msvcp140.dll", "vcruntime140.dll",
-            "vcruntime140_1.dll", "webview2loader.dll"
-        };
-
-        // script / installer extras have no business in a client
-        // folder root; nothing genuine puts them there
-        private static readonly HashSet<string> ForbiddenRootExtensions = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ".bat", ".cmd", ".com", ".jar", ".js", ".jse", ".msi",
-            ".ps1", ".scr", ".vbs", ".vbe", ".wsf", ".wsh"
-        };
-
         /// <summary>
-        /// Authenticode gate for a staged archive build. Hashes
+        /// Full integrity gate for a staged archive build. Hashes
         /// only ever prove a download matches the uploader's copy;
-        /// this is the check that ties the binaries back to
-        /// Roblox: RobloxPlayerBeta.exe, every other root
-        /// executable and every Roblox-named root DLL must carry a
-        /// valid, publicly trusted Roblox Corporation signature
-        /// (genuine builds have been signed since at least 2013,
-        /// and timestamped signatures keep verifying after the
-        /// certificate expires). Other root DLLs are left alone -
-        /// third-party ones may legitimately be unsigned - except
-        /// system-named ones, which must be Microsoft-signed.
+        /// BuildIntegrityVerifier ties the build back to Roblox
+        /// (Authenticode publisher checks) and layers PE/file
+        /// anomaly checks, hash pinning, a Defender scan and
+        /// VirusTotal hash lookups on top. On failure the staged
+        /// folder is quarantined - BuildQuarantine MOVES it aside,
+        /// so callers must not touch <paramref name="root"/>
+        /// afterwards; their cleanup already tolerates a missing
+        /// staging directory (TryDeleteDirectory checks first, and
+        /// a nested extracted root leaves only the empty staging
+        /// shell behind). The report is kept in
+        /// LastIntegrityReport for the UI either way.
         /// </summary>
-        private static bool VerifyStagedBuild(string root)
+        private static async Task<bool> VerifyStagedBuildAsync(
+            string root, string versionGuid, CancellationToken cancellationToken)
         {
-            string playerExe = Path.Combine(root, "RobloxPlayerBeta.exe");
+            // LastQuarantinePath is deliberately not cleared here:
+            // DeployChainAsync clears it once per chain, so an
+            // earlier source's quarantine stays reportable even
+            // when a later source then passes or fails without one.
+            LastIntegrityReport = null;
 
-            if (!SignatureVerifier.VerifyPublisherSignature(playerExe, "ROBLOX CORPORATION"))
+            IntegrityReport report;
+
+            try
             {
-                App.Logger.WriteLine(LOG_IDENT, "RobloxPlayerBeta.exe is not verifiably Roblox-signed; rejecting the build");
+                report = await BuildIntegrityVerifier.VerifyAsync(
+                    root, versionGuid, IntegrityProgressSink, cancellationToken,
+                    sourceDescription: $"archive:{_currentSourceName ?? "unknown"}",
+                    allowCache: false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // fail closed: a verifier that could not run has
+                // verified nothing. No report means nothing to
+                // quarantine with, so the staged folder is left
+                // for the caller's normal cleanup.
+                App.Logger.WriteLine(LOG_IDENT, $"Integrity verification of {versionGuid} could not run; rejecting the build");
+                App.Logger.WriteException(LOG_IDENT, ex);
                 return false;
             }
 
-            foreach (string file in Directory.EnumerateFiles(root))
+            LastIntegrityReport = report;
+
+            if (report.Passed)
             {
-                string name = Path.GetFileName(file);
-                string extension = Path.GetExtension(name);
-
-                if (ForbiddenRootExtensions.Contains(extension))
-                {
-                    App.Logger.WriteLine(LOG_IDENT, $"Archived build contains unexpected root file '{name}'; rejecting the build");
-                    return false;
-                }
-
-                if (String.Equals(extension, ".exe", StringComparison.OrdinalIgnoreCase)
-                    && !String.Equals(name, "RobloxPlayerBeta.exe", StringComparison.OrdinalIgnoreCase)
-                    && !SignatureVerifier.VerifyPublisherSignature(file, "ROBLOX CORPORATION"))
-                {
-                    App.Logger.WriteLine(LOG_IDENT, $"Root executable '{name}' is not verifiably Roblox-signed; rejecting the build");
-                    return false;
-                }
-
-                if (!String.Equals(extension, ".dll", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                if (name.StartsWith("Roblox", StringComparison.OrdinalIgnoreCase)
-                    && !SignatureVerifier.VerifyPublisherSignature(file, "ROBLOX CORPORATION"))
-                {
-                    App.Logger.WriteLine(LOG_IDENT, $"Roblox-named DLL '{name}' is not verifiably Roblox-signed; rejecting the build");
-                    return false;
-                }
-
-                if (SystemDllNames.Contains(name)
-                    && !SignatureVerifier.VerifyPublisherSignature(file, "MICROSOFT CORPORATION", "MICROSOFT WINDOWS"))
-                {
-                    App.Logger.WriteLine(LOG_IDENT, $"System-named DLL '{name}' is not verifiably Microsoft-signed; rejecting the build");
-                    return false;
-                }
+                App.Logger.WriteLine(LOG_IDENT, $"Archived build {versionGuid} passed integrity verification");
+                return true;
             }
 
-            return true;
+            App.Logger.WriteLine(LOG_IDENT,
+                $"Archived build {versionGuid} failed integrity verification " +
+                $"({report.Findings.Count} finding(s)); quarantining it");
+
+            try
+            {
+                LastQuarantinePath = BuildQuarantine.Quarantine(root, versionGuid, report);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Could not quarantine the rejected build {versionGuid}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                LastQuarantinePath = null;
+            }
+
+            if (LastQuarantinePath is not null)
+                App.Logger.WriteLine(LOG_IDENT, $"Rejected build {versionGuid} quarantined to {LastQuarantinePath}");
+
+            return false;
         }
 
         private static bool MoveIntoPlace(string extractedRoot, string targetDirectory, string stamp)
@@ -1126,7 +1204,7 @@ namespace Seastrap.Utility
         /// the CDN package structure (Wayback snapshots, the
         /// Androdome mirror): validate the whole manifest, download
         /// each package verifying its manifest MD5 + packed size,
-        /// extract into staging, completeness + Authenticode gate,
+        /// extract into staging, completeness + integrity gate,
         /// then move into place.
         /// </summary>
         private static async Task<DeployOutcome> DeployFromPackageManifestAsync(
@@ -1271,11 +1349,11 @@ namespace Seastrap.Utility
                 }
 
                 // the manifest MD5s already tie every package
-                // to the captured CDN deploy; the signature
+                // to the captured CDN deploy; the integrity
                 // gate is defence in depth on top of that
-                if (!VerifyStagedBuild(stagingDirectory))
+                if (!await VerifyStagedBuildAsync(stagingDirectory, versionGuid, cancellationToken))
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"{label} build {versionGuid} failed signature verification; not deploying");
+                    App.Logger.WriteLine(LOG_IDENT, $"{label} build {versionGuid} failed integrity verification; not deploying");
                     return DeployOutcome.SignatureRejected;
                 }
 
@@ -1308,7 +1386,7 @@ namespace Seastrap.Utility
         /// simply falls through. Verification is threefold: each
         /// package zip against its IA metadata MD5, extracted files
         /// against the rbxManifest.txt file/MD5 pairs, and the
-        /// staged-build Authenticode gate. The normal completeness
+        /// staged-build integrity gate. The normal completeness
         /// criteria still apply, so builds too old to have
         /// PlatformContent deploy-fail here rather than becoming a
         /// pinned folder the bootstrapper would later delete.
@@ -1597,9 +1675,9 @@ namespace Seastrap.Utility
                         return DeployOutcome.Failed;
                     }
 
-                    if (!VerifyStagedBuild(stagingDirectory))
+                    if (!await VerifyStagedBuildAsync(stagingDirectory, versionGuid, cancellationToken))
                     {
-                        App.Logger.WriteLine(LOG_IDENT, $"Androdome build {versionGuid} failed signature verification; not deploying");
+                        App.Logger.WriteLine(LOG_IDENT, $"Androdome build {versionGuid} failed integrity verification; not deploying");
                         return DeployOutcome.SignatureRejected;
                     }
 
@@ -1671,9 +1749,10 @@ namespace Seastrap.Utility
                     {
                         SourceName = Name,
                         Size = 0,
+                        IsLowestTrustSource = true,
                         // no published hashes for this source: size
                         // cap, ZipSafety, completeness and the
-                        // staged-build signature gate verify it
+                        // staged-build integrity gate verify it
                         Deploy = (guid, progress, token) =>
                             DeploySingleZipAsync(guid, url, DriveHosts, 0, String.Empty, String.Empty, progress, token)
                     };

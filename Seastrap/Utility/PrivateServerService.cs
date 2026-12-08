@@ -575,7 +575,9 @@ namespace Seastrap.Utility
             request.Headers.TryAddWithoutValidation("Cookie", $".ROBLOSECURITY={cookie}");
             request.Headers.TryAddWithoutValidation("Referer", "https://www.roblox.com/");
 
-            using var response = await App.HttpClient.SendAsync(request, timeout.Token);
+            // no-redirect client: the cookie must never be forwarded to
+            // a redirect target; a 3xx is treated as failure below
+            using var response = await App.AuthenticatedHttpClient.SendAsync(request, timeout.Token);
 
             if (!response.IsSuccessStatusCode)
             {

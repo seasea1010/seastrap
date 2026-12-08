@@ -27,6 +27,14 @@
         public static string Instances { get; private set; } = "";
         public static string CustomThemes { get; private set; } = "";
         public static string Fonts { get; private set; } = "";
+        public static string Quarantine { get; private set; } = "";
+
+        // integrity-verification state files, directly under Base.
+        // computed (not stored) so they always follow Base; only
+        // meaningful after Initialize has run. the Quarantine folder
+        // itself is created on demand by BuildQuarantine, not here.
+        public static string VerifiedBuildPinsFile => Path.Combine(Base, "VerifiedBuildPins.json");
+        public static string VirusTotalCacheFile => Path.Combine(Base, "VirusTotalCache.json");
 
         public static string Application { get; private set; } = "";
         public static string ApplicationOld { get; private set; } = "";
@@ -126,6 +134,7 @@
             Instances = Path.Combine(Base, "Instances");
             CustomThemes = Path.Combine(Base, "CustomThemes");
             Fonts = Path.Combine(Base, "Fonts");
+            Quarantine = Path.Combine(Base, "Quarantine");
 
             Application = Path.Combine(Base, $"{App.ProjectName}.exe");
             ApplicationOld = Path.Combine(Base, $"Bloxstrap.exe");

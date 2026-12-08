@@ -4423,4 +4423,338 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   <data name="Menu.Manager.Downgrader.ArchiveApplied" xml:space="preserve">
     <value>{1} から {0} をインストールして固定しました。</value>
   </data>
+  <data name="Integrity.Layer.Authenticode" xml:space="preserve">
+    <value>デジタル署名（Authenticode）</value>
+  </data>
+  <data name="Integrity.Layer.PeAnomaly" xml:space="preserve">
+    <value>不審ファイルチェック</value>
+  </data>
+  <data name="Integrity.Layer.HashPin" xml:space="preserve">
+    <value>ハッシュ照合（ピン留め）</value>
+  </data>
+  <data name="Integrity.Layer.Defender" xml:space="preserve">
+    <value>Windows Defender スキャン</value>
+  </data>
+  <data name="Integrity.Layer.VirusTotal" xml:space="preserve">
+    <value>VirusTotal 照会</value>
+  </data>
+  <data name="Integrity.Verdict.Passed" xml:space="preserve">
+    <value>合格</value>
+  </data>
+  <data name="Integrity.Verdict.Failed" xml:space="preserve">
+    <value>不合格</value>
+  </data>
+  <data name="Integrity.Verdict.Skipped" xml:space="preserve">
+    <value>スキップ</value>
+  </data>
+  <data name="Integrity.Progress.Authenticode" xml:space="preserve">
+    <value>署名チェック中…</value>
+  </data>
+  <data name="Integrity.Progress.PeAnomaly" xml:space="preserve">
+    <value>不審ファイルチェック中…</value>
+  </data>
+  <data name="Integrity.Progress.HashPin" xml:space="preserve">
+    <value>ハッシュ照合中…</value>
+  </data>
+  <data name="Integrity.Progress.Defender" xml:space="preserve">
+    <value>Defender スキャン中…</value>
+  </data>
+  <data name="Integrity.Progress.VirusTotal" xml:space="preserve">
+    <value>VirusTotal 照会中…</value>
+  </data>
+  <data name="Integrity.Reason.UnsignedBinary" xml:space="preserve">
+    <value>デジタル署名がありません</value>
+  </data>
+  <data name="Integrity.Reason.WrongPublisher" xml:space="preserve">
+    <value>想定外の発行者の署名です</value>
+  </data>
+  <data name="Integrity.Reason.SelfSignedPublisher" xml:space="preserve">
+    <value>自己署名証明書です（公的に信頼されていません）</value>
+  </data>
+  <data name="Integrity.Reason.UntrustedChain" xml:space="preserve">
+    <value>証明書チェーンが信頼されていません</value>
+  </data>
+  <data name="Integrity.Reason.RevokedCertificate" xml:space="preserve">
+    <value>証明書が失効しています</value>
+  </data>
+  <data name="Integrity.Reason.ExpiredCertificate" xml:space="preserve">
+    <value>証明書の有効期限が切れています</value>
+  </data>
+  <data name="Integrity.Reason.SignatureHashMismatch" xml:space="preserve">
+    <value>ファイル内容が署名と一致しません（改変の可能性）</value>
+  </data>
+  <data name="Integrity.Reason.UnknownPublisher" xml:space="preserve">
+    <value>発行者を特定できませんでした</value>
+  </data>
+  <data name="Integrity.Reason.ScriptFilePresent" xml:space="preserve">
+    <value>クライアントフォルダ内にスクリプトファイルがあります</value>
+  </data>
+  <data name="Integrity.Reason.DoubleExtension" xml:space="preserve">
+    <value>二重拡張子です（ファイル名の偽装）</value>
+  </data>
+  <data name="Integrity.Reason.DisguisedExecutable" xml:space="preserve">
+    <value>別の形式に偽装した実行ファイルです</value>
+  </data>
+  <data name="Integrity.Reason.ExecutableInContentFolder" xml:space="preserve">
+    <value>content フォルダ内に実行ファイルがあります</value>
+  </data>
+  <data name="Integrity.Reason.SuspiciousImports" xml:space="preserve">
+    <value>不審な Windows API を読み込んでいます</value>
+  </data>
+  <data name="Integrity.Reason.HashPinMismatch" xml:space="preserve">
+    <value>以前に検証したビルドとハッシュが違います</value>
+  </data>
+  <data name="Integrity.Reason.DefenderInfected" xml:space="preserve">
+    <value>Windows Defender がマルウェアを検出しました</value>
+  </data>
+  <data name="Integrity.Reason.VirusTotalMalicious" xml:space="preserve">
+    <value>VirusTotal で悪性と判定されています</value>
+  </data>
+  <data name="Integrity.Reason.PeOverlayData" xml:space="preserve">
+    <value>実行ファイルの末尾に余分なデータが付いています</value>
+  </data>
+  <data name="Integrity.Reason.EntryPointAnomaly" xml:space="preserve">
+    <value>プログラムの開始位置が通常と違います</value>
+  </data>
+  <data name="Integrity.Reason.WritableExecutableSection" xml:space="preserve">
+    <value>実行コードの領域が書き込み可能になっています</value>
+  </data>
+  <data name="Integrity.Reason.AbnormalSections" xml:space="preserve">
+    <value>実行ファイルのセクション構成が異常です</value>
+  </data>
+  <data name="Integrity.Reason.PeTimestampAnomaly" xml:space="preserve">
+    <value>ビルド時刻が不審です</value>
+  </data>
+  <data name="Integrity.Reason.ChecksumMismatch" xml:space="preserve">
+    <value>実行ファイルのチェックサムが一致しません</value>
+  </data>
+  <data name="Integrity.Reason.TlsCallbacksPresent" xml:space="preserve">
+    <value>TLS コールバックがあります（開始前にコードが動きます）</value>
+  </data>
+  <data name="Integrity.Reason.PackedLookingCode" xml:space="preserve">
+    <value>コードがパック／難読化されているように見えます</value>
+  </data>
+  <data name="Integrity.Reason.CredentialAccessImports" xml:space="preserve">
+    <value>認証情報へアクセスする API を読み込んでいます</value>
+  </data>
+  <data name="Integrity.Reason.KeyloggingImports" xml:space="preserve">
+    <value>キー入力を盗み見るような API を読み込んでいます</value>
+  </data>
+  <data name="Integrity.Reason.ExfiltrationEndpoint" xml:space="preserve">
+    <value>データ送信先になりうるアドレスが含まれています</value>
+  </data>
+  <data name="Integrity.Reason.StealerIndicator" xml:space="preserve">
+    <value>Cookie／アカウント窃取ツールの兆候があります</value>
+  </data>
+  <data name="Integrity.Reason.DllSideloadingRisk" xml:space="preserve">
+    <value>プレイヤーの横に置かれた DLL 読み込みの危険があります</value>
+  </data>
+  <data name="Integrity.Reason.AlternateDataStream" xml:space="preserve">
+    <value>ファイルに代替データストリームが付いています</value>
+  </data>
+  <data name="Integrity.Reason.HiddenExecutable" xml:space="preserve">
+    <value>隠し属性の実行ファイルです</value>
+  </data>
+  <data name="Integrity.Reason.FilenameTrick" xml:space="preserve">
+    <value>紛らわしいファイル名です（似た文字の使用など）</value>
+  </data>
+  <data name="Integrity.Reason.SizeAnomaly" xml:space="preserve">
+    <value>ファイルサイズが通常と大きく違います</value>
+  </data>
+  <data name="Integrity.Reason.CertThumbprintChanged" xml:space="preserve">
+    <value>検証済みビルドと署名証明書が変わっています</value>
+  </data>
+  <data name="Integrity.Reason.KnownBadHash" xml:space="preserve">
+    <value>既知の悪性ファイルとハッシュが一致します</value>
+  </data>
+  <data name="Integrity.Reason.MalformedPe" xml:space="preserve">
+    <value>実行ファイルの形式が壊れています</value>
+  </data>
+  <data name="Integrity.Reason.ReputationMalicious" xml:space="preserve">
+    <value>評判サービスで悪性と判定されています</value>
+  </data>
+  <data name="Integrity.Reason.LocalRuleMatch" xml:space="preserve">
+    <value>ローカルの検出ルールに一致しました</value>
+  </data>
+  <data name="Integrity.Reason.EmbeddedPeResource" xml:space="preserve">
+    <value>リソース内に別の実行ファイルが埋め込まれています</value>
+  </data>
+  <data name="Integrity.Reason.VersionInfoSpoofing" xml:space="preserve">
+    <value>バージョン情報が偽装されているように見えます</value>
+  </data>
+  <data name="Integrity.Reason.ManagedAssemblyPresent" xml:space="preserve">
+    <value>クライアントフォルダ内に想定外の .NET アセンブリがあります</value>
+  </data>
+  <data name="Integrity.Reason.ClamAvInfected" xml:space="preserve">
+    <value>ClamAV がマルウェアを検出しました</value>
+  </data>
+  <data name="Integrity.Reason.ExtraReputationMalicious" xml:space="preserve">
+    <value>追加の評判チェックで悪性と判定されています</value>
+  </data>
+  <data name="Integrity.Reason.SelfIntegrityMismatch" xml:space="preserve">
+    <value>Tide 自身のファイルが想定と違います</value>
+  </data>
+  <data name="Integrity.Reason.ResourceAnomaly" xml:space="preserve">
+    <value>実行ファイル内のリソースが異常です</value>
+  </data>
+  <data name="Integrity.Reason.FuzzyHashNearMatch" xml:space="preserve">
+    <value>既知の悪性ファイルにほぼ一致します（ファジーハッシュ）</value>
+  </data>
+  <data name="Integrity.Reason.ImphashChanged" xml:space="preserve">
+    <value>検証済みビルドと読み込む関数が変わっています</value>
+  </data>
+  <data name="Integrity.Reason.MitigationFlagsMissing" xml:space="preserve">
+    <value>脆弱性対策のフラグが不足しています</value>
+  </data>
+  <data name="Integrity.Reason.CompileTimestampAnomaly" xml:space="preserve">
+    <value>コンパイル時刻が不審です</value>
+  </data>
+  <data name="Integrity.Reason.DebugInfoAnomaly" xml:space="preserve">
+    <value>デバッグ情報が異常です</value>
+  </data>
+  <data name="Integrity.Reason.DelayLoadAnomaly" xml:space="preserve">
+    <value>遅延読み込み DLL が異常です</value>
+  </data>
+  <data name="Integrity.Reason.RevocationUnknown" xml:space="preserve">
+    <value>証明書の失効状態を確認できませんでした</value>
+  </data>
+  <data name="Integrity.Reason.CountersignatureAnomaly" xml:space="preserve">
+    <value>タイムスタンプの副署名が異常です</value>
+  </data>
+  <data name="Integrity.Reason.MarkOfTheWeb" xml:space="preserve">
+    <value>インターネットから取得した印（Mark of the Web）が付いています</value>
+  </data>
+  <data name="Integrity.Reason.UnexpectedFile" xml:space="preserve">
+    <value>クライアントフォルダ内に想定外のファイルがあります</value>
+  </data>
+  <data name="Integrity.Reason.MissingExpectedFile" xml:space="preserve">
+    <value>あるはずのファイルがありません</value>
+  </data>
+  <data name="Integrity.Reason.StealerDomainEmbedded" xml:space="preserve">
+    <value>窃取ツール関連のドメインが含まれています</value>
+  </data>
+  <data name="Integrity.Summary.Title" xml:space="preserve">
+    <value>完全性チェック結果</value>
+  </data>
+  <data name="Integrity.Summary.PassedHeader" xml:space="preserve">
+    <value>{0} の完全性チェック：合格（{1}）</value>
+  </data>
+  <data name="Integrity.Summary.FailedHeader" xml:space="preserve">
+    <value>{0} の完全性チェック：不合格（{1}）</value>
+  </data>
+  <data name="Integrity.Summary.LayerLine" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="Integrity.Summary.LayerLineDetail" xml:space="preserve">
+    <value>{0}：{1}（{2}）</value>
+  </data>
+  <data name="Integrity.Summary.FindingLine" xml:space="preserve">
+    <value>・{0} — {1}</value>
+  </data>
+  <data name="Integrity.Summary.FindingLineDetail" xml:space="preserve">
+    <value>・{0} — {1}（{2}）</value>
+  </data>
+  <data name="Integrity.Summary.MoreFindings" xml:space="preserve">
+    <value>…ほか {0} 件の指摘</value>
+  </data>
+  <data name="Integrity.Summary.QuarantinePath" xml:space="preserve">
+    <value>隔離先：{0}</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Title" xml:space="preserve">
+    <value>VirusTotal API キー（任意）</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Description" xml:space="preserve">
+    <value>任意設定です。設定すると、完全性チェックのときにファイルそのものではなくハッシュだけを VirusTotal に照会します。VirusTotal が知らないファイルは「不明」であって「安全」ではありません。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Placeholder" xml:space="preserve">
+    <value>VirusTotal API キー</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Clear" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.StateSet" xml:space="preserve">
+    <value>設定済み</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.StateNotSet" xml:space="preserve">
+    <value>未設定</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Saved" xml:space="preserve">
+    <value>VirusTotal API キーを保存しました。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.Cleared" xml:space="preserve">
+    <value>VirusTotal API キーを削除しました。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.VirusTotal.SaveFailed" xml:space="preserve">
+    <value>VirusTotal API キーを保存できませんでした。キーを確認してもう一度お試しください。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.LowestTrustConfirm" xml:space="preserve">
+    <value>{0} の残りの入手先は、Google Drive 上の CedarCoder インデックスです。これは最も信頼度の低い入手先で、ハッシュが公開されていないため、ダウンロードしたものが本物かどうかは Tide 自身のチェックでしか確かめられません。
+
+それでも完全性チェック（デジタル署名、不審ファイルチェック、ハッシュ照合、Defender スキャン、キーがあれば VirusTotal）はすべて実行し、1つでも不合格なら受け付けずに隔離します。この入手先で続けますか？</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ReverificationWarning" xml:space="preserve">
+    <value>警告：インストール済みの {0} が、検証したときの内容と違っています。インストール後にファイルが変更・追加・差し替えられた可能性があります。確認が終わるまで、メインアカウントではログインしないでください。
+
+{1}</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SelfIntegrityWarning" xml:space="preserve">
+    <value>警告：Tide 自身のファイルが想定と違います。Tide 本体が改変されている可能性があります。チェック結果を信じる前に、信頼できるコピーから Tide を入れ直してください。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.StealerWarning" xml:space="preserve">
+    <value>古いビルドや有志アーカイブ由来のビルドは、改変されていた場合に Cookie を盗まれる危険があります。改変されたクライアントはログイン Cookie を盗んでアカウントを乗っ取ることができます。上のチェックで危険は減りますが、安全だと証明できるわけではありません。最初はメインアカウントではなく、サブアカウントで試してください。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Copy" xml:space="preserve">
+    <value>レポートをコピー</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Save" xml:space="preserve">
+    <value>レポートを保存（.txt）</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Copied" xml:space="preserve">
+    <value>完全性レポートをクリップボードにコピーしました。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Saved" xml:space="preserve">
+    <value>完全性レポートを {0} に保存しました。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.SaveFailed" xml:space="preserve">
+    <value>完全性レポートを書き出せませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.DialogFilter" xml:space="preserve">
+    <value>テキストファイル (*.txt)|*.txt</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Recheck" xml:space="preserve">
+    <value>インストール済みを再チェック</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.Rechecking" xml:space="preserve">
+    <value>インストール済みのビルドを再チェック中…</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.RecheckNoBuild" xml:space="preserve">
+    <value>再チェックできるインストール済みビルドがまだありません。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.IntegrityReport.RecheckFailed" xml:space="preserve">
+    <value>再チェックを完了できませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PostLaunchWatch.Title" xml:space="preserve">
+    <value>起動後にプレイヤーを見守る</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PostLaunchWatch.Description" xml:space="preserve">
+    <value>Roblox の起動後、プレイヤーのプロセスに不審な動きがないか見守ります（固定したビルドやアーカイブ由来のビルドでおすすめです）。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.RestrictedLaunch.Title" xml:space="preserve">
+    <value>制限付き起動（実験的）</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.RestrictedLaunch.Description" xml:space="preserve">
+    <value>実験的な機能です。起動後にプレイヤーのプロセスを制限付きのジョブオブジェクトに入れます。一部の機能が動かなくなることがあるため、必要な場合以外はオフのままにしてください。</value>
+  </data>
+  <data name="Integrity.Reason.LayerCheckFailed" xml:space="preserve">
+    <value>このチェックを完了できませんでした</value>
+  </data>
+  <data name="Integrity.Reason.HeuristicCheckFailed" xml:space="preserve">
+    <value>不審ファイルチェックを完了できませんでした</value>
+  </data>
+  <data name="Integrity.Reason.PublisherCheckFailed" xml:space="preserve">
+    <value>発行者の署名チェックに失敗しました</value>
+  </data>
 </root>

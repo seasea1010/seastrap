@@ -12514,6 +12514,996 @@ namespace Seastrap.Resources {
                 return ResourceManager.GetString("Menu.Manager.Downgrader.ArchiveApplied", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Digital signature (Authenticode).
+        /// </summary>
+        public static string Integrity_Layer_Authenticode {
+            get {
+                return ResourceManager.GetString("Integrity.Layer.Authenticode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suspicious file check.
+        /// </summary>
+        public static string Integrity_Layer_PeAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Layer.PeAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hash pinning.
+        /// </summary>
+        public static string Integrity_Layer_HashPin {
+            get {
+                return ResourceManager.GetString("Integrity.Layer.HashPin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows Defender scan.
+        /// </summary>
+        public static string Integrity_Layer_Defender {
+            get {
+                return ResourceManager.GetString("Integrity.Layer.Defender", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VirusTotal lookup.
+        /// </summary>
+        public static string Integrity_Layer_VirusTotal {
+            get {
+                return ResourceManager.GetString("Integrity.Layer.VirusTotal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Passed.
+        /// </summary>
+        public static string Integrity_Verdict_Passed {
+            get {
+                return ResourceManager.GetString("Integrity.Verdict.Passed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed.
+        /// </summary>
+        public static string Integrity_Verdict_Failed {
+            get {
+                return ResourceManager.GetString("Integrity.Verdict.Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Skipped.
+        /// </summary>
+        public static string Integrity_Verdict_Skipped {
+            get {
+                return ResourceManager.GetString("Integrity.Verdict.Skipped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking digital signatures....
+        /// </summary>
+        public static string Integrity_Progress_Authenticode {
+            get {
+                return ResourceManager.GetString("Integrity.Progress.Authenticode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking for suspicious files....
+        /// </summary>
+        public static string Integrity_Progress_PeAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Progress.PeAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking hashes....
+        /// </summary>
+        public static string Integrity_Progress_HashPin {
+            get {
+                return ResourceManager.GetString("Integrity.Progress.HashPin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Scanning with Windows Defender....
+        /// </summary>
+        public static string Integrity_Progress_Defender {
+            get {
+                return ResourceManager.GetString("Integrity.Progress.Defender", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking with VirusTotal....
+        /// </summary>
+        public static string Integrity_Progress_VirusTotal {
+            get {
+                return ResourceManager.GetString("Integrity.Progress.VirusTotal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No digital signature.
+        /// </summary>
+        public static string Integrity_Reason_UnsignedBinary {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.UnsignedBinary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Signed by an unexpected publisher.
+        /// </summary>
+        public static string Integrity_Reason_WrongPublisher {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.WrongPublisher", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Self-signed certificate (not publicly trusted).
+        /// </summary>
+        public static string Integrity_Reason_SelfSignedPublisher {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.SelfSignedPublisher", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Certificate chain is not trusted.
+        /// </summary>
+        public static string Integrity_Reason_UntrustedChain {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.UntrustedChain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Certificate has been revoked.
+        /// </summary>
+        public static string Integrity_Reason_RevokedCertificate {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.RevokedCertificate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Certificate has expired.
+        /// </summary>
+        public static string Integrity_Reason_ExpiredCertificate {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ExpiredCertificate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File contents do not match the signature.
+        /// </summary>
+        public static string Integrity_Reason_SignatureHashMismatch {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.SignatureHashMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Publisher could not be identified.
+        /// </summary>
+        public static string Integrity_Reason_UnknownPublisher {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.UnknownPublisher", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Script file in the client folder.
+        /// </summary>
+        public static string Integrity_Reason_ScriptFilePresent {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ScriptFilePresent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Double file extension (disguised file name).
+        /// </summary>
+        public static string Integrity_Reason_DoubleExtension {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.DoubleExtension", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Executable disguised as another file type.
+        /// </summary>
+        public static string Integrity_Reason_DisguisedExecutable {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.DisguisedExecutable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Executable inside the content folder.
+        /// </summary>
+        public static string Integrity_Reason_ExecutableInContentFolder {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ExecutableInContentFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imports suspicious Windows APIs.
+        /// </summary>
+        public static string Integrity_Reason_SuspiciousImports {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.SuspiciousImports", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hash differs from the previously verified build.
+        /// </summary>
+        public static string Integrity_Reason_HashPinMismatch {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.HashPinMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows Defender detected malware.
+        /// </summary>
+        public static string Integrity_Reason_DefenderInfected {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.DefenderInfected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VirusTotal reports this file as malicious.
+        /// </summary>
+        public static string Integrity_Reason_VirusTotalMalicious {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.VirusTotalMalicious", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Extra data appended to the executable.
+        /// </summary>
+        public static string Integrity_Reason_PeOverlayData {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.PeOverlayData", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unusual program entry point.
+        /// </summary>
+        public static string Integrity_Reason_EntryPointAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.EntryPointAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Executable code section is writable.
+        /// </summary>
+        public static string Integrity_Reason_WritableExecutableSection {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.WritableExecutableSection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Abnormal executable section layout.
+        /// </summary>
+        public static string Integrity_Reason_AbnormalSections {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.AbnormalSections", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suspicious build timestamp.
+        /// </summary>
+        public static string Integrity_Reason_PeTimestampAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.PeTimestampAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Executable checksum does not match.
+        /// </summary>
+        public static string Integrity_Reason_ChecksumMismatch {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ChecksumMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to TLS callbacks present (code runs before the entry point).
+        /// </summary>
+        public static string Integrity_Reason_TlsCallbacksPresent {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.TlsCallbacksPresent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Code looks packed or obfuscated.
+        /// </summary>
+        public static string Integrity_Reason_PackedLookingCode {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.PackedLookingCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imports credential-access APIs.
+        /// </summary>
+        public static string Integrity_Reason_CredentialAccessImports {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.CredentialAccessImports", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imports keylogging-style APIs.
+        /// </summary>
+        public static string Integrity_Reason_KeyloggingImports {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.KeyloggingImports", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contains a data-exfiltration endpoint.
+        /// </summary>
+        public static string Integrity_Reason_ExfiltrationEndpoint {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ExfiltrationEndpoint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Indicators of a cookie/account stealer.
+        /// </summary>
+        public static string Integrity_Reason_StealerIndicator {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.StealerIndicator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DLL sideloading risk next to the player.
+        /// </summary>
+        public static string Integrity_Reason_DllSideloadingRisk {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.DllSideloadingRisk", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Alternate data stream attached to the file.
+        /// </summary>
+        public static string Integrity_Reason_AlternateDataStream {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.AlternateDataStream", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hidden executable file.
+        /// </summary>
+        public static string Integrity_Reason_HiddenExecutable {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.HiddenExecutable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tricky file name (look-alike characters or similar).
+        /// </summary>
+        public static string Integrity_Reason_FilenameTrick {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.FilenameTrick", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unusual file size.
+        /// </summary>
+        public static string Integrity_Reason_SizeAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.SizeAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Signing certificate changed from the verified build.
+        /// </summary>
+        public static string Integrity_Reason_CertThumbprintChanged {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.CertThumbprintChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hash matches a known-bad file.
+        /// </summary>
+        public static string Integrity_Reason_KnownBadHash {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.KnownBadHash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Malformed executable file.
+        /// </summary>
+        public static string Integrity_Reason_MalformedPe {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.MalformedPe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reputation service reports this file as malicious.
+        /// </summary>
+        public static string Integrity_Reason_ReputationMalicious {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ReputationMalicious", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Matches a local detection rule.
+        /// </summary>
+        public static string Integrity_Reason_LocalRuleMatch {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.LocalRuleMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another executable is embedded as a resource.
+        /// </summary>
+        public static string Integrity_Reason_EmbeddedPeResource {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.EmbeddedPeResource", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version information looks spoofed.
+        /// </summary>
+        public static string Integrity_Reason_VersionInfoSpoofing {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.VersionInfoSpoofing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unexpected .NET assembly in the client folder.
+        /// </summary>
+        public static string Integrity_Reason_ManagedAssemblyPresent {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ManagedAssemblyPresent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ClamAV detected malware.
+        /// </summary>
+        public static string Integrity_Reason_ClamAvInfected {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ClamAvInfected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Additional reputation check reports this file as malicious.
+        /// </summary>
+        public static string Integrity_Reason_ExtraReputationMalicious {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ExtraReputationMalicious", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tide's own files do not match their expected state.
+        /// </summary>
+        public static string Integrity_Reason_SelfIntegrityMismatch {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.SelfIntegrityMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Abnormal resources inside the executable.
+        /// </summary>
+        public static string Integrity_Reason_ResourceAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ResourceAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nearly identical to a known-bad file (fuzzy hash).
+        /// </summary>
+        public static string Integrity_Reason_FuzzyHashNearMatch {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.FuzzyHashNearMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imported functions changed from the verified build.
+        /// </summary>
+        public static string Integrity_Reason_ImphashChanged {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.ImphashChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Exploit-mitigation flags are missing.
+        /// </summary>
+        public static string Integrity_Reason_MitigationFlagsMissing {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.MitigationFlagsMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suspicious compile timestamp.
+        /// </summary>
+        public static string Integrity_Reason_CompileTimestampAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.CompileTimestampAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Abnormal debug information.
+        /// </summary>
+        public static string Integrity_Reason_DebugInfoAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.DebugInfoAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Abnormal delay-loaded DLLs.
+        /// </summary>
+        public static string Integrity_Reason_DelayLoadAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.DelayLoadAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Certificate revocation status could not be confirmed.
+        /// </summary>
+        public static string Integrity_Reason_RevocationUnknown {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.RevocationUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Abnormal timestamp countersignature.
+        /// </summary>
+        public static string Integrity_Reason_CountersignatureAnomaly {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.CountersignatureAnomaly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File carries a Mark of the Web (downloaded from the internet).
+        /// </summary>
+        public static string Integrity_Reason_MarkOfTheWeb {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.MarkOfTheWeb", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unexpected file in the client folder.
+        /// </summary>
+        public static string Integrity_Reason_UnexpectedFile {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.UnexpectedFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An expected file is missing.
+        /// </summary>
+        public static string Integrity_Reason_MissingExpectedFile {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.MissingExpectedFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contains a domain associated with stealers.
+        /// </summary>
+        public static string Integrity_Reason_StealerDomainEmbedded {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.StealerDomainEmbedded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Integrity check result.
+        /// </summary>
+        public static string Integrity_Summary_Title {
+            get {
+                return ResourceManager.GetString("Integrity.Summary.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Integrity check for {0}: passed ({1}).
+        /// </summary>
+        public static string Integrity_Summary_PassedHeader {
+            get {
+                return ResourceManager.GetString("Integrity.Summary.PassedHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Integrity check for {0}: FAILED ({1}).
+        /// </summary>
+        public static string Integrity_Summary_FailedHeader {
+            get {
+                return ResourceManager.GetString("Integrity.Summary.FailedHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}.
+        /// </summary>
+        public static string Integrity_Summary_LayerLine {
+            get {
+                return ResourceManager.GetString("Integrity.Summary.LayerLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1} ({2}).
+        /// </summary>
+        public static string Integrity_Summary_LayerLineDetail {
+            get {
+                return ResourceManager.GetString("Integrity.Summary.LayerLineDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to - {0} - {1}.
+        /// </summary>
+        public static string Integrity_Summary_FindingLine {
+            get {
+                return ResourceManager.GetString("Integrity.Summary.FindingLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to - {0} - {1} ({2}).
+        /// </summary>
+        public static string Integrity_Summary_FindingLineDetail {
+            get {
+                return ResourceManager.GetString("Integrity.Summary.FindingLineDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ...and {0} more finding(s).
+        /// </summary>
+        public static string Integrity_Summary_MoreFindings {
+            get {
+                return ResourceManager.GetString("Integrity.Summary.MoreFindings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quarantined to: {0}.
+        /// </summary>
+        public static string Integrity_Summary_QuarantinePath {
+            get {
+                return ResourceManager.GetString("Integrity.Summary.QuarantinePath", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VirusTotal API key (optional).
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_Title {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Optional. When set, file hashes (never the files themselves) are looked up on VirusTotal during integrity checks. A file VirusTotal has never seen is unknown, not safe..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_Description {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VirusTotal API key.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_Placeholder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.Placeholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_Save {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_Clear {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.Clear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to API key is set.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_StateSet {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.StateSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No API key set.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_StateNotSet {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.StateNotSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VirusTotal API key saved..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_Saved {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.Saved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VirusTotal API key removed..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_Cleared {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.Cleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The VirusTotal API key could not be saved. Check the key and try again..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_VirusTotal_SaveFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.VirusTotal.SaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The remaining source for {0} is the CedarCoder index on Google Drive. This is the lowest-trust source: it publishes no hashes, so nothing ties the download to Roblox except the checks Tide runs itself.  Tide will still run the full integrity checks (digital signatures, suspicious-file checks, hash pinning, Defender scan, and VirusTotal if a key is set) and will refuse and quarantine the build if anything fails. Continue with this source?.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_LowestTrustConfirm {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.LowestTrustConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Warning: the installed build {0} no longer matches what was verified. Files may have been changed, added, or swapped after installation. Do not sign in with your main account until you have checked this.  {1}.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ReverificationWarning {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ReverificationWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Warning: Tide's own files do not match their expected state. Tide itself may have been modified. Reinstall Tide from a trusted copy before trusting its checks..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_SelfIntegrityWarning {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.SelfIntegrityWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Old or archive-sourced builds carry a cookie-theft risk if they have been tampered with: a modified client can steal the sign-in cookie and take over the account. The checks above reduce that risk but cannot prove a build is clean. Test first with an alt account, not your main account..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_StealerWarning {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.StealerWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy report.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_Copy {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.Copy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save report (.txt).
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_Save {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Integrity report copied to the clipboard..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_Copied {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.Copied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Integrity report saved to {0}..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_Saved {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.Saved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The integrity report could not be exported..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_SaveFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.SaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Text file (*.txt)|*.txt.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_DialogFilter {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.DialogFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Re-check installed build.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_Recheck {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.Recheck", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Re-checking the installed build....
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_Rechecking {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.Rechecking", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no installed build to re-check yet..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_RecheckNoBuild {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.RecheckNoBuild", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The re-check could not be completed..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_IntegrityReport_RecheckFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.IntegrityReport.RecheckFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watch the player after launch.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_PostLaunchWatch_Title {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.PostLaunchWatch.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to After Roblox starts, watch the player process for suspicious behavior (recommended for pinned or archive-sourced builds)..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_PostLaunchWatch_Description {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.PostLaunchWatch.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restricted launch (experimental).
+        /// </summary>
+        public static string Menu_Manager_Downgrader_RestrictedLaunch_Title {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.RestrictedLaunch.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Experimental. Puts the player process in a restricted job object after launch. This can break some client features; leave it off unless you know you need it..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_RestrictedLaunch_Description {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.RestrictedLaunch.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This check could not be completed.
+        /// </summary>
+        public static string Integrity_Reason_LayerCheckFailed {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.LayerCheckFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The suspicious-file check could not be completed.
+        /// </summary>
+        public static string Integrity_Reason_HeuristicCheckFailed {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.HeuristicCheckFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Publisher signature check failed.
+        /// </summary>
+        public static string Integrity_Reason_PublisherCheckFailed {
+            get {
+                return ResourceManager.GetString("Integrity.Reason.PublisherCheckFailed", resourceCulture);
+            }
+        }
 
     }
 }
