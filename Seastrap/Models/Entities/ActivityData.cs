@@ -124,12 +124,28 @@ namespace Seastrap.Models.Entities
                 string cacheKey = ServerLocationService.CacheKey(MachineAddress);
 
                 if (GlobalCache.ServerLocation.TryGetValue(cacheKey, out location))
+                {
+                    // same address can host a different instance than
+                    // the one that populated the cache
+                    if (!String.IsNullOrEmpty(location))
+                        GameInsightsStore.RecordKnownRegion(PlaceId, JobId, location);
+
                     return location;
+                }
 
                 location = await ServerLocationService.QueryAsync(MachineAddress);
 
                 if (!String.IsNullOrEmpty(location))
+                {
                     GlobalCache.ServerLocation[cacheKey] = location;
+
+                    // remember this server's region for the server
+                    // browser's region filter (item 32). Only the
+                    // resolved region text is kept, never the address,
+                    // and this only runs when the user already enabled
+                    // server details (the lookup above is gated on it).
+                    GameInsightsStore.RecordKnownRegion(PlaceId, JobId, location);
+                }
             }
             catch (Exception ex)
             {
