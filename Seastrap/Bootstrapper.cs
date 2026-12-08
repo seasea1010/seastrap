@@ -43,6 +43,18 @@ namespace Seastrap
         private LaunchMode _launchMode;
         private readonly bool? _useVngOverride;
 
+        // selected Roblox instance for this launch (Player, non-VNG
+        // only); null is the default install
+        private RobloxInstance? _activeInstance;
+
+        // version pin in force for this launch (instance pin, else the
+        // default install's downgrader pin); empty follows latest
+        private string _pinnedVersionGuid = String.Empty;
+
+        private string ModificationsRoot => _activeInstance is null
+            ? Paths.Modifications
+            : InstanceManager.ModificationsDirectory(_activeInstance);
+
         private bool UseVng => AppData is RobloxPlayerData { UseVng: true };
 
         private string _launchCommandLine = App.LaunchSettings.RobloxLaunchArgs;
@@ -186,6 +198,18 @@ namespace Seastrap
             {
                 bool useVng = _useVngOverride ?? (App.LaunchSettings.VngFlag.Active || App.Settings.Prop.UseVng);
                 AppData = new RobloxPlayerData(useVng);
+
+                // instances and version pins are a regular-Player
+                // feature: VNG deploys from its own root/channel and
+                // must never inherit a pin or a mods folder
+                _activeInstance = useVng ? null : InstanceManager.ResolveActiveInstance();
+                _pinnedVersionGuid = useVng ? String.Empty : InstanceManager.GetActivePin(_activeInstance);
+
+                if (_activeInstance is not null)
+                    App.Logger.WriteLine("Bootstrapper::SetupAppData", $"Launching with instance '{_activeInstance.Name}' ({_activeInstance.Id})");
+
+                if (!String.IsNullOrEmpty(_pinnedVersionGuid))
+                    App.Logger.WriteLine("Bootstrapper::SetupAppData", $"Version pinned to {_pinnedVersionGuid}");
             }
 
             Deployment.BinaryType = AppData.BinaryType;
@@ -641,7 +665,21 @@ namespace Seastrap
             if (App.LaunchSettings.VersionFlag.Active && !versionFlagUsable)
                 App.Logger.WriteLine(LOG_IDENT, $"Ignoring the unusable version '{App.LaunchSettings.VersionFlag.Data}' from the launch arguments");
 
-            if (!versionFlagUsable)
+            // a version pin (downgrader / instance) holds this launch on
+            // the pinned build: the latest-version lookup is skipped
+            // entirely so the normal update flow cannot overwrite the
+            // downgrade. An explicit -version argument still wins.
+            bool pinUsable = !versionFlagUsable
+                && !IsStudioLaunch
+                && InstanceManager.IsUsableVersionGuid(_pinnedVersionGuid);
+
+            if (pinUsable)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Version pinned to {_pinnedVersionGuid}; skipping the latest-version lookup");
+                newVersionGuid = _pinnedVersionGuid;
+                // the human version number is unknown without the API
+            }
+            else if (!versionFlagUsable)
             {
                 ClientVersion clientVersion;
 
@@ -669,6 +707,11 @@ namespace Seastrap
 
                 newVersionGuid = clientVersion.VersionGuid;
                 newVersion = Utilities.ParseVersionSafe(clientVersion.Version);
+
+                // remember every published GUID Tide sees so it stays
+                // available as a downgrade target later
+                if (!IsStudioLaunch && !UseVng)
+                    VersionHistoryService.Record(clientVersion.VersionGuid, clientVersion.Version);
             }
             else
             {
@@ -758,6 +801,12 @@ namespace Seastrap
             if (_mustUpgrade)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Not eligible: Must upgrade is true");
+                return false;
+            }
+
+            if (!String.IsNullOrEmpty(_pinnedVersionGuid))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Not eligible: Version is pinned");
                 return false;
             }
 
@@ -1289,6 +1338,11 @@ namespace Seastrap
             {
                 keptGuids.Add(App.PlayerState.Prop.VersionGuid);
                 keptGuids.Add(App.StudioState.Prop.VersionGuid);
+
+                // downgrader/instance pins: those version folders are
+                // deliberate installs, not stale leftovers
+                foreach (string pinnedGuid in InstanceManager.GetAllPinnedVersionGuids())
+                    keptGuids.Add(pinnedGuid);
             }
 
             if (!String.IsNullOrEmpty(_latestVersionGuid))
@@ -1753,6 +1807,9 @@ namespace Seastrap
             App.State.Save();
             AppData.DistributionStateManager.Save();
 
+            if (!IsStudioLaunch && !UseVng)
+                VersionHistoryService.Record(_latestVersionGuid, _latestVersion?.ToString());
+
             _isInstalling = false;
         }
 
@@ -1799,15 +1856,15 @@ namespace Seastrap
 
             List<string> modFolderFiles = new();
 
-            Directory.CreateDirectory(Paths.Modifications);
+            Directory.CreateDirectory(ModificationsRoot);
 
             // check custom font mod
             // instead of replacing the fonts themselves, we'll just alter the font family manifests
 
-            string modFontFamiliesFolder = Path.Combine(Paths.Modifications, "content\\fonts\\families");
+            string modFontFamiliesFolder = Path.Combine(ModificationsRoot, "content\\fonts\\families");
 
-            string? appliedFont = Paths.GetAppliedCustomFont();
-            string? appliedBoldFont = Paths.GetAppliedCustomFontBold();
+            string? appliedFont = Paths.GetAppliedCustomFont(ModificationsRoot);
+            string? appliedBoldFont = Paths.GetAppliedCustomFontBold(ModificationsRoot);
 
             if (appliedFont is not null)
             {
@@ -1938,7 +1995,7 @@ namespace Seastrap
                 // no regular font is applied, so any applied-font file
                 // still lying around (e.g. a lone bold leftover) is stray
                 // and gets removed as well
-                foreach (string strayFontPath in Paths.AllCustomFontPaths)
+                foreach (string strayFontPath in Paths.AllCustomFontPathsIn(ModificationsRoot))
                 {
                     if (!File.Exists(strayFontPath))
                         continue;
@@ -1956,13 +2013,13 @@ namespace Seastrap
                 }
             }
 
-            foreach (string file in Directory.GetFiles(Paths.Modifications, "*.*", SearchOption.AllDirectories))
+            foreach (string file in Directory.GetFiles(ModificationsRoot, "*.*", SearchOption.AllDirectories))
             {
                 if (_cancelTokenSource.IsCancellationRequested)
                     return true;
 
                 // get relative directory path
-                string relativeFile = file.Substring(Paths.Modifications.Length + 1);
+                string relativeFile = file.Substring(ModificationsRoot.Length + 1);
 
                 // v1.7.0 - README has been moved to the preferences menu now
                 if (relativeFile == "README.txt")
@@ -1982,7 +2039,7 @@ namespace Seastrap
 
                 modFolderFiles.Add(relativeFile);
 
-                string fileModFolder = Path.Combine(Paths.Modifications, relativeFile);
+                string fileModFolder = Path.Combine(ModificationsRoot, relativeFile);
                 string fileVersionFolder = Path.Combine(targetDirectory, relativeFile);
 
                 if (File.Exists(fileVersionFolder) && MD5Hash.FromFile(fileModFolder) == MD5Hash.FromFile(fileVersionFolder))

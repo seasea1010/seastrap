@@ -4153,4 +4153,209 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   <data name="Menu.NavPin.Unpin" xml:space="preserve">
     <value>ピン留めを解除</value>
   </data>
+  <data name="Menu.Manager.Disk.KeptPinned" xml:space="preserve">
+    <value>固定中のバージョンのため保持</value>
+  </data>
+  <data name="Menu.Manager.Instance.Title" xml:space="preserve">
+    <value>インスタンス</value>
+  </data>
+  <data name="Menu.Manager.Instance.Description" xml:space="preserve">
+    <value>インスタンスごとに Roblox のバージョン固定と Mod／FastFlags フォルダを持てます。アカウント、Tide の設定、クラシック、VNG は共通です。選択中のインスタンスが Player 起動に使われます。</value>
+  </data>
+  <data name="Menu.Manager.Instance.DefaultName.Entry" xml:space="preserve">
+    <value>デフォルト</value>
+  </data>
+  <data name="Menu.Manager.Instance.DefaultDetail" xml:space="preserve">
+    <value>共通の Mod／FastFlags、バージョンは下のダウングレーダーの固定に従います</value>
+  </data>
+  <data name="Menu.Manager.Instance.SelectedBadge" xml:space="preserve">
+    <value>使用中</value>
+  </data>
+  <data name="Menu.Manager.Instance.Select" xml:space="preserve">
+    <value>これを使う</value>
+  </data>
+  <data name="Menu.Manager.Instance.FollowsLatest" xml:space="preserve">
+    <value>バージョン：最新版に追従</value>
+  </data>
+  <data name="Menu.Manager.Instance.PinnedTo" xml:space="preserve">
+    <value>バージョン固定中：{0}</value>
+  </data>
+  <data name="Menu.Manager.Instance.NoInstances" xml:space="preserve">
+    <value>インスタンスはまだありません。下から作成できます。</value>
+  </data>
+  <data name="Menu.Manager.Instance.NewNamePlaceholder" xml:space="preserve">
+    <value>新しいインスタンスの名前</value>
+  </data>
+  <data name="Menu.Manager.Instance.Create" xml:space="preserve">
+    <value>作成</value>
+  </data>
+  <data name="Menu.Manager.Instance.CopyModsOnCreate" xml:space="preserve">
+    <value>現在の Mod／FastFlags をコピーする</value>
+  </data>
+  <data name="Menu.Manager.Instance.PinCurrentOnCreate" xml:space="preserve">
+    <value>現在の Roblox バージョンに固定する</value>
+  </data>
+  <data name="Menu.Manager.Instance.DefaultName" xml:space="preserve">
+    <value>インスタンス {0}</value>
+  </data>
+  <data name="Menu.Manager.Instance.CreateFailed" xml:space="preserve">
+    <value>インスタンスを作成できませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Instance.Rename" xml:space="preserve">
+    <value>名前を変更</value>
+  </data>
+  <data name="Menu.Manager.Instance.NameRequired" xml:space="preserve">
+    <value>インスタンスの名前を入力してください。</value>
+  </data>
+  <data name="Menu.Manager.Instance.RenameFailed" xml:space="preserve">
+    <value>インスタンスの名前を変更できませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Instance.Renamed" xml:space="preserve">
+    <value>「{0}」に名前を変更しました。</value>
+  </data>
+  <data name="Menu.Manager.Instance.Duplicate" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Menu.Manager.Instance.CopyName" xml:space="preserve">
+    <value>{0} のコピー</value>
+  </data>
+  <data name="Menu.Manager.Instance.DuplicateFailed" xml:space="preserve">
+    <value>インスタンスを複製できませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Instance.Delete" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Menu.Manager.Instance.DeleteConfirm" xml:space="preserve">
+    <value>インスタンス「{0}」と、その Mod／FastFlags フォルダを削除しますか？
+
+インストール済みの Roblox バージョンやデフォルトの環境には影響しません。</value>
+  </data>
+  <data name="Menu.Manager.Instance.DeleteFailed" xml:space="preserve">
+    <value>インスタンスを削除できませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Instance.Deleted" xml:space="preserve">
+    <value>「{0}」を削除しました。</value>
+  </data>
+  <data name="Menu.Manager.Instance.OpenFolder" xml:space="preserve">
+    <value>Mod フォルダを開く</value>
+  </data>
+  <data name="Menu.Manager.Instance.Selected" xml:space="preserve">
+    <value>インスタンス「{0}」を使用中にしました。</value>
+  </data>
+  <data name="Menu.Manager.Instance.SelectedDefault" xml:space="preserve">
+    <value>デフォルトの環境を使用中にしました。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Title" xml:space="preserve">
+    <value>Roblox バージョンダウングレーダー</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Description" xml:space="preserve">
+    <value>古い Roblox Player バージョンを選んで固定すると、アップデートで上書きされなくなります。ダウンロードは Roblox CDN から行い、切り替え前に検証します。失敗しても現在の環境は壊れません。古すぎるバージョンは CDN で配信終了している場合があります。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Current" xml:space="preserve">
+    <value>現在のバージョン：{0}</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.CurrentUnknown" xml:space="preserve">
+    <value>現在のバージョン：未インストール</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ScopeDefault" xml:space="preserve">
+    <value>固定の対象：デフォルト</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ScopeInstance" xml:space="preserve">
+    <value>固定の対象：インスタンス「{0}」</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PinnedTo" xml:space="preserve">
+    <value>{0} に固定中</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.FollowingLatest" xml:space="preserve">
+    <value>最新版に追従中（固定なし）</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BackToLatest" xml:space="preserve">
+    <value>最新版に戻す</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.RefreshTargets" xml:space="preserve">
+    <value>一覧を再読み込み</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.LoadingTargets" xml:space="preserve">
+    <value>バージョン一覧を読み込み中...</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.LoadFailed" xml:space="preserve">
+    <value>バージョン一覧を読み込めませんでした。接続を確認して再読み込みしてください。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.NoTargets" xml:space="preserve">
+    <value>古いバージョンはまだ記録されていません。今後 Tide が確認したバージョンは自動でここに記録されます。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Apply" xml:space="preserve">
+    <value>インストールして固定</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ManualPlaceholder" xml:space="preserve">
+    <value>version-xxxxxxxxxxxxxxxx</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ManualApply" xml:space="preserve">
+    <value>この GUID を使う</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.InvalidGuid" xml:space="preserve">
+    <value>バージョン GUID（version-...）の形式ではありません。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ApplyConfirm" xml:space="preserve">
+    <value>{1} をインストールして「{0}」をこのバージョンに固定しますか？
+
+ダウンロードの検証が終わるまで現在の環境はそのままです。固定中はアップデートで上書きされません。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BackToLatestConfirm" xml:space="preserve">
+    <value>「{0}」のバージョン固定を解除して最新版に戻しますか？</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.RunningWarning" xml:space="preserve">
+    <value>Roblox Player が起動中です。終了してからもう一度試してください。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.CheckingManifest" xml:space="preserve">
+    <value>このバージョンがまだ配信されているか確認中...</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ManifestUnavailable" xml:space="preserve">
+    <value>Roblox CDN では {0} の配信が終了しているため、インストールできません。何も変更していません。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PinFailed" xml:space="preserve">
+    <value>バージョン固定を保存できませんでした。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PinnedOnly" xml:space="preserve">
+    <value>{0} に固定しました（インストール済み）。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Deploying" xml:space="preserve">
+    <value>{0} をダウンロードしてインストール中... 少し時間がかかります。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Applied" xml:space="preserve">
+    <value>{0} に固定しました。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.DeployFailed" xml:space="preserve">
+    <value>インストールが完了しなかったため、現在の環境を維持しました。固定は残っているので次回起動時に再試行します。やめる場合は「最新版に戻す」を押してください。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ReturningToLatest" xml:space="preserve">
+    <value>最新版に戻しています...</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BackToLatestDone" xml:space="preserve">
+    <value>最新版に戻しました。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceLocal" xml:space="preserve">
+    <value>Tide の記録</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceInstalled" xml:space="preserve">
+    <value>ディスク上</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourcePrevious" xml:space="preserve">
+    <value>前バージョン</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceDeployHistory" xml:space="preserve">
+    <value>DeployHistory</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceManual" xml:space="preserve">
+    <value>手動入力</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BadgeCurrent" xml:space="preserve">
+    <value>現在</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BadgePinned" xml:space="preserve">
+    <value>固定中</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BadgeInstalled" xml:space="preserve">
+    <value>インストール済み</value>
+  </data>
 </root>

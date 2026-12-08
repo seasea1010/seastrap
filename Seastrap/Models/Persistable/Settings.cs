@@ -50,6 +50,12 @@ namespace Seastrap.Models.Persistable
         /// navigation, in pin order (e.g. "games", "manager").
         /// </summary>
         public List<string> PinnedSettingsPages { get; set; } = new();
+        /// <summary>
+        /// Id of the selected Roblox instance (see InstanceManager), or
+        /// empty for the default install. The selected instance's pinned
+        /// version and Modifications folder apply to Player launches.
+        /// </summary>
+        public string SelectedInstanceId { get; set; } = "";
 
         // integration configuration
         public bool EnableActivityTracking { get; set; } = true;
@@ -116,6 +122,7 @@ namespace Seastrap.Models.Persistable
             GithubApiToken ??= "";
             IpGeolocationApiKey ??= "";
             AppFontFamilyName ??= "";
+            SelectedInstanceId ??= "";
 
             if (String.IsNullOrEmpty(Locale))
                 Locale = "nil";

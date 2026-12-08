@@ -46,6 +46,8 @@ namespace Seastrap
 
         public LaunchFlag ClassicSetupFlag          { get; } = new("classic-setup");
 
+        public LaunchFlag InstanceFlag              { get; } = new("instance");
+
 #if DEBUG
         public bool BypassUpdateCheck => true;
 #else

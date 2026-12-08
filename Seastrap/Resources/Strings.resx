@@ -4154,4 +4154,209 @@ Delete it permanently instead? This cannot be undone.</value>
   <data name="Menu.NavPin.Unpin" xml:space="preserve">
     <value>Unpin</value>
   </data>
+  <data name="Menu.Manager.Disk.KeptPinned" xml:space="preserve">
+    <value>Pinned version, kept</value>
+  </data>
+  <data name="Menu.Manager.Instance.Title" xml:space="preserve">
+    <value>Instances</value>
+  </data>
+  <data name="Menu.Manager.Instance.Description" xml:space="preserve">
+    <value>An instance has its own pinned Roblox version and its own Mods/FastFlags folder. Accounts, Tide settings, classic clients and VNG are shared. The selected instance is used for Player launches.</value>
+  </data>
+  <data name="Menu.Manager.Instance.DefaultName.Entry" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Menu.Manager.Instance.DefaultDetail" xml:space="preserve">
+    <value>Shared Mods/FastFlags, version follows the downgrader pin below</value>
+  </data>
+  <data name="Menu.Manager.Instance.SelectedBadge" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="Menu.Manager.Instance.Select" xml:space="preserve">
+    <value>Use this</value>
+  </data>
+  <data name="Menu.Manager.Instance.FollowsLatest" xml:space="preserve">
+    <value>Version: latest</value>
+  </data>
+  <data name="Menu.Manager.Instance.PinnedTo" xml:space="preserve">
+    <value>Version pinned: {0}</value>
+  </data>
+  <data name="Menu.Manager.Instance.NoInstances" xml:space="preserve">
+    <value>No instances yet. Create one below.</value>
+  </data>
+  <data name="Menu.Manager.Instance.NewNamePlaceholder" xml:space="preserve">
+    <value>New instance name</value>
+  </data>
+  <data name="Menu.Manager.Instance.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Menu.Manager.Instance.CopyModsOnCreate" xml:space="preserve">
+    <value>Copy the current Mods/FastFlags</value>
+  </data>
+  <data name="Menu.Manager.Instance.PinCurrentOnCreate" xml:space="preserve">
+    <value>Pin the current Roblox version</value>
+  </data>
+  <data name="Menu.Manager.Instance.DefaultName" xml:space="preserve">
+    <value>Instance {0}</value>
+  </data>
+  <data name="Menu.Manager.Instance.CreateFailed" xml:space="preserve">
+    <value>The instance could not be created.</value>
+  </data>
+  <data name="Menu.Manager.Instance.Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Menu.Manager.Instance.NameRequired" xml:space="preserve">
+    <value>Enter a name for the instance.</value>
+  </data>
+  <data name="Menu.Manager.Instance.RenameFailed" xml:space="preserve">
+    <value>The instance could not be renamed.</value>
+  </data>
+  <data name="Menu.Manager.Instance.Renamed" xml:space="preserve">
+    <value>Renamed to &quot;{0}&quot;.</value>
+  </data>
+  <data name="Menu.Manager.Instance.Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Menu.Manager.Instance.CopyName" xml:space="preserve">
+    <value>{0} (copy)</value>
+  </data>
+  <data name="Menu.Manager.Instance.DuplicateFailed" xml:space="preserve">
+    <value>The instance could not be duplicated.</value>
+  </data>
+  <data name="Menu.Manager.Instance.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Menu.Manager.Instance.DeleteConfirm" xml:space="preserve">
+    <value>Delete the instance &quot;{0}&quot; and its Mods/FastFlags folder?
+
+Installed Roblox versions and the default install are not touched.</value>
+  </data>
+  <data name="Menu.Manager.Instance.DeleteFailed" xml:space="preserve">
+    <value>The instance could not be deleted.</value>
+  </data>
+  <data name="Menu.Manager.Instance.Deleted" xml:space="preserve">
+    <value>Deleted &quot;{0}&quot;.</value>
+  </data>
+  <data name="Menu.Manager.Instance.OpenFolder" xml:space="preserve">
+    <value>Open Mods folder</value>
+  </data>
+  <data name="Menu.Manager.Instance.Selected" xml:space="preserve">
+    <value>Instance &quot;{0}&quot; is now in use.</value>
+  </data>
+  <data name="Menu.Manager.Instance.SelectedDefault" xml:space="preserve">
+    <value>The default install is now in use.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Title" xml:space="preserve">
+    <value>Roblox version downgrader</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Description" xml:space="preserve">
+    <value>Pick an older Roblox Player version and pin it so updates do not overwrite it. Downloads come from the Roblox CDN and are verified before switching; a failed download leaves the current install untouched. Very old versions may no longer be served by the CDN.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Current" xml:space="preserve">
+    <value>Current version: {0}</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.CurrentUnknown" xml:space="preserve">
+    <value>Current version: not installed yet</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ScopeDefault" xml:space="preserve">
+    <value>Pin target: Default</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ScopeInstance" xml:space="preserve">
+    <value>Pin target: instance &quot;{0}&quot;</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PinnedTo" xml:space="preserve">
+    <value>Pinned to {0}</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.FollowingLatest" xml:space="preserve">
+    <value>Following the latest version (no pin)</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BackToLatest" xml:space="preserve">
+    <value>Back to latest</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.RefreshTargets" xml:space="preserve">
+    <value>Reload list</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.LoadingTargets" xml:space="preserve">
+    <value>Loading the version list...</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.LoadFailed" xml:space="preserve">
+    <value>The version list could not be loaded. Check your connection and reload.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.NoTargets" xml:space="preserve">
+    <value>No older versions are known yet. Versions Tide sees from now on are remembered here automatically.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Apply" xml:space="preserve">
+    <value>Install &amp; pin</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ManualPlaceholder" xml:space="preserve">
+    <value>version-xxxxxxxxxxxxxxxx</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ManualApply" xml:space="preserve">
+    <value>Use this GUID</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.InvalidGuid" xml:space="preserve">
+    <value>That does not look like a version GUID (version-...).</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ApplyConfirm" xml:space="preserve">
+    <value>Install {1} and pin &quot;{0}&quot; to it?
+
+The current install stays in place until the download is verified. Updates will not overwrite the pinned version.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BackToLatestConfirm" xml:space="preserve">
+    <value>Remove the version pin from &quot;{0}&quot; and return to the latest version?</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.RunningWarning" xml:space="preserve">
+    <value>Roblox Player is running. Close it first, then try again.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.CheckingManifest" xml:space="preserve">
+    <value>Checking whether the CDN still serves this version...</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ManifestUnavailable" xml:space="preserve">
+    <value>The Roblox CDN no longer serves {0}, so it cannot be installed. Nothing was changed.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PinFailed" xml:space="preserve">
+    <value>The version pin could not be saved.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.PinnedOnly" xml:space="preserve">
+    <value>Pinned to {0} (already installed).</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Deploying" xml:space="preserve">
+    <value>Downloading and installing {0}... This can take a while.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.Applied" xml:space="preserve">
+    <value>Now pinned to {0}.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.DeployFailed" xml:space="preserve">
+    <value>The deployment did not finish, so the current install was kept. The pin is still set and the next launch will retry; use &quot;Back to latest&quot; to cancel.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ReturningToLatest" xml:space="preserve">
+    <value>Returning to the latest version...</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BackToLatestDone" xml:space="preserve">
+    <value>Back on the latest version.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceLocal" xml:space="preserve">
+    <value>seen by Tide</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceInstalled" xml:space="preserve">
+    <value>on disk</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourcePrevious" xml:space="preserve">
+    <value>previous release</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceDeployHistory" xml:space="preserve">
+    <value>DeployHistory</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceManual" xml:space="preserve">
+    <value>manual</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BadgeCurrent" xml:space="preserve">
+    <value>current</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BadgePinned" xml:space="preserve">
+    <value>pinned</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.BadgeInstalled" xml:space="preserve">
+    <value>installed</value>
+  </data>
 </root>

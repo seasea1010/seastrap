@@ -11732,6 +11732,609 @@ namespace Seastrap.Resources {
                 return ResourceManager.GetString("Menu.NavPin.Unpin", resourceCulture);
             }
         }
+                
+        /// <summary>
+        ///   Looks up a localized string similar to Pinned version, kept.
+        /// </summary>
+        public static string Menu_Manager_Disk_KeptPinned {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Disk.KeptPinned", resourceCulture);
+            }
+        }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Instances.
+        /// </summary>
+        public static string Menu_Manager_Instance_Title {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An instance has its own pinned Roblox version and its own Mods/FastFlags folder. Accounts, Tide settings, classic clients and VNG are shared. The selected instance is used for Player launches..
+        /// </summary>
+        public static string Menu_Manager_Instance_Description {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default.
+        /// </summary>
+        public static string Menu_Manager_Instance_DefaultName_Entry {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.DefaultName.Entry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shared Mods/FastFlags, version follows the downgrader pin below.
+        /// </summary>
+        public static string Menu_Manager_Instance_DefaultDetail {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.DefaultDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In use.
+        /// </summary>
+        public static string Menu_Manager_Instance_SelectedBadge {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.SelectedBadge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use this.
+        /// </summary>
+        public static string Menu_Manager_Instance_Select {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Select", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version: latest.
+        /// </summary>
+        public static string Menu_Manager_Instance_FollowsLatest {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.FollowsLatest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version pinned: {0}.
+        /// </summary>
+        public static string Menu_Manager_Instance_PinnedTo {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.PinnedTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No instances yet. Create one below..
+        /// </summary>
+        public static string Menu_Manager_Instance_NoInstances {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.NoInstances", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New instance name.
+        /// </summary>
+        public static string Menu_Manager_Instance_NewNamePlaceholder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.NewNamePlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create.
+        /// </summary>
+        public static string Menu_Manager_Instance_Create {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Create", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy the current Mods/FastFlags.
+        /// </summary>
+        public static string Menu_Manager_Instance_CopyModsOnCreate {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.CopyModsOnCreate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pin the current Roblox version.
+        /// </summary>
+        public static string Menu_Manager_Instance_PinCurrentOnCreate {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.PinCurrentOnCreate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Instance {0}.
+        /// </summary>
+        public static string Menu_Manager_Instance_DefaultName {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.DefaultName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The instance could not be created..
+        /// </summary>
+        public static string Menu_Manager_Instance_CreateFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.CreateFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename.
+        /// </summary>
+        public static string Menu_Manager_Instance_Rename {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Rename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a name for the instance..
+        /// </summary>
+        public static string Menu_Manager_Instance_NameRequired {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.NameRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The instance could not be renamed..
+        /// </summary>
+        public static string Menu_Manager_Instance_RenameFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.RenameFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Renamed to &quot;{0}&quot;..
+        /// </summary>
+        public static string Menu_Manager_Instance_Renamed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Renamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Duplicate.
+        /// </summary>
+        public static string Menu_Manager_Instance_Duplicate {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Duplicate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (copy).
+        /// </summary>
+        public static string Menu_Manager_Instance_CopyName {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.CopyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The instance could not be duplicated..
+        /// </summary>
+        public static string Menu_Manager_Instance_DuplicateFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.DuplicateFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string Menu_Manager_Instance_Delete {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the instance &quot;{0}&quot; and its Mods/FastFlags folder?  Installed Roblox versions and the default install are not touched..
+        /// </summary>
+        public static string Menu_Manager_Instance_DeleteConfirm {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.DeleteConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The instance could not be deleted..
+        /// </summary>
+        public static string Menu_Manager_Instance_DeleteFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.DeleteFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted &quot;{0}&quot;..
+        /// </summary>
+        public static string Menu_Manager_Instance_Deleted {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Deleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Mods folder.
+        /// </summary>
+        public static string Menu_Manager_Instance_OpenFolder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.OpenFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Instance &quot;{0}&quot; is now in use..
+        /// </summary>
+        public static string Menu_Manager_Instance_Selected {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Selected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The default install is now in use..
+        /// </summary>
+        public static string Menu_Manager_Instance_SelectedDefault {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.SelectedDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox version downgrader.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_Title {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pick an older Roblox Player version and pin it so updates do not overwrite it. Downloads come from the Roblox CDN and are verified before switching; a failed download leaves the current install untouc.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_Description {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current version: {0}.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_Current {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.Current", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current version: not installed yet.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_CurrentUnknown {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.CurrentUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pin target: Default.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ScopeDefault {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ScopeDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pin target: instance &quot;{0}&quot;.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ScopeInstance {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ScopeInstance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pinned to {0}.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_PinnedTo {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.PinnedTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Following the latest version (no pin).
+        /// </summary>
+        public static string Menu_Manager_Downgrader_FollowingLatest {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.FollowingLatest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to latest.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_BackToLatest {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.BackToLatest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reload list.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_RefreshTargets {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.RefreshTargets", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading the version list....
+        /// </summary>
+        public static string Menu_Manager_Downgrader_LoadingTargets {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.LoadingTargets", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The version list could not be loaded. Check your connection and reload..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_LoadFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.LoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No older versions are known yet. Versions Tide sees from now on are remembered here automatically..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_NoTargets {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.NoTargets", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install &amp; pin.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_Apply {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.Apply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to version-xxxxxxxxxxxxxxxx.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ManualPlaceholder {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ManualPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use this GUID.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ManualApply {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ManualApply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That does not look like a version GUID (version-...)..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_InvalidGuid {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.InvalidGuid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install {1} and pin &quot;{0}&quot; to it?  The current install stays in place until the download is verified. Updates will not overwrite the pinned version..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ApplyConfirm {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ApplyConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove the version pin from &quot;{0}&quot; and return to the latest version?.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_BackToLatestConfirm {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.BackToLatestConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox Player is running. Close it first, then try again..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_RunningWarning {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.RunningWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking whether the CDN still serves this version....
+        /// </summary>
+        public static string Menu_Manager_Downgrader_CheckingManifest {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.CheckingManifest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Roblox CDN no longer serves {0}, so it cannot be installed. Nothing was changed..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ManifestUnavailable {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ManifestUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The version pin could not be saved..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_PinFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.PinFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pinned to {0} (already installed)..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_PinnedOnly {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.PinnedOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading and installing {0}... This can take a while..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_Deploying {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.Deploying", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Now pinned to {0}..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_Applied {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.Applied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The deployment did not finish, so the current install was kept. The pin is still set and the next launch will retry; use &quot;Back to latest&quot; to cancel..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_DeployFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.DeployFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Returning to the latest version....
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ReturningToLatest {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ReturningToLatest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back on the latest version..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_BackToLatestDone {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.BackToLatestDone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to seen by Tide.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_SourceLocal {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.SourceLocal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to on disk.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_SourceInstalled {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.SourceInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to previous release.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_SourcePrevious {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.SourcePrevious", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DeployHistory.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_SourceDeployHistory {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.SourceDeployHistory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to manual.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_SourceManual {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.SourceManual", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to current.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_BadgeCurrent {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.BadgeCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to pinned.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_BadgePinned {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.BadgePinned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to installed.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_BadgeInstalled {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.BadgeInstalled", resourceCulture);
+            }
+        }
+
     }
 }

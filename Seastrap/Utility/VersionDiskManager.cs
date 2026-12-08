@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 
 namespace Seastrap.Utility
 {
@@ -59,7 +59,14 @@ namespace Seastrap.Utility
         DeploymentInProgress,
 
         /// <summary>A process is running from inside the folder (or cannot be ruled out).</summary>
-        RunningProcess
+        RunningProcess,
+
+        /// <summary>
+        /// Pinned by the version downgrader (default install) or by an
+        /// instance. A deliberate install, never cleanup fodder; the
+        /// pin must be removed first.
+        /// </summary>
+        PinnedVersion
     }
 
     internal sealed class VersionFolderInfo
@@ -824,6 +831,11 @@ namespace Seastrap.Utility
             else if (IsLatestForRoot(kind, name, latestGuids))
             {
                 protection = VersionFolderProtection.LatestVersion;
+            }
+            else if (kind == VersionRootKind.Versions
+                     && InstanceManager.GetAllPinnedVersionGuids().Contains(name))
+            {
+                protection = VersionFolderProtection.PinnedVersion;
             }
             else if (deploymentInProgress)
             {

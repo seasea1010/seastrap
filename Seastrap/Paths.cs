@@ -24,6 +24,7 @@
         public static string VersionsVng { get; private set; } = "";
         public static string Classic { get; private set; } = "";
         public static string Modifications { get; private set; } = "";
+        public static string Instances { get; private set; } = "";
         public static string CustomThemes { get; private set; } = "";
         public static string Fonts { get; private set; } = "";
 
@@ -40,28 +41,35 @@
         private static readonly string[] CustomFontExtensions = { ".ttf", ".otf" };
 
         public static string GetCustomFontPath(string? extension, bool bold = false)
+            => GetCustomFontPath(Modifications, extension, bold);
+
+        /// <summary>
+        /// Same as <see cref="GetCustomFontPath(string?, bool)"/> but
+        /// inside a specific Modifications root (an instance's own
+        /// folder instead of the shared one).
+        /// </summary>
+        public static string GetCustomFontPath(string modificationsRoot, string? extension, bool bold = false)
         {
             string ext = String.IsNullOrEmpty(extension) ? ".ttf" : extension.StartsWith(".") ? extension.ToLowerInvariant() : "." + extension.ToLowerInvariant();
 
             if (!CustomFontExtensions.Contains(ext))
                 ext = ".ttf";
 
-            return Path.Combine(CustomFontsFolder, (bold ? "CustomFontBold" : "CustomFont") + ext);
+            return Path.Combine(modificationsRoot, "content\\fonts", (bold ? "CustomFontBold" : "CustomFont") + ext);
         }
 
         /// <summary>
         /// Every file an applied custom font can occupy (regular and bold,
         /// both extensions), whether it currently exists or not.
         /// </summary>
-        public static IEnumerable<string> AllCustomFontPaths
+        public static IEnumerable<string> AllCustomFontPaths => AllCustomFontPathsIn(Modifications);
+
+        public static IEnumerable<string> AllCustomFontPathsIn(string modificationsRoot)
         {
-            get
+            foreach (string ext in CustomFontExtensions)
             {
-                foreach (string ext in CustomFontExtensions)
-                {
-                    yield return GetCustomFontPath(ext);
-                    yield return GetCustomFontPath(ext, bold: true);
-                }
+                yield return GetCustomFontPath(modificationsRoot, ext);
+                yield return GetCustomFontPath(modificationsRoot, ext, bold: true);
             }
         }
 
@@ -69,11 +77,13 @@
         /// The currently applied regular custom font file, or null when no
         /// custom font is applied.
         /// </summary>
-        public static string? GetAppliedCustomFont()
+        public static string? GetAppliedCustomFont() => GetAppliedCustomFont(Modifications);
+
+        public static string? GetAppliedCustomFont(string modificationsRoot)
         {
             foreach (string ext in CustomFontExtensions)
             {
-                string path = GetCustomFontPath(ext);
+                string path = GetCustomFontPath(modificationsRoot, ext);
 
                 if (File.Exists(path))
                     return path;
@@ -86,11 +96,13 @@
         /// The currently applied bold custom font file, or null when the
         /// applied font has no separate bold file.
         /// </summary>
-        public static string? GetAppliedCustomFontBold()
+        public static string? GetAppliedCustomFontBold() => GetAppliedCustomFontBold(Modifications);
+
+        public static string? GetAppliedCustomFontBold(string modificationsRoot)
         {
             foreach (string ext in CustomFontExtensions)
             {
-                string path = GetCustomFontPath(ext, bold: true);
+                string path = GetCustomFontPath(modificationsRoot, ext, bold: true);
 
                 if (File.Exists(path))
                     return path;
@@ -111,6 +123,7 @@
             VersionsVng = Path.Combine(Base, "Versions-VNG");
             Classic = Path.Combine(Base, "Classic");
             Modifications = Path.Combine(Base, "Modifications");
+            Instances = Path.Combine(Base, "Instances");
             CustomThemes = Path.Combine(Base, "CustomThemes");
             Fonts = Path.Combine(Base, "Fonts");
 

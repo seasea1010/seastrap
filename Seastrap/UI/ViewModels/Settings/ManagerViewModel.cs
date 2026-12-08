@@ -964,6 +964,7 @@ namespace Seastrap.UI.ViewModels.Settings
                     VersionFolderProtection.ReparsePoint => Strings.Menu_Manager_Disk_KeptLink,
                     VersionFolderProtection.ContainsReparsePoint => Strings.Menu_Manager_Disk_KeptLink,
                     VersionFolderProtection.StateUnavailable => Strings.Menu_Manager_Disk_KeptStateUnavailable,
+                    VersionFolderProtection.PinnedVersion => Strings.Menu_Manager_Disk_KeptPinned,
                     _ => Strings.Menu_Manager_Disk_KeptStateUnavailable
                 };
 
@@ -1088,8 +1089,16 @@ namespace Seastrap.UI.ViewModels.Settings
             _ = LoadClassicAsync(force: true);
         });
 
+        /// <summary>
+        /// Instances + version downgrader sections. Reloads the
+        /// install cards after a deployment changes the current
+        /// version.
+        /// </summary>
+        public ManagerDowngraderViewModel Downgrader { get; }
+
         public ManagerViewModel()
         {
+            Downgrader = new ManagerDowngraderViewModel(() => Load());
             Load();
         }
 
@@ -1109,6 +1118,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 _allInstalls.AddRange(BuildEntries());
                 ApplyFilter();
                 RaiseUpdateBanner();
+                Downgrader.RefreshLocal();
             }
             finally
             {

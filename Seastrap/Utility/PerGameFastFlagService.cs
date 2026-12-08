@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Text.Json.Nodes;
 
 namespace Seastrap.Utility
@@ -218,8 +218,14 @@ namespace Seastrap.Utility
 
         public static string RecoveryPath => Path.Combine(Paths.Base, "PerGameFastFlags.recovery.json");
 
-        /// <summary>The shared global FastFlags file profiles are merged into.</summary>
-        public static string GlobalFlagsPath => App.FastFlags.FileLocation;
+        /// <summary>
+        /// The FastFlags file profiles are merged into for this launch:
+        /// the active instance's own ClientAppSettings.json, or the
+        /// shared one for the default install. The recovery file
+        /// records the exact path merged into, so a restore always
+        /// targets that file even if the selection changed meanwhile.
+        /// </summary>
+        public static string GlobalFlagsPath => InstanceManager.GetActiveFastFlagsPath();
 
         #region Validation
 
@@ -864,6 +870,7 @@ namespace Seastrap.Utility
                 GameName = profile.GameName,
                 CreatedUtc = DateTime.UtcNow,
                 OriginalFileExisted = globalExisted,
+                FlagsPath = GlobalFlagsPath,
                 ProfileFlags = profileFlags,
                 Participants = new List<RecoveryParticipant> { participantNew }
             };
@@ -1183,9 +1190,16 @@ namespace Seastrap.Utility
             JsonObject current;
             bool currentExisted;
 
+            // restore into the file the profile was merged into, not
+            // whatever instance happens to be selected now; recovery
+            // files from before instances existed meant the shared file
+            string flagsPath = String.IsNullOrEmpty(state.FlagsPath)
+                ? App.FastFlags.FileLocation
+                : state.FlagsPath;
+
             try
             {
-                current = ReadGlobalFlagsObject(out currentExisted);
+                current = ReadGlobalFlagsObject(flagsPath, out currentExisted);
             }
             catch (Exception ex)
             {
@@ -1234,11 +1248,11 @@ namespace Seastrap.Utility
                 if (!state.OriginalFileExisted && current.Count == 0)
                 {
                     if (currentExisted)
-                        File.Delete(GlobalFlagsPath);
+                        File.Delete(flagsPath);
                 }
                 else
                 {
-                    WriteFileAtomic(GlobalFlagsPath, current.ToJsonString(WriteOptions));
+                    WriteFileAtomic(flagsPath, current.ToJsonString(WriteOptions));
                 }
 
                 // recovery file goes last: if deleting it fails, the
@@ -1598,6 +1612,7 @@ namespace Seastrap.Utility
                 state.Entries.RemoveAll(x => x is null || String.IsNullOrEmpty(x.Key));
                 state.Participants.RemoveAll(x => x is null || String.IsNullOrEmpty(x.ParticipantId));
                 state.GameName = SanitizeGameName(state.GameName);
+                state.FlagsPath ??= string.Empty;
                 return state;
             }
             catch (Exception ex) when (ex is JsonException or InvalidDataException)
@@ -1618,19 +1633,22 @@ namespace Seastrap.Utility
         /// survive an apply/restore byte-for-value. Throws on a corrupt
         /// or non-object file; a missing file is an empty object.
         /// </summary>
-        private static JsonObject ReadGlobalFlagsObject(out bool existed)
+        private static JsonObject ReadGlobalFlagsObject(out bool existed) =>
+            ReadGlobalFlagsObject(GlobalFlagsPath, out existed);
+
+        private static JsonObject ReadGlobalFlagsObject(string flagsPath, out bool existed)
         {
-            existed = File.Exists(GlobalFlagsPath);
+            existed = File.Exists(flagsPath);
 
             if (!existed)
                 return new JsonObject();
 
-            var info = new FileInfo(GlobalFlagsPath);
+            var info = new FileInfo(flagsPath);
 
             if (info.Length > MaxGlobalFileBytes)
                 throw new InvalidDataException($"ClientAppSettings.json is too large ({info.Length} bytes)");
 
-            string contents = Encoding.UTF8.GetString(File.ReadAllBytes(GlobalFlagsPath)).TrimStart('\uFEFF');
+            string contents = Encoding.UTF8.GetString(File.ReadAllBytes(flagsPath)).TrimStart('\uFEFF');
 
             if (String.IsNullOrWhiteSpace(contents))
                 return new JsonObject();
@@ -1692,6 +1710,15 @@ namespace Seastrap.Utility
             public string GameName { get; set; } = string.Empty;
             public DateTime CreatedUtc { get; set; }
             public bool OriginalFileExisted { get; set; }
+
+            /// <summary>
+            /// ClientAppSettings.json this snapshot belongs to (an
+            /// instance's own file, or the shared one). Empty in
+            /// recovery files written before instances existed, which
+            /// always meant the shared file.
+            /// </summary>
+            public string FlagsPath { get; set; } = string.Empty;
+
             public Dictionary<string, string?> ProfileFlags { get; set; } = new();
             public List<RecoveryEntry> Entries { get; set; } = new();
             public List<RecoveryParticipant> Participants { get; set; } = new();
