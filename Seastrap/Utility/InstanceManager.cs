@@ -442,6 +442,26 @@ namespace Seastrap.Utility
                     guids.Add(instance.PinnedVersionGuid);
             }
 
+            // Favorite bookmarks (item 13) and auto-archived versions
+            // (item 14) are deliberate installs too: every cleanup
+            // path that consults this set - including the
+            // bootstrapper's post-deploy cleanup, which has no other
+            // hook for them - must keep their folders. They are not
+            // pins (launches do not hold them), only cleanup-protected.
+            try
+            {
+                foreach (string guid in VersionExtrasService.GetFavorites())
+                    guids.Add(guid);
+
+                foreach (string guid in VersionExtrasService.GetArchived())
+                    guids.Add(guid);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to read favorite/archived version GUIDs");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+
             return !loadFailed;
         }
 

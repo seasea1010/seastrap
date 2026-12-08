@@ -30,6 +30,12 @@ namespace Seastrap.Utility
                     NotifyOnGameChange = settings.FriendGameChangeNotificationsEnabled
                 });
 
+                SocialNotificationService.Configure(new SocialNotificationOptions
+                {
+                    FriendProfileChangesEnabled = settings.FriendProfileChangeNotificationsEnabled,
+                    GroupNewsEnabled = settings.GroupNewsNotificationsEnabled
+                });
+
                 FavoriteGameNotificationService.Configure(new FavoriteGameNotificationOptions
                 {
                     Enabled = settings.FavoriteGameNotificationsEnabled,
@@ -38,6 +44,9 @@ namespace Seastrap.Utility
                     NotifyOnNewEvent = settings.FavoriteGameEventNotificationsEnabled,
                     NotifyOnPlayingSpike = settings.FavoriteGamePlayingSpikeNotificationsEnabled
                 });
+
+                FriendRequestNotificationService.Configure(settings.FriendRequestNotificationsEnabled);
+                AccountSwitchHotkeyService.Configure();
             }
             catch (Exception ex)
             {

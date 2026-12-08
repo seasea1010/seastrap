@@ -434,7 +434,9 @@ namespace Seastrap.Utility
                 // Many friends started at once (e.g. after a long sleep
                 // the machine woke to a busy friend list): one summary
                 // balloon instead of a stack of them.
-                string names = String.Join(", ", started.Select(DisplayName));
+                // summary keeps the per-friend game detail too, so a
+                // collapsed balloon still says who joined which game
+                string names = String.Join(", ", started.Select(f => $"{DisplayName(f)} ({GameName(f)})"));
                 ShowBalloon(
                     Strings.Notifications_FriendStartedPlaying_Title,
                     String.Format(Strings.Notifications_FriendStartedPlaying_SummaryMessage, started.Count, names));

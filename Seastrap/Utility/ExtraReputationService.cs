@@ -510,14 +510,14 @@ namespace Seastrap.Utility
                     // stop this source for the rest of the call; the
                     // other source may still be usable.
                     stoppedSources.Add(source.Name);
-                    ExtraReputationVerdict verdict = outcome.Kind switch
+                    ExtraReputationVerdict stopVerdictForSource = outcome.Kind switch
                     {
                         QueryOutcomeKind.RateLimited => ExtraReputationVerdict.RateLimited,
                         QueryOutcomeKind.Unreachable => ExtraReputationVerdict.Unreachable,
                         _ => ExtraReputationVerdict.Error
                     };
-                    RecordStop(verdict, outcome.StopNote ?? $"{source.Name} check stopped.");
-                    App.Logger.WriteLine(LOG_IDENT, $"{source.Name} hash {hash}: check stopped ({verdict})");
+                    RecordStop(stopVerdictForSource, outcome.StopNote ?? $"{source.Name} check stopped.");
+                    App.Logger.WriteLine(LOG_IDENT, $"{source.Name} hash {hash}: check stopped ({stopVerdictForSource})");
                 }
             }
 

@@ -1155,7 +1155,7 @@ namespace Seastrap.Utility
             }
 
             long optionalOffset = peOffset + 24;
-            byte[] optional = ReadAt(fs, optionalOffset, Math.Min(optionalSize, 1024));
+            byte[] optional = ReadAt(fs, optionalOffset, Math.Min((int)optionalSize, 1024));
             if (optional.Length < 96)
             {
                 error = "truncated optional header";

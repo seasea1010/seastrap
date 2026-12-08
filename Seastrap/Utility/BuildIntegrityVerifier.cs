@@ -876,7 +876,7 @@ namespace Seastrap.Utility
                     try
                     {
                         HashSet<string> imports = PeImportParser.ReadImportedFunctionNames(file);
-                        bool robloxSigned = ctx.RobloxSigned.Contains(relative);
+                        bool isRobloxSigned = ctx.RobloxSigned.Contains(relative);
 
                         bool injectionTrio = HasImport(imports, "VirtualAllocEx")
                             && HasImport(imports, "WriteProcessMemory")
@@ -889,7 +889,7 @@ namespace Seastrap.Utility
                             || HasImport(imports, "ShellExecuteExA")
                             || HasImport(imports, "ShellExecuteExW");
 
-                        if (!robloxSigned && injectionTrio)
+                        if (!isRobloxSigned && injectionTrio)
                         {
                             failures++;
                             ctx.Flag(relative);
@@ -897,7 +897,7 @@ namespace Seastrap.Utility
                                 "SuspiciousImports",
                                 "Non-Roblox-signed binary imports the full process-injection trio VirtualAllocEx + WriteProcessMemory + CreateRemoteThread."));
                         }
-                        else if (!robloxSigned && download && exec)
+                        else if (!isRobloxSigned && download && exec)
                         {
                             failures++;
                             ctx.Flag(relative);
@@ -905,7 +905,7 @@ namespace Seastrap.Utility
                                 "SuspiciousImports",
                                 "Non-Roblox-signed binary imports both URLDownloadToFile and a process-launch API (WinExec/ShellExecute): download-and-execute pattern."));
                         }
-                        else if (!robloxSigned && (download || CountInjectionImports(imports) >= 2))
+                        else if (!isRobloxSigned && (download || CountInjectionImports(imports) >= 2))
                         {
                             // Lesser hit: not proof on its own
                             // (installers and updaters download;
@@ -1187,10 +1187,10 @@ namespace Seastrap.Utility
                     if (IsDuplicateFinding(ctx, finding))
                         continue;
 
-                    string detail = finding.Detail.StartsWith("[warning]", StringComparison.OrdinalIgnoreCase)
+                    string warningDetail = finding.Detail.StartsWith("[warning]", StringComparison.OrdinalIgnoreCase)
                         ? finding.Detail
                         : "[warning] " + finding.Detail;
-                    ctx.Findings.Add(finding with { Layer = IntegrityLayer.HashPin, Detail = detail });
+                    ctx.Findings.Add(finding with { Layer = IntegrityLayer.HashPin, Detail = warningDetail });
                     warnings++;
                 }
 
@@ -1378,7 +1378,10 @@ namespace Seastrap.Utility
                     using var stream = new FileStream(
                         Path.Combine(ctx.Root, relativePath),
                         FileMode.Open, FileAccess.Read, FileShare.Read);
-                    byte[] hash = SHA256.HashData(stream);
+                    // SHA256.HashData has no Stream overload on
+                    // net6.0; ComputeHash(Stream) is the equivalent.
+                    using var sha256 = SHA256.Create();
+                    byte[] hash = sha256.ComputeHash(stream);
                     hashed.Add((relativePath, Convert.ToHexString(hash).ToLowerInvariant()));
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

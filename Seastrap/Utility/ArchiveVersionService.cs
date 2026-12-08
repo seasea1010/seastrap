@@ -569,6 +569,41 @@ namespace Seastrap.Utility
             }
         }
 
+        /// <summary>
+        /// Same launchability criteria as Bootstrapper.IsVersionComplete
+        /// for Studio (item 16): Studio exe + AppSettings + content, no
+        /// PlatformContent requirement. Used only to tell whether a
+        /// Studio folder on disk is complete; the archive chain itself
+        /// holds Player builds and is never used for Studio.
+        /// </summary>
+        public static bool IsCompleteStudioFolder(string directory)
+        {
+            try
+            {
+                if (String.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+                    return false;
+
+                if (!File.Exists(Path.Combine(directory, "RobloxStudioBeta.exe")))
+                    return false;
+
+                if (!File.Exists(Path.Combine(directory, "AppSettings.xml")))
+                    return false;
+
+                string content = Path.Combine(directory, "content");
+
+                if (!Directory.Exists(content) || !Directory.EnumerateFileSystemEntries(content).Any())
+                    return false;
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Could not verify {directory}");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
+            }
+        }
+
         // ---- shared download / staging helpers ----
 
         /// <summary>
