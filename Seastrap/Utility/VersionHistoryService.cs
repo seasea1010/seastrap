@@ -721,7 +721,23 @@ namespace Seastrap.Utility
         /// downloads the packages from the same prefix (it re-probes
         /// itself, this just makes the result visible to the UI).
         /// </summary>
-        public static async Task<CdnProbeResult> ProbeCdnAsync(string versionGuid, CancellationToken cancellationToken = default)
+        public static Task<CdnProbeResult> ProbeCdnAsync(string versionGuid, CancellationToken cancellationToken = default)
+            => ProbeCdnAsync(versionGuid, ArchiveVersionService.IsCompletePlayerFolder, cancellationToken);
+
+        /// <summary>
+        /// Same tri-state probe for another product (item 16, Studio):
+        /// <paramref name="isCompleteFolder"/> decides the
+        /// AlreadyInstalled outcome with that product's completeness
+        /// criteria. The manifest/prefix rules are identical, so a
+        /// Studio version the CDN no longer serves is reported Gone
+        /// exactly like a Player one - and, since the archive chain
+        /// holds Player builds only, Gone means unavailable for Studio
+        /// rather than an archive fallback.
+        /// </summary>
+        public static async Task<CdnProbeResult> ProbeCdnAsync(
+            string versionGuid,
+            Func<string, bool> isCompleteFolder,
+            CancellationToken cancellationToken = default)
         {
             if (!InstanceManager.IsUsableVersionGuid(versionGuid))
                 return new CdnProbeResult { Outcome = CdnProbeOutcome.Unknown };
@@ -735,7 +751,7 @@ namespace Seastrap.Utility
 
             // only a complete folder needs no manifest; a partial
             // deployment must still prove the CDN can repair it
-            if (ArchiveVersionService.IsCompletePlayerFolder(dir))
+            if (isCompleteFolder(dir))
                 return new CdnProbeResult { Outcome = CdnProbeOutcome.AlreadyInstalled };
 
             if (String.IsNullOrEmpty(Deployment.BaseUrl))

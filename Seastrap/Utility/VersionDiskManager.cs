@@ -66,7 +66,14 @@ namespace Seastrap.Utility
         /// instance. A deliberate install, never cleanup fodder; the
         /// pin must be removed first.
         /// </summary>
-        PinnedVersion
+        PinnedVersion,
+
+        /// <summary>Bookmarked as a favorite version (item 13).</summary>
+        FavoriteVersion,
+
+        /// <summary>Auto-archived before a version switch (item 14):
+        /// kept so the previous version stays recoverable.</summary>
+        ArchivedVersion
     }
 
     internal sealed class VersionFolderInfo
@@ -484,6 +491,12 @@ namespace Seastrap.Utility
             if (!Paths.Initialized)
                 return new List<ProductUpdateInfo>();
 
+            // item 20 opt-out: the check itself is skipped, so a
+            // version published while notifications were off is still
+            // announced once if they are turned back on
+            if (!App.Settings.Prop.NewVersionNotificationsEnabled)
+                return new List<ProductUpdateInfo>();
+
             await StartupNotifyLock.WaitAsync(cancellationToken);
 
             try
@@ -491,6 +504,15 @@ namespace Seastrap.Utility
                 var updates = (await CheckForUpdatesAsync(cancellationToken))
                     .Where(x => x.UpdateAvailable)
                     .ToList();
+
+                // the change log (Manager page) records every observed
+                // change, announced or not, so "what changed recently"
+                // survives the one-time balloon
+                foreach (var update in updates)
+                {
+                    VersionExtrasService.RecordVersionChange(
+                        update.Product.ToString(), update.CurrentGuid, update.LatestGuid);
+                }
 
                 if (updates.Count == 0)
                     return updates;
@@ -848,6 +870,19 @@ namespace Seastrap.Utility
                 // instance pins are unknown; every folder in this
                 // root might be a pinned instance's version
                 protection = VersionFolderProtection.StateUnavailable;
+            }
+            // archived/favorite before pinned: GetAllPinnedVersionGuids
+            // also contains them (cleanup protection), and the reason
+            // shown should name the actual deliberate choice
+            else if (kind == VersionRootKind.Versions
+                     && VersionExtrasService.IsArchived(name))
+            {
+                protection = VersionFolderProtection.ArchivedVersion;
+            }
+            else if (kind == VersionRootKind.Versions
+                     && VersionExtrasService.IsFavorite(name))
+            {
+                protection = VersionFolderProtection.FavoriteVersion;
             }
             else if (kind == VersionRootKind.Versions
                      && InstanceManager.GetAllPinnedVersionGuids().Contains(name))

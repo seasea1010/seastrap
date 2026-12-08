@@ -209,11 +209,14 @@ namespace Seastrap.Utility
                 return unsignedResult;
             }
 
-            subject = cert.Subject;
+            // Local copy: 'subject' is an out parameter and
+            // cannot be captured by the lambda below (CS1628).
+            string signerSubject = cert.Subject;
+            subject = signerSubject;
 
             if (expectedSubjectFragments.Length > 0
                 && !expectedSubjectFragments.Any(fragment =>
-                    subject.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
+                    signerSubject.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
             {
                 App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' is signed by '{subject}', not an expected publisher; rejecting");
                 return PublisherCheck.WrongPublisher;

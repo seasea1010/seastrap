@@ -691,6 +691,21 @@ namespace Seastrap.Utility
                         return false;
                     break;
 
+                case nameof(Settings.SettingsBackupFolder):
+                    // a backup folder from another machine is only
+                    // meaningful when it exists here; otherwise the
+                    // extra destination would silently write nowhere
+                    if (!String.IsNullOrEmpty(text) && !Directory.Exists(text))
+                        return false;
+                    break;
+
+                case nameof(Settings.StartupSettingsPage):
+                    if (text is not ("integrations" or "games" or "appearance"
+                            or "mods" or "fastflags" or "shortcuts" or "accounts"
+                            or "manager" or "bootstrapper" or "pcspecs" or "tide" or "last"))
+                        return false;
+                    break;
+
                 case nameof(Settings.SelectedInstanceId):
                     // instances do not travel with a settings export,
                     // so a non-empty id is only meaningful when that
