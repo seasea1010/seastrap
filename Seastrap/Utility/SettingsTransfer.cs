@@ -27,6 +27,12 @@ namespace Seastrap.Utility
     /// - Every imported value is type-checked (and range-checked where
     ///   that applies) before it is accepted; invalid or unknown keys
     ///   are counted as skipped, never applied.
+    /// - Instances, version pins and version history are not part of
+    ///   a settings export. SelectedInstanceId therefore only imports
+    ///   when that instance actually exists on this machine; a
+    ///   dangling id from another machine is skipped instead of
+    ///   silently selecting nothing (or, worse, a future instance
+    ///   that happens to reuse the id).
     /// </summary>
     internal static class SettingsTransfer
     {
@@ -166,6 +172,26 @@ namespace Seastrap.Utility
             foreach (string key in PreservedKeys)
                 node.Remove(key);
 
+            // Allowlist, not just the preserved-key denylist: fields
+            // a newer Tide wrote are preserved in Settings.json via
+            // UnknownFields, and an unknown field could be a future
+            // secret this build cannot recognise as one. Exports
+            // (and Gist sync, which shares this builder) only ever
+            // carry keys this build knows.
+            var knownKeys = new HashSet<string>(
+                typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                    .Select(x => x.Name)
+                    .Where(name => name != nameof(Settings.UnknownFields)),
+                StringComparer.Ordinal);
+
+            node.Remove(nameof(Settings.UnknownFields));
+
+            foreach (string key in node.Select(x => x.Key).ToList())
+            {
+                if (!knownKeys.Contains(key))
+                    node.Remove(key);
+            }
+
             // DeveloperMode is omitted from Settings.json when false
             // (JsonIgnore WhenWritingDefault); write it explicitly so an
             // export faithfully round-trips instead of leaving the
@@ -214,7 +240,7 @@ namespace Seastrap.Utility
 
             var properties = typeof(Settings)
                 .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(x => x.CanWrite)
+                .Where(x => x.CanWrite && x.Name != nameof(Settings.UnknownFields))
                 .ToDictionary(x => x.Name, StringComparer.Ordinal);
 
             // wrapper exports nest the settings under a "Settings"
@@ -547,6 +573,36 @@ namespace Seastrap.Utility
                 return TryValidateString(key, text, out converted);
             }
 
+            if (propertyType == typeof(int))
+            {
+                if (node is JsonValue intValue && intValue.TryGetValue<int>(out int intResult))
+                {
+                    converted = intResult;
+                    return true;
+                }
+
+                if (node is JsonValue longValue && longValue.TryGetValue<long>(out long longResult)
+                    && longResult >= int.MinValue && longResult <= int.MaxValue)
+                {
+                    converted = (int)longResult;
+                    return true;
+                }
+
+                return false;
+            }
+
+            if (propertyType == typeof(double))
+            {
+                if (node is JsonValue doubleValue && doubleValue.TryGetValue<double>(out double doubleResult)
+                    && !Double.IsNaN(doubleResult) && !Double.IsInfinity(doubleResult))
+                {
+                    converted = doubleResult;
+                    return true;
+                }
+
+                return false;
+            }
+
             if (propertyType.IsEnum)
                 return TryConvertEnum(propertyType, node, out converted);
 
@@ -620,6 +676,15 @@ namespace Seastrap.Utility
 
                 case nameof(Settings.SelectedCustomTheme):
                     if (!IsExistingCustomTheme(text))
+                        return false;
+                    break;
+
+                case nameof(Settings.SelectedInstanceId):
+                    // instances do not travel with a settings export,
+                    // so a non-empty id is only meaningful when that
+                    // instance exists on this machine
+                    if (!String.IsNullOrEmpty(text)
+                        && !InstanceManager.LoadAll().Any(x => String.Equals(x.Id, text, StringComparison.OrdinalIgnoreCase)))
                         return false;
                     break;
             }

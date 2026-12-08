@@ -4093,6 +4093,15 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This version is pinned by the downgrader or an instance. The pin stays in place, so the next launch will deploy this version again if it is still available..
+        /// </summary>
+        public static string Menu_Manager_DeletePinnedWarning {
+            get {
+                return ResourceManager.GetString("Menu.Manager.DeletePinnedWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Could not delete {0}. {1}.
         /// </summary>
         public static string Menu_Manager_DeleteFailed {
@@ -4111,7 +4120,7 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deployment started in a separate window. Refresh this page after it finishes..
+        ///   Looks up a localized string similar to Deployment started in a separate window. This page refreshes when it finishes..
         /// </summary>
         public static string Menu_Manager_DeploymentStarted {
             get {
@@ -11896,6 +11905,24 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to An instance with that name already exists. Enter a different name.
+        /// </summary>
+        public static string Menu_Manager_Instance_NameDuplicate {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.NameDuplicate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Working on the instance....
+        /// </summary>
+        public static string Menu_Manager_Instance_Working {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Instance.Working", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The instance could not be renamed..
         /// </summary>
         public static string Menu_Manager_Instance_RenameFailed {
@@ -12202,6 +12229,15 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Could not confirm whether the Roblox CDN still serves {0}. Check your connection and try again. Nothing was changed..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ManifestCheckFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ManifestCheckFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The version pin could not be saved..
         /// </summary>
         public static string Menu_Manager_Downgrader_PinFailed {
@@ -12265,6 +12301,15 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The pin was removed, but installing the latest version did not finish.
+        /// </summary>
+        public static string Menu_Manager_Downgrader_BackToLatestFailed {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.BackToLatestFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to seen by Tide.
         /// </summary>
         public static string Menu_Manager_Downgrader_SourceLocal {
@@ -12306,6 +12351,33 @@ namespace Seastrap.Resources {
         public static string Menu_Manager_Downgrader_SourceManual {
             get {
                 return ResourceManager.GetString("Menu.Manager.Downgrader.SourceManual", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Roblox CDN ({0})
+        /// </summary>
+        public static string Menu_Manager_Downgrader_SourceCdn {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.SourceCdn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Now pinned to {0} (source: {1}).
+        /// </summary>
+        public static string Menu_Manager_Downgrader_AppliedFrom {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.AppliedFrom", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to setup-rbxcdn index
+        /// </summary>
+        public static string Menu_Manager_Downgrader_SourceSetupRbxcdn {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.SourceSetupRbxcdn", resourceCulture);
             }
         }
         
@@ -12387,6 +12459,14 @@ namespace Seastrap.Resources {
         public static string Menu_Manager_Downgrader_ArchiveFailed {
             get {
                 return ResourceManager.GetString("Menu.Manager.Downgrader.ArchiveFailed", resourceCulture);
+            }
+        }
+                /// <summary>
+        ///   Looks up a localized string similar to The archived copy of {0} was refused: its program files do not carry a valid Roblox Corporation digital signature, so it cannot be trusted as a genuine Roblox build. Nothing was installed and the current install was left untouched..
+        /// </summary>
+        public static string Menu_Manager_Downgrader_ArchiveSignatureRejected {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Downgrader.ArchiveSignatureRejected", resourceCulture);
             }
         }
         

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 
 using CommunityToolkit.Mvvm.Input;
 
@@ -37,13 +38,46 @@ namespace Seastrap.UI.ViewModels.Settings
 
     public class DowngradeTargetEntryViewModel : NotifyPropertyChangedViewModel
     {
+        private ImageSource? _icon;
+        private string _badgeText = String.Empty;
+
         public string VersionGuid { get; set; } = String.Empty;
+
+        /// <summary>
+        /// This version's own Roblox icon, shown at the far left of
+        /// the row: extracted from the installed version folder's
+        /// exe when present, otherwise the bundled official Player
+        /// icon as a placeholder. Loaded asynchronously after the
+        /// list appears, so it starts as the placeholder and is
+        /// swapped in place without the row changing size.
+        /// </summary>
+        public ImageSource? Icon
+        {
+            get => _icon;
+            set
+            {
+                _icon = value;
+                OnPropertyChanged(nameof(Icon));
+            }
+        }
 
         public string TitleText { get; set; } = String.Empty;
 
         public string DetailText { get; set; } = String.Empty;
 
-        public string BadgeText { get; set; } = String.Empty;
+        // notified: badges move when the selection (pin scope),
+        // the pin or the current version changes after the row is
+        // already on screen, e.g. selecting another instance
+        public string BadgeText
+        {
+            get => _badgeText;
+            set
+            {
+                _badgeText = value;
+                OnPropertyChanged(nameof(BadgeText));
+                OnPropertyChanged(nameof(BadgeVisibility));
+            }
+        }
 
         public Visibility BadgeVisibility => String.IsNullOrEmpty(BadgeText) ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -65,6 +99,11 @@ namespace Seastrap.UI.ViewModels.Settings
         private readonly Action _onStateChanged;
 
         private bool _isBusy;
+
+        // loading the candidate list is network work that can take
+        // tens of seconds; it must not lock the instance section
+        // (or the whole section on page open) behind IsBusy
+        private bool _isRefreshingTargets;
         private bool _targetsLoaded;
         private string _statusText = String.Empty;
         private string _newInstanceName = String.Empty;
@@ -83,6 +122,23 @@ namespace Seastrap.UI.ViewModels.Settings
         public ManagerDowngraderViewModel(Action onStateChanged)
         {
             _onStateChanged = onStateChanged;
+
+            // cached, not recreated per binding read: a fresh
+            // AsyncRelayCommand each time loses its running state,
+            // so its own re-entry guard could never engage
+            RefreshTargetsCommand = new AsyncRelayCommand(RefreshTargetsAsync);
+            CreateInstanceCommand = new AsyncRelayCommand(CreateInstanceAsync);
+            SelectDefaultCommand = new RelayCommand(() => SelectInstance(null));
+            SelectInstanceCommand = new RelayCommand<InstanceEntryViewModel>(entry => SelectInstance(entry));
+            RenameInstanceCommand = new AsyncRelayCommand(RenameInstanceAsync);
+            DuplicateInstanceCommand = new AsyncRelayCommand(DuplicateInstanceAsync);
+            DeleteInstanceCommand = new AsyncRelayCommand(DeleteInstanceAsync);
+            OpenInstanceFolderCommand = new RelayCommand(OpenInstanceFolder);
+            ApplyTargetCommand = new AsyncRelayCommand<DowngradeTargetEntryViewModel>(
+                entry => entry is null ? Task.CompletedTask : ApplyVersionAsync(entry.VersionGuid));
+            ApplyManualGuidCommand = new AsyncRelayCommand(ApplyManualGuidAsync);
+            BackToLatestCommand = new AsyncRelayCommand(BackToLatestAsync);
+
             RefreshLocal();
             _ = RefreshTargetsAsync();
         }
@@ -217,29 +273,27 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility BackToLatestVisibility => HasPin ? Visibility.Visible : Visibility.Collapsed;
 
-        public ICommand RefreshTargetsCommand => new AsyncRelayCommand(RefreshTargetsAsync);
+        public ICommand RefreshTargetsCommand { get; }
 
-        public ICommand CreateInstanceCommand => new RelayCommand(CreateInstance);
+        public ICommand CreateInstanceCommand { get; }
 
-        public ICommand SelectDefaultCommand => new RelayCommand(() => SelectInstance(null));
+        public ICommand SelectDefaultCommand { get; }
 
-        public ICommand SelectInstanceCommand => new RelayCommand<InstanceEntryViewModel>(entry => SelectInstance(entry));
+        public ICommand SelectInstanceCommand { get; }
 
-        public ICommand RenameInstanceCommand => new RelayCommand(RenameInstance);
+        public ICommand RenameInstanceCommand { get; }
 
-        public ICommand DuplicateInstanceCommand => new RelayCommand(DuplicateInstance);
+        public ICommand DuplicateInstanceCommand { get; }
 
-        public ICommand DeleteInstanceCommand => new RelayCommand(DeleteInstance);
+        public ICommand DeleteInstanceCommand { get; }
 
-        public ICommand OpenInstanceFolderCommand => new RelayCommand(OpenInstanceFolder);
+        public ICommand OpenInstanceFolderCommand { get; }
 
-        public ICommand ApplyTargetCommand => new AsyncRelayCommand<DowngradeTargetEntryViewModel>(
-            entry => entry is null ? Task.CompletedTask : ApplyVersionAsync(entry.VersionGuid));
+        public ICommand ApplyTargetCommand { get; }
 
-        public ICommand ApplyManualGuidCommand => new AsyncRelayCommand(
-            () => ApplyVersionAsync((ManualGuidText ?? String.Empty).Trim()));
+        public ICommand ApplyManualGuidCommand { get; }
 
-        public ICommand BackToLatestCommand => new AsyncRelayCommand(BackToLatestAsync);
+        public ICommand BackToLatestCommand { get; }
 
         /// <summary>
         /// Reloads instances, the current version and the default pin
@@ -252,7 +306,14 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 VersionDiskManager.ReloadDistributionStates();
                 _currentVersionGuid = App.PlayerState.Prop.VersionGuid ?? String.Empty;
-                _defaultPinGuid = App.PlayerState.Prop.PinnedVersionGuid ?? String.Empty;
+
+                // an unusable pin in the state file is ignored by
+                // launches, so showing it as an active pin here
+                // would promise a hold that does not exist
+                string defaultPin = App.PlayerState.Prop.PinnedVersionGuid ?? String.Empty;
+                _defaultPinGuid = InstanceManager.IsUsableVersionGuid(defaultPin)
+                    ? defaultPin.ToLowerInvariant()
+                    : String.Empty;
 
                 string selectedId = App.Settings.Prop.SelectedInstanceId ?? String.Empty;
                 var instances = InstanceManager.LoadAll();
@@ -281,21 +342,31 @@ namespace Seastrap.UI.ViewModels.Settings
                 OnPropertyChanged(nameof(CurrentPinText));
                 OnPropertyChanged(nameof(HasPin));
                 OnPropertyChanged(nameof(BackToLatestVisibility));
+
+                if (_targetsLoaded)
+                    EnsureCurrentAndPinListed();
+
                 RefreshTargetBadges();
+
+                // a version installed since the list was built gets
+                // its real icon now; extraction is cached, so this
+                // stays cheap on repeated page loads
+                LoadTargetIcons(Targets.ToList(), setPlaceholder: false);
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Failed to refresh instances");
                 App.Logger.WriteException(LOG_IDENT, ex);
+                StatusText = Strings.Menu_Manager_Downgrader_LoadFailed;
             }
         }
 
         private async Task RefreshTargetsAsync()
         {
-            if (IsBusy)
+            if (_isRefreshingTargets || IsBusy)
                 return;
 
-            IsBusy = true;
+            _isRefreshingTargets = true;
             StatusText = Strings.Menu_Manager_Downgrader_LoadingTargets;
 
             try
@@ -326,9 +397,15 @@ namespace Seastrap.UI.ViewModels.Settings
                 }
 
                 _targetsLoaded = true;
+                EnsureCurrentAndPinListed();
                 RefreshTargetBadges();
+                LoadTargetIcons(Targets.ToList(), setPlaceholder: true);
                 OnPropertyChanged(nameof(NoTargetsVisibility));
-                StatusText = String.Empty;
+
+                // an instance action taken while the list loaded
+                // put its result here; only clear our own message
+                if (StatusText == Strings.Menu_Manager_Downgrader_LoadingTargets)
+                    StatusText = String.Empty;
             }
             catch (Exception ex)
             {
@@ -338,7 +415,7 @@ namespace Seastrap.UI.ViewModels.Settings
             }
             finally
             {
-                IsBusy = false;
+                _isRefreshingTargets = false;
             }
         }
 
@@ -347,9 +424,41 @@ namespace Seastrap.UI.ViewModels.Settings
             VersionHistorySource.Installed => Strings.Menu_Manager_Downgrader_SourceInstalled,
             VersionHistorySource.Previous => Strings.Menu_Manager_Downgrader_SourcePrevious,
             VersionHistorySource.DeployHistory => Strings.Menu_Manager_Downgrader_SourceDeployHistory,
+            VersionHistorySource.SetupRbxcdn => Strings.Menu_Manager_Downgrader_SourceSetupRbxcdn,
             VersionHistorySource.Manual => Strings.Menu_Manager_Downgrader_SourceManual,
             _ => Strings.Menu_Manager_Downgrader_SourceLocal
         };
+
+        /// <summary>
+        /// A version applied from a manual GUID or the archive, or
+        /// the latest build a BackToLatest just deployed, is not in
+        /// the already-loaded candidate list: without a row its
+        /// current/pinned/installed badges have nowhere to show and
+        /// it looks as if nothing was installed. Add the missing
+        /// current/pin rows at the top until the next list reload
+        /// sorts them properly.
+        /// </summary>
+        private void EnsureCurrentAndPinListed()
+        {
+            foreach (string guid in new[] { ActivePinGuid, _currentVersionGuid })
+            {
+                if (!InstanceManager.IsUsableVersionGuid(guid)
+                    || Targets.Any(x => String.Equals(x.VersionGuid, guid, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+
+                string normalized = guid.ToLowerInvariant();
+
+                Targets.Insert(0, new DowngradeTargetEntryViewModel
+                {
+                    VersionGuid = normalized,
+                    TitleText = normalized,
+                    DetailText = $"{normalized} · {Strings.Menu_Manager_Downgrader_SourceLocal}",
+                    Icon = ManagerViewModel.GetFallbackIcon(ManagerProduct.Player)
+                });
+
+                OnPropertyChanged(nameof(NoTargetsVisibility));
+            }
+        }
 
         private void RefreshTargetBadges()
         {
@@ -366,12 +475,69 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 string dir = Path.Combine(Paths.Versions, target.VersionGuid);
 
-                if (File.Exists(Path.Combine(dir, "RobloxPlayerBeta.exe"))
-                    && File.Exists(Path.Combine(dir, "AppSettings.xml")))
+                if (ArchiveVersionService.IsCompletePlayerFolder(dir))
                     badges.Add(Strings.Menu_Manager_Downgrader_BadgeInstalled);
 
                 target.BadgeText = String.Join(" · ", badges);
             }
+        }
+
+        // the row icon slot is 36px; a genuinely stored icon at
+        // least this large stays sharp there, anything smaller is
+        // not worth showing over the bundled official art
+        private const int MinimumRowIconResolution = 32;
+
+        /// <summary>
+        /// Fills each row's icon slot: the bundled official Player
+        /// icon immediately as a placeholder (so rows never jump),
+        /// then, off the UI thread, the genuine icon extracted from
+        /// that version's own installed exe when the version is on
+        /// disk. Versions that are not installed keep the
+        /// placeholder; nothing is fetched over the network.
+        /// Extraction results are cached inside IconExtractor.
+        /// </summary>
+        private void LoadTargetIcons(List<DowngradeTargetEntryViewModel> entries, bool setPlaceholder)
+        {
+            if (entries.Count == 0)
+                return;
+
+            if (setPlaceholder)
+            {
+                var placeholder = ManagerViewModel.GetFallbackIcon(ManagerProduct.Player);
+
+                foreach (var entry in entries)
+                    entry.Icon ??= placeholder;
+            }
+
+            _ = Task.Run(() =>
+            {
+                foreach (var entry in entries)
+                {
+                    try
+                    {
+                        string exePath = Path.Combine(Paths.Versions, entry.VersionGuid, "RobloxPlayerBeta.exe");
+
+                        if (!File.Exists(exePath))
+                            continue;
+
+                        var extracted = IconExtractor.GetLargestStoredIcon(exePath)
+                            ?? IconExtractor.GetJumboIcon(exePath);
+
+                        if (extracted is null || extracted.PixelWidth < MinimumRowIconResolution)
+                            continue;
+
+                        if (ReferenceEquals(entry.Icon, extracted))
+                            continue;
+
+                        System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => entry.Icon = extracted);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Failed to load the row icon for {entry.VersionGuid}");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
+            });
         }
 
         private void SelectInstance(InstanceEntryViewModel? entry)
@@ -381,6 +547,17 @@ namespace Seastrap.UI.ViewModels.Settings
 
             App.Settings.Prop.SelectedInstanceId = entry?.Id ?? String.Empty;
             App.Settings.Save();
+
+            if (!App.Settings.LastSaveSucceeded)
+            {
+                // the selection would revert on the next launch;
+                // say so instead of showing it as selected
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Manager_ActionFailed, String.Empty),
+                    MessageBoxImage.Error);
+                RefreshLocal();
+                return;
+            }
 
             foreach (var instance in Instances)
                 instance.IsSelected = entry is not null && instance.Id == entry.Id;
@@ -392,7 +569,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 : String.Format(Strings.Menu_Manager_Instance_Selected, entry.Name);
         }
 
-        private void CreateInstance()
+        private async Task CreateInstanceAsync()
         {
             if (IsBusy)
                 return;
@@ -400,26 +577,63 @@ namespace Seastrap.UI.ViewModels.Settings
             string name = InstanceManager.SanitizeName(NewInstanceName);
 
             if (String.IsNullOrEmpty(name))
-                name = String.Format(Strings.Menu_Manager_Instance_DefaultName, Instances.Count + 1);
+            {
+                // first unused default name: Count + 1 collides
+                // after a deletion (1, 3 -> "instance 3" again)
+                int number = 1;
+
+                do
+                {
+                    name = String.Format(Strings.Menu_Manager_Instance_DefaultName, number++);
+                }
+                while (Instances.Any(x => String.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)));
+            }
+            else if (Instances.Any(x => String.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_NameDuplicate, MessageBoxImage.Warning);
+                return;
+            }
+
+            // pin the version that is current now, not when the
+            // page was opened
+            VersionDiskManager.ReloadDistributionStates();
+            _currentVersionGuid = App.PlayerState.Prop.VersionGuid ?? String.Empty;
 
             string pin = PinCurrentOnCreate && InstanceManager.IsUsableVersionGuid(_currentVersionGuid)
                 ? _currentVersionGuid
                 : String.Empty;
 
-            var created = InstanceManager.Create(name, pin, CopyModsOnCreate);
+            // copying Mods can take a while and the store lock can
+            // wait on another process: neither may freeze the page
+            IsBusy = true;
+            StatusText = Strings.Menu_Manager_Instance_Working;
 
-            if (created is null)
+            try
             {
-                Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_CreateFailed, MessageBoxImage.Error);
-                return;
-            }
+                bool copyMods = CopyModsOnCreate;
+                var created = await Task.Run(() => InstanceManager.Create(name, pin, copyMods));
 
-            NewInstanceName = String.Empty;
-            RefreshLocal();
-            SelectInstance(Instances.FirstOrDefault(x => x.Id == created.Id));
+                if (created is null)
+                {
+                    StatusText = String.Empty;
+                    Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_CreateFailed, MessageBoxImage.Error);
+                    return;
+                }
+
+                NewInstanceName = String.Empty;
+                RefreshLocal();
+
+                // SelectInstance refuses while busy
+                IsBusy = false;
+                SelectInstance(Instances.FirstOrDefault(x => x.Id == created.Id));
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
-        private void RenameInstance()
+        private async Task RenameInstanceAsync()
         {
             var entry = SelectedInstance;
 
@@ -434,63 +648,138 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            if (!InstanceManager.Rename(entry.Id, name))
+            if (Instances.Any(x => x.Id != entry.Id
+                    && String.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
-                Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_RenameFailed, MessageBoxImage.Error);
+                Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_NameDuplicate, MessageBoxImage.Warning);
                 return;
             }
 
-            RefreshLocal();
-            StatusText = String.Format(Strings.Menu_Manager_Instance_Renamed, name);
+            IsBusy = true;
+            StatusText = Strings.Menu_Manager_Instance_Working;
+
+            try
+            {
+                if (!await Task.Run(() => InstanceManager.Rename(entry.Id, name)))
+                {
+                    StatusText = String.Empty;
+                    Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_RenameFailed, MessageBoxImage.Error);
+                    return;
+                }
+
+                RefreshLocal();
+                StatusText = String.Format(Strings.Menu_Manager_Instance_Renamed, name);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
-        private void DuplicateInstance()
+        private async Task DuplicateInstanceAsync()
         {
             var entry = SelectedInstance;
 
             if (entry is null || IsBusy)
                 return;
 
-            string name = String.Format(Strings.Menu_Manager_Instance_CopyName, entry.Name);
-            var copy = InstanceManager.Duplicate(entry.Id, name);
+            string name = InstanceManager.SanitizeName(
+                String.Format(Strings.Menu_Manager_Instance_CopyName, entry.Name));
 
-            if (copy is null)
+            // duplicating twice (or a name at the length limit,
+            // whose copy suffix truncates away) must not collide
+            // with the existing copy/original
+            if (Instances.Any(x => String.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
-                Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_DuplicateFailed, MessageBoxImage.Error);
-                return;
+                int number = 2;
+                string candidate;
+
+                do
+                {
+                    candidate = InstanceManager.SanitizeName($"{name} ({number++})");
+                }
+                while (Instances.Any(x => String.Equals(x.Name, candidate, StringComparison.OrdinalIgnoreCase)));
+
+                name = candidate;
             }
 
-            RefreshLocal();
-            SelectInstance(Instances.FirstOrDefault(x => x.Id == copy.Id));
+            IsBusy = true;
+            StatusText = Strings.Menu_Manager_Instance_Working;
+
+            try
+            {
+                var copy = await Task.Run(() => InstanceManager.Duplicate(entry.Id, name));
+
+                if (copy is null)
+                {
+                    StatusText = String.Empty;
+                    Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_DuplicateFailed, MessageBoxImage.Error);
+                    return;
+                }
+
+                RefreshLocal();
+
+                // SelectInstance refuses while busy
+                IsBusy = false;
+                SelectInstance(Instances.FirstOrDefault(x => x.Id == copy.Id));
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
-        private void DeleteInstance()
+        private async Task DeleteInstanceAsync()
         {
             var entry = SelectedInstance;
 
             if (entry is null || IsBusy)
                 return;
+
+            // deleting an instance whose client is running would
+            // pull its Mod/FastFlags folder (and any per-game
+            // FastFlag session's restore target) out from under it;
+            // same guard the downgrader apply path uses
+            if (IsPlayerRunning())
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Manager_Downgrader_RunningWarning, MessageBoxImage.Warning);
+                return;
+            }
 
             string message = String.Format(Strings.Menu_Manager_Instance_DeleteConfirm, entry.Name);
 
             if (Frontend.ShowMessageBox(message, MessageBoxImage.Warning, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;
 
-            if (!InstanceManager.Delete(entry.Id))
-            {
-                Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_DeleteFailed, MessageBoxImage.Error);
-                return;
-            }
+            IsBusy = true;
+            StatusText = Strings.Menu_Manager_Instance_Working;
 
-            RefreshLocal();
-            StatusText = String.Format(Strings.Menu_Manager_Instance_Deleted, entry.Name);
+            try
+            {
+                if (!await Task.Run(() => InstanceManager.Delete(entry.Id)))
+                {
+                    StatusText = String.Empty;
+                    Frontend.ShowMessageBox(Strings.Menu_Manager_Instance_DeleteFailed, MessageBoxImage.Error);
+                    return;
+                }
+
+                RefreshLocal();
+                StatusText = String.Format(Strings.Menu_Manager_Instance_Deleted, entry.Name);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
         private void OpenInstanceFolder()
         {
             var entry = SelectedInstance;
 
-            if (entry is null)
+            // this button has no IsEnabled binding in the page, so
+            // guard here: recreating the Mods folder mid-delete
+            // would resurrect an orphan folder for a gone instance
+            if (entry is null || IsBusy)
                 return;
 
             try
@@ -499,16 +788,25 @@ namespace Seastrap.UI.ViewModels.Settings
                     .FirstOrDefault(x => String.Equals(x.Id, entry.Id, StringComparison.OrdinalIgnoreCase));
 
                 if (instance is null)
+                {
+                    Frontend.ShowMessageBox(
+                        String.Format(Strings.Menu_Manager_ActionFailed, String.Empty),
+                        MessageBoxImage.Error);
+                    RefreshLocal();
                     return;
+                }
 
                 string mods = InstanceManager.ModificationsDirectory(instance);
                 Directory.CreateDirectory(mods);
-                Process.Start("explorer.exe", mods);
+                Process.Start("explorer.exe", $"\"{mods}\"");
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Failed to open the instance folder");
                 App.Logger.WriteException(LOG_IDENT, ex);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Manager_ActionFailed, ex.Message),
+                    MessageBoxImage.Error);
             }
         }
 
@@ -516,7 +814,17 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             try
             {
-                return Process.GetProcessesByName("RobloxPlayerBeta").Length > 0;
+                var processes = Process.GetProcessesByName("RobloxPlayerBeta");
+
+                try
+                {
+                    return processes.Length > 0;
+                }
+                finally
+                {
+                    foreach (var process in processes)
+                        process.Dispose();
+                }
             }
             catch
             {
@@ -524,14 +832,46 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
+        private async Task ApplyManualGuidAsync()
+        {
+            string guid = (ManualGuidText ?? String.Empty).Trim().ToLowerInvariant();
+
+            await ApplyVersionAsync(guid);
+
+            // clear the box once the pin actually took, so the
+            // same GUID is not re-applied by a stray second click;
+            // keep it when nothing was pinned, for a retry
+            if (String.Equals(ActivePinGuid, guid, StringComparison.OrdinalIgnoreCase))
+                ManualGuidText = String.Empty;
+        }
+
         private async Task ApplyVersionAsync(string versionGuid)
         {
             if (IsBusy)
                 return;
 
+            if (_isRefreshingTargets)
+            {
+                // the rows are about to be replaced; say why the
+                // click did nothing instead of failing silently
+                StatusText = Strings.Menu_Manager_Downgrader_LoadingTargets;
+                return;
+            }
+
+            versionGuid = (versionGuid ?? String.Empty).Trim().ToLowerInvariant();
+
             if (!InstanceManager.IsUsableVersionGuid(versionGuid))
             {
                 Frontend.ShowMessageBox(Strings.Menu_Manager_Downgrader_InvalidGuid, MessageBoxImage.Warning);
+                return;
+            }
+
+            // before the confirmation, not after it: confirming
+            // and only then being told to close Roblox first
+            // wastes the confirmation
+            if (IsPlayerRunning())
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Manager_Downgrader_RunningWarning, MessageBoxImage.Warning);
                 return;
             }
 
@@ -541,19 +881,29 @@ namespace Seastrap.UI.ViewModels.Settings
             if (Frontend.ShowMessageBox(confirm, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;
 
-            if (IsPlayerRunning())
-            {
-                Frontend.ShowMessageBox(Strings.Menu_Manager_Downgrader_RunningWarning, MessageBoxImage.Warning);
-                return;
-            }
-
             IsBusy = true;
 
             try
             {
                 StatusText = Strings.Menu_Manager_Downgrader_CheckingManifest;
 
-                if (!await VersionHistoryService.IsManifestAvailableAsync(versionGuid))
+                // official CDN first, under every era prefix; only
+                // "all prefixes 404/410" unlocks the archive chain,
+                // and a network failure aborts instead of guessing
+                var cdnProbe = await VersionHistoryService.ProbeCdnAsync(versionGuid);
+
+                if (cdnProbe.Outcome == VersionHistoryService.CdnProbeOutcome.Unknown)
+                {
+                    // could not tell whether the CDN still serves it:
+                    // never fall back to the archive on a guess
+                    StatusText = String.Empty;
+                    Frontend.ShowMessageBox(
+                        String.Format(Strings.Menu_Manager_Downgrader_ManifestCheckFailed, versionGuid),
+                        MessageBoxImage.Error);
+                    return;
+                }
+
+                if (cdnProbe.Outcome == VersionHistoryService.CdnProbeOutcome.Gone)
                 {
                     // the CDN no longer serves this version: only now
                     // may the community archive be used, and only with
@@ -572,8 +922,14 @@ namespace Seastrap.UI.ViewModels.Settings
                     return;
                 }
 
+                VersionDiskManager.ReloadDistributionStates();
+                _currentVersionGuid = App.PlayerState.Prop.VersionGuid ?? String.Empty;
+
+                // only a complete folder may skip deployment: an
+                // exe alone can be a half-finished deploy that the
+                // pin would then hold the launch on
                 bool alreadyCurrent = String.Equals(versionGuid, _currentVersionGuid, StringComparison.OrdinalIgnoreCase)
-                    && File.Exists(Path.Combine(Paths.Versions, versionGuid, "RobloxPlayerBeta.exe"));
+                    && ArchiveVersionService.IsCompletePlayerFolder(Path.Combine(Paths.Versions, versionGuid));
 
                 if (alreadyCurrent)
                 {
@@ -584,19 +940,28 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 StatusText = String.Format(Strings.Menu_Manager_Downgrader_Deploying, versionGuid);
 
-                string args = $"-player -version {versionGuid} -force -nolaunch";
+                // -novng: the downgrader pins the regular player;
+                // the UseVng setting must not redirect this deploy
+                // into the VNG root where the pin is ignored
+                string args = $"-player -version {versionGuid} -force -nolaunch -novng";
 
-                if (SelectedInstance is not null)
-                    args += $" -instance {SelectedInstance.Id}";
+                args += SelectedInstance is not null
+                    ? $" -instance {SelectedInstance.Id}"
+                    : " -instance default";
 
                 int exitCode = await RunDeploymentAsync(args);
 
                 RefreshLocal();
                 _onStateChanged();
 
-                if (String.Equals(_currentVersionGuid, versionGuid, StringComparison.OrdinalIgnoreCase))
+                if (exitCode == 0
+                    || String.Equals(_currentVersionGuid, versionGuid, StringComparison.OrdinalIgnoreCase))
                 {
-                    StatusText = String.Format(Strings.Menu_Manager_Downgrader_Applied, versionGuid);
+                    string cdnSource = cdnProbe.Outcome == VersionHistoryService.CdnProbeOutcome.AlreadyInstalled
+                        ? Strings.Menu_Manager_Downgrader_SourceInstalled
+                        : String.Format(Strings.Menu_Manager_Downgrader_SourceCdn,
+                            String.IsNullOrEmpty(cdnProbe.Prefix) ? "/" : cdnProbe.Prefix);
+                    StatusText = String.Format(Strings.Menu_Manager_Downgrader_AppliedFrom, versionGuid, cdnSource);
                 }
                 else
                 {
@@ -673,7 +1038,13 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 StatusText = String.Empty;
                 Frontend.ShowMessageBox(
-                    String.Format(Strings.Menu_Manager_Downgrader_ArchiveFailed, versionGuid),
+                    result.InsufficientSpace
+                        ? Strings.Bootstrapper_NotEnoughSpace
+                        : String.Format(
+                            result.SignatureRejected
+                                ? Strings.Menu_Manager_Downgrader_ArchiveSignatureRejected
+                                : Strings.Menu_Manager_Downgrader_ArchiveFailed,
+                            versionGuid),
                     MessageBoxImage.Error);
                 return;
             }
@@ -691,8 +1062,22 @@ namespace Seastrap.UI.ViewModels.Settings
             // instance pin switches on its next launch instead.
             if (SelectedInstance is null)
             {
+                // reload first: saving this process's stale copy
+                // whole would resurrect old package hashes/mod
+                // manifest over a deployment that ran meanwhile
+                VersionDiskManager.ReloadDistributionStates();
                 App.PlayerState.Prop.VersionGuid = versionGuid;
                 App.PlayerState.Save();
+
+                if (!App.PlayerState.LastSaveSucceeded)
+                {
+                    StatusText = String.Empty;
+                    Frontend.ShowMessageBox(
+                        String.Format(Strings.Menu_Manager_ActionFailed, String.Empty),
+                        MessageBoxImage.Error);
+                    RefreshLocal();
+                    return;
+                }
             }
 
             RefreshLocal();
@@ -706,17 +1091,17 @@ namespace Seastrap.UI.ViewModels.Settings
             if (IsBusy || !HasPin)
                 return;
 
-            string scope = SelectedInstance?.Name ?? Strings.Menu_Manager_Instance_DefaultName_Entry;
-            string confirm = String.Format(Strings.Menu_Manager_Downgrader_BackToLatestConfirm, scope);
-
-            if (Frontend.ShowMessageBox(confirm, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
-                return;
-
             if (IsPlayerRunning())
             {
                 Frontend.ShowMessageBox(Strings.Menu_Manager_Downgrader_RunningWarning, MessageBoxImage.Warning);
                 return;
             }
+
+            string scope = SelectedInstance?.Name ?? Strings.Menu_Manager_Instance_DefaultName_Entry;
+            string confirm = String.Format(Strings.Menu_Manager_Downgrader_BackToLatestConfirm, scope);
+
+            if (Frontend.ShowMessageBox(confirm, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
 
             IsBusy = true;
 
@@ -730,22 +1115,32 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 StatusText = Strings.Menu_Manager_Downgrader_ReturningToLatest;
 
-                string args = "-player -nolaunch";
+                string args = "-player -nolaunch -novng";
 
-                if (SelectedInstance is not null)
-                    args += $" -instance {SelectedInstance.Id}";
+                args += SelectedInstance is not null
+                    ? $" -instance {SelectedInstance.Id}"
+                    : " -instance default";
 
-                await RunDeploymentAsync(args);
+                int exitCode = await RunDeploymentAsync(args);
 
                 RefreshLocal();
                 _onStateChanged();
-                StatusText = Strings.Menu_Manager_Downgrader_BackToLatestDone;
+
+                // the pin is already cleared either way; only claim
+                // the return to latest actually happened when the
+                // deployment process succeeded
+                StatusText = exitCode == 0
+                    ? Strings.Menu_Manager_Downgrader_BackToLatestDone
+                    : Strings.Menu_Manager_Downgrader_BackToLatestFailed;
+
+                if (exitCode != 0)
+                    App.Logger.WriteLine(LOG_IDENT, $"Returning to the latest version ended with exit code {exitCode}; current version is {_currentVersionGuid}");
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Failed to return to the latest version");
                 App.Logger.WriteException(LOG_IDENT, ex);
-                StatusText = Strings.Menu_Manager_Downgrader_DeployFailed;
+                StatusText = Strings.Menu_Manager_Downgrader_BackToLatestFailed;
             }
             finally
             {
@@ -757,6 +1152,25 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             if (SelectedInstance is not null)
                 return InstanceManager.SetPin(SelectedInstance.Id, versionGuid);
+
+            // same cross-process lock the bootstrapper holds while
+            // re-reading the pin and saving deployment state, so
+            // the reload+save below cannot interleave with it
+            using var ipl = new InterProcessLock("DistributionState-PlayerState", TimeSpan.FromSeconds(10));
+
+            if (!ipl.IsAcquired)
+                return false;
+
+            // reload before writing the whole state back, so a
+            // deployment that finished in another process since
+            // this page loaded is not rolled back by the pin save
+            VersionDiskManager.ReloadDistributionStates();
+
+            // unreadable with no readable .bak: writing defaults
+            // back would destroy the state. Recovered-from-.bak
+            // values are real, and saving them heals the main file.
+            if (App.PlayerState.LoadFailed && !App.PlayerState.RecoveredFromBackup)
+                return false;
 
             App.PlayerState.Prop.PinnedVersionGuid = versionGuid;
             App.PlayerState.Save();

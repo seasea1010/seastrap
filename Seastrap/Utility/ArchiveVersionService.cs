@@ -7,7 +7,10 @@ namespace Seastrap.Utility
     /// <summary>
     /// Community-archive fallback chain for the downgrader, used
     /// ONLY when the Roblox CDN no longer serves a version's
-    /// package manifest.
+    /// package manifest under ANY era prefix (channel/common,
+    /// root, zliveforbeta, zbeta, zlive, zcanary - see
+    /// VersionHistoryService.ProbeCdnAsync; a network failure
+    /// there aborts instead of unlocking this chain).
     ///
     /// Sources are tried in order of trust/coverage; a source that
     /// does not hold the version, fails to download, or fails
@@ -20,15 +23,21 @@ namespace Seastrap.Utility
     ///     Player zip per GUID, size + MD5/SHA-1 published in its
     ///     metadata API. Coverage roughly engine 682 (July 2025)
     ///     onward.
-    ///  2. Other known Internet Archive items holding old clients
-    ///     (roblox-2020, roblox-2019-client-versions-alco-rs-11,
-    ///     old-roblox-versions), checked the same way.
-    ///  3. Wayback Machine snapshots of the CDN itself: the
-    ///     archived rbxPkgManifest plus each archived package,
+    ///  2. Internet Archive GUID-unit items (one item per build:
+    ///     rblxplayer_live_version_&lt;hex&gt;, roblox-win64-&lt;hex&gt;), then
+    ///     other known IA items holding old clients (roblox-2020,
+    ///     roblox-2019-client-versions-alco-rs-11,
+    ///     old-roblox-versions), all checked the same way.
+    ///  3. Wayback Machine snapshots of the CDN itself (era
+    ///     prefixes channel/common, root, zliveforbeta, zbeta):
+    ///     the archived rbxPkgManifest plus each archived package,
     ///     every package verified against the manifest's MD5
     ///     signature and packed size, extracted with the normal
     ///     package directory map.
-    ///  4. The CedarCoder1 Roblox-Versions-Archive index
+    ///  4. The Androdome mirror, for pre-2022 builds only: the
+    ///     one true package-structure CDN archive, verified
+    ///     against its rbxManifest MD5s like a CDN deploy.
+    ///  5. The CedarCoder1 Roblox-Versions-Archive index
     ///     (github.com/CedarCoder1/Roblox-Versions-Archive), whose
     ///     rows link some builds to Google Drive. No hashes are
     ///     published, so this is last: ZipSafety, size sanity and
@@ -39,6 +48,24 @@ namespace Seastrap.Utility
     /// extract into a staging folder, run the same completeness
     /// criteria the bootstrapper uses, and only then move it into
     /// Versions\&lt;guid&gt;.
+    ///
+    /// Hashes alone never prove a community archive's copy is
+    /// genuine: an Internet Archive metadata MD5 only proves the
+    /// download matches whatever the uploader put there (and the
+    /// uploader can replace files, which recomputes the metadata),
+    /// and the Drive source publishes no hashes at all. The one
+    /// check that ties a build back to Roblox itself is the
+    /// Authenticode signature Roblox puts on its binaries, so
+    /// every staged build - Wayback included, as defence in
+    /// depth - must pass VerifyStagedBuild before it is moved
+    /// into place: RobloxPlayerBeta.exe and every other root
+    /// executable / Roblox-named DLL must carry a valid,
+    /// publicly trusted Roblox Corporation signature, root DLLs
+    /// named like Windows system DLLs (the classic sideloading
+    /// trick for riding along with a genuine signed exe) must be
+    /// Microsoft-signed, and script/executable extras in the root
+    /// are refused outright. A source whose build fails this is
+    /// skipped like any other verification failure.
     /// </summary>
     internal static class ArchiveVersionService
     {
@@ -50,24 +77,194 @@ namespace Seastrap.Utility
 
         // archive.org / Google Drive redirect downloads, and a full
         // client zip is hundreds of MB, so this needs its own
-        // client instead of the shared 30-second one
-        private static readonly HttpClient Http = new()
+        // client instead of the shared 30-second one. Redirects are
+        // followed manually (GetWithAllowedRedirectsAsync) so a
+        // compromised or spoofed archive endpoint cannot bounce a
+        // download to an unexpected host (SSRF / content swap):
+        // every hop must stay HTTPS on the source's host allowlist.
+        private static readonly HttpClient Http = new(new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            AutomaticDecompression = DecompressionMethods.All
+        })
         {
             Timeout = TimeSpan.FromMinutes(30)
         };
+
+        private static readonly string[] ArchiveOrgHosts = { "archive.org" };
+        private static readonly string[] WaybackHosts = { "web.archive.org", "archive.org" };
+        private static readonly string[] CedarIndexHosts = { "raw.githubusercontent.com" };
+        private static readonly string[] DriveHosts =
+            { "drive.usercontent.google.com", "drive.google.com", "googleusercontent.com" };
+
+        // same content the bootstrapper writes after a CDN deploy;
+        // an archived folder's own copy is never trusted, since its
+        // BaseUrl decides where the client talks to
+        private const string CanonicalAppSettings =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n" +
+            "<Settings>\r\n" +
+            "\t<ContentFolder>content</ContentFolder>\r\n" +
+            "\t<BaseUrl>http://www.roblox.com</BaseUrl>\r\n" +
+            "</Settings>\r\n";
+
+        private sealed class InsufficientSpaceException : Exception
+        {
+        }
+
+        /// <summary>
+        /// Archive URLs and folder names are built from the GUID, so
+        /// for this chain it must be the plain published shape
+        /// (version-&lt;hex&gt;), not merely path-safe: no dots (a
+        /// trailing dot is stripped by Windows, renaming the
+        /// folder), no underscores, nothing URL-special. Returns
+        /// the normalized (lowercase) GUID, or null.
+        /// </summary>
+        private static string? NormalizeVersionGuid(string? versionGuid)
+        {
+            if (!InstanceManager.IsUsableVersionGuid(versionGuid))
+                return null;
+
+            string normalized = versionGuid!.ToLowerInvariant();
+            return Regex.IsMatch(normalized, @"^version-[0-9a-f]+$") ? normalized : null;
+        }
+
+        private static bool IsAllowedHost(string host, string[] allowedHosts)
+        {
+            foreach (string allowed in allowedHosts)
+            {
+                if (String.Equals(host, allowed, StringComparison.OrdinalIgnoreCase)
+                    || host.EndsWith("." + allowed, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// GET that follows at most 10 redirects, each of which must
+        /// stay HTTPS on an allowlisted host. The caller disposes
+        /// the returned response.
+        /// </summary>
+        private static async Task<HttpResponseMessage> GetWithAllowedRedirectsAsync(
+            string url, string[] allowedHosts, CancellationToken cancellationToken)
+        {
+            string current = url;
+
+            for (int hop = 0; hop <= 10; hop++)
+            {
+                if (!Uri.TryCreate(current, UriKind.Absolute, out Uri? uri)
+                    || uri.Scheme != Uri.UriSchemeHttps
+                    || !IsAllowedHost(uri.Host, allowedHosts))
+                {
+                    throw new InvalidDataException($"Refusing archive request to unexpected URL '{current}'");
+                }
+
+                var response = await Http.GetAsync(current, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+                if (response.StatusCode is not (HttpStatusCode.MovedPermanently or HttpStatusCode.Found
+                        or HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect
+                        or HttpStatusCode.PermanentRedirect)
+                    || response.Headers.Location is null)
+                {
+                    return response;
+                }
+
+                string next = new Uri(uri, response.Headers.Location).ToString();
+                response.Dispose();
+                current = next;
+            }
+
+            throw new InvalidDataException($"Too many redirects fetching '{url}'");
+        }
+
+        /// <summary>
+        /// Reads a metadata/index/manifest body with the byte cap
+        /// enforced while reading; a chunked response has no
+        /// Content-Length to pre-check, so ReadAsStringAsync alone
+        /// would buffer an unbounded body into memory.
+        /// </summary>
+        private static async Task<string> ReadBoundedStringAsync(
+            HttpResponseMessage response, long maxBytes, CancellationToken cancellationToken)
+        {
+            if (response.Content.Headers.ContentLength is long declared && declared > maxBytes)
+                throw new InvalidDataException("Archive metadata is unexpectedly large");
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var memory = new MemoryStream();
+            byte[] buffer = new byte[81920];
+            int read;
+
+            while ((read = await stream.ReadAsync(buffer, cancellationToken)) > 0)
+            {
+                if (memory.Length + read > maxBytes)
+                    throw new InvalidDataException("Archive metadata is unexpectedly large");
+
+                memory.Write(buffer, 0, read);
+            }
+
+            return Encoding.UTF8.GetString(memory.ToArray());
+        }
+
+        /// <summary>
+        /// Metadata/index probes must not hang the UI for the
+        /// download client's 30 minutes: each probe gets its own
+        /// short deadline on top of the caller's token.
+        /// </summary>
+        private static CancellationTokenSource ProbeTimeout(CancellationToken cancellationToken, int seconds = 60)
+        {
+            var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            source.CancelAfter(TimeSpan.FromSeconds(seconds));
+            return source;
+        }
+
+        private static void EnsureFreeSpace(long requiredBytes, string what)
+        {
+            long free = Filesystem.GetFreeDiskSpace(Paths.Base);
+
+            // -1 means the drive could not be identified; do not
+            // block on an unknown, extraction will fail on its own
+            if (free >= 0 && free < requiredBytes)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Not enough free disk space for {what}: {free} free, {requiredBytes} required");
+                throw new InsufficientSpaceException();
+            }
+        }
+
+        internal enum DeployOutcome
+        {
+            Failed,
+            Deployed,
+
+            // the build downloaded and extracted, but its
+            // binaries are not verifiably Roblox's own; kept
+            // distinct so the UI can say so instead of reporting
+            // a generic failure
+            SignatureRejected
+        }
 
         public sealed class ArchiveCandidate
         {
             public string SourceName { get; set; } = String.Empty;
             public long Size { get; set; }
 
-            internal Func<string, Action<long, long>?, CancellationToken, Task<bool>> Deploy { get; set; } = null!;
+            internal Func<string, Action<long, long>?, CancellationToken, Task<DeployOutcome>> Deploy { get; set; } = null!;
         }
 
         public sealed class ArchiveResult
         {
             public bool Success { get; set; }
             public string SourceName { get; set; } = String.Empty;
+
+            /// <summary>Failure was (also) a full disk, so the UI can say so.</summary>
+            public bool InsufficientSpace { get; set; }
+
+            /// <summary>
+            /// At least one source provided a build that was
+            /// refused because its binaries did not verify as
+            /// Roblox-signed, so the UI can warn about that
+            /// specifically.
+            /// </summary>
+            public bool SignatureRejected { get; set; }
         }
 
         private interface IArchiveSource
@@ -79,10 +276,17 @@ namespace Seastrap.Utility
         private static readonly IArchiveSource[] Sources =
         {
             new InternetArchiveItemSource("roblox-desktop-archive", "Internet Archive (Roblox Desktop Archive)"),
+            // GUID-unit items: one item per build, named after the
+            // GUID itself, so the probe is a direct metadata lookup
+            new InternetArchiveItemSource(null, "Internet Archive (rblxplayer_live item)",
+                guid => $"rblxplayer_live_version_{guid["version-".Length..]}"),
+            new InternetArchiveItemSource(null, "Internet Archive (roblox-win64 item)",
+                guid => $"roblox-win64-{guid["version-".Length..]}"),
             new InternetArchiveItemSource("roblox-2020", "Internet Archive (roblox-2020)"),
             new InternetArchiveItemSource("roblox-2019-client-versions-alco-rs-11", "Internet Archive (Roblox 2019 Client Versions)"),
             new InternetArchiveItemSource("old-roblox-versions", "Internet Archive (old-roblox-versions)"),
             new WaybackCdnSource(),
+            new AndrodomeMirrorSource(),
             new CedarCoderDriveSource()
         };
 
@@ -96,8 +300,12 @@ namespace Seastrap.Utility
         {
             var candidates = new List<ArchiveCandidate>();
 
-            if (!InstanceManager.IsUsableVersionGuid(versionGuid))
+            string? normalized = NormalizeVersionGuid(versionGuid);
+
+            if (normalized is null)
                 return candidates;
+
+            versionGuid = normalized;
 
             foreach (var source in Sources)
             {
@@ -115,12 +323,15 @@ namespace Seastrap.Utility
                         App.Logger.WriteLine(LOG_IDENT, $"Source '{source.Name}' does not hold {versionGuid}");
                     }
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     throw;
                 }
                 catch (Exception ex)
                 {
+                    // includes this probe's own short deadline
+                    // expiring: that source is skipped, the chain
+                    // and the UI carry on
                     App.Logger.WriteLine(LOG_IDENT, $"Probing source '{source.Name}' failed; continuing down the chain");
                     App.Logger.WriteException(LOG_IDENT, ex);
                 }
@@ -141,33 +352,77 @@ namespace Seastrap.Utility
             Action<string, long, long>? progress = null,
             CancellationToken cancellationToken = default)
         {
+            // re-validate here, not only in the probe/UI: this GUID
+            // becomes a directory name that is moved into and later
+            // deleted recursively
+            string? normalized = NormalizeVersionGuid(versionGuid);
+
+            if (normalized is null || candidates.Count == 0)
+                return new ArchiveResult { Success = false };
+
+            versionGuid = normalized;
             string targetDirectory = Path.Combine(Paths.Versions, versionGuid);
+
+            if (IsCompletePlayerFolder(targetDirectory))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"{versionGuid} is already complete on disk; no archive download needed");
+                return new ArchiveResult { Success = true, SourceName = candidates[0].SourceName };
+            }
+
+            // Hold the Player bootstrapper mutex for the whole
+            // deploy: a bootstrapper starting meanwhile would run
+            // CleanupVersionsFolder, which deletes version folders
+            // that are neither current nor pinned yet - including
+            // this deploy's staging folder and, in the window
+            // before the UI records the pin, the finished folder.
+            await using var mutex = new AsyncMutex(false, "Seastrap-Bootstrapper-Player");
+
+            try
+            {
+                using var mutexTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                mutexTimeout.CancelAfter(TimeSpan.FromMinutes(10));
+                await mutex.AcquireAsync(mutexTimeout.Token);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Timed out waiting for the bootstrapper mutex; not deploying from the archive");
+                return new ArchiveResult { Success = false };
+            }
+
+            bool signatureRejected = false;
 
             foreach (var candidate in candidates)
             {
-                if (IsCompletePlayerFolder(targetDirectory))
-                    return new ArchiveResult { Success = true, SourceName = candidate.SourceName };
-
                 App.Logger.WriteLine(LOG_IDENT, $"Trying source '{candidate.SourceName}' for {versionGuid}");
 
                 try
                 {
-                    bool deployed = await candidate.Deploy(
+                    DeployOutcome outcome = await candidate.Deploy(
                         versionGuid,
                         (downloaded, total) => progress?.Invoke(candidate.SourceName, downloaded, total),
                         cancellationToken);
 
-                    if (deployed && IsCompletePlayerFolder(targetDirectory))
+                    if (outcome == DeployOutcome.SignatureRejected)
+                        signatureRejected = true;
+
+                    if (IsCompletePlayerFolder(targetDirectory))
                     {
-                        App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' provided {versionGuid}");
+                        App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' provided {versionGuid} (deploy reported {outcome})");
                         return new ArchiveResult { Success = true, SourceName = candidate.SourceName };
                     }
 
                     App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' failed for {versionGuid}; trying the next source");
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     throw;
+                }
+                catch (InsufficientSpaceException)
+                {
+                    // every later source needs the same disk; stop
+                    // instead of re-downloading into a full drive
+                    App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' ran out of disk space for {versionGuid}; stopping the chain");
+                    return new ArchiveResult { Success = false, InsufficientSpace = true };
                 }
                 catch (Exception ex)
                 {
@@ -177,7 +432,7 @@ namespace Seastrap.Utility
             }
 
             App.Logger.WriteLine(LOG_IDENT, $"No archive source could provide {versionGuid}");
-            return new ArchiveResult { Success = false };
+            return new ArchiveResult { Success = false, SignatureRejected = signatureRejected };
         }
 
         /// <summary>
@@ -224,9 +479,10 @@ namespace Seastrap.Utility
         /// whichever hashes are supplied (empty = not published),
         /// then stages and deploys it.
         /// </summary>
-        private static async Task<bool> DeploySingleZipAsync(
+        private static async Task<DeployOutcome> DeploySingleZipAsync(
             string versionGuid,
             string url,
+            string[] allowedHosts,
             long expectedSize,
             string md5Hex,
             string sha1Hex,
@@ -241,8 +497,16 @@ namespace Seastrap.Utility
                 Directory.CreateDirectory(Paths.Downloads);
                 Directory.CreateDirectory(Paths.Versions);
 
-                if (!await DownloadVerifiedAsync(url, partialPath, expectedSize, md5Hex, sha1Hex, progress, cancellationToken))
-                    return false;
+                // peak use is the zip plus its extraction; check a
+                // conservative estimate now (exact check after the
+                // download, before extraction) so a full disk fails
+                // before hundreds of MB are fetched
+                EnsureFreeSpace(
+                    expectedSize > 0 ? expectedSize * 2 + 256L * 1024 * 1024 : 1536L * 1024 * 1024,
+                    $"archive download of {versionGuid}");
+
+                if (!await DownloadVerifiedAsync(url, allowedHosts, partialPath, expectedSize, md5Hex, sha1Hex, progress, cancellationToken))
+                    return DeployOutcome.Failed;
 
                 progress?.Invoke(-1, expectedSize);
                 return await StageAndMoveAsync(versionGuid, partialPath, stamp, cancellationToken);
@@ -255,6 +519,7 @@ namespace Seastrap.Utility
 
         private static async Task<bool> DownloadVerifiedAsync(
             string url,
+            string[] allowedHosts,
             string partialPath,
             long expectedSize,
             string md5Hex,
@@ -262,16 +527,25 @@ namespace Seastrap.Utility
             Action<long, long>? progress,
             CancellationToken cancellationToken)
         {
-            using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            using var response = await GetWithAllowedRedirectsAsync(url, allowedHosts, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             // an HTML interstitial (e.g. a Drive confirmation page)
             // is not a zip, whatever the status code says
             string? mediaType = response.Content.Headers.ContentType?.MediaType;
 
-            if (mediaType is not null && mediaType.Contains("text/html", StringComparison.OrdinalIgnoreCase))
+            if (mediaType is not null
+                && (mediaType.Contains("text/html", StringComparison.OrdinalIgnoreCase)
+                    || mediaType.Contains("application/xhtml", StringComparison.OrdinalIgnoreCase)))
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Download from {url} returned an HTML page instead of a zip");
+                return false;
+            }
+
+            if (response.Content.Headers.ContentLength is long declared
+                && ((expectedSize > 0 && declared != expectedSize) || declared > MaxArchiveBytes))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Download from {url} declared {declared} bytes, expected {expectedSize}");
                 return false;
             }
 
@@ -286,8 +560,28 @@ namespace Seastrap.Utility
                 byte[] buffer = new byte[81920];
                 int read;
 
-                while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
+                while (true)
                 {
+                    // idle deadline per read: the 30-minute client
+                    // timeout alone lets a stalled/trickling source
+                    // hold the deploy (and the bootstrapper mutex)
+                    // for half an hour per candidate
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    idle.CancelAfter(TimeSpan.FromMinutes(2));
+
+                    try
+                    {
+                        read = await source.ReadAsync(buffer, idle.Token);
+                    }
+                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Download from {url} stalled; giving up on this source");
+                        return false;
+                    }
+
+                    if (read <= 0)
+                        break;
+
                     downloaded += read;
 
                     if (downloaded > cap || downloaded > MaxArchiveBytes)
@@ -306,6 +600,15 @@ namespace Seastrap.Utility
             if (expectedSize > 0 && downloaded != expectedSize)
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Download from {url} ended at {downloaded} of {expectedSize} bytes");
+                return false;
+            }
+
+            // no published size (Drive source): a full client is
+            // hundreds of MB, so anything tiny is an interstitial or
+            // error page that slipped past the content-type check
+            if (expectedSize <= 0 && downloaded < 1024 * 1024)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Download from {url} is only {downloaded} bytes; not a client archive");
                 return false;
             }
 
@@ -336,22 +639,38 @@ namespace Seastrap.Utility
         /// may hold the build at its root or inside a single
         /// version-&lt;guid&gt; folder.
         /// </summary>
-        private static async Task<bool> StageAndMoveAsync(
+        private static async Task<DeployOutcome> StageAndMoveAsync(
             string versionGuid, string zipPath, string stamp, CancellationToken cancellationToken)
         {
             string stagingDirectory = Path.Combine(Paths.Versions, $"{versionGuid}.archive-staging-{stamp}");
 
             try
             {
-                if (!ZipSafety.ValidateArchive(zipPath, MaxEntries, MaxUncompressedBytes, LOG_IDENT))
+                // allowLeadingRootSeparator: a full-client zip made
+                // from official packages can carry the same leading
+                // backslash entries ("\plastic\") the CDN packages
+                // do; ZipSafety still rejects UNC/drive/".." names,
+                // and FastZip extracts them relative to staging
+                // (the same path the bootstrapper relies on)
+                if (!ZipSafety.ValidateArchive(zipPath, MaxEntries, MaxUncompressedBytes, LOG_IDENT,
+                        allowLeadingRootSeparator: true, out long uncompressedBytes))
                 {
                     App.Logger.WriteLine(LOG_IDENT, $"Archive zip for {versionGuid} failed safety validation");
-                    return false;
+                    return DeployOutcome.Failed;
                 }
+
+                EnsureFreeSpace(uncompressedBytes + 64L * 1024 * 1024, $"extraction of {versionGuid}");
 
                 Directory.CreateDirectory(stagingDirectory);
 
-                var fastZip = new FastZip();
+                // never restore archived timestamps/attributes: a
+                // read-only or system attribute from the zip would
+                // make the deployed folder undeletable later
+                var fastZip = new FastZip
+                {
+                    RestoreDateTimeOnExtract = false,
+                    RestoreAttributesOnExtract = false
+                };
                 await Task.Run(() => fastZip.ExtractZip(zipPath, stagingDirectory, null), cancellationToken);
 
                 string extractedRoot = stagingDirectory;
@@ -364,18 +683,129 @@ namespace Seastrap.Utility
                         extractedRoot = nested;
                 }
 
+                // canonical AppSettings, exactly as a CDN deploy
+                // writes it: package-built archives may not contain
+                // one at all (completeness would always fail), and
+                // an archived copy's BaseUrl must not be trusted
+                await File.WriteAllTextAsync(
+                    Path.Combine(extractedRoot, "AppSettings.xml"), CanonicalAppSettings, cancellationToken);
+
                 if (!IsCompletePlayerFolder(extractedRoot))
                 {
                     App.Logger.WriteLine(LOG_IDENT, $"Archived build {versionGuid} is incomplete after extraction; not deploying");
-                    return false;
+                    return DeployOutcome.Failed;
                 }
 
-                return MoveIntoPlace(extractedRoot, Path.Combine(Paths.Versions, versionGuid), stamp);
+                if (!VerifyStagedBuild(extractedRoot))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Archived build {versionGuid} failed signature verification; not deploying");
+                    return DeployOutcome.SignatureRejected;
+                }
+
+                return MoveIntoPlace(extractedRoot, Path.Combine(Paths.Versions, versionGuid), stamp)
+                    ? DeployOutcome.Deployed
+                    : DeployOutcome.Failed;
             }
             finally
             {
                 TryDeleteDirectory(stagingDirectory);
             }
+        }
+
+        // Root DLL names that Windows would load from the exe's own
+        // folder ahead of System32. A genuine Roblox folder does
+        // not ship these (mods add dxgi.dll separately, outside
+        // the version folder), so one appearing in an archived
+        // build is the classic way to ride along with a genuine
+        // signed exe: refuse it unless Microsoft signed it.
+        private static readonly HashSet<string> SystemDllNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "advapi32.dll", "bcrypt.dll", "crypt32.dll", "d3d11.dll", "d3d12.dll",
+            "d3d9.dll", "dbghelp.dll", "dinput8.dll", "dsound.dll", "dwmapi.dll",
+            "dxgi.dll", "gdi32.dll", "iphlpapi.dll", "kernel32.dll", "msimg32.dll",
+            "msvcrt.dll", "ncrypt.dll", "netapi32.dll", "ole32.dll", "opengl32.dll",
+            "powrprof.dll", "profapi.dll", "rpcrt4.dll", "samcli.dll", "secur32.dll",
+            "setupapi.dll", "shell32.dll", "sspicli.dll", "ucrtbase.dll", "user32.dll",
+            "userenv.dll", "uxtheme.dll", "version.dll", "winhttp.dll", "wininet.dll",
+            "winmm.dll", "ws2_32.dll", "wtsapi32.dll", "xinput1_3.dll", "xinput1_4.dll",
+
+            // not sideload names, but genuine copies are always
+            // Microsoft-signed, so an unsigned replacement of one
+            // of these is equally a rejection
+            "concrt140.dll", "d3dcompiler_43.dll", "d3dcompiler_47.dll",
+            "dxcompiler.dll", "dxil.dll", "msvcp140.dll", "vcruntime140.dll",
+            "vcruntime140_1.dll", "webview2loader.dll"
+        };
+
+        // script / installer extras have no business in a client
+        // folder root; nothing genuine puts them there
+        private static readonly HashSet<string> ForbiddenRootExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".bat", ".cmd", ".com", ".jar", ".js", ".jse", ".msi",
+            ".ps1", ".scr", ".vbs", ".vbe", ".wsf", ".wsh"
+        };
+
+        /// <summary>
+        /// Authenticode gate for a staged archive build. Hashes
+        /// only ever prove a download matches the uploader's copy;
+        /// this is the check that ties the binaries back to
+        /// Roblox: RobloxPlayerBeta.exe, every other root
+        /// executable and every Roblox-named root DLL must carry a
+        /// valid, publicly trusted Roblox Corporation signature
+        /// (genuine builds have been signed since at least 2013,
+        /// and timestamped signatures keep verifying after the
+        /// certificate expires). Other root DLLs are left alone -
+        /// third-party ones may legitimately be unsigned - except
+        /// system-named ones, which must be Microsoft-signed.
+        /// </summary>
+        private static bool VerifyStagedBuild(string root)
+        {
+            string playerExe = Path.Combine(root, "RobloxPlayerBeta.exe");
+
+            if (!SignatureVerifier.VerifyPublisherSignature(playerExe, "ROBLOX CORPORATION"))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "RobloxPlayerBeta.exe is not verifiably Roblox-signed; rejecting the build");
+                return false;
+            }
+
+            foreach (string file in Directory.EnumerateFiles(root))
+            {
+                string name = Path.GetFileName(file);
+                string extension = Path.GetExtension(name);
+
+                if (ForbiddenRootExtensions.Contains(extension))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Archived build contains unexpected root file '{name}'; rejecting the build");
+                    return false;
+                }
+
+                if (String.Equals(extension, ".exe", StringComparison.OrdinalIgnoreCase)
+                    && !String.Equals(name, "RobloxPlayerBeta.exe", StringComparison.OrdinalIgnoreCase)
+                    && !SignatureVerifier.VerifyPublisherSignature(file, "ROBLOX CORPORATION"))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Root executable '{name}' is not verifiably Roblox-signed; rejecting the build");
+                    return false;
+                }
+
+                if (!String.Equals(extension, ".dll", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (name.StartsWith("Roblox", StringComparison.OrdinalIgnoreCase)
+                    && !SignatureVerifier.VerifyPublisherSignature(file, "ROBLOX CORPORATION"))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Roblox-named DLL '{name}' is not verifiably Roblox-signed; rejecting the build");
+                    return false;
+                }
+
+                if (SystemDllNames.Contains(name)
+                    && !SignatureVerifier.VerifyPublisherSignature(file, "MICROSOFT CORPORATION", "MICROSOFT WINDOWS"))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"System-named DLL '{name}' is not verifiably Microsoft-signed; rejecting the build");
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static bool MoveIntoPlace(string extractedRoot, string targetDirectory, string stamp)
@@ -456,13 +886,15 @@ namespace Seastrap.Utility
 
         private sealed class InternetArchiveItemSource : IArchiveSource
         {
-            private readonly string _itemId;
+            private readonly string? _itemId;
+            private readonly Func<string, string>? _itemIdForGuid;
 
             public string Name { get; }
 
-            public InternetArchiveItemSource(string itemId, string name)
+            public InternetArchiveItemSource(string? itemId, string name, Func<string, string>? itemIdForGuid = null)
             {
                 _itemId = itemId;
+                _itemIdForGuid = itemIdForGuid;
                 Name = name;
             }
 
@@ -491,22 +923,41 @@ namespace Seastrap.Utility
 
             public async Task<ArchiveCandidate?> ProbeAsync(string versionGuid, CancellationToken cancellationToken)
             {
-                using var response = await Http.GetAsync(
-                    $"https://archive.org/metadata/{_itemId}",
-                    HttpCompletionOption.ResponseHeadersRead,
-                    cancellationToken);
+                string itemId = _itemIdForGuid?.Invoke(versionGuid) ?? _itemId!;
+
+                // the item id is interpolated into URLs; it is built
+                // from the already-normalized GUID, but refuse
+                // anything that is not a plain identifier anyway
+                if (!Regex.IsMatch(itemId, @"^[A-Za-z0-9._-]+$"))
+                    return null;
+
+                using var timeout = ProbeTimeout(cancellationToken);
+                using var response = await GetWithAllowedRedirectsAsync(
+                    $"https://archive.org/metadata/{itemId}", ArchiveOrgHosts, timeout.Token);
                 response.EnsureSuccessStatusCode();
 
-                if (response.Content.Headers.ContentLength is > MaxMetadataBytes)
-                    throw new InvalidDataException("Archive metadata is unexpectedly large");
-
-                string json = await response.Content.ReadAsStringAsync(cancellationToken);
+                string json = await ReadBoundedStringAsync(response, MaxMetadataBytes, timeout.Token);
                 var metadata = JsonSerializer.Deserialize<MetadataResponse>(json);
                 string wanted = versionGuid + ".zip";
+                string hex = versionGuid["version-".Length..];
 
                 foreach (var file in metadata?.Files ?? new List<MetadataFile>())
                 {
-                    if (!String.Equals(file.Name, wanted, StringComparison.OrdinalIgnoreCase))
+                    // fixed items hold one <guid>.zip per build;
+                    // GUID-unit items name their zip after the build
+                    // in varying ways, so there any zip whose name
+                    // carries the GUID/hex counts. A zip that names
+                    // neither is never accepted: it could be a
+                    // different build entirely, and the metadata hash
+                    // would happily verify the wrong build.
+                    bool matches = String.Equals(file.Name, wanted, StringComparison.OrdinalIgnoreCase)
+                        || (_itemIdForGuid is not null
+                            && file.Name is not null
+                            && file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                            && (file.Name.Contains(versionGuid, StringComparison.OrdinalIgnoreCase)
+                                || file.Name.Contains(hex, StringComparison.OrdinalIgnoreCase)));
+
+                    if (!matches)
                         continue;
 
                     long size = file.Size.ValueKind switch
@@ -518,20 +969,33 @@ namespace Seastrap.Utility
 
                     if (size <= 0 || size > MaxArchiveBytes)
                     {
-                        App.Logger.WriteLine(LOG_IDENT, $"Archive entry {wanted} in {_itemId} has an unusable size");
-                        return null;
+                        App.Logger.WriteLine(LOG_IDENT, $"Archive entry {file.Name} in {itemId} has an unusable size");
+                        continue;
                     }
 
-                    string url = $"https://archive.org/download/{_itemId}/{wanted}";
-                    string md5 = file.Md5 ?? String.Empty;
-                    string sha1 = file.Sha1 ?? String.Empty;
+                    // integrity is the whole point of this source:
+                    // with no well-formed published hash the zip
+                    // would be deployed unverified, so such an entry
+                    // does not count as holding the version
+                    string md5 = file.Md5 is not null && Regex.IsMatch(file.Md5, @"^[0-9a-fA-F]{32}$")
+                        ? file.Md5 : String.Empty;
+                    string sha1 = file.Sha1 is not null && Regex.IsMatch(file.Sha1, @"^[0-9a-fA-F]{40}$")
+                        ? file.Sha1 : String.Empty;
+
+                    if (md5.Length == 0 && sha1.Length == 0)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Archive entry {file.Name} in {itemId} publishes no usable hash; skipping it");
+                        continue;
+                    }
+
+                    string url = $"https://archive.org/download/{itemId}/{Uri.EscapeDataString(file.Name!)}";
 
                     return new ArchiveCandidate
                     {
                         SourceName = Name,
                         Size = size,
                         Deploy = (guid, progress, token) =>
-                            DeploySingleZipAsync(guid, url, size, md5, sha1, progress, token)
+                            DeploySingleZipAsync(guid, url, ArchiveOrgHosts, size, md5, sha1, progress, token)
                     };
                 }
 
@@ -573,14 +1037,22 @@ namespace Seastrap.Utility
             {
                 string api = "https://archive.org/wayback/available?url=" + Uri.EscapeDataString(originalUrl);
 
-                using var response = await Http.GetAsync(api, cancellationToken);
+                using var timeout = ProbeTimeout(cancellationToken);
+                using var response = await GetWithAllowedRedirectsAsync(api, ArchiveOrgHosts, timeout.Token);
                 response.EnsureSuccessStatusCode();
 
-                string json = await response.Content.ReadAsStringAsync(cancellationToken);
+                string json = await ReadBoundedStringAsync(response, MaxMetadataBytes, timeout.Token);
                 var data = JsonSerializer.Deserialize<AvailabilityResponse>(json);
                 var closest = data?.Snapshots?.Closest;
 
-                return closest is { Available: true } && !String.IsNullOrEmpty(closest.Timestamp)
+                // the timestamp is interpolated into every snapshot
+                // URL: anything but the plain 14-digit form could
+                // reshape the path ("/web/<ts>id_/<url>") to point at
+                // a different archived resource, whose manifest
+                // would then define the packages and their hashes
+                return closest is { Available: true }
+                    && closest.Timestamp is not null
+                    && Regex.IsMatch(closest.Timestamp, @"^\d{14}$")
                     ? closest
                     : null;
             }
@@ -588,103 +1060,481 @@ namespace Seastrap.Utility
             private static string SnapshotUrl(string timestamp, string originalUrl)
                 => $"https://web.archive.org/web/{timestamp}id_/{originalUrl}";
 
+            // era prefixes whose snapshots are worth checking, in
+            // the same order the official CDN is probed; a build
+            // was only ever archived under the prefix of its era
+            private static readonly string[] SnapshotPrefixes =
+            {
+                "/channel/common", "", "/channel/zliveforbeta", "/channel/zbeta"
+            };
+
             public async Task<ArchiveCandidate?> ProbeAsync(string versionGuid, CancellationToken cancellationToken)
             {
-                string manifestUrl = $"https://setup.rbxcdn.com/{versionGuid}-rbxPkgManifest.txt";
-                var snapshot = await FindSnapshotAsync(manifestUrl, cancellationToken);
-
-                if (snapshot is null)
-                    return null;
-
-                string timestamp = snapshot.Timestamp!;
-
-                return new ArchiveCandidate
+                foreach (string prefix in SnapshotPrefixes)
                 {
-                    SourceName = Name,
-                    Size = 0,
-                    Deploy = (guid, progress, token) => DeployAsync(guid, timestamp, progress, token)
+                    string manifestUrl = $"https://setup.rbxcdn.com{prefix}/{versionGuid}-rbxPkgManifest.txt";
+                    var snapshot = await FindSnapshotAsync(manifestUrl, cancellationToken);
+
+                    if (snapshot is null)
+                        continue;
+
+                    string timestamp = snapshot.Timestamp!;
+                    string winningPrefix = prefix;
+
+                    App.Logger.WriteLine(LOG_IDENT, $"Wayback holds {versionGuid} under prefix '{prefix}' ({timestamp})");
+
+                    return new ArchiveCandidate
+                    {
+                        SourceName = Name,
+                        Size = 0,
+                        Deploy = (guid, progress, token) => DeployAsync(guid, timestamp, winningPrefix, progress, token)
+                    };
+                }
+
+                return null;
+            }
+
+            private async Task<DeployOutcome> DeployAsync(
+                string versionGuid, string timestamp, string prefix, Action<long, long>? progress, CancellationToken cancellationToken)
+            {
+                string manifestUrl = $"https://setup.rbxcdn.com{prefix}/{versionGuid}-rbxPkgManifest.txt";
+
+                string manifestData;
+
+                using (var timeout = ProbeTimeout(cancellationToken, 120))
+                using (var response = await GetWithAllowedRedirectsAsync(
+                    SnapshotUrl(timestamp, manifestUrl), WaybackHosts, timeout.Token))
+                {
+                    response.EnsureSuccessStatusCode();
+                    manifestData = await ReadBoundedStringAsync(response, MaxMetadataBytes, timeout.Token);
+                }
+
+                return await DeployFromPackageManifestAsync(
+                    versionGuid,
+                    manifestData,
+                    packageName => SnapshotUrl(timestamp, $"https://setup.rbxcdn.com{prefix}/{versionGuid}-{packageName}"),
+                    WaybackHosts,
+                    "Wayback",
+                    progress,
+                    cancellationToken);
+            }
+        }
+
+
+        /// <summary>
+        /// Shared package-manifest deploy for sources that mirror
+        /// the CDN package structure (Wayback snapshots, the
+        /// Androdome mirror): validate the whole manifest, download
+        /// each package verifying its manifest MD5 + packed size,
+        /// extract into staging, completeness + Authenticode gate,
+        /// then move into place.
+        /// </summary>
+        private static async Task<DeployOutcome> DeployFromPackageManifestAsync(
+            string versionGuid,
+            string manifestData,
+            Func<string, string> packageUrlFor,
+            string[] allowedHosts,
+            string label,
+            Action<long, long>? progress,
+            CancellationToken cancellationToken)
+        {
+            var manifest = new PackageManifest(manifestData);
+
+            if (manifest.Count == 0 || !manifest.Exists(x => x.Name == "RobloxApp.zip"))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"{label} manifest for {versionGuid} is not a Player manifest");
+                return DeployOutcome.Failed;
+            }
+
+            var packageMap = new Seastrap.AppData.RobloxPlayerData(false).PackageDirectoryMap;
+
+            // validate the whole manifest before downloading
+            // anything: per-package checks alone let a crafted
+            // manifest repeat packages (later copies overwrite
+            // earlier ones in staging) or sum to an unbounded
+            // download/extraction across many entries
+            var seenPackages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            long totalPacked = 0;
+            long totalUnpacked = 0;
+
+            foreach (var package in manifest)
+            {
+                if (!Regex.IsMatch(package.Name, @"^[A-Za-z0-9._-]+$")
+                    || !Regex.IsMatch(package.Signature, @"^[0-9a-fA-F]{32}$")
+                    || package.PackedSize <= 0
+                    || package.Size <= 0
+                    || !seenPackages.Add(package.Name)
+                    || !packageMap.ContainsKey(package.Name))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"{label} manifest entry '{package.Name}' is unusable, duplicated or unmapped");
+                    return DeployOutcome.Failed;
+                }
+
+                totalPacked += package.PackedSize;
+                totalUnpacked += package.Size;
+
+                if (totalPacked > MaxArchiveBytes || totalUnpacked > MaxUncompressedBytes)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"{label} manifest for {versionGuid} exceeds archive size limits");
+                    return DeployOutcome.Failed;
+                }
+            }
+
+            EnsureFreeSpace(totalPacked + totalUnpacked + 64L * 1024 * 1024,
+                $"{label} deploy of {versionGuid}");
+            long downloadedTotal = 0;
+            string stamp = Guid.NewGuid().ToString("N")[..8];
+            string stagingDirectory = Path.Combine(Paths.Versions, $"{versionGuid}.archive-staging-{stamp}");
+
+            try
+            {
+                Directory.CreateDirectory(Paths.Downloads);
+                Directory.CreateDirectory(stagingDirectory);
+
+                long extractedTotal = 0;
+
+                foreach (var package in manifest)
+                {
+                    // names/signatures/sizes/duplicates/mapping
+                    // were all validated above, before any download
+                    string packageDir = packageMap[package.Name];
+
+                    string packageUrl = $"https://setup.rbxcdn.com{prefix}/{versionGuid}-{package.Name}";
+                    string partialPath = Path.Combine(Paths.Downloads, $"archive-{versionGuid}-{package.Name}-{stamp}.partial");
+
+                    try
+                    {
+                        long baseDownloaded = downloadedTotal;
+
+                        // the signature is the package's MD5, so
+                        // this verifies exactly like a CDN deploy
+                        if (!await DownloadVerifiedAsync(
+                                packageUrlFor(package.Name),
+                                allowedHosts,
+                                partialPath,
+                                package.PackedSize,
+                                package.Signature,
+                                String.Empty,
+                                (downloaded, _) => progress?.Invoke(baseDownloaded + downloaded, totalPacked),
+                                cancellationToken))
+                        {
+                            return DeployOutcome.Failed;
+                        }
+
+                        downloadedTotal += package.PackedSize;
+                        progress?.Invoke(-1, totalPacked);
+
+                        if (!ZipSafety.ValidateArchive(
+                                partialPath, MaxEntries, MaxUncompressedBytes, LOG_IDENT,
+                                allowLeadingRootSeparator: true, out long packageUncompressed))
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, $"{label} package {package.Name} failed safety validation");
+                            return DeployOutcome.Failed;
+                        }
+
+                        // the 4 GB cap is per package in
+                        // ZipSafety; enforce it across the whole
+                        // build as well
+                        extractedTotal += packageUncompressed;
+
+                        if (extractedTotal > MaxUncompressedBytes)
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, $"{label} build {versionGuid} exceeds the total uncompressed size limit");
+                            return DeployOutcome.Failed;
+                        }
+
+                        string destination = Path.Combine(stagingDirectory, packageDir);
+                        Directory.CreateDirectory(destination);
+
+                        var fastZip = new FastZip
+                        {
+                            RestoreDateTimeOnExtract = false,
+                            RestoreAttributesOnExtract = false
+                        };
+                        await Task.Run(() => fastZip.ExtractZip(partialPath, destination, null), cancellationToken);
+                    }
+                    finally
+                    {
+                        TryDeleteFile(partialPath);
+                    }
+                }
+
+                // packages do not contain AppSettings.xml (the
+                // bootstrapper writes it), so without this the
+                // completeness check below could never pass
+                await File.WriteAllTextAsync(
+                    Path.Combine(stagingDirectory, "AppSettings.xml"), CanonicalAppSettings, cancellationToken);
+
+                if (!IsCompletePlayerFolder(stagingDirectory))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"{label} build {versionGuid} is incomplete after extraction; not deploying");
+                    return DeployOutcome.Failed;
+                }
+
+                // the manifest MD5s already tie every package
+                // to the captured CDN deploy; the signature
+                // gate is defence in depth on top of that
+                if (!VerifyStagedBuild(stagingDirectory))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"{label} build {versionGuid} failed signature verification; not deploying");
+                    return DeployOutcome.SignatureRejected;
+                }
+
+                return MoveIntoPlace(stagingDirectory, Path.Combine(Paths.Versions, versionGuid), stamp)
+                    ? DeployOutcome.Deployed
+                    : DeployOutcome.Failed;
+            }
+            finally
+            {
+                TryDeleteDirectory(stagingDirectory);
+            }
+        }
+
+
+
+        // ---- source 4: Androdome mirror (via its IA copies) ----
+
+        /// <summary>
+        /// The Androdome archive is the one true package-structure
+        /// CDN archive for very old builds, but its live mirror's
+        /// URL layout could not be verified (the toolbox pages are
+        /// interactive and every guessed path 404s), so this source
+        /// uses the copies preserved on the Internet Archive
+        /// ("Grabbed from third party archive androdome.com"),
+        /// which keep the original CDN file names:
+        /// roblox_client_version-&lt;hex&gt;[_androdome] items holding
+        /// version-&lt;guid&gt;-rbxManifest.txt plus one zip per
+        /// package. Observed coverage is 2009-2014, i.e. this only
+        /// ever fires for pre-2022 builds; a GUID with no such item
+        /// simply falls through. Verification is threefold: each
+        /// package zip against its IA metadata MD5, extracted files
+        /// against the rbxManifest.txt file/MD5 pairs, and the
+        /// staged-build Authenticode gate. The normal completeness
+        /// criteria still apply, so builds too old to have
+        /// PlatformContent deploy-fail here rather than becoming a
+        /// pinned folder the bootstrapper would later delete.
+        /// </summary>
+        private sealed class AndrodomeMirrorSource : IArchiveSource
+        {
+            public string Name => "Androdome archive (Internet Archive copy)";
+
+            private sealed class MetadataResponse
+            {
+                [JsonPropertyName("files")]
+                public List<MetadataFile>? Files { get; set; }
+            }
+
+            private sealed class MetadataFile
+            {
+                [JsonPropertyName("name")]
+                public string? Name { get; set; }
+
+                [JsonPropertyName("size")]
+                public JsonElement Size { get; set; }
+
+                [JsonPropertyName("md5")]
+                public string? Md5 { get; set; }
+
+                public long SizeValue => Size.ValueKind switch
+                {
+                    JsonValueKind.Number when Size.TryGetInt64(out long number) => number,
+                    JsonValueKind.String when Int64.TryParse(Size.GetString(), out long parsed) => parsed,
+                    _ => 0
                 };
             }
 
-            private async Task<bool> DeployAsync(
-                string versionGuid, string timestamp, Action<long, long>? progress, CancellationToken cancellationToken)
+            private sealed class ItemContents
             {
-                string manifestUrl = $"https://setup.rbxcdn.com/{versionGuid}-rbxPkgManifest.txt";
-                string manifestData = await Http.GetStringAsync(SnapshotUrl(timestamp, manifestUrl), cancellationToken);
-                var manifest = new PackageManifest(manifestData);
+                public string ItemId { get; set; } = String.Empty;
+                public MetadataFile Manifest { get; set; } = null!;
+                public List<MetadataFile> Packages { get; set; } = new();
+            }
 
-                if (manifest.Count == 0 || !manifest.Exists(x => x.Name == "RobloxApp.zip"))
+            private static async Task<ItemContents?> FetchItemAsync(
+                string itemId, string versionGuid, CancellationToken cancellationToken)
+            {
+                using var timeout = ProbeTimeout(cancellationToken);
+                using var response = await GetWithAllowedRedirectsAsync(
+                    $"https://archive.org/metadata/{itemId}", ArchiveOrgHosts, timeout.Token);
+
+                if (!response.IsSuccessStatusCode)
+                    return null;
+
+                string json = await ReadBoundedStringAsync(response, MaxMetadataBytes, timeout.Token);
+                var metadata = JsonSerializer.Deserialize<MetadataResponse>(json);
+                string manifestName = $"{versionGuid}-rbxManifest.txt";
+                string packagePrefix = $"{versionGuid}-";
+
+                var contents = new ItemContents { ItemId = itemId };
+
+                foreach (var file in metadata?.Files ?? new List<MetadataFile>())
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"Wayback manifest for {versionGuid} is not a Player manifest");
-                    return false;
+                    if (file.Name is null || file.Md5 is null
+                        || !Regex.IsMatch(file.Md5, @"^[0-9a-fA-F]{32}$")
+                        || file.SizeValue <= 0)
+                        continue;
+
+                    if (String.Equals(file.Name, manifestName, StringComparison.OrdinalIgnoreCase))
+                        contents.Manifest = file;
+                    else if (file.Name.StartsWith(packagePrefix, StringComparison.OrdinalIgnoreCase)
+                        && file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                        contents.Packages.Add(file);
                 }
 
-                var packageMap = new Seastrap.AppData.RobloxPlayerData(false).PackageDirectoryMap;
-                long totalPacked = manifest.Sum(x => (long)x.PackedSize);
-                long downloadedTotal = 0;
-                string stamp = Guid.NewGuid().ToString("N")[..8];
-                string stagingDirectory = Path.Combine(Paths.Versions, $"{versionGuid}.archive-staging-{stamp}");
+                // without the manifest there is no per-file
+                // verification, and without RobloxApp.zip it is not
+                // a Player build; either way this item does not count
+                return contents.Manifest is not null
+                    && contents.Packages.Exists(x =>
+                        String.Equals(x.Name, $"{versionGuid}-RobloxApp.zip", StringComparison.OrdinalIgnoreCase))
+                    ? contents
+                    : null;
+            }
+
+            public async Task<ArchiveCandidate?> ProbeAsync(string versionGuid, CancellationToken cancellationToken)
+            {
+                string hex = versionGuid["version-".Length..];
+
+                foreach (string itemId in new[]
+                {
+                    $"roblox_client_version-{hex}_androdome",
+                    $"roblox_client_version-{hex}"
+                })
+                {
+                    var contents = await FetchItemAsync(itemId, versionGuid, cancellationToken);
+
+                    if (contents is null)
+                        continue;
+
+                    long total = contents.Packages.Sum(x => x.SizeValue);
+
+                    if (total <= 0 || total > MaxArchiveBytes)
+                        continue;
+
+                    App.Logger.WriteLine(LOG_IDENT, $"Androdome item {itemId} holds {versionGuid} ({contents.Packages.Count} packages)");
+
+                    return new ArchiveCandidate
+                    {
+                        SourceName = Name,
+                        Size = total,
+                        Deploy = (guid, progress, token) => DeployAsync(guid, contents, progress, token)
+                    };
+                }
+
+                return null;
+            }
+
+            private static string FileUrl(ItemContents contents, MetadataFile file)
+                => $"https://archive.org/download/{contents.ItemId}/{Uri.EscapeDataString(file.Name!)}";
+
+            private async Task<DeployOutcome> DeployAsync(
+                string versionGuid, ItemContents contents, Action<long, long>? progress, CancellationToken cancellationToken)
+            {
+                // rbxManifest.txt: file name / MD5 pairs separated by
+                // blank lines (the pre-rbxPkgManifest format)
+                string manifestText;
+
+                string manifestPartial = Path.Combine(Paths.Downloads,
+                    $"archive-{versionGuid}-rbxManifest-{Guid.NewGuid().ToString("N")[..8]}.partial");
 
                 try
                 {
                     Directory.CreateDirectory(Paths.Downloads);
+
+                    if (!await DownloadVerifiedAsync(FileUrl(contents, contents.Manifest), ArchiveOrgHosts,
+                            manifestPartial, contents.Manifest.SizeValue, contents.Manifest.Md5!,
+                            String.Empty, null, cancellationToken))
+                        return DeployOutcome.Failed;
+
+                    manifestText = await File.ReadAllTextAsync(manifestPartial, cancellationToken);
+                }
+                finally
+                {
+                    TryDeleteFile(manifestPartial);
+                }
+
+                var manifestHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                string[] manifestLines = manifestText.Split('\n')
+                    .Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
+
+                for (int i = 0; i + 1 < manifestLines.Length; i += 2)
+                {
+                    if (Regex.IsMatch(manifestLines[i + 1], @"^[0-9a-fA-F]{32}$"))
+                        manifestHashes[manifestLines[i].Replace('\\', '/')] = manifestLines[i + 1];
+                }
+
+                if (manifestHashes.Count == 0)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Androdome rbxManifest for {versionGuid} has no usable entries");
+                    return DeployOutcome.Failed;
+                }
+
+                var packageMap = new Seastrap.AppData.RobloxPlayerData(false).PackageDirectoryMap;
+                long totalPacked = contents.Packages.Sum(x => x.SizeValue);
+                EnsureFreeSpace(totalPacked * 3 + 64L * 1024 * 1024, $"Androdome deploy of {versionGuid}");
+
+                string stamp = Guid.NewGuid().ToString("N")[..8];
+                string stagingDirectory = Path.Combine(Paths.Versions, $"{versionGuid}.archive-staging-{stamp}");
+                long downloadedTotal = 0;
+                long extractedTotal = 0;
+
+                try
+                {
                     Directory.CreateDirectory(stagingDirectory);
 
-                    foreach (var package in manifest)
+                    foreach (var package in contents.Packages)
                     {
-                        // package names go into URLs and folder paths;
-                        // neither may carry traversal from a malformed
-                        // archived manifest
-                        if (!Regex.IsMatch(package.Name, @"^[A-Za-z0-9._-]+$")
-                            || !Regex.IsMatch(package.Signature, @"^[0-9a-fA-F]{32}$")
-                            || package.PackedSize <= 0)
+                        string packageName = package.Name![(versionGuid.Length + 1)..];
+
+                        // unmapped packages (era-specific names the
+                        // modern map does not know) extract to the
+                        // root, where old builds kept them; the name
+                        // itself was already constrained to the
+                        // version-<guid>-<name>.zip shape
+                        if (!Regex.IsMatch(packageName, @"^[A-Za-z0-9._-]+$"))
                         {
-                            App.Logger.WriteLine(LOG_IDENT, $"Wayback manifest entry '{package.Name}' is unusable");
-                            return false;
+                            App.Logger.WriteLine(LOG_IDENT, $"Androdome package '{package.Name}' has an unusable name");
+                            return DeployOutcome.Failed;
                         }
 
-                        if (!packageMap.TryGetValue(package.Name, out string? packageDir))
-                        {
-                            App.Logger.WriteLine(LOG_IDENT, $"No known folder for package {package.Name}; cannot deploy from Wayback");
-                            return false;
-                        }
-
-                        string packageUrl = $"https://setup.rbxcdn.com/{versionGuid}-{package.Name}";
-                        string partialPath = Path.Combine(Paths.Downloads, $"archive-{versionGuid}-{package.Name}-{stamp}.partial");
+                        string packageDir = packageMap.TryGetValue(packageName, out string? mapped)
+                            ? mapped : String.Empty;
+                        string partialPath = Path.Combine(Paths.Downloads,
+                            $"archive-{versionGuid}-{packageName}-{stamp}.partial");
 
                         try
                         {
                             long baseDownloaded = downloadedTotal;
 
-                            // the signature is the package's MD5, so
-                            // this verifies exactly like a CDN deploy
-                            if (!await DownloadVerifiedAsync(
-                                    SnapshotUrl(timestamp, packageUrl),
-                                    partialPath,
-                                    package.PackedSize,
-                                    package.Signature,
-                                    String.Empty,
+                            if (!await DownloadVerifiedAsync(FileUrl(contents, package), ArchiveOrgHosts,
+                                    partialPath, package.SizeValue, package.Md5!, String.Empty,
                                     (downloaded, _) => progress?.Invoke(baseDownloaded + downloaded, totalPacked),
                                     cancellationToken))
-                            {
-                                return false;
-                            }
+                                return DeployOutcome.Failed;
 
-                            downloadedTotal += package.PackedSize;
+                            downloadedTotal += package.SizeValue;
                             progress?.Invoke(-1, totalPacked);
 
-                            if (!ZipSafety.ValidateArchive(
-                                    partialPath, MaxEntries, MaxUncompressedBytes, LOG_IDENT,
-                                    allowLeadingRootSeparator: true))
+                            if (!ZipSafety.ValidateArchive(partialPath, MaxEntries, MaxUncompressedBytes,
+                                    LOG_IDENT, allowLeadingRootSeparator: true, out long packageUncompressed))
                             {
-                                App.Logger.WriteLine(LOG_IDENT, $"Wayback package {package.Name} failed safety validation");
-                                return false;
+                                App.Logger.WriteLine(LOG_IDENT, $"Androdome package {packageName} failed safety validation");
+                                return DeployOutcome.Failed;
                             }
+
+                            extractedTotal += packageUncompressed;
+
+                            if (extractedTotal > MaxUncompressedBytes)
+                                return DeployOutcome.Failed;
 
                             string destination = Path.Combine(stagingDirectory, packageDir);
                             Directory.CreateDirectory(destination);
 
-                            var fastZip = new FastZip();
+                            var fastZip = new FastZip
+                            {
+                                RestoreDateTimeOnExtract = false,
+                                RestoreAttributesOnExtract = false
+                            };
                             await Task.Run(() => fastZip.ExtractZip(partialPath, destination, null), cancellationToken);
                         }
                         finally
@@ -693,13 +1543,70 @@ namespace Seastrap.Utility
                         }
                     }
 
-                    if (!IsCompletePlayerFolder(stagingDirectory))
+                    // per-file verification against rbxManifest:
+                    // every listed file that landed in staging must
+                    // match its MD5, and at least some must have been
+                    // checkable (a manifest naming nothing we
+                    // extracted verifies nothing)
+                    int verifiedFiles = 0;
+
+                    foreach (var entry in manifestHashes)
                     {
-                        App.Logger.WriteLine(LOG_IDENT, $"Wayback build {versionGuid} is incomplete after extraction; not deploying");
-                        return false;
+                        string relative = entry.Key.TrimStart('/');
+                        string candidate = Path.Combine(stagingDirectory,
+                            relative.Replace('/', Path.DirectorySeparatorChar));
+
+                        if (!File.Exists(candidate))
+                        {
+                            // era manifests may name files by bare
+                            // name; accept a unique basename match
+                            string baseName = Path.GetFileName(relative);
+                            var matches = Directory.EnumerateFiles(
+                                stagingDirectory, baseName, SearchOption.AllDirectories).Take(2).ToList();
+
+                            if (matches.Count != 1)
+                                continue;
+
+                            candidate = matches[0];
+                        }
+
+                        string actual = MD5Hash.FromFile(candidate);
+
+                        if (!String.Equals(actual, entry.Value, StringComparison.OrdinalIgnoreCase))
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, $"Androdome file '{entry.Key}' MD5 mismatch; rejecting the build");
+                            return DeployOutcome.Failed;
+                        }
+
+                        verifiedFiles++;
                     }
 
-                    return MoveIntoPlace(stagingDirectory, Path.Combine(Paths.Versions, versionGuid), stamp);
+                    if (verifiedFiles == 0)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Androdome rbxManifest for {versionGuid} matched no extracted files; rejecting the build");
+                        return DeployOutcome.Failed;
+                    }
+
+                    App.Logger.WriteLine(LOG_IDENT, $"Androdome build {versionGuid}: {verifiedFiles} files verified against rbxManifest");
+
+                    await File.WriteAllTextAsync(
+                        Path.Combine(stagingDirectory, "AppSettings.xml"), CanonicalAppSettings, cancellationToken);
+
+                    if (!IsCompletePlayerFolder(stagingDirectory))
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Androdome build {versionGuid} is incomplete by modern criteria; not deploying");
+                        return DeployOutcome.Failed;
+                    }
+
+                    if (!VerifyStagedBuild(stagingDirectory))
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Androdome build {versionGuid} failed signature verification; not deploying");
+                        return DeployOutcome.SignatureRejected;
+                    }
+
+                    return MoveIntoPlace(stagingDirectory, Path.Combine(Paths.Versions, versionGuid), stamp)
+                        ? DeployOutcome.Deployed
+                        : DeployOutcome.Failed;
                 }
                 finally
                 {
@@ -708,7 +1615,7 @@ namespace Seastrap.Utility
             }
         }
 
-        // ---- source 4: CedarCoder index -> Google Drive ----
+        // ---- source 5: CedarCoder index -> Google Drive ----
 
         private sealed class CedarCoderDriveSource : IArchiveSource
         {
@@ -719,13 +1626,11 @@ namespace Seastrap.Utility
 
             public async Task<ArchiveCandidate?> ProbeAsync(string versionGuid, CancellationToken cancellationToken)
             {
-                using var response = await Http.GetAsync(IndexUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                using var timeout = ProbeTimeout(cancellationToken);
+                using var response = await GetWithAllowedRedirectsAsync(IndexUrl, CedarIndexHosts, timeout.Token);
                 response.EnsureSuccessStatusCode();
 
-                if (response.Content.Headers.ContentLength is > MaxMetadataBytes)
-                    throw new InvalidDataException("Archive index is unexpectedly large");
-
-                string csv = await response.Content.ReadAsStringAsync(cancellationToken);
+                string csv = await ReadBoundedStringAsync(response, MaxMetadataBytes, timeout.Token);
 
                 foreach (string line in csv.Split('\n'))
                 {
@@ -736,18 +1641,26 @@ namespace Seastrap.Utility
                     if (parts.Length < 5)
                         continue;
 
-                    string rowGuid = parts[0].Trim();
+                    string rowGuid = parts[0].Trim().ToLowerInvariant();
                     string link = parts[^1].Trim();
 
-                    // index GUIDs are sometimes truncated, so accept
-                    // a prefix match either way
-                    bool matches = String.Equals(rowGuid, versionGuid, StringComparison.OrdinalIgnoreCase)
-                        || (rowGuid.Length >= 12 && versionGuid.StartsWith(rowGuid, StringComparison.OrdinalIgnoreCase));
+                    // index GUIDs are sometimes truncated (observed:
+                    // version-<14 hex> for a 16-hex GUID), so accept
+                    // a prefix match - but only at that length. A
+                    // shorter floor would let a row match a different
+                    // build sharing a few hex digits, and this source
+                    // has no hash to catch the substitution.
+                    bool matches = Regex.IsMatch(rowGuid, @"^version-[0-9a-f]+$")
+                        && (String.Equals(rowGuid, versionGuid, StringComparison.Ordinal)
+                            || (rowGuid.Length >= 22 && versionGuid.StartsWith(rowGuid, StringComparison.Ordinal)));
 
                     if (!matches)
                         continue;
 
-                    var driveMatch = Regex.Match(link, @"drive\.google\.com/file/d/([A-Za-z0-9_-]+)");
+                    // the whole link must be a Drive file link, not
+                    // merely contain one as a substring; the download
+                    // URL is then rebuilt from the extracted id only
+                    var driveMatch = Regex.Match(link, @"^https://drive\.google\.com/file/d/([A-Za-z0-9_-]{10,})(?:[/?#].*)?$");
 
                     if (!driveMatch.Success)
                         continue;
@@ -760,9 +1673,10 @@ namespace Seastrap.Utility
                         SourceName = Name,
                         Size = 0,
                         // no published hashes for this source: size
-                        // cap, ZipSafety and completeness only
+                        // cap, ZipSafety, completeness and the
+                        // staged-build signature gate verify it
                         Deploy = (guid, progress, token) =>
-                            DeploySingleZipAsync(guid, url, 0, String.Empty, String.Empty, progress, token)
+                            DeploySingleZipAsync(guid, url, DriveHosts, 0, String.Empty, String.Empty, progress, token)
                     };
                 }
 

@@ -49,6 +49,71 @@ namespace Seastrap.Utility
         /// </summary>
         public static bool VerifySignatureIntegrity(string filePath)
         {
+            int result = WinVerifyTrustResult(filePath);
+
+            bool ok = result == 0 || result == CERT_E_UNTRUSTEDROOT;
+
+            App.Logger.WriteLine(LOG_IDENT, $"WinVerifyTrust for '{filePath}' returned 0x{result:X8} (integrity {(ok ? "OK" : "FAILED")})");
+
+            return ok;
+        }
+
+        /// <summary>
+        /// Strict publisher check for binaries that are supposed to
+        /// carry a publicly trusted Authenticode signature (e.g.
+        /// RobloxPlayerBeta.exe from a community archive).
+        ///
+        /// Unlike <see cref="VerifySignatureIntegrity"/>, an
+        /// untrusted root is a failure here: anyone can mint a
+        /// self-signed certificate claiming to be "ROBLOX
+        /// CORPORATION", so the chain must validate all the way to
+        /// a root in the machine trust store, the embedded hash
+        /// must match the file, and the signer subject must
+        /// contain one of <paramref name="expectedSubjectFragments"/>
+        /// (case-insensitive). A certificate that expired after
+        /// signing still passes when the signature carries a
+        /// trusted timestamp, which is how genuine old Roblox
+        /// builds verify.
+        /// </summary>
+        public static bool VerifyPublisherSignature(string filePath, params string[] expectedSubjectFragments)
+        {
+            using X509Certificate2? cert = GetSignerCertificate(filePath);
+
+            if (cert is null)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' has no readable signer certificate; rejecting");
+                return false;
+            }
+
+            string subject = cert.Subject;
+
+            if (!expectedSubjectFragments.Any(fragment =>
+                    subject.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' is signed by '{subject}', not an expected publisher; rejecting");
+                return false;
+            }
+
+            if (String.Equals(cert.Subject, cert.Issuer, StringComparison.OrdinalIgnoreCase))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' carries a self-signed certificate for '{subject}'; rejecting");
+                return false;
+            }
+
+            int result = WinVerifyTrustResult(filePath);
+
+            App.Logger.WriteLine(LOG_IDENT, $"Strict WinVerifyTrust for '{filePath}' (signer '{subject}') returned 0x{result:X8}");
+
+            return result == 0;
+        }
+
+        /// <summary>
+        /// Raw WinVerifyTrust result for a file: 0 means the
+        /// signature is intact and chains to a trusted root.
+        /// Returns -1 if the call itself threw.
+        /// </summary>
+        private static int WinVerifyTrustResult(string filePath)
+        {
             var fileInfo = new WINTRUST_FILE_INFO
             {
                 cbStruct = (uint)Marshal.SizeOf<WINTRUST_FILE_INFO>(),
@@ -87,17 +152,13 @@ namespace Seastrap.Utility
                 trustData.dwStateAction = WTD_STATEACTION_CLOSE;
                 WinVerifyTrust(IntPtr.Zero, WINTRUST_ACTION_GENERIC_VERIFY_V2, trustData);
 
-                bool ok = result == 0 || result == CERT_E_UNTRUSTEDROOT;
-
-                App.Logger.WriteLine(LOG_IDENT, $"WinVerifyTrust for '{filePath}' returned 0x{result:X8} (integrity {(ok ? "OK" : "FAILED")})");
-
-                return ok;
+                return result;
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, $"WinVerifyTrust for '{filePath}' threw an exception");
                 App.Logger.WriteException(LOG_IDENT, ex);
-                return false;
+                return -1;
             }
             finally
             {

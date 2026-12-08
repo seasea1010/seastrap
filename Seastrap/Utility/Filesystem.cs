@@ -9,16 +9,34 @@ namespace Seastrap.Utility
 {
     internal static class Filesystem
     {
+        /// <summary>
+        /// Free space on the volume holding <paramref name="path"/>,
+        /// or long.MaxValue when it cannot be determined (UNC share,
+        /// unready drive): callers compare against a requirement, so
+        /// "unknown" must not read as "no space" and block a deploy
+        /// that would have fitted -- a real disk-full still surfaces
+        /// as a write failure with the previous version kept.
+        /// </summary>
         internal static long GetFreeDiskSpace(string path)
         {
-            foreach (var drive in DriveInfo.GetDrives())
+            try
             {
-                // https://github.com/bloxstraplabs/bloxstrap/issues/1648#issuecomment-2192571030
-                if (path.ToUpperInvariant().StartsWith(drive.Name))
-                    return drive.AvailableFreeSpace;
-            }
+                string fullPath = Path.GetFullPath(path);
+                string? root = Path.GetPathRoot(fullPath);
 
-            return -1;
+                if (String.IsNullOrEmpty(root) || root.StartsWith(@"\\", StringComparison.Ordinal))
+                    return long.MaxValue;
+
+                var drive = new DriveInfo(root);
+
+                return drive.IsReady ? drive.AvailableFreeSpace : long.MaxValue;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("Filesystem::GetFreeDiskSpace", $"Could not determine free space for {path}");
+                App.Logger.WriteException("Filesystem::GetFreeDiskSpace", ex);
+                return long.MaxValue;
+            }
         }
 
         internal static void AssertReadOnly(string filePath)

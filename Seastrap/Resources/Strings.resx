@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1488,6 +1488,9 @@ Selecting 'No' will ignore this warning and continue installation.</value>
   <data name="Menu.Manager.DeleteSharedWarning" xml:space="preserve">
     <value>This folder is shared with another product, which will be removed as well.</value>
   </data>
+  <data name="Menu.Manager.DeletePinnedWarning" xml:space="preserve">
+    <value>This version is pinned by the downgrader or an instance. The pin stays in place, so the next launch will deploy this version again if it is still available.</value>
+  </data>
   <data name="Menu.Manager.DeleteFailed" xml:space="preserve">
     <value>Could not delete {0}.
 
@@ -1499,7 +1502,7 @@ Selecting 'No' will ignore this warning and continue installation.</value>
 {0}</value>
   </data>
   <data name="Menu.Manager.DeploymentStarted" xml:space="preserve">
-    <value>Deployment started in a separate window. Refresh this page after it finishes.</value>
+    <value>Deployment started in a separate window. This page refreshes when it finishes.</value>
   </data>
   <data name="Menu.Manager.Delete" xml:space="preserve">
     <value>Delete</value>
@@ -4161,7 +4164,7 @@ Delete it permanently instead? This cannot be undone.</value>
     <value>Instances</value>
   </data>
   <data name="Menu.Manager.Instance.Description" xml:space="preserve">
-    <value>An instance has its own pinned Roblox version and its own Mods/FastFlags folder. Accounts, Tide settings, classic clients and VNG are shared. The selected instance is used for Player launches.</value>
+    <value>An instance has its own pinned Roblox version and its own Mods/FastFlags folder. Accounts, Tide settings, classic clients and VNG are shared. The selected instance is used for Player launches. The FastFlags page edits the default install's flags; edit an instance's flags in its Mod folder. Instances on the same version share one version folder, so launching two of them at once overwrites each other's mods.</value>
   </data>
   <data name="Menu.Manager.Instance.DefaultName.Entry" xml:space="preserve">
     <value>Default</value>
@@ -4207,6 +4210,12 @@ Delete it permanently instead? This cannot be undone.</value>
   </data>
   <data name="Menu.Manager.Instance.NameRequired" xml:space="preserve">
     <value>Enter a name for the instance.</value>
+  </data>
+  <data name="Menu.Manager.Instance.NameDuplicate" xml:space="preserve">
+    <value>An instance with that name already exists. Enter a different name.</value>
+  </data>
+  <data name="Menu.Manager.Instance.Working" xml:space="preserve">
+    <value>Working on the instance...</value>
   </data>
   <data name="Menu.Manager.Instance.RenameFailed" xml:space="preserve">
     <value>The instance could not be renamed.</value>
@@ -4314,6 +4323,9 @@ The current install stays in place until the download is verified. Updates will 
   <data name="Menu.Manager.Downgrader.ManifestUnavailable" xml:space="preserve">
     <value>The Roblox CDN no longer serves {0}, so it cannot be installed. Nothing was changed.</value>
   </data>
+  <data name="Menu.Manager.Downgrader.ManifestCheckFailed" xml:space="preserve">
+    <value>Could not confirm whether the Roblox CDN still serves {0}. Check your connection and try again. Nothing was changed.</value>
+  </data>
   <data name="Menu.Manager.Downgrader.PinFailed" xml:space="preserve">
     <value>The version pin could not be saved.</value>
   </data>
@@ -4335,6 +4347,9 @@ The current install stays in place until the download is verified. Updates will 
   <data name="Menu.Manager.Downgrader.BackToLatestDone" xml:space="preserve">
     <value>Back on the latest version.</value>
   </data>
+  <data name="Menu.Manager.Downgrader.BackToLatestFailed" xml:space="preserve">
+    <value>The pin was removed, but installing the latest version did not finish. The next launch will update to the latest version.</value>
+  </data>
   <data name="Menu.Manager.Downgrader.SourceLocal" xml:space="preserve">
     <value>seen by Tide</value>
   </data>
@@ -4349,6 +4364,15 @@ The current install stays in place until the download is verified. Updates will 
   </data>
   <data name="Menu.Manager.Downgrader.SourceManual" xml:space="preserve">
     <value>manual</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceCdn" xml:space="preserve">
+    <value>Roblox CDN ({0})</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.AppliedFrom" xml:space="preserve">
+    <value>Now pinned to {0} (source: {1}).</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceSetupRbxcdn" xml:space="preserve">
+    <value>setup-rbxcdn index</value>
   </data>
   <data name="Menu.Manager.Downgrader.BadgeCurrent" xml:space="preserve">
     <value>current</value>
@@ -4371,7 +4395,7 @@ The current install stays in place until the download is verified. Updates will 
 Download it from a community archive instead? Sources holding it, tried in this order:
 {2}
 
-Each download is verified before anything is switched; if one source fails, the next is tried. "{0}" is then pinned to this version.</value>
+Each download is verified before anything is switched, including checking that the program files carry Roblox's own digital signature; if one source fails, the next is tried. "{0}" is then pinned to this version.</value>
   </data>
   <data name="Menu.Manager.Downgrader.ArchiveDownloading" xml:space="preserve">
     <value>Downloading {0} from {1}... {2}%</value>
@@ -4381,6 +4405,9 @@ Each download is verified before anything is switched; if one source fails, the 
   </data>
   <data name="Menu.Manager.Downgrader.ArchiveFailed" xml:space="preserve">
     <value>Every archive source failed to provide a verified copy of {0}, so the current install was left untouched.</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ArchiveSignatureRejected" xml:space="preserve">
+    <value>The archived copy of {0} was refused: its program files do not carry a valid Roblox Corporation digital signature, so it cannot be trusted as a genuine Roblox build. Nothing was installed and the current install was left untouched.</value>
   </data>
   <data name="Menu.Manager.Downgrader.ArchiveApplied" xml:space="preserve">
     <value>Installed {0} from {1} and pinned it.</value>

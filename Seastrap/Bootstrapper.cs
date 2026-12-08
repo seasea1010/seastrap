@@ -129,8 +129,24 @@ namespace Seastrap
                     return false;
 
                 string current = AppData.DistributionState.VersionGuid;
+
+                // a pin (or an explicit -version) is a deliberate
+                // choice of build: falling back to whatever complete
+                // folder is newest would silently launch a different
+                // version than the one that was asked for, and would
+                // move the current pointer off the pin. Only the
+                // requested build itself may be fallen back to.
+                string? requested = null;
+
+                if (App.LaunchSettings.VersionFlag.Active && IsUsableVersionGuid(App.LaunchSettings.VersionFlag.Data))
+                    requested = App.LaunchSettings.VersionFlag.Data;
+                else if (!String.IsNullOrEmpty(_pinnedVersionGuid))
+                    requested = _pinnedVersionGuid;
+
                 var candidates = Directory.GetDirectories(AppData.VersionsRoot)
                     .Where(dir => !String.Equals(Path.GetFileName(dir), current, StringComparison.OrdinalIgnoreCase))
+                    .Where(dir => requested is null
+                        || String.Equals(Path.GetFileName(dir), requested, StringComparison.OrdinalIgnoreCase))
                     .Where(IsVersionComplete)
                     .OrderByDescending(dir => File.GetLastWriteTimeUtc(Path.Combine(dir, AppData.ExecutableName)))
                     .ToList();
@@ -141,7 +157,7 @@ namespace Seastrap
                 string fallback = Path.GetFileName(candidates[0]);
                 App.Logger.WriteLine(LOG_IDENT, $"Current version {current} is incomplete; falling back to complete version {fallback}");
                 AppData.DistributionState.VersionGuid = fallback;
-                AppData.DistributionStateManager.Save();
+                SaveDistributionStatePreservingPin();
                 return true;
             }
             catch (Exception ex)
@@ -151,6 +167,158 @@ namespace Seastrap
                 return false;
             }
         }
+        /// <summary>
+        /// Saves the distribution state without clobbering a pin
+        /// another process set while this one was deploying. The
+        /// state file is written whole, so saving this process's
+        /// copy as-is would resurrect the pin value from when it
+        /// started -- a background update finishing after the user
+        /// pinned a version would silently un-pin it. The pin on
+        /// disk right now wins; everything else is this process's
+        /// to write.
+        /// </summary>
+        private void SaveDistributionStatePreservingPin()
+        {
+            // hold the same cross-process lock the downgrader takes
+            // when setting the pin, so the re-read and the save are
+            // one atomic step: without it a pin set between the two
+            // is still clobbered. If the lock cannot be taken, save
+            // anyway -- the deployment result must be recorded.
+            using var ipl = new InterProcessLock(
+                $"DistributionState-{AppData.DistributionStateManager.ClassName}",
+                TimeSpan.FromSeconds(5));
+
+            if (!ipl.IsAcquired)
+                App.Logger.WriteLine("Bootstrapper::SaveDistributionStatePreservingPin", "Could not acquire the distribution state lock; saving without it");
+
+            try
+            {
+                string location = AppData.DistributionStateManager.FileLocation;
+
+                if (File.Exists(location))
+                {
+                    string contents = File.ReadAllText(location).TrimStart('\uFEFF');
+                    var onDisk = JsonSerializer.Deserialize<DistributionState>(contents);
+
+                    if (onDisk is not null)
+                    {
+                        AppData.DistributionState.PinnedVersionGuid = onDisk.PinnedVersionGuid ?? String.Empty;
+
+                        // fields a newer Tide added meanwhile must
+                        // survive this save too
+                        if (onDisk.UnknownFields is not null)
+                            AppData.DistributionState.UnknownFields = onDisk.UnknownFields;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("Bootstrapper::SaveDistributionStatePreservingPin", "Could not re-read the pin before saving; saving as-is");
+                App.Logger.WriteException("Bootstrapper::SaveDistributionStatePreservingPin", ex);
+            }
+
+            AppData.DistributionStateManager.Save();
+        }
+
+        /// <summary>
+        /// Re-resolves the active instance and pin from disk. They
+        /// are first resolved in the constructor, but a launch that
+        /// waited on the bootstrapper mutex (or simply started
+        /// before the user changed the selection/pin in the
+        /// settings window) must not deploy or launch with the
+        /// stale choice.
+        /// </summary>
+        private void RefreshActiveInstanceAndPin()
+        {
+            if (_launchMode != LaunchMode.Player || UseVng)
+                return;
+
+            _activeInstance = InstanceManager.ResolveActiveInstance();
+            _pinnedVersionGuid = InstanceManager.GetActivePin(_activeInstance);
+
+            if (_activeInstance is not null)
+                App.Logger.WriteLine("Bootstrapper::RefreshActiveInstanceAndPin", $"Launching with instance '{_activeInstance.Name}' ({_activeInstance.Id})");
+
+            if (!String.IsNullOrEmpty(_pinnedVersionGuid))
+                App.Logger.WriteLine("Bootstrapper::RefreshActiveInstanceAndPin", $"Version pinned to {_pinnedVersionGuid}");
+        }
+
+        /// <summary>
+        /// Stronger completeness for switching to an already
+        /// deployed folder without redeploying: besides the basic
+        /// launchability check, every package in the manifest must
+        /// have left payload in its mapped folder, so a deployment
+        /// that died halfway (but after the exe and content landed)
+        /// is repaired by a redeploy instead of becoming current.
+        /// </summary>
+        private bool IsTargetCompleteForSwitch()
+        {
+            if (!IsVersionComplete(_latestVersionDirectory))
+                return false;
+
+            if (_versionPackageManifest is null || _versionPackageManifest.Count == 0)
+                return false;
+
+            foreach (var package in _versionPackageManifest)
+            {
+                // never extracted, and its folder is deleted after
+                // a successful runtime install
+                if (package.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                    || package.Name == "WebView2RuntimeInstaller.zip")
+                    continue;
+
+                if (!AppData.PackageDirectoryMap.TryGetValue(package.Name, out string? packageDir)
+                    || packageDir is null)
+                    return false;
+
+                string packageFolder = Path.Combine(_latestVersionDirectory, packageDir);
+
+                try
+                {
+                    if (!Directory.Exists(packageFolder)
+                        || !Directory.EnumerateFiles(packageFolder, "*", SearchOption.AllDirectories).Any())
+                        return false;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Makes the already-complete target folder current without
+        /// redeploying it. Switching between instances/pins used to
+        /// go through UpgradeRoblox, which deletes the target
+        /// folder and downloads it again on every switch -- and
+        /// destroys the only copy when that download then fails.
+        /// </summary>
+        private void SwitchToCompleteTarget()
+        {
+            const string LOG_IDENT = "Bootstrapper::SwitchToCompleteTarget";
+
+            App.Logger.WriteLine(LOG_IDENT, $"Switching to the complete folder for {_latestVersionGuid} without redeploying");
+
+            MigrateCompatibilityFlags();
+
+            AppData.DistributionState.VersionGuid = _latestVersionGuid;
+            AppData.DistributionState.PackageHashes.Clear();
+
+            foreach (var package in _versionPackageManifest)
+                AppData.DistributionState.PackageHashes[package.Name] = package.Signature;
+
+            int distributionSize = (int)(_versionPackageManifest.Sum(x => (long)x.Size + x.PackedSize) / 1024);
+            AppData.DistributionState.Size = distributionSize;
+
+            SaveDistributionStatePreservingPin();
+            CleanupVersionsFolder();
+
+            if (!IsStudioLaunch && !UseVng)
+                VersionHistoryService.Record(_latestVersionGuid, _latestVersion?.ToString());
+        }
+
         private bool _noConnection = false;
 
         private AsyncMutex? _mutex;
@@ -202,7 +370,9 @@ namespace Seastrap
             }
             else
             {
-                bool useVng = _useVngOverride ?? (App.LaunchSettings.VngFlag.Active || App.Settings.Prop.UseVng);
+                bool useVng = _useVngOverride
+                    ?? (App.LaunchSettings.VngFlag.Active
+                        || (App.Settings.Prop.UseVng && !App.LaunchSettings.NoVngFlag.Active));
                 AppData = new RobloxPlayerData(useVng);
 
                 // instances and version pins are a regular-Player
@@ -212,7 +382,13 @@ namespace Seastrap
                 _pinnedVersionGuid = useVng ? String.Empty : InstanceManager.GetActivePin(_activeInstance);
 
                 if (_activeInstance is not null)
+                {
                     App.Logger.WriteLine("Bootstrapper::SetupAppData", $"Launching with instance '{_activeInstance.Name}' ({_activeInstance.Id})");
+
+                    if (!App.LaunchSettings.NoLaunchFlag.Active
+                        && !App.LaunchSettings.BackgroundUpdaterFlag.Active)
+                        InstanceManager.TouchLastUsed(_activeInstance.Id);
+                }
 
                 if (!String.IsNullOrEmpty(_pinnedVersionGuid))
                     App.Logger.WriteLine("Bootstrapper::SetupAppData", $"Version pinned to {_pinnedVersionGuid}");
@@ -343,12 +519,23 @@ namespace Seastrap
 
             _mutex = mutex;
 
-            // reload our configs since they've likely changed by now
-            if (mutexExists)
+            // reload our configs since they've likely changed by now:
+            // the settings window may have switched the selected
+            // instance or set a pin while this launch was starting
+            // or waiting on the mutex, and acting on the stale copy
+            // would launch the wrong instance or upgrade past a pin
+            App.Settings.Load(alertFailure: false);
+            App.State.Load(alertFailure: false);
+            AppData.DistributionStateManager.Load(alertFailure: false);
+            RefreshActiveInstanceAndPin();
+
+            // a background updater that was started before a pin was
+            // set must not deploy the latest version over it
+            if (App.LaunchSettings.BackgroundUpdaterFlag.Active
+                && !String.IsNullOrEmpty(_pinnedVersionGuid))
             {
-                App.Settings.Load();
-                App.State.Load();
-                AppData.DistributionStateManager.Load();
+                App.Logger.WriteLine(LOG_IDENT, $"Background updater stopping: version is pinned to {_pinnedVersionGuid}");
+                return;
             }
 
             await SafeGetLatestVersionInfo();
@@ -371,8 +558,12 @@ namespace Seastrap
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Switching to {_latestVersionGuid} from the complete folder on disk (CDN manifest unavailable)");
                 AppData.DistributionState.VersionGuid = _latestVersionGuid;
-                AppData.DistributionStateManager.Save();
+                SaveDistributionStatePreservingPin();
             }
+
+            if (_activeInstance is not null
+                && !App.LaunchSettings.BackgroundUpdaterFlag.Active)
+                InstanceManager.TouchLastUsed(_activeInstance.Id);
 
             CleanupVersionsFolder(); // cleanup after background updater
 
@@ -380,6 +571,20 @@ namespace Seastrap
 
             if (!_noConnection)
             {
+                // switching to a version that is already completely
+                // deployed (the normal instance/pin switch) only
+                // moves the current pointer: redeploying would
+                // delete that complete folder and download it again
+                // on every switch. A forced reinstall still redeploys.
+                if (!_manifestUnavailableButComplete
+                    && !App.LaunchSettings.ForceFlag.Active
+                    && !App.State.Prop.ForceReinstall
+                    && !String.Equals(AppData.DistributionState.VersionGuid, _latestVersionGuid, StringComparison.OrdinalIgnoreCase)
+                    && IsTargetCompleteForSwitch())
+                {
+                    SwitchToCompleteTarget();
+                }
+
                 // never redeploy an archive-fallback version: the CDN
                 // cannot serve it, and UpgradeRoblox would delete the
                 // only complete copy before failing
@@ -495,22 +700,14 @@ namespace Seastrap
                 Dialog?.CloseBootstrapper();
                 return;
             }
-            else if (_perGameLease is not null)
+            else
             {
-                // offline launch: modifications are skipped, so copy the
-                // merged ClientAppSettings.json into the current version
-                // folder directly or the profile would not take effect
-                try
-                {
-                    string target = Path.Combine(AppData.Directory, "ClientSettings", "ClientAppSettings.json");
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    File.Copy(PerGameFastFlagService.GlobalFlagsPath, target, true);
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.WriteLine(LOG_IDENT, "Failed to copy merged per-game FastFlags for offline launch");
-                    App.Logger.WriteException(LOG_IDENT, ex);
-                }
+                // offline launch: the full modification pass needs
+                // deployment details, but the active instance's mods
+                // and FastFlags must still reach the version folder.
+                // Skipping them would launch with whatever the
+                // previous instance/default left in that folder.
+                allModificationsApplied = ApplyModificationsOffline();
             }
 
             // check registry entries for every launch, just in case the stock bootstrapper changes it back
@@ -749,6 +946,21 @@ namespace Seastrap
 
                 _latestVersionDirectory = Path.Combine(AppData.VersionsRoot, _latestVersionGuid);
 
+                // a pinned / explicitly versioned Player build may
+                // live under an era prefix other than channel/common
+                // (root, zliveforbeta, ...): probe the official CDN
+                // prefixes in order so manifest and packages both
+                // come from the prefix that actually serves it. The
+                // probe records the winner in Deployment.LocationPrefix.
+                // Gone/Unknown here is not fatal by itself: the
+                // manifest fetch below (and the complete-folder
+                // fallback) decides, exactly as before.
+                if ((pinUsable || versionFlagUsable) && !UseVng && !IsStudioLaunch)
+                {
+                    var probe = await VersionHistoryService.ProbeCdnAsync(_latestVersionGuid);
+                    App.Logger.WriteLine(LOG_IDENT, $"CDN prefix probe for {_latestVersionGuid}: {probe.Outcome} (prefix '{probe.Prefix}')");
+                }
+
                 string pkgManifestUrl = Deployment.GetLocation($"/{_latestVersionGuid}-rbxPkgManifest.txt", UseVng);
 
                 try
@@ -936,7 +1148,12 @@ namespace Seastrap
         {
             const string LOG_IDENT = "Bootstrapper::TryApplyPerGameFastFlags";
 
+            // VNG never uses instances or their FastFlags folders, and
+            // the per-game merge target is the active instance's file:
+            // merging for a VNG launch would pollute that file while
+            // the VNG client reads the shared folder's unmerged copy
             if (_launchMode != LaunchMode.Player
+                || UseVng
                 || App.LaunchSettings.BackgroundUpdaterFlag.Active
                 || App.LaunchSettings.NoLaunchFlag.Active)
                 return true;
@@ -1287,11 +1504,20 @@ namespace Seastrap
                     // clean up the partial install, but never the live
                     // version directory: a forced reinstall of the current
                     // version installs into that very directory, and
-                    // deleting it would destroy the working install
+                    // deleting it would destroy the working install.
+                    // The same applies to a pinned version (another
+                    // instance may be waiting on exactly this folder)
+                    // and to any folder that is already complete: a
+                    // cancelled redeploy must not destroy a working
+                    // copy, least of all one the CDN no longer serves
                     bool isLiveDirectory = !String.IsNullOrEmpty(_latestVersionGuid)
                         && String.Equals(_latestVersionGuid, AppData.DistributionState.VersionGuid, StringComparison.OrdinalIgnoreCase);
+                    bool isPinnedDirectory = !String.IsNullOrEmpty(_latestVersionGuid)
+                        && InstanceManager.GetAllPinnedVersionGuids().Contains(_latestVersionGuid);
 
-                    if (!isLiveDirectory && Directory.Exists(_latestVersionDirectory))
+                    if (!isLiveDirectory && !isPinnedDirectory
+                        && Directory.Exists(_latestVersionDirectory)
+                        && !IsVersionComplete(_latestVersionDirectory))
                         Directory.Delete(_latestVersionDirectory, true);
                 }
                 catch (Exception ex)
@@ -1359,6 +1585,40 @@ namespace Seastrap
                 return;
             }
 
+            // the other product shares this versions root and holds
+            // a different mutex: its in-progress deployment target is
+            // neither current nor pinned yet, so cleaning now could
+            // delete the folder it is extracting into
+            string[] otherDeploymentMutexes =
+            {
+                "Seastrap-Bootstrapper-Player",
+                "Seastrap-Bootstrapper-Studio",
+                "Seastrap-Bootstrapper-StudioAuth",
+                "Seastrap-Bootstrapper-Unknown",
+                "Seastrap-BackgroundUpdater-Player",
+                "Seastrap-BackgroundUpdater-Studio",
+                "Seastrap-BackgroundUpdater-StudioAuth",
+                "Seastrap-BackgroundUpdater-Unknown"
+            };
+
+            if (otherDeploymentMutexes.Any(name =>
+                    !String.Equals(name, MutexName, StringComparison.Ordinal)
+                    && Utilities.DoesMutexExist(name)))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Another deployment is running, skipping cleanup.");
+                return;
+            }
+
+            // current/pin GUIDs must be the ones on disk now, not
+            // this process's possibly stale copies: a pin set in the
+            // settings window after this process started would
+            // otherwise look like a stale folder and be deleted
+            foreach (var state in new[] { App.PlayerState, App.StudioState, App.VngState })
+            {
+                if (state.HasFileOnDiskChanged())
+                    state.Load(alertFailure: false);
+            }
+
             // only ever clean the versions root that belongs to the product
             // being deployed: the regular root keeps the player and studio
             // GUIDs, the VNG root keeps only the VNG GUID
@@ -1368,10 +1628,32 @@ namespace Seastrap
 
             if (String.Equals(versionsRoot, Paths.VersionsVng, StringComparison.OrdinalIgnoreCase))
             {
+                if (App.VngState.LoadFailed)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "VNG state is unreadable, skipping cleanup.");
+                    return;
+                }
+
                 keptGuids.Add(App.VngState.Prop.VersionGuid);
             }
             else
             {
+                // one unreadable state is enough to make its
+                // product's current folder look stale
+                if (App.PlayerState.LoadFailed || App.StudioState.LoadFailed)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "A distribution state is unreadable, skipping cleanup.");
+                    return;
+                }
+                // pins live in InstanceStore.json; if it cannot be read
+                // they are unknown, and deleting on that basis could
+                // remove a pinned instance's only version folder
+                if (InstanceManager.IsStoreUnreadable())
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Instance store is unreadable, skipping cleanup.");
+                    return;
+                }
+
                 keptGuids.Add(App.PlayerState.Prop.VersionGuid);
                 keptGuids.Add(App.StudioState.Prop.VersionGuid);
 
@@ -1402,6 +1684,42 @@ namespace Seastrap
             foreach (string dir in Directory.GetDirectories(versionsRoot))
             {
                 string dirName = Path.GetFileName(dir);
+
+                // an archive-fallback deploy stages into
+                // "<guid>.archive-staging-<stamp>" (and parks a
+                // displaced folder as "<guid>.incomplete-<stamp>")
+                // before the pin is recorded; deleting either
+                // mid-deploy destroys the only copy being verified.
+                // The deploy holds the bootstrapper mutex, so this
+                // is defence in depth - but only for recent folders,
+                // so crash orphans are still reclaimed eventually
+                if ((dirName.Contains(".archive-staging-", StringComparison.OrdinalIgnoreCase)
+                        || dirName.Contains(".incomplete-", StringComparison.OrdinalIgnoreCase))
+                    && DateTime.UtcNow - Directory.GetLastWriteTimeUtc(dir) < TimeSpan.FromHours(2))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Skipping recent archive staging folder {dirName}");
+                    continue;
+                }
+
+                bool isArchiveLeftover = dirName.Contains(".archive-staging-", StringComparison.OrdinalIgnoreCase)
+                    || dirName.Contains(".incomplete-", StringComparison.OrdinalIgnoreCase);
+
+                // only version folders (and old archive leftovers)
+                // are cleanup fodder: anything else in the root is
+                // not Tide's to delete, and a link must never be
+                // deleted through to its target
+                if (!isArchiveLeftover && !InstanceManager.IsUsableVersionGuid(dirName))
+                    continue;
+
+                try
+                {
+                    if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+                        continue;
+                }
+                catch
+                {
+                    continue;
+                }
 
                 if (!keptGuids.Contains(dirName))
                 {
@@ -1588,10 +1906,15 @@ namespace Seastrap
                 // get a fully clean install, unless this is a reinstall
                 // of the version that is already current: deleting the
                 // live directory first would leave no working install at
-                // all if the deployment then fails, so extract over it
+                // all if the deployment then fails, so extract over it.
+                // A complete non-current folder (a pinned version being
+                // force-redeployed, say) gets the same protection:
+                // extracting over it repairs it, deleting it first
+                // destroys the only copy if the download then fails
                 bool isLiveDirectory = String.Equals(_latestVersionGuid, AppData.DistributionState.VersionGuid, StringComparison.OrdinalIgnoreCase);
 
-                if (!isLiveDirectory && Directory.Exists(_latestVersionDirectory))
+                if (!isLiveDirectory && Directory.Exists(_latestVersionDirectory)
+                    && !IsVersionComplete(_latestVersionDirectory))
                 {
                     try
                     {
@@ -1622,7 +1945,12 @@ namespace Seastrap
             // int sums overflow into a negative requirement)
             totalSizeRequired += _versionPackageManifest.Where(x => !cachedPackageHashes.Contains(x.Signature)).Sum(x => (long)x.PackedSize);
             totalSizeRequired += _versionPackageManifest.Sum(x => (long)x.Size);
-            
+
+            // headroom for AppSettings/state/logs and the mod copy
+            // that follows: passing with exactly the package bytes
+            // free still dies mid-deployment when those land
+            totalSizeRequired += 64L * 1024 * 1024;
+
             if (Filesystem.GetFreeDiskSpace(Paths.Base) < totalSizeRequired)
             {
                 Frontend.ShowMessageBox(Strings.Bootstrapper_NotEnoughSpace, MessageBoxImage.Error);
@@ -1778,6 +2106,23 @@ namespace Seastrap
                 throw new InvalidOperationException("Roblox deployment was incomplete; the previous version was kept.");
             }
 
+            // Authenticode gate, same as every archive stage: a
+            // pinned / explicitly versioned build fetched from an
+            // era CDN prefix must still be verifiably Roblox's own
+            // before it becomes current. Package MD5s only tie the
+            // download to the manifest that was fetched alongside
+            // it; the signature ties it back to Roblox.
+            if (!IsStudioLaunch && !UseVng
+                && (InstanceManager.IsUsableVersionGuid(_pinnedVersionGuid)
+                    || App.LaunchSettings.VersionFlag.Active)
+                && !SignatureVerifier.VerifyPublisherSignature(
+                    Path.Combine(_latestVersionDirectory, "RobloxPlayerBeta.exe"), "ROBLOX CORPORATION"))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Deployment {_latestVersionGuid} failed signature verification; keeping {AppData.DistributionState.VersionGuid} current");
+                _isInstalling = false;
+                throw new InvalidOperationException("Roblox deployment failed signature verification; the previous version was kept.");
+            }
+
             // finishing and cleanup
 
             MigrateCompatibilityFlags();
@@ -1787,12 +2132,12 @@ namespace Seastrap
             AppData.DistributionState.PackageHashes.Clear();
 
             foreach (var package in _versionPackageManifest)
-                AppData.DistributionState.PackageHashes.Add(package.Name, package.Signature);
+                AppData.DistributionState.PackageHashes[package.Name] = package.Signature;
 
             // record the new version as current on disk before cleanup
             // deletes the old one: a crash in between must not leave the
             // saved state pointing at a version folder that is gone
-            AppData.DistributionStateManager.Save();
+            SaveDistributionStatePreservingPin();
 
             CleanupVersionsFolder();
 
@@ -1825,7 +2170,7 @@ namespace Seastrap
 
             App.Logger.WriteLine(LOG_IDENT, "Registering approximate program size...");
 
-            int distributionSize = _versionPackageManifest.Sum(x => x.Size + x.PackedSize) / 1024;
+            int distributionSize = (int)(_versionPackageManifest.Sum(x => (long)x.Size + x.PackedSize) / 1024);
 
             AppData.DistributionState.Size = distributionSize;
 
@@ -1841,7 +2186,7 @@ namespace Seastrap
             App.State.Prop.ForceReinstall = false;
 
             App.State.Save();
-            AppData.DistributionStateManager.Save();
+            SaveDistributionStatePreservingPin();
 
             if (!IsStudioLaunch && !UseVng)
                 VersionHistoryService.Record(_latestVersionGuid, _latestVersion?.ToString());
@@ -1861,7 +2206,83 @@ namespace Seastrap
 
             App.Logger.WriteLine(LOG_IDENT, "Starting background updater");
 
-            Process.Start(Paths.Process, $"-backgroundupdater {_launchMode}");
+            // the background process must deploy for the same instance
+            // (or explicitly the default install) as this launch: it
+            // resolves the saved selection afresh, so without this a
+            // pinned selected instance would make it redeploy the pin
+            // and apply that instance's mods instead of updating
+            string instanceArg = _launchMode == LaunchMode.Player
+                ? $" -instance {_activeInstance?.Id ?? "default"}"
+                : String.Empty;
+
+            Process.Start(Paths.Process, $"-backgroundupdater {_launchMode}{instanceArg}");
+        }
+
+        /// <summary>
+        /// Offline counterpart of ApplyModifications: copies the
+        /// active instance's (or default) mod files into the current
+        /// version folder. Restoring files that were removed from
+        /// the mods folder needs package downloads, so that part is
+        /// left for the next online launch; copying what is present
+        /// is what keeps an offline instance launch from silently
+        /// using another instance's mods and FastFlags.
+        /// </summary>
+        private bool ApplyModificationsOffline()
+        {
+            const string LOG_IDENT = "Bootstrapper::ApplyModificationsOffline";
+            bool success = true;
+
+            try
+            {
+                if (!Directory.Exists(ModificationsRoot)
+                    || String.IsNullOrEmpty(AppData.DistributionState.VersionGuid)
+                    || !Directory.Exists(AppData.Directory))
+                    return true;
+
+                foreach (string file in Directory.GetFiles(ModificationsRoot, "*.*", SearchOption.AllDirectories))
+                {
+                    string relativeFile = Path.GetRelativePath(ModificationsRoot, file);
+
+                    if (relativeFile == "README.txt"
+                        || relativeFile.EndsWith(".lock", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (!App.Settings.Prop.UseFastFlagManager && _perGameLease is null
+                        && String.Equals(relativeFile, "ClientSettings\\ClientAppSettings.json", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (_launchMode == LaunchMode.Player
+                        && relativeFile.EndsWith(".mesh", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    string target = Path.Combine(AppData.Directory, relativeFile);
+
+                    try
+                    {
+                        if (File.Exists(target) && MD5Hash.FromFile(file) == MD5Hash.FromFile(target))
+                            continue;
+
+                        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                        Filesystem.AssertReadOnly(target);
+                        File.Copy(file, target, true);
+                        Filesystem.AssertReadOnly(target);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Failed to apply modification offline ({relativeFile})");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                        success = false;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to apply modifications offline");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                success = false;
+            }
+
+            return success;
         }
 
         private async Task<bool> ApplyModifications()
@@ -1883,6 +2304,22 @@ namespace Seastrap
                 : AppData.Directory;
 
             SetStatus(Strings.Bootstrapper_Status_ApplyingModifications);
+
+            // version folders are shared between instances: when
+            // another player is already running (multi-instance) and
+            // this launch targets the same version folder, applying
+            // this instance's mods overwrites files under the running
+            // client. Different pinned versions use different folders
+            // and are unaffected; same-version concurrency is a known
+            // limitation, logged so it is diagnosable after the fact
+            if (_launchMode == LaunchMode.Player
+                && App.Settings.Prop.EnableMultiInstance
+                && !App.LaunchSettings.BackgroundUpdaterFlag.Active
+                && IsRobloxRunning())
+            {
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Another Roblox Player is running; modifications for {(_activeInstance is null ? "the default install" : $"instance '{_activeInstance.Name}'")} are applied to the shared version folder {targetDirectory} and may overwrite files of a running client on the same version");
+            }
 
             // handle file mods
             App.Logger.WriteLine(LOG_IDENT, "Checking file mods...");
@@ -2153,6 +2590,19 @@ namespace Seastrap
             {
                 var package = _versionPackageManifest.Find(x => x.Name == entry.Key);
 
+                if (package is null)
+                {
+                    // no manifest entry to restore from (e.g. an
+                    // archive-fallback version the CDN no longer
+                    // serves, whose manifest is empty): the previous
+                    // instance's mod files stay in the shared version
+                    // folder for this launch. That must not pass
+                    // silently as a successful modification pass
+                    App.Logger.WriteLine(LOG_IDENT, $"Cannot restore {String.Join(", ", entry.Value)} from {entry.Key}: package is not in the version manifest, stale mod files may remain");
+                    success = false;
+                    continue;
+                }
+
                 if (package is not null)
                 {
                     if (_cancelTokenSource.IsCancellationRequested)
@@ -2185,7 +2635,7 @@ namespace Seastrap
             if (App.LaunchSettings.BackgroundUpdaterFlag.Active || !AppData.DistributionStateManager.HasFileOnDiskChanged())
             {
                 AppData.DistributionState.ModManifest = modFolderFiles;
-                AppData.DistributionStateManager.Save();
+                SaveDistributionStatePreservingPin();
             }
             else
             {
@@ -2271,7 +2721,6 @@ namespace Seastrap
                 "https://setup.rbxcdn.com",
                 "https://setup-aws.rbxcdn.com",
                 "https://setup-ak.rbxcdn.com",
-                "https://roblox-setup.cachefly.net",
                 "https://s3.amazonaws.com/setup.roblox.com"
             };
 
@@ -2372,7 +2821,7 @@ namespace Seastrap
                         string resource = $"/{_latestVersionGuid}-{package.Name}";
 
                         string? nextUrl = packageMirrors
-                            .Select(mirror => mirror + (UseVng ? "/vng" : "/channel/common") + resource)
+                            .Select(mirror => mirror + (UseVng ? "/vng" : Deployment.LocationPrefix) + resource)
                             .FirstOrDefault(url => triedPackageUrls.Add(url));
 
                         if (nextUrl is not null)

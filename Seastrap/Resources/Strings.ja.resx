@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1487,6 +1487,9 @@
   <data name="Menu.Manager.DeleteSharedWarning" xml:space="preserve">
     <value>このフォルダーは別の製品と共有されているため、そちらも削除されます。</value>
   </data>
+  <data name="Menu.Manager.DeletePinnedWarning" xml:space="preserve">
+    <value>このバージョンはダウングレーダーまたはインスタンスで固定中です。固定はそのまま残るため、次回起動時にこのバージョンが再び展開されます（配信が終了している場合は起動できなくなります）。</value>
+  </data>
   <data name="Menu.Manager.DeleteFailed" xml:space="preserve">
     <value>{0} を削除できませんでした。
 
@@ -1498,7 +1501,7 @@
 {0}</value>
   </data>
   <data name="Menu.Manager.DeploymentStarted" xml:space="preserve">
-    <value>別のウィンドウでインストールを開始しました。完了したら、このページを再読み込みしてください。</value>
+    <value>別のウィンドウでインストールを開始しました。完了するとこのページは自動で再読み込みされます。</value>
   </data>
   <data name="Menu.Manager.Delete" xml:space="preserve">
     <value>削除</value>
@@ -4160,7 +4163,7 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
     <value>インスタンス</value>
   </data>
   <data name="Menu.Manager.Instance.Description" xml:space="preserve">
-    <value>インスタンスごとに Roblox のバージョン固定と Mod／FastFlags フォルダを持てます。アカウント、Tide の設定、クラシック、VNG は共通です。選択中のインスタンスが Player 起動に使われます。</value>
+    <value>インスタンスごとに Roblox のバージョン固定と Mod／FastFlags フォルダを持てます。アカウント、Tide の設定、クラシック、VNG は共通です。選択中のインスタンスが Player 起動に使われます。FastFlags ページで編集できるのはデフォルト環境のフラグで、インスタンスのフラグはその Mod フォルダ内で編集します。同じバージョンのインスタンス同士はバージョンフォルダを共有するため、同時に起動すると Mod が互いに上書きされます。</value>
   </data>
   <data name="Menu.Manager.Instance.DefaultName.Entry" xml:space="preserve">
     <value>デフォルト</value>
@@ -4206,6 +4209,12 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   </data>
   <data name="Menu.Manager.Instance.NameRequired" xml:space="preserve">
     <value>インスタンスの名前を入力してください。</value>
+  </data>
+  <data name="Menu.Manager.Instance.NameDuplicate" xml:space="preserve">
+    <value>同じ名前のインスタンスが既にあります。別の名前を入力してください。</value>
+  </data>
+  <data name="Menu.Manager.Instance.Working" xml:space="preserve">
+    <value>インスタンスを処理中...</value>
   </data>
   <data name="Menu.Manager.Instance.RenameFailed" xml:space="preserve">
     <value>インスタンスの名前を変更できませんでした。</value>
@@ -4313,6 +4322,9 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   <data name="Menu.Manager.Downgrader.ManifestUnavailable" xml:space="preserve">
     <value>Roblox CDN では {0} の配信が終了しているため、インストールできません。何も変更していません。</value>
   </data>
+  <data name="Menu.Manager.Downgrader.ManifestCheckFailed" xml:space="preserve">
+    <value>Roblox CDN で {0} がまだ配信されているか確認できませんでした。接続を確認して、もう一度試してください。何も変更していません。</value>
+  </data>
   <data name="Menu.Manager.Downgrader.PinFailed" xml:space="preserve">
     <value>バージョン固定を保存できませんでした。</value>
   </data>
@@ -4334,6 +4346,9 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   <data name="Menu.Manager.Downgrader.BackToLatestDone" xml:space="preserve">
     <value>最新版に戻しました。</value>
   </data>
+  <data name="Menu.Manager.Downgrader.BackToLatestFailed" xml:space="preserve">
+    <value>固定は解除しましたが、最新版へのインストールが完了しませんでした。次回起動時に最新版へ更新します。</value>
+  </data>
   <data name="Menu.Manager.Downgrader.SourceLocal" xml:space="preserve">
     <value>Tide の記録</value>
   </data>
@@ -4348,6 +4363,15 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   </data>
   <data name="Menu.Manager.Downgrader.SourceManual" xml:space="preserve">
     <value>手動入力</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceCdn" xml:space="preserve">
+    <value>Roblox CDN（{0}）</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.AppliedFrom" xml:space="preserve">
+    <value>{0} に固定しました（取得元: {1}）。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.SourceSetupRbxcdn" xml:space="preserve">
+    <value>setup-rbxcdn 索引</value>
   </data>
   <data name="Menu.Manager.Downgrader.BadgeCurrent" xml:space="preserve">
     <value>現在</value>
@@ -4370,7 +4394,7 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
 代わりに有志アーカイブからダウンロードしますか？保持している入手先（この順に試します）：
 {2}
 
-切り替え前に検証し、失敗したら次の入手先を試します。成功したら「{0}」をこのバージョンに固定します。</value>
+切り替え前に、プログラムファイルに Roblox 本人のデジタル署名があるかも含めて検証し、失敗したら次の入手先を試します。成功したら「{0}」をこのバージョンに固定します。</value>
   </data>
   <data name="Menu.Manager.Downgrader.ArchiveDownloading" xml:space="preserve">
     <value>{1} から {0} をダウンロード中... {2}%</value>
@@ -4380,6 +4404,9 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   </data>
   <data name="Menu.Manager.Downgrader.ArchiveFailed" xml:space="preserve">
     <value>どのアーカイブからも検証済みの {0} を取得できなかったため、現在の環境はそのままです。</value>
+  </data>
+  <data name="Menu.Manager.Downgrader.ArchiveSignatureRejected" xml:space="preserve">
+    <value>アーカイブの {0} は受け付けませんでした。プログラムファイルに Roblox Corporation の有効なデジタル署名が無く、本物の Roblox ビルドとは確認できないためです。何もインストールしておらず、現在の環境はそのままです。</value>
   </data>
   <data name="Menu.Manager.Downgrader.ArchiveApplied" xml:space="preserve">
     <value>{1} から {0} をインストールして固定しました。</value>

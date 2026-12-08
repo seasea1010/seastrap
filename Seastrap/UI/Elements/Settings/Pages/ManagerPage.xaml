@@ -296,16 +296,18 @@
                                             <Border Margin="0,0,0,6" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}" Padding="10,7">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <StackPanel Grid.Column="0">
+                                                    <Image Grid.Column="0" Width="36" Height="36" Margin="0,0,10,0" Source="{Binding Icon, Mode=OneWay}" Stretch="Uniform" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding TitleText, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                         <TextBlock Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding VersionGuid}" />
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding BadgeText, Mode=OneWay}" Foreground="{DynamicResource AccentFillColorDefaultBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Visibility="{Binding BadgeVisibility, Mode=OneWay}" />
-                                                    <ui:Button Grid.Column="2" Margin="12,0,0,0" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_Apply}" Command="{Binding DataContext.ApplyTargetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{Binding BadgeText, Mode=OneWay}" Foreground="{DynamicResource AccentFillColorDefaultBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Visibility="{Binding BadgeVisibility, Mode=OneWay}" />
+                                                    <ui:Button Grid.Column="3" Margin="12,0,0,0" Icon="ArrowDownload24" Content="{x:Static resources:Strings.Menu_Manager_Downgrader_Apply}" Command="{Binding DataContext.ApplyTargetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" IsEnabled="{Binding DataContext.CanAct, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>

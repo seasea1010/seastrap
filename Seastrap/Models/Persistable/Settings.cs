@@ -57,6 +57,16 @@ namespace Seastrap.Models.Persistable
         /// </summary>
         public string SelectedInstanceId { get; set; } = "";
 
+        /// <summary>
+        /// Fields a newer Tide wrote that this build does not know,
+        /// preserved verbatim on save so running an older Tide does
+        /// not strip newer settings. Never exported: SettingsTransfer
+        /// allowlists known keys, since an unknown field could be a
+        /// future secret this build cannot recognise as one.
+        /// </summary>
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? UnknownFields { get; set; }
+
         // integration configuration
         public bool EnableActivityTracking { get; set; } = true;
         public bool UseDiscordRichPresence { get; set; } = true;
@@ -122,7 +132,21 @@ namespace Seastrap.Models.Persistable
             GithubApiToken ??= "";
             IpGeolocationApiKey ??= "";
             AppFontFamilyName ??= "";
-            SelectedInstanceId ??= "";
+            SelectedInstanceId = (SelectedInstanceId ?? "").Trim();
+
+            // instance ids are folder names (ASCII letters/digits,
+            // '-' and '_', at most 64 chars; see
+            // InstanceManager.IsUsableInstanceId). Anything else can
+            // never match a real instance, so clear it instead of
+            // carrying a dangling selection forever. A well-formed
+            // id that merely has no instance right now is kept: the
+            // instance store may be temporarily unreadable.
+            if (SelectedInstanceId.Length > 64
+                || SelectedInstanceId.Any(c => !(c is >= '0' and <= '9'
+                    or >= 'a' and <= 'z'
+                    or >= 'A' and <= 'Z'
+                    or '-' or '_')))
+                SelectedInstanceId = "";
 
             if (String.IsNullOrEmpty(Locale))
                 Locale = "nil";

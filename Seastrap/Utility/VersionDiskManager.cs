@@ -430,12 +430,22 @@ namespace Seastrap.Utility
 
                     string latestGuid = await FetchLatestGuidAsync(product, cancellationToken);
 
+                    // a pinned Player install is deliberately not on
+                    // the latest version; announcing an "update" for
+                    // it every launch would nag about a choice the
+                    // user already made (and the update action would
+                    // redeploy the pin, not update)
+                    bool pinned = product == VersionProduct.Player
+                        && InstanceManager.IsUsableVersionGuid(App.PlayerState.Prop.PinnedVersionGuid)
+                        && String.Equals(App.PlayerState.Prop.PinnedVersionGuid, currentGuid, StringComparison.OrdinalIgnoreCase);
+
                     results.Add(new ProductUpdateInfo
                     {
                         Product = product,
                         CurrentGuid = currentGuid,
                         LatestGuid = latestGuid,
-                        UpdateAvailable = !String.Equals(latestGuid, currentGuid, StringComparison.OrdinalIgnoreCase)
+                        UpdateAvailable = !pinned
+                            && !String.Equals(latestGuid, currentGuid, StringComparison.OrdinalIgnoreCase)
                     });
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -831,6 +841,13 @@ namespace Seastrap.Utility
             else if (IsLatestForRoot(kind, name, latestGuids))
             {
                 protection = VersionFolderProtection.LatestVersion;
+            }
+            else if (kind == VersionRootKind.Versions
+                     && InstanceManager.IsStoreUnreadable())
+            {
+                // instance pins are unknown; every folder in this
+                // root might be a pinned instance's version
+                protection = VersionFolderProtection.StateUnavailable;
             }
             else if (kind == VersionRootKind.Versions
                      && InstanceManager.GetAllPinnedVersionGuids().Contains(name))

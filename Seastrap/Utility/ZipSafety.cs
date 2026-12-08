@@ -20,7 +20,12 @@ namespace Seastrap.Utility
         /// cannot be read at all. Never throws.
         /// </summary>
         public static bool ValidateArchive(string zipPath, int maxEntries, long maxTotalUncompressedBytes, string logIdent, bool allowLeadingRootSeparator = false)
+            => ValidateArchive(zipPath, maxEntries, maxTotalUncompressedBytes, logIdent, allowLeadingRootSeparator, out _);
+
+        public static bool ValidateArchive(string zipPath, int maxEntries, long maxTotalUncompressedBytes, string logIdent, bool allowLeadingRootSeparator, out long totalUncompressedBytes)
         {
+            totalUncompressedBytes = 0;
+
             if (maxEntries <= 0 || maxTotalUncompressedBytes <= 0)
             {
                 App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: invalid validation limits");
@@ -32,7 +37,6 @@ namespace Seastrap.Utility
                 using var zipFile = new ZipFile(zipPath);
 
                 int entryCount = 0;
-                long totalUncompressedBytes = 0;
 
                 foreach (ZipEntry entry in zipFile)
                 {
@@ -88,6 +92,34 @@ namespace Seastrap.Utility
                     if (segments.Any(segment => segment.Contains(':')))
                     {
                         App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' contains a ':' in a path segment");
+                        return false;
+                    }
+
+                    // Windows strips trailing dots/spaces from each
+                    // path component, so ".. " or "..." would reach
+                    // the filesystem as ".." / "" even though the
+                    // segment checks above saw neither; a segment
+                    // ending in '.' or ' ' (other than "." itself)
+                    // can never be a real Windows file name anyway.
+                    // The other characters are invalid in Windows
+                    // names and would only fail mid-extraction.
+                    if (segments.Any(segment => segment != "."
+                            && (segment.EndsWith('.') || segment.EndsWith(' ')
+                                || segment.Any(c => c < 0x20 || c is '<' or '>' or '"' or '|' or '?' or '*'))))
+                    {
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' contains a segment Windows would normalize or reject");
+                        return false;
+                    }
+
+                    // a Unix symlink entry (host system 3, file type
+                    // 0xA000 in the high external attributes) must
+                    // never be materialized inside an install folder,
+                    // where a later entry or the client itself could
+                    // follow it out of the folder
+                    if (entry.HostSystem == 3
+                        && ((entry.ExternalFileAttributes >> 16) & 0xF000) == 0xA000)
+                    {
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' is a symbolic link");
                         return false;
                     }
 

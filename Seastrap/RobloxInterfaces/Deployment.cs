@@ -30,7 +30,6 @@
             { "https://setup.rbxcdn.com", 0 },
             { "https://setup-aws.rbxcdn.com", 2 },
             { "https://setup-ak.rbxcdn.com", 2 },
-            { "https://roblox-setup.cachefly.net", 2 },
             { "https://s3.amazonaws.com/setup.roblox.com", 4 }
         };
 
@@ -114,10 +113,32 @@
             return null;
         }
 
+        // Path prefix under the CDN base that actually serves the
+        // requested (pinned / explicitly versioned) build. The same
+        // GUID lives under different prefixes by era - modern builds
+        // under channel/common, older ones at the root or under a
+        // channel prefix - so the downgrader probes them in order
+        // (VersionHistoryService.ProbeCdnAsync) and records the
+        // winner here; manifest and package downloads then both use
+        // it. Only allowlisted values are ever accepted, so this can
+        // never reshape a download URL beyond the known prefixes.
+        private static string _locationPrefix = "/channel/common";
+
+        public static string LocationPrefix
+        {
+            get => _locationPrefix;
+            set
+            {
+                if (value is "/channel/common" or "" or "/channel/zliveforbeta"
+                    or "/channel/zbeta" or "/channel/zlive" or "/channel/zcanary")
+                    _locationPrefix = value;
+            }
+        }
+
         public static string GetLocation(string resource, bool useVng = false)
         {
             string location = BaseUrl;
-            location += useVng ? "/vng" : "/channel/common";
+            location += useVng ? "/vng" : _locationPrefix;
             location += resource;
 
             return location;

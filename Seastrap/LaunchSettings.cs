@@ -44,6 +44,11 @@ namespace Seastrap
 
         public LaunchFlag VngFlag                   { get; } = new("vng");
 
+        // force the regular player even when the UseVng setting is
+        // on: manager/downgrader deployments target the regular
+        // install explicitly and must not be redirected to VNG
+        public LaunchFlag NoVngFlag                 { get; } = new("novng");
+
         public LaunchFlag ClassicSetupFlag          { get; } = new("classic-setup");
 
         public LaunchFlag InstanceFlag              { get; } = new("instance");

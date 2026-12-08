@@ -157,6 +157,19 @@ namespace Seastrap.Utility
             string targetPath = GetTideExecutablePath();
             string workingDirectory = Path.GetDirectoryName(targetPath) ?? directory;
             string arguments = $"\"{BuildLaunchArgument(placeId)}\"";
+
+            // bake in the instance selected at creation time: a game
+            // shortcut created for one instance must not silently
+            // switch to another just because the selection changed
+            // later. If that instance is deleted afterwards, the
+            // bootstrapper falls back to the saved selection
+            string selectedInstanceId = App.Settings.Prop.SelectedInstanceId ?? String.Empty;
+
+            if (!String.IsNullOrEmpty(selectedInstanceId)
+                && InstanceManager.LoadAll().Any(x => String.Equals(x.Id, selectedInstanceId, StringComparison.OrdinalIgnoreCase)))
+            {
+                arguments += $" -instance {selectedInstanceId}";
+            }
             string description = BuildDescription(placeId, gameName);
 
             // write beside the destination first, then move into place, so

@@ -642,11 +642,13 @@ namespace Seastrap.Utility
             return MergeFlags(globals, GetProfileFlags(placeId));
         }
 
-        private static Dictionary<string, string> ReadGlobalFlagsAsStrings()
+        private static Dictionary<string, string> ReadGlobalFlagsAsStrings(string? flagsPath = null)
         {
             try
             {
-                var obj = ReadGlobalFlagsObject(out _);
+                var obj = flagsPath is null
+                    ? ReadGlobalFlagsObject(out _)
+                    : ReadGlobalFlagsObject(flagsPath, out _);
                 return ObjectToStringDictionary(obj);
             }
             catch (Exception ex)
@@ -736,6 +738,13 @@ namespace Seastrap.Utility
 
         private static PerGameFastFlagApplyResult ApplyForLaunchCore(long placeId, PerGameFastFlagApplyResult result)
         {
+            // resolve the merge target once: GlobalFlagsPath follows
+            // the selected instance, and re-resolving it between
+            // snapshot, recovery record and write could merge one
+            // instance's snapshot into another instance's file if
+            // the selection changes mid-apply
+            string flagsPath = GlobalFlagsPath;
+
             var store = LoadStoreCore();
             store.Profiles.TryGetValue(KeyFor(placeId), out var profile);
             result.Profile = profile?.Clone();
@@ -758,9 +767,16 @@ namespace Seastrap.Utility
             {
                 if (recovery.Participants.Any(IsParticipantAlive))
                 {
+                    // joining is only valid when this launch merges
+                    // into the same file the session already merged:
+                    // a different instance has its own
+                    // ClientAppSettings.json, which this session never
+                    // touched, so joining would launch it without the
+                    // profile while claiming the profile is active
                     bool sameProfile = profile is not null
                         && profile.Enabled
                         && recovery.PlaceId == placeId
+                        && String.Equals(recovery.FlagsPath, flagsPath, StringComparison.OrdinalIgnoreCase)
                         && FlagSetsEqual(recovery.ProfileFlags, CanonicalizeFlags(profile.Flags));
 
                     if (sameProfile)
@@ -785,7 +801,7 @@ namespace Seastrap.Utility
                         result.Status = PerGameFastFlagApplyStatus.JoinedExistingSession;
                         result.Lease = new PerGameFastFlagLease(recovery.SessionId, participant.ParticipantId, placeId);
                         result.CanLaunchWithoutProfile = true;
-                        result.EffectiveFlags = ReadGlobalFlagsAsStrings();
+                        result.EffectiveFlags = ReadGlobalFlagsAsStrings(flagsPath);
                         result.Message = $"Joined the active per-game FastFlag session for place {placeId}";
                         App.Logger.WriteLine(LOG_IDENT, result.Message);
                         return result;
@@ -817,7 +833,7 @@ namespace Seastrap.Utility
             {
                 result.Status = PerGameFastFlagApplyStatus.NoProfile;
                 result.CanLaunchWithoutProfile = true;
-                result.EffectiveFlags = ReadGlobalFlagsAsStrings();
+                result.EffectiveFlags = ReadGlobalFlagsAsStrings(flagsPath);
                 result.Message = $"No per-game FastFlag profile for place {placeId}";
                 return result;
             }
@@ -826,7 +842,7 @@ namespace Seastrap.Utility
             {
                 result.Status = PerGameFastFlagApplyStatus.ProfileDisabled;
                 result.CanLaunchWithoutProfile = true;
-                result.EffectiveFlags = ReadGlobalFlagsAsStrings();
+                result.EffectiveFlags = ReadGlobalFlagsAsStrings(flagsPath);
                 result.Message = $"The per-game FastFlag profile for place {placeId} is disabled";
                 return result;
             }
@@ -837,7 +853,7 @@ namespace Seastrap.Utility
             {
                 result.Status = PerGameFastFlagApplyStatus.NoFlags;
                 result.CanLaunchWithoutProfile = true;
-                result.EffectiveFlags = ReadGlobalFlagsAsStrings();
+                result.EffectiveFlags = ReadGlobalFlagsAsStrings(flagsPath);
                 result.Message = $"The per-game FastFlag profile for place {placeId} contains no flags";
                 return result;
             }
@@ -847,7 +863,7 @@ namespace Seastrap.Utility
 
             try
             {
-                globalObject = ReadGlobalFlagsObject(out globalExisted);
+                globalObject = ReadGlobalFlagsObject(flagsPath, out globalExisted);
             }
             catch (Exception ex)
             {
@@ -870,7 +886,7 @@ namespace Seastrap.Utility
                 GameName = profile.GameName,
                 CreatedUtc = DateTime.UtcNow,
                 OriginalFileExisted = globalExisted,
-                FlagsPath = GlobalFlagsPath,
+                FlagsPath = flagsPath,
                 ProfileFlags = profileFlags,
                 Participants = new List<RecoveryParticipant> { participantNew }
             };
@@ -914,7 +930,7 @@ namespace Seastrap.Utility
 
             try
             {
-                WriteFileAtomic(GlobalFlagsPath, merged.ToJsonString(WriteOptions));
+                WriteFileAtomic(flagsPath, merged.ToJsonString(WriteOptions));
             }
             catch (Exception ex)
             {
@@ -930,7 +946,7 @@ namespace Seastrap.Utility
                 return result;
             }
 
-            TryReloadGlobalFastFlags();
+            TryReloadGlobalFastFlags(flagsPath);
 
             result.Status = PerGameFastFlagApplyStatus.Applied;
             result.Lease = new PerGameFastFlagLease(state.SessionId, participantNew.ParticipantId, placeId);
@@ -1197,6 +1213,44 @@ namespace Seastrap.Utility
                 ? App.FastFlags.FileLocation
                 : state.FlagsPath;
 
+            // the recovery file is data on disk: a tampered or
+            // corrupt FlagsPath must not turn restore into writing
+            // or deleting an arbitrary file. Only the shared file
+            // and an instance's own ClientAppSettings.json are valid
+            if (!IsUsableFlagsPath(flagsPath))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Refusing to restore into unexpected path '{flagsPath}'; keeping the recovery file");
+                result.Status = PerGameFastFlagRestoreStatus.Failed;
+                result.Message = "The per-game FastFlags recovery file points at an unexpected location; it was kept for manual recovery";
+                return result;
+            }
+
+            // the instance was deleted while the session was active:
+            // its file went with it, and recreating the folder here
+            // would resurrect an orphan instance directory
+            string? instanceDirectory = InstanceDirectoryForFlagsPath(flagsPath);
+
+            if (instanceDirectory is not null && !Directory.Exists(instanceDirectory))
+            {
+                try
+                {
+                    if (File.Exists(RecoveryPath))
+                        File.Delete(RecoveryPath);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to remove the recovery file for a deleted instance");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                    result.Status = PerGameFastFlagRestoreStatus.Failed;
+                    result.Message = ex.Message;
+                    return result;
+                }
+
+                result.Status = PerGameFastFlagRestoreStatus.Restored;
+                result.Message = "The instance for this per-game FastFlag session was deleted; nothing to restore";
+                return result;
+            }
+
             try
             {
                 current = ReadGlobalFlagsObject(flagsPath, out currentExisted);
@@ -1273,7 +1327,7 @@ namespace Seastrap.Utility
                 return result;
             }
 
-            TryReloadGlobalFastFlags();
+            TryReloadGlobalFastFlags(flagsPath);
 
             result.Status = conflicts > 0
                 ? PerGameFastFlagRestoreStatus.RestoredWithConflicts
@@ -1292,8 +1346,68 @@ namespace Seastrap.Utility
         /// when the in-memory set is dirty the caller owns reconciling
         /// it, and must not Save() while a session is active.
         /// </summary>
-        private static void TryReloadGlobalFastFlags()
+        /// <summary>
+        /// Whether a recorded FlagsPath is one Tide itself writes:
+        /// the shared ClientAppSettings.json, or
+        /// Instances\&lt;id&gt;\Modifications\ClientSettings\ClientAppSettings.json
+        /// for a usable instance id.
+        /// </summary>
+        private static bool IsUsableFlagsPath(string flagsPath)
         {
+            try
+            {
+                string fullPath = Path.GetFullPath(flagsPath);
+
+                if (String.Equals(fullPath, Path.GetFullPath(App.FastFlags.FileLocation), StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                return InstanceDirectoryForFlagsPath(fullPath) is not null;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string? InstanceDirectoryForFlagsPath(string flagsPath)
+        {
+            try
+            {
+                string fullPath = Path.GetFullPath(flagsPath);
+                string instancesRoot = Path.GetFullPath(Paths.Instances)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    + Path.DirectorySeparatorChar;
+
+                if (!fullPath.StartsWith(instancesRoot, StringComparison.OrdinalIgnoreCase))
+                    return null;
+
+                string[] segments = fullPath[instancesRoot.Length..]
+                    .Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                        StringSplitOptions.RemoveEmptyEntries);
+
+                if (segments.Length != 4
+                    || !InstanceManager.IsUsableInstanceId(segments[0])
+                    || !String.Equals(segments[1], "Modifications", StringComparison.OrdinalIgnoreCase)
+                    || !String.Equals(segments[2], "ClientSettings", StringComparison.OrdinalIgnoreCase)
+                    || !String.Equals(segments[3], "ClientAppSettings.json", StringComparison.OrdinalIgnoreCase))
+                    return null;
+
+                return Path.Combine(Paths.Instances, segments[0]);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void TryReloadGlobalFastFlags(string flagsPath)
+        {
+            // App.FastFlags is the shared file only; rewriting an
+            // instance's file must not reload (and potentially
+            // discard the in-memory view of) the shared one
+            if (!String.Equals(Path.GetFullPath(flagsPath), Path.GetFullPath(App.FastFlags.FileLocation), StringComparison.OrdinalIgnoreCase))
+                return;
+
             try
             {
                 if (App.FastFlags.Loaded && !App.FastFlags.Changed)

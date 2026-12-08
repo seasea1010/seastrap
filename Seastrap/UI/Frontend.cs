@@ -14,7 +14,7 @@ namespace Seastrap.UI
             if (App.LaunchSettings.QuietFlag.Active)
                 return defaultResult;
 
-            return ShowFluentMessageBox(message, icon, buttons);
+            return ShowFluentMessageBox(message, icon, buttons, defaultResult);
         }
 
         public static void ShowPlayerErrorDialog(bool crash = false)
@@ -90,11 +90,11 @@ namespace Seastrap.UI
             };
         }
 
-        private static MessageBoxResult ShowFluentMessageBox(string message, MessageBoxImage icon, MessageBoxButton buttons)
+        private static MessageBoxResult ShowFluentMessageBox(string message, MessageBoxImage icon, MessageBoxButton buttons, MessageBoxResult defaultResult)
         {
             return Application.Current.Dispatcher.Invoke(new Func<MessageBoxResult>(() =>
             {
-                var messagebox = new FluentMessageBox(message, icon, buttons);
+                var messagebox = new FluentMessageBox(message, icon, buttons, defaultResult);
                 messagebox.ShowDialog();
                 return messagebox.Result;
             }));

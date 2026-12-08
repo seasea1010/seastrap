@@ -25,6 +25,20 @@
         public bool LoadFailed { get; private set; } = false;
 
         /// <summary>
+        /// True when Load() could not read the main file but recovered
+        /// usable values from the .bak copy. LoadFailed stays true (the
+        /// main file is still unreadable and a save must preserve it
+        /// first), but the in-memory values are the user's data rather
+        /// than defaults, so load-modify-save callers may proceed.
+        /// </summary>
+        public bool RecoveredFromBackup { get; private set; } = false;
+
+        // every persistable file Tide writes is far below this; a
+        // larger file is corruption (or something else entirely in
+        // its place) and must not be buffered whole into memory
+        private const long MaxFileBytes = 64L * 1024 * 1024;
+
+        /// <summary>
         /// Whether the most recent Save() actually reached disk. Save()
         /// reports IO failures with a message box instead of throwing (for
         /// the settings-style callers), so callers that must not pretend a
@@ -77,11 +91,14 @@
             {
                 if (File.Exists(FileLocation))
                 {
-                    byte[] bytes = File.ReadAllBytes(FileLocation);
+                    byte[] bytes = ReadFileBoundedWithRetry(FileLocation);
 
                     // tolerate a BOM from a hand-edited file; hash the raw
                     // bytes so HasFileOnDiskChanged compares like with like
                     string contents = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
+
+                    if (String.IsNullOrWhiteSpace(contents))
+                        throw new InvalidDataException("File is empty");
 
                     T? settings = JsonSerializer.Deserialize<T>(contents);
 
@@ -91,6 +108,7 @@
                     _prop = settings;
                     Loaded = true;
                     LoadFailed = false;
+                    RecoveredFromBackup = false;
                     LastFileHash = MD5Hash.FromBytes(bytes);
 
                     App.Logger.WriteLine(LOG_IDENT, "Loaded successfully!");
@@ -105,6 +123,7 @@
                     _prop = new T();
                     Loaded = true;
                     LoadFailed = false;
+                    RecoveredFromBackup = false;
                     LastFileHash = null;
 
                     return false;
@@ -131,6 +150,7 @@
                 }
 
                 LoadFailed = true;
+                RecoveredFromBackup = TryRecoverFromBackup(LOG_IDENT);
 
                 // Always preserve the file that failed to load as a backup,
                 // regardless of alertFailure. The original file is left
@@ -143,6 +163,70 @@
 
                 Loaded = true;
 
+                return false;
+            }
+        }
+
+        private static byte[] ReadFileBoundedWithRetry(string path)
+        {
+            // another Tide process replacing the file (or an older
+            // build writing it non-atomically) can make a read fail
+            // or observe a truncated file for a moment; a short
+            // retry distinguishes that from real corruption before
+            // the caller falls back to defaults/backup
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    var info = new FileInfo(path);
+
+                    if (info.Length > MaxFileBytes)
+                        throw new InvalidDataException($"File is unexpectedly large ({info.Length} bytes)");
+
+                    return File.ReadAllBytes(path);
+                }
+                catch (IOException) when (attempt < 2)
+                {
+                    Thread.Sleep(50 * (attempt + 1));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Last resort when the main file is unreadable: the .bak
+        /// copy Save() rotates on every successful write (and the
+        /// load-failure path preserves). Using it beats silently
+        /// running on defaults, which for Settings/DistributionState
+        /// would drop the selected instance / version pin.
+        /// </summary>
+        private bool TryRecoverFromBackup(string logIdent)
+        {
+            try
+            {
+                string backupLocation = FileLocation + ".bak";
+
+                if (!File.Exists(backupLocation))
+                    return false;
+
+                byte[] bytes = ReadFileBoundedWithRetry(backupLocation);
+                string contents = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
+
+                if (String.IsNullOrWhiteSpace(contents))
+                    return false;
+
+                T? recovered = JsonSerializer.Deserialize<T>(contents);
+
+                if (recovered is null)
+                    return false;
+
+                _prop = recovered;
+                App.Logger.WriteLine(logIdent, "Recovered values from the .bak backup; the main file is still unreadable");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(logIdent, "Could not recover from the .bak backup either");
+                App.Logger.WriteException(logIdent, ex);
                 return false;
             }
         }
@@ -191,20 +275,30 @@
 
                 string contents = JsonSerializer.Serialize(Prop, new JsonSerializerOptions { WriteIndented = true });
 
-                File.WriteAllText(tempFileLocation, contents);
+                // flush to disk before the replace: without it a power
+                // loss can leave the replaced file present but empty
+                // (metadata committed, data not), which is exactly
+                // the corruption the .bak recovery then has to cover
+                byte[] bytes = Encoding.UTF8.GetBytes(contents);
 
-                if (File.Exists(FileLocation))
-                    File.Replace(tempFileLocation, FileLocation, null);
-                else
-                    File.Move(tempFileLocation, FileLocation);
+                using (var stream = new FileStream(tempFileLocation, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(flushToDisk: true);
+                }
 
-                LastFileHash = MD5Hash.FromString(contents);
+                ReplaceTempFile(tempFileLocation);
+
+                LastFileHash = MD5Hash.FromBytes(bytes);
                 LastSaveSucceeded = true;
 
                 // the in-memory values are now what is on disk, so later
                 // saves must not keep refreshing the .bak backup over the
                 // preserved original
                 LoadFailed = false;
+                RecoveredFromBackup = false;
+
+                CleanupStaleTempFiles(directory);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -255,6 +349,84 @@
         }
 
         /// <summary>
+        /// Moves the fully written temp file over the target. When
+        /// the target exists and this session loaded it successfully,
+        /// the previous contents rotate into .bak so a later
+        /// corruption always has a readable copy to recover from.
+        /// After a failed load the existing .bak is the preserved
+        /// original and must not be rotated over with the unreadable
+        /// main file, so no backup is taken then.
+        /// </summary>
+        private void ReplaceTempFile(string tempFileLocation)
+        {
+            if (!File.Exists(FileLocation))
+            {
+                try
+                {
+                    File.Move(tempFileLocation, FileLocation);
+                    return;
+                }
+                catch (IOException) when (File.Exists(FileLocation) && File.Exists(tempFileLocation))
+                {
+                    // another process created the file between the
+                    // check and the move; fall through to replace
+                }
+            }
+
+            string? backupLocation = LoadFailed ? null : FileLocation + ".bak";
+
+            try
+            {
+                File.Replace(tempFileLocation, FileLocation, backupLocation);
+            }
+            catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException)
+                && backupLocation is not null
+                && File.Exists(tempFileLocation) && File.Exists(FileLocation))
+            {
+                // a read-only/locked .bak must not fail the save
+                // itself; retry without rotating the backup
+                App.Logger.WriteLine($"{LOG_IDENT_CLASS}::Save", "Could not rotate the .bak backup; saving without it");
+                File.Replace(tempFileLocation, FileLocation, null);
+            }
+            catch (FileNotFoundException) when (File.Exists(tempFileLocation) && !File.Exists(FileLocation))
+            {
+                // target deleted between the check and the replace
+                File.Move(tempFileLocation, FileLocation);
+            }
+        }
+
+        /// <summary>
+        /// A crash or power loss mid-save leaves the temp file
+        /// behind. Remove ones old enough that no live save can
+        /// still own them, so they do not accumulate (or keep
+        /// copies of settings/accounts around) forever.
+        /// </summary>
+        private void CleanupStaleTempFiles(string directory)
+        {
+            try
+            {
+                DateTime cutoff = DateTime.UtcNow.AddDays(-1);
+
+                foreach (string stale in Directory.GetFiles(directory, $".{FileName}.*.tmp"))
+                {
+                    try
+                    {
+                        if (File.GetLastWriteTimeUtc(stale) < cutoff)
+                            File.Delete(stale);
+                    }
+                    catch
+                    {
+                        // best effort only
+                    }
+                }
+            }
+            catch
+            {
+                // best effort only
+            }
+        }
+
+        /// <summary>
         /// Preserve the current on-disk file as FileLocation + ".bak",
         /// unless that backup already holds a readable copy: overwriting a
         /// good backup with the unreadable file would destroy the very
@@ -268,13 +440,21 @@
                 if (!File.Exists(FileLocation))
                     return;
 
+                // duplicating an absurdly large unreadable file only
+                // makes a disk-full situation worse
+                if (new FileInfo(FileLocation).Length > MaxFileBytes)
+                {
+                    App.Logger.WriteLine(logIdent, "Skipping .bak backup of an unexpectedly large unreadable file");
+                    return;
+                }
+
                 string backupLocation = FileLocation + ".bak";
 
                 if (File.Exists(backupLocation))
                 {
                     try
                     {
-                        string backupContents = File.ReadAllText(backupLocation).TrimStart('\uFEFF');
+                        string backupContents = Encoding.UTF8.GetString(ReadFileBoundedWithRetry(backupLocation)).TrimStart('\uFEFF');
 
                         if (JsonSerializer.Deserialize<T>(backupContents) is not null)
                         {
@@ -312,20 +492,26 @@
 
             try
             {
-                if (File.Exists(FileLocation))
-                {
+                bool existed = File.Exists(FileLocation);
+
+                if (existed)
                     File.Delete(FileLocation);
 
-                    Loaded = false;
-                    LoadFailed = false;
-                    LastFileHash = null;
-                    _prop = new T();
-                    App.Logger.WriteLine(LOG_IDENT, "Delete complete!");
-                }
-                else
-                {
-                    App.Logger.WriteLine(LOG_IDENT, "File does not exist on disk");
-                }
+                // the .bak copy goes too: leaving it would let a
+                // later corruption "recover" values that were
+                // deliberately deleted (e.g. a legacy state file
+                // removed after migration)
+                string backupLocation = FileLocation + ".bak";
+
+                if (File.Exists(backupLocation))
+                    File.Delete(backupLocation);
+
+                Loaded = false;
+                LoadFailed = false;
+                RecoveredFromBackup = false;
+                LastFileHash = null;
+                _prop = new T();
+                App.Logger.WriteLine(LOG_IDENT, existed ? "Delete complete!" : "File does not exist on disk");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -350,6 +536,9 @@
 
             try
             {
+                if (new FileInfo(FileLocation).Length > MaxFileBytes)
+                    return true;
+
                 return LastFileHash != MD5Hash.FromFile(FileLocation);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

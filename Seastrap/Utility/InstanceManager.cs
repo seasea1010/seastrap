@@ -8,7 +8,7 @@ namespace Seastrap.Utility
     /// shared Versions pool; accounts, Tide settings, classic clients
     /// and VNG are shared and unaffected.
     ///
-    /// The store is Instances.json in the Tide base folder. Every
+    /// The store is InstanceStore.json in the Tide base folder. Every
     /// operation reloads from disk first: the settings window, a
     /// bootstrapper process and a watcher can all be alive at once, and
     /// acting on a stale copy could resurrect a deleted instance or
@@ -44,36 +44,88 @@ namespace Seastrap.Utility
         /// </summary>
         public static bool IsUsableVersionGuid(string? value)
         {
-            if (String.IsNullOrEmpty(value) || value.Length > 64)
+            // real GUIDs are "version-" plus a hex hash (16 chars in
+            // practice). Anything else -- "version-" alone, dots,
+            // underscores, non-hex text a user pasted by mistake --
+            // must never become a pin or a directory name: it would
+            // pin the install to a version that can never deploy.
+            if (String.IsNullOrEmpty(value) || value.Length > 40)
                 return false;
 
             if (!value.StartsWith("version-", StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            if (value.Contains("..", StringComparison.Ordinal))
+            string suffix = value["version-".Length..];
+
+            if (suffix.Length < 8 || suffix.Length > 32)
                 return false;
 
-            foreach (char c in value)
+            foreach (char c in suffix)
             {
-                if (!Char.IsLetterOrDigit(c) && c is not '-' and not '_' and not '.')
+                bool isHex = c is >= '0' and <= '9'
+                    or >= 'a' and <= 'f'
+                    or >= 'A' and <= 'F';
+
+                if (!isHex)
                     return false;
             }
 
             return true;
         }
 
-        private static bool IsUsableInstanceId(string? value)
+        public static bool IsUsableInstanceId(string? value)
         {
             if (String.IsNullOrEmpty(value) || value.Length > 64)
                 return false;
 
+            // ids become folder names and -instance arguments.
+            // Created ids are GUIDs ("N" format); anything else only
+            // arrives via a hand-edited store. ASCII only: a Unicode
+            // id can collide with another after filesystem
+            // normalisation/case folding, and reserved device names
+            // (CON, AUX, COM1, ...) cannot be folders at all.
             foreach (char c in value)
             {
-                if (!Char.IsLetterOrDigit(c) && c is not '-' and not '_')
+                bool usable = c is >= '0' and <= '9'
+                    or >= 'a' and <= 'z'
+                    or >= 'A' and <= 'Z'
+                    or '-' or '_';
+
+                if (!usable)
                     return false;
             }
 
+            string upper = value.ToUpperInvariant();
+
+            if (upper is "CON" or "PRN" or "AUX" or "NUL")
+                return false;
+
+            if (upper.Length == 4
+                && (upper.StartsWith("COM", StringComparison.Ordinal)
+                    || upper.StartsWith("LPT", StringComparison.Ordinal))
+                && upper[3] is >= '1' and <= '9')
+                return false;
+
             return true;
+        }
+
+        /// <summary>
+        /// Whether a sanitized name may be given to an instance:
+        /// names are an -instance lookup key alongside ids, so a
+        /// name must not duplicate another name, shadow another
+        /// instance's id, or be "default" (which forces the
+        /// default install and would make the instance unreachable
+        /// by name).
+        /// </summary>
+        private static bool IsNameAvailable(List<RobloxInstance> instances, string cleanName, RobloxInstance? exclude = null)
+        {
+            if (String.IsNullOrEmpty(cleanName)
+                || String.Equals(cleanName, "default", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return !instances.Any(x => x != exclude
+                && (String.Equals(x.Name, cleanName, StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(x.Id, cleanName, StringComparison.OrdinalIgnoreCase)));
         }
 
         /// <summary>
@@ -86,13 +138,44 @@ namespace Seastrap.Utility
         {
             lock (Lock)
             {
-                return LoadAllCore();
+                return LoadAllCore(out _);
             }
         }
 
-        private static List<RobloxInstance> LoadAllCore()
+        /// <summary>
+        /// Cross-process lock for load-modify-save mutations. The
+        /// in-process lock alone cannot stop the settings window and
+        /// a bootstrapper process from loading the same store,
+        /// mutating different copies, and the later save silently
+        /// dropping the earlier one's change (a created instance, a
+        /// pin). Returns null when the lock could not be taken in
+        /// time; callers must then fail visibly instead of writing.
+        /// </summary>
+        private static InterProcessLock? AcquireMutationLock(TimeSpan timeout)
+        {
+            try
+            {
+                var ipl = new InterProcessLock("Instances", timeout);
+
+                if (ipl.IsAcquired)
+                    return ipl;
+
+                ipl.Dispose();
+                App.Logger.WriteLine(LOG_IDENT, "Could not acquire the instance store lock; another Tide process is modifying instances");
+                return null;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to acquire the instance store lock");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return null;
+            }
+        }
+
+        private static List<RobloxInstance> LoadAllCore(out bool loadFailed)
         {
             var result = new List<RobloxInstance>();
+            loadFailed = false;
 
             if (!Paths.Initialized)
                 return result;
@@ -101,25 +184,46 @@ namespace Seastrap.Utility
             {
                 Store.Load(alertFailure: false);
 
-                if (Store.LoadFailed)
+                if (Store.LoadFailed && !Store.RecoveredFromBackup)
                 {
-                    App.Logger.WriteLine(LOG_IDENT, "Instance store could not be read; treating it as empty");
+                    // the file exists but could not be read (corrupt,
+                    // or locked mid-write by another process). The
+                    // empty list is a guess, not the truth: readers
+                    // may fall back to it, but a mutation must never
+                    // save it back over the real store. Values
+                    // recovered from the .bak copy are real data, so
+                    // those proceed (saving then heals the main file).
+                    loadFailed = true;
+                    App.Logger.WriteLine(LOG_IDENT, "Instance store could not be read; treating it as empty for reading only");
                     return result;
                 }
 
-                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var instance in Store.Prop.Instances ?? new List<RobloxInstance>())
                 {
-                    if (instance is null || !IsUsableInstanceId(instance.Id) || !seen.Add(instance.Id))
+                    if (instance is null || !IsUsableInstanceId(instance.Id))
                         continue;
 
                     instance.Name = SanitizeName(instance.Name);
-                    if (String.IsNullOrEmpty(instance.Name))
+
+                    // validate before claiming the id/name: an
+                    // invalid first entry must not shadow a valid
+                    // later one, and duplicate names (hand-edited
+                    // store) would make -instance lookup ambiguous,
+                    // so only the first of each survives
+                    if (String.IsNullOrEmpty(instance.Name)
+                        || seenIds.Contains(instance.Id)
+                        || seenNames.Contains(instance.Name))
                         continue;
 
-                    if (!IsUsableVersionGuid(instance.PinnedVersionGuid))
-                        instance.PinnedVersionGuid = String.Empty;
+                    seenIds.Add(instance.Id);
+                    seenNames.Add(instance.Name);
+
+                    instance.PinnedVersionGuid = IsUsableVersionGuid(instance.PinnedVersionGuid)
+                        ? instance.PinnedVersionGuid.ToLowerInvariant()
+                        : String.Empty;
 
                     result.Add(instance);
 
@@ -129,6 +233,7 @@ namespace Seastrap.Utility
             }
             catch (Exception ex)
             {
+                loadFailed = true;
                 App.Logger.WriteLine(LOG_IDENT, "Failed to load instances");
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
@@ -154,10 +259,53 @@ namespace Seastrap.Utility
 
         public static string SanitizeName(string? name)
         {
-            string trimmed = (name ?? String.Empty).Trim();
+            // Control characters (newlines from a paste, etc.) break
+            // the list UI and the -instance argument; bidi overrides
+            // and zero-width characters make two different names
+            // look identical (or one name look like another).
+            // Unpaired surrogates (from truncating or a hand-edited
+            // store) must not reach JSON or the command line.
+            var builder = new StringBuilder();
+            string raw = name ?? String.Empty;
+
+            for (int i = 0; i < raw.Length; i++)
+            {
+                char c = raw[i];
+
+                if (Char.IsHighSurrogate(c))
+                {
+                    if (i + 1 < raw.Length && Char.IsLowSurrogate(raw[i + 1]))
+                    {
+                        builder.Append(c);
+                        builder.Append(raw[++i]);
+                    }
+
+                    continue;
+                }
+
+                if (Char.IsLowSurrogate(c) || Char.IsControl(c)
+                    || c is '\u200B' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF'
+                    || c is >= '\u202A' and <= '\u202E'
+                    || c is >= '\u2066' and <= '\u2069')
+                    continue;
+
+                builder.Append(c);
+            }
+
+            // NFC, so a name pasted in decomposed form still matches
+            // the composed form typed into -instance later
+            string trimmed = builder.ToString().Normalize().Trim();
 
             if (trimmed.Length > MaxNameLength)
-                trimmed = trimmed[..MaxNameLength].TrimEnd();
+            {
+                int length = MaxNameLength;
+
+                // never split a surrogate pair (emoji) at the cap
+                if (Char.IsHighSurrogate(trimmed[length - 1]))
+                    length--;
+
+                trimmed = trimmed[..length].TrimEnd();
+            }
 
             return trimmed;
         }
@@ -173,22 +321,29 @@ namespace Seastrap.Utility
 
         /// <summary>
         /// The instance a Player launch should use: the -instance flag
-        /// (id or exact name) wins over the persisted selection. Null
+        /// (id or exact name) wins over the persisted selection, and
+        /// "-instance default" forces the default install even when an
+        /// instance is selected (manager repair/update deployments and
+        /// the background updater rely on this to act on the install
+        /// they were started for, not whatever is selected now). Null
         /// means the default install. Unknown ids/names fall back to
-        /// the default instead of blocking the launch.
+        /// the saved selection instead of blocking the launch.
         /// </summary>
         public static RobloxInstance? ResolveActiveInstance()
         {
             try
             {
+                string? flagData = App.LaunchSettings.InstanceFlag.Active
+                    ? App.LaunchSettings.InstanceFlag.Data
+                    : null;
+
+                if (String.Equals(flagData?.Trim(), "default", StringComparison.OrdinalIgnoreCase))
+                    return null;
+
                 var instances = LoadAll();
 
                 if (instances.Count == 0)
                     return null;
-
-                string? flagData = App.LaunchSettings.InstanceFlag.Active
-                    ? App.LaunchSettings.InstanceFlag.Data
-                    : null;
 
                 if (!String.IsNullOrWhiteSpace(flagData))
                 {
@@ -244,27 +399,50 @@ namespace Seastrap.Utility
         /// </summary>
         public static HashSet<string> GetAllPinnedVersionGuids()
         {
-            var guids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            TryGetAllPinnedVersionGuids(out var guids);
+            return guids;
+        }
+
+        /// <summary>
+        /// Same as <see cref="GetAllPinnedVersionGuids"/>, but false
+        /// when the instance store could not be read: the returned
+        /// set may then be missing instance pins, so cleanup paths
+        /// must keep everything instead of trusting it. The default
+        /// pin is read from the in-memory PlayerState; callers that
+        /// need it fresh reload that state first.
+        /// </summary>
+        public static bool TryGetAllPinnedVersionGuids(out HashSet<string> guids)
+        {
+            guids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
                 string defaultPin = App.PlayerState.Prop.PinnedVersionGuid ?? String.Empty;
                 if (IsUsableVersionGuid(defaultPin))
-                    guids.Add(defaultPin);
+                    guids.Add(defaultPin.ToLowerInvariant());
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Failed to read the default version pin");
                 App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
             }
 
-            foreach (var instance in LoadAll())
+            List<RobloxInstance> instances;
+            bool loadFailed;
+
+            lock (Lock)
+            {
+                instances = LoadAllCore(out loadFailed);
+            }
+
+            foreach (var instance in instances)
             {
                 if (IsUsableVersionGuid(instance.PinnedVersionGuid))
                     guids.Add(instance.PinnedVersionGuid);
             }
 
-            return guids;
+            return !loadFailed;
         }
 
         /// <summary>
@@ -282,7 +460,7 @@ namespace Seastrap.Utility
             try
             {
                 string pin = App.PlayerState.Prop.PinnedVersionGuid ?? String.Empty;
-                return IsUsableVersionGuid(pin) ? pin : String.Empty;
+                return IsUsableVersionGuid(pin) ? pin.ToLowerInvariant() : String.Empty;
             }
             catch (Exception ex)
             {
@@ -295,21 +473,26 @@ namespace Seastrap.Utility
         public static RobloxInstance? Create(string name, string pinnedVersionGuid, bool copyCurrentModifications)
         {
             lock (Lock)
+            using (var ipl = AcquireMutationLock(TimeSpan.FromSeconds(30)))
             {
-                var instances = LoadAllCore();
+                if (ipl is null)
+                    return null;
 
-                if (instances.Count >= MaxInstances)
+                var instances = LoadAllCore(out bool loadFailed);
+
+                if (loadFailed || instances.Count >= MaxInstances)
                     return null;
 
                 string cleanName = SanitizeName(name);
-                if (String.IsNullOrEmpty(cleanName))
+
+                if (!IsNameAvailable(instances, cleanName))
                     return null;
 
                 var instance = new RobloxInstance
                 {
                     Id = Guid.NewGuid().ToString("N"),
                     Name = cleanName,
-                    PinnedVersionGuid = IsUsableVersionGuid(pinnedVersionGuid) ? pinnedVersionGuid : String.Empty,
+                    PinnedVersionGuid = IsUsableVersionGuid(pinnedVersionGuid) ? pinnedVersionGuid.ToLowerInvariant() : String.Empty,
                     CreatedUtc = DateTime.UtcNow,
                     LastUsedUtc = DateTime.UtcNow
                 };
@@ -325,31 +508,57 @@ namespace Seastrap.Utility
                 {
                     App.Logger.WriteLine(LOG_IDENT, "Failed to create the instance folder");
                     App.Logger.WriteException(LOG_IDENT, ex);
+                    TryDeleteInstanceFolder(instance);
                     return null;
                 }
 
                 instances.Add(instance);
 
                 if (!SaveAllCore(instances))
+                {
+                    // no record was saved, so the folder just created
+                    // is an orphan nothing will ever reference
+                    TryDeleteInstanceFolder(instance);
                     return null;
+                }
 
                 App.Logger.WriteLine(LOG_IDENT, $"Created instance {instance.Id} ({instance.Name})");
                 return instance;
             }
         }
 
+        private static void TryDeleteInstanceFolder(RobloxInstance instance)
+        {
+            try
+            {
+                string directory = InstanceDirectory(instance);
+
+                if (IsUsableInstanceId(instance.Id) && Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to remove the orphaned instance folder");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
         public static RobloxInstance? Duplicate(string id, string newName)
         {
             lock (Lock)
+            using (var ipl = AcquireMutationLock(TimeSpan.FromSeconds(30)))
             {
-                var instances = LoadAllCore();
+                if (ipl is null)
+                    return null;
+
+                var instances = LoadAllCore(out bool loadFailed);
                 var source = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
 
-                if (source is null || instances.Count >= MaxInstances)
+                if (loadFailed || source is null || instances.Count >= MaxInstances)
                     return null;
 
                 string cleanName = SanitizeName(newName);
-                if (String.IsNullOrEmpty(cleanName))
+                if (!IsNameAvailable(instances, cleanName))
                     return null;
 
                 var copy = new RobloxInstance
@@ -373,13 +582,17 @@ namespace Seastrap.Utility
                 {
                     App.Logger.WriteLine(LOG_IDENT, "Failed to duplicate the instance folder");
                     App.Logger.WriteException(LOG_IDENT, ex);
+                    TryDeleteInstanceFolder(copy);
                     return null;
                 }
 
                 instances.Add(copy);
 
                 if (!SaveAllCore(instances))
+                {
+                    TryDeleteInstanceFolder(copy);
                     return null;
+                }
 
                 return copy;
             }
@@ -388,12 +601,17 @@ namespace Seastrap.Utility
         public static bool Rename(string id, string newName)
         {
             lock (Lock)
+            using (var ipl = AcquireMutationLock(TimeSpan.FromSeconds(10)))
             {
-                var instances = LoadAllCore();
+                if (ipl is null)
+                    return false;
+
+                var instances = LoadAllCore(out bool loadFailed);
                 var instance = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
                 string cleanName = SanitizeName(newName);
 
-                if (instance is null || String.IsNullOrEmpty(cleanName))
+                if (loadFailed || instance is null
+                    || !IsNameAvailable(instances, cleanName, exclude: instance))
                     return false;
 
                 instance.Name = cleanName;
@@ -404,14 +622,25 @@ namespace Seastrap.Utility
         public static bool SetPin(string id, string pinnedVersionGuid)
         {
             lock (Lock)
+            using (var ipl = AcquireMutationLock(TimeSpan.FromSeconds(10)))
             {
-                var instances = LoadAllCore();
-                var instance = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
-
-                if (instance is null)
+                if (ipl is null)
                     return false;
 
-                instance.PinnedVersionGuid = IsUsableVersionGuid(pinnedVersionGuid) ? pinnedVersionGuid : String.Empty;
+                var instances = LoadAllCore(out bool loadFailed);
+                var instance = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+
+                if (loadFailed || instance is null)
+                    return false;
+
+                // an unusable non-empty GUID must fail visibly, not
+                // silently clear the pin the user meant to set
+                if (!String.IsNullOrEmpty(pinnedVersionGuid) && !IsUsableVersionGuid(pinnedVersionGuid))
+                    return false;
+
+                instance.PinnedVersionGuid = IsUsableVersionGuid(pinnedVersionGuid)
+                    ? pinnedVersionGuid.ToLowerInvariant()
+                    : String.Empty;
                 return SaveAllCore(instances);
             }
         }
@@ -426,11 +655,15 @@ namespace Seastrap.Utility
         public static bool Delete(string id)
         {
             lock (Lock)
+            using (var ipl = AcquireMutationLock(TimeSpan.FromSeconds(10)))
             {
-                var instances = LoadAllCore();
+                if (ipl is null)
+                    return false;
+
+                var instances = LoadAllCore(out bool loadFailed);
                 var instance = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
 
-                if (instance is null)
+                if (loadFailed || instance is null)
                     return false;
 
                 instances.Remove(instance);
@@ -442,6 +675,9 @@ namespace Seastrap.Utility
                 {
                     App.Settings.Prop.SelectedInstanceId = String.Empty;
                     App.Settings.Save();
+
+                    if (!App.Settings.LastSaveSucceeded)
+                        App.Logger.WriteLine(LOG_IDENT, "Could not clear the deleted instance from the settings; the stale id resolves to the default install");
                 }
 
                 try
@@ -470,14 +706,56 @@ namespace Seastrap.Utility
             }
         }
 
+        /// <summary>
+        /// True when InstanceStore.json exists but could not be read, so
+        /// the pins it holds are unknown. Cleanup paths must treat
+        /// that like an unreadable install state and keep every
+        /// version folder: LoadAll returning empty here would
+        /// otherwise make pinned folders look like stale leftovers.
+        /// </summary>
+        public static bool IsStoreUnreadable()
+        {
+            if (!Paths.Initialized)
+                return false;
+
+            lock (Lock)
+            {
+                try
+                {
+                    Store.Load(alertFailure: false);
+                    return Store.LoadFailed;
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to check the instance store");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                    return true;
+                }
+            }
+        }
+
         public static void TouchLastUsed(string id)
         {
             lock (Lock)
+            using (var ipl = AcquireMutationLock(TimeSpan.FromSeconds(2)))
             {
-                var instances = LoadAllCore();
+                if (ipl is null)
+                    return;
+
+                var instances = LoadAllCore(out bool loadFailed);
                 var instance = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
 
-                if (instance is null)
+                if (loadFailed || instance is null)
+                    return;
+
+                // this runs on every launch and rewrites the whole
+                // store; an hour's granularity is plenty for a
+                // last-used stamp and keeps a launch from racing
+                // (or truncating, via the sanitized subset) a store
+                // another process is editing
+                TimeSpan sinceLastUsed = DateTime.UtcNow - instance.LastUsedUtc;
+
+                if (sinceLastUsed >= TimeSpan.Zero && sinceLastUsed < TimeSpan.FromHours(1))
                     return;
 
                 instance.LastUsedUtc = DateTime.UtcNow;
@@ -487,19 +765,92 @@ namespace Seastrap.Utility
 
         private static void CopyDirectory(string source, string destination)
         {
+            // fail before copying gigabytes into a nearly full disk:
+            // filling it completely hurts every other app, and the
+            // half-copied folder is deleted on failure anyway
+            long requiredBytes = EstimateCopySize(source);
+            long freeBytes = Filesystem.GetFreeDiskSpace(Paths.Base);
+
+            if (freeBytes < requiredBytes + 64L * 1024 * 1024)
+                throw new IOException($"Not enough free disk space to copy modifications ({freeBytes} free, {requiredBytes} needed)");
+
             Directory.CreateDirectory(destination);
 
-            foreach (string file in Directory.GetFiles(source, "*.*", SearchOption.AllDirectories))
-            {
-                // lock files belong to a running process, never copy them
-                if (file.EndsWith(".lock", StringComparison.OrdinalIgnoreCase))
-                    continue;
+            // walk manually so symlinks/junctions inside the mods
+            // folder are never followed into copying files from
+            // outside it, and empty folders survive the copy
+            var pending = new Stack<string>();
+            pending.Push(source);
 
-                string relative = file.Substring(source.Length + 1);
-                string target = Path.Combine(destination, relative);
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(file, target, true);
+            while (pending.Count > 0)
+            {
+                string current = pending.Pop();
+
+                foreach (string dir in Directory.GetDirectories(current))
+                {
+                    if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+                        continue;
+
+                    Directory.CreateDirectory(Path.Combine(destination, Path.GetRelativePath(source, dir)));
+                    pending.Push(dir);
+                }
+
+                foreach (string file in Directory.GetFiles(current))
+                {
+                    // lock files belong to a running process, never copy them
+                    if (file.EndsWith(".lock", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                        continue;
+
+                    string target = Path.Combine(destination, Path.GetRelativePath(source, file));
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.Copy(file, target, true);
+                }
             }
+        }
+
+        /// <summary>
+        /// Total size CopyDirectory would write, following the same
+        /// reparse-point/lock-file exclusions. Best effort: an
+        /// unreadable entry counts as zero here and fails (or is
+        /// skipped) in the copy itself.
+        /// </summary>
+        private static long EstimateCopySize(string source)
+        {
+            long total = 0;
+            var pending = new Stack<string>();
+            pending.Push(source);
+
+            while (pending.Count > 0)
+            {
+                string current = pending.Pop();
+
+                try
+                {
+                    foreach (string dir in Directory.GetDirectories(current))
+                    {
+                        if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) == 0)
+                            pending.Push(dir);
+                    }
+
+                    foreach (string file in Directory.GetFiles(current))
+                    {
+                        if (file.EndsWith(".lock", StringComparison.OrdinalIgnoreCase)
+                            || (File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                            continue;
+
+                        total += new FileInfo(file).Length;
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Could not size {current} before copying");
+                }
+            }
+
+            return total;
         }
     }
 }

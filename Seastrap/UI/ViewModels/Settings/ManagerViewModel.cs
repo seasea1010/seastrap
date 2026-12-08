@@ -1697,7 +1697,7 @@ namespace Seastrap.UI.ViewModels.Settings
         /// its icon cannot be extracted). These are genuine Roblox artworks
         /// shipped with the app, not redrawn imitations.
         /// </summary>
-        private static BitmapSource GetFallbackIcon(ManagerProduct product)
+        internal static BitmapSource GetFallbackIcon(ManagerProduct product)
         {
             lock (_fallbackIconLock)
             {
@@ -2162,9 +2162,21 @@ namespace Seastrap.UI.ViewModels.Settings
                         string latest = await VersionDiskManager.FetchLatestGuidAsync(ToVersionProduct(entry.Product));
 
                         entry.LatestGuid = latest;
+
+                        // a default-install version pin deliberately
+                        // holds the player on this build: reporting an
+                        // update would nag forever, and the update
+                        // action redeploys the pin instead of updating
+                        // (returning to latest is the downgrader's job)
+                        bool heldByPin = entry.Product == ManagerProduct.Player
+                            && InstanceManager.IsUsableVersionGuid(App.PlayerState.Prop.PinnedVersionGuid)
+                            && String.Equals(App.PlayerState.Prop.PinnedVersionGuid, entry.VersionGuid, StringComparison.OrdinalIgnoreCase);
+
                         entry.Status = String.Equals(latest, entry.VersionGuid, StringComparison.OrdinalIgnoreCase)
                             ? ManagerInstallStatus.UpToDate
-                            : ManagerInstallStatus.UpdateAvailable;
+                            : heldByPin
+                                ? ManagerInstallStatus.Current
+                                : ManagerInstallStatus.UpdateAvailable;
                     }
                     catch (Exception ex)
                     {
@@ -2334,6 +2346,14 @@ namespace Seastrap.UI.ViewModels.Settings
                     args = $"{prefix}{flag} -version {entry.VersionGuid} -force -nolaunch";
                 }
 
+                // this card deploys/repairs the default Player
+                // install: without an explicit instance the
+                // bootstrapper would resolve the selected instance,
+                // applying its mods (and, for install/update, its
+                // version pin) to a deployment that is not its own
+                if (entry.Product == ManagerProduct.Player)
+                    args += " -instance default -novng";
+
                 var deployment = Process.Start(Paths.Process, args);
                 ActionStatusText = Strings.Menu_Manager_DeploymentStarted;
 
@@ -2364,9 +2384,27 @@ namespace Seastrap.UI.ViewModels.Settings
                             Application.Current?.Dispatcher.BeginInvoke(() =>
                             {
                                 entry.IsBusy = false;
-                                OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
-                                OnPropertyChanged(nameof(CanDeleteSelected));
-                                OnPropertyChanged(nameof(CanCleanupOldVersions));
+
+                                // the deployment may have switched the
+                                // current version: reload so the cards
+                                // and the downgrader's current/pinned
+                                // badges match disk instead of asking
+                                // the user to refresh by hand. Another
+                                // card mid-deployment keeps its busy
+                                // state, which a reload would drop, so
+                                // only the downgrader is refreshed then.
+                                if (_allInstalls.Any(x => x.IsBusy))
+                                {
+                                    Downgrader.RefreshLocal();
+                                    OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
+                                    OnPropertyChanged(nameof(CanDeleteSelected));
+                                    OnPropertyChanged(nameof(CanCleanupOldVersions));
+                                }
+                                else
+                                {
+                                    Load();
+                                    ActionStatusText = String.Empty;
+                                }
                             });
                         }
                     });
@@ -2413,6 +2451,15 @@ namespace Seastrap.UI.ViewModels.Settings
 
             if (entry.IsSharedFolder)
                 message += "\n\n" + Strings.Menu_Manager_DeleteSharedWarning;
+
+            // deleting a pinned version leaves the pin dangling: the
+            // next launch redeploys it if the CDN still serves it,
+            // and cannot launch at all if it no longer does
+            if (entry.Product == ManagerProduct.Player
+                && InstanceManager.GetAllPinnedVersionGuids().Contains(Path.GetFileName(fullPath)))
+            {
+                message += "\n\n" + Strings.Menu_Manager_DeletePinnedWarning;
+            }
 
             if (Frontend.ShowMessageBox(message, MessageBoxImage.Warning, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;

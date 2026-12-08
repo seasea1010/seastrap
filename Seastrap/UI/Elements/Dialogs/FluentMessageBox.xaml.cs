@@ -20,7 +20,7 @@ namespace Seastrap.UI.Elements.Dialogs
     {
         public MessageBoxResult Result = MessageBoxResult.None;
 
-        public FluentMessageBox(string message, MessageBoxImage image, MessageBoxButton buttons)
+        public FluentMessageBox(string message, MessageBoxImage image, MessageBoxButton buttons, MessageBoxResult defaultResult = MessageBoxResult.None)
         {
             InitializeComponent();
 
@@ -87,6 +87,42 @@ namespace Seastrap.UI.Elements.Dialogs
                 default:
                     SetButton(ButtonOne, MessageBoxResult.OK);
                     break;
+            }
+
+            // Enter must land on the safe choice, not on whichever
+            // button happens to be first in the tab order (Yes, for
+            // every confirmation): honour the caller's default when
+            // one was given, otherwise default Yes/No to No and
+            // anything with a Cancel button to Cancel. Esc likewise
+            // answers No/Cancel instead of doing nothing.
+            var buttonResults = buttons switch
+            {
+                MessageBoxButton.YesNo => new[] { (ButtonOne, MessageBoxResult.Yes), (ButtonTwo, MessageBoxResult.No) },
+                MessageBoxButton.YesNoCancel => new[] { (ButtonOne, MessageBoxResult.Yes), (ButtonTwo, MessageBoxResult.No), (ButtonThree, MessageBoxResult.Cancel) },
+                MessageBoxButton.OKCancel => new[] { (ButtonOne, MessageBoxResult.OK), (ButtonTwo, MessageBoxResult.Cancel) },
+                _ => new[] { (ButtonOne, MessageBoxResult.OK) }
+            };
+
+            MessageBoxResult effectiveDefault = defaultResult != MessageBoxResult.None
+                ? defaultResult
+                : buttons switch
+                {
+                    MessageBoxButton.YesNo => MessageBoxResult.No,
+                    MessageBoxButton.YesNoCancel or MessageBoxButton.OKCancel => MessageBoxResult.Cancel,
+                    _ => MessageBoxResult.OK
+                };
+
+            foreach (var (button, result) in buttonResults)
+            {
+                if (result == effectiveDefault)
+                {
+                    button.IsDefault = true;
+                    Loaded += (_, _) => button.Focus();
+                }
+
+                if (result == MessageBoxResult.Cancel
+                    || (result == MessageBoxResult.No && buttons == MessageBoxButton.YesNo))
+                    button.IsCancel = true;
             }
 
             // we're doing the width manually for this because ye
