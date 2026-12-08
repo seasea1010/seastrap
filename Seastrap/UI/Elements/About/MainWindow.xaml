@@ -41,6 +41,8 @@
                         <TextBlock x:Name="TranslatorsText" Text="{x:Static resources:Strings.About_Translators_Title}" FontSize="10" />
                     </ui:NavigationItem>
                     <ui:NavigationItem Content="{x:Static resources:Strings.About_Licenses_Title}" PageType="{x:Type pages:LicensesPage}" Icon="Code24" Tag="licenses" Margin="0,0,0,12" />
+                    <ui:NavigationItem Content="{x:Static resources:Strings.Help_Title}" PageType="{x:Type pages:HelpPage}" Icon="QuestionCircle48" Tag="help" Margin="0,0,0,12" />
+                    <ui:NavigationItem Content="{x:Static resources:Strings.Changelog_Title}" PageType="{x:Type pages:ChangelogPage}" Icon="Info20" Tag="changelog" Margin="0,0,0,12" />
                 </ui:NavigationStore.Items>
             </ui:NavigationStore>
 
