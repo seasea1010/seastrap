@@ -96,7 +96,7 @@ namespace Seastrap.UI.Elements.Controls
                     {
                         '*' or '_' when emphasis.DelimiterCount == 1 => new Italic(),
                         '*' or '_' => new Bold(),
-                        '~' => new Span { TextDecorations = TextDecorations.Strikethrough },
+                        '~' => new Span { TextDecorations = System.Windows.TextDecorations.Strikethrough },
                         _ => new Span()
                     };
 

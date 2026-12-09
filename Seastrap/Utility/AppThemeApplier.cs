@@ -83,11 +83,9 @@ namespace Seastrap.Utility
                     drawing.Children.Add(new GeometryDrawing(
                         new SolidColorBrush(baseColor), null,
                         new RectangleGeometry(new Rect(0, 0, 1, 1))));
-                    var imageDrawing = new ImageDrawing(bitmap, new Rect(0, 0, 1, 1))
-                    {
-                        Opacity = 1.0 - dim
-                    };
-                    drawing.Children.Add(imageDrawing);
+                    var imageGroup = new DrawingGroup { Opacity = 1.0 - dim };
+                    imageGroup.Children.Add(new ImageDrawing(bitmap, new Rect(0, 0, 1, 1)));
+                    drawing.Children.Add(imageGroup);
 
                     var brush = new DrawingBrush(drawing)
                     {

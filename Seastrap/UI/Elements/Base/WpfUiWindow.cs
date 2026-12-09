@@ -22,8 +22,8 @@ namespace Seastrap.UI.Elements.Base
             const int customThemeIndex = 2; // index for CustomTheme merged dictionary
 
             _themeService.SetTheme(App.Settings.Prop.Theme.GetFinal() == Enums.Theme.Dark ? ThemeType.Dark : ThemeType.Light);
-            Utility.AppThemeApplier.ApplyAccent(_themeService);
-            Utility.AppThemeApplier.ApplyBackground();
+            Seastrap.Utility.AppThemeApplier.ApplyAccent(_themeService);
+            Seastrap.Utility.AppThemeApplier.ApplyBackground();
 
             // backdrop material only for Tide's own main windows;
             // bootstrapper dialogs manage their own (incl. the

@@ -420,7 +420,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
             // surface background-image failures instead of silently
             // dropping the image
-            string? error = Utility.AppThemeApplier.ApplyBackground();
+            string? error = Seastrap.Utility.AppThemeApplier.ApplyBackground();
             AppThemeStatusText = error is null
                 ? String.Empty
                 : String.Format(Strings.Menu_Appearance_AppTheme_BackgroundImageFailed, error);
@@ -465,9 +465,9 @@ namespace Seastrap.UI.ViewModels.Settings
                 {
                     App.Settings.Prop.AppAccentColor = "";
                 }
-                else if (Utility.AppThemeApplier.ParseHexColor(value) is { } color)
+                else if (Seastrap.Utility.AppThemeApplier.ParseHexColor(value) is { } color)
                 {
-                    App.Settings.Prop.AppAccentColor = Utility.AppThemeApplier.ToHex(color);
+                    App.Settings.Prop.AppAccentColor = Seastrap.Utility.AppThemeApplier.ToHex(color);
                 }
                 else
                 {
@@ -509,9 +509,9 @@ namespace Seastrap.UI.ViewModels.Settings
                 {
                     App.Settings.Prop.AppBackgroundColor = "";
                 }
-                else if (Utility.AppThemeApplier.ParseHexColor(value) is { } color)
+                else if (Seastrap.Utility.AppThemeApplier.ParseHexColor(value) is { } color)
                 {
-                    App.Settings.Prop.AppBackgroundColor = Utility.AppThemeApplier.ToHex(color);
+                    App.Settings.Prop.AppBackgroundColor = Seastrap.Utility.AppThemeApplier.ToHex(color);
                 }
                 else
                 {
