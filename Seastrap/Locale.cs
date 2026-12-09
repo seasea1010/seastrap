@@ -16,9 +16,6 @@ namespace Seastrap
             { "en", "English" },
             { "en-US", "English (United States)" },
             { "ja", "日本語" }, // Japanese
-            // Korean: partial translation (main UI strings); anything
-            // untranslated falls back to English automatically
-            { "ko", "한국어" },
         };
 
         public static string GetIdentifierFromName(string language) => SupportedLocales.FirstOrDefault(x => x.Value == language).Key ?? "nil";

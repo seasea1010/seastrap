@@ -11,9 +11,9 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <ApplicationIcon>App.ico</ApplicationIcon>
-    <Version>1.6.0</Version>
+    <Version>1.6.1</Version>
     <FileVersion>$(Version).0</FileVersion>
-    <SatelliteResourceLanguages>ja;ko</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>ja</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- No hand-written unsafe code in Seastrap (verified by grep), but
          Microsoft.Windows.CsWin32 generates unsafe P/Invoke wrappers
@@ -56,7 +56,6 @@
     <!-- Tide ships Japanese only: exclude every other culture's satellite resources from the build -->
     <EmbeddedResource Remove="Resources\Strings.*.resx" />
     <EmbeddedResource Include="Resources\Strings.ja.resx" />
-    <EmbeddedResource Include="Resources\Strings.ko.resx" />
     <Resource Include="Resources\WordmarkLight.png" />
     <EmbeddedResource Include="UI\Style\Editor-Theme-Dark.xshd" />
     <EmbeddedResource Include="UI\Style\Editor-Theme-Light.xshd" />
