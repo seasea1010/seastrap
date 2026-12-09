@@ -65,10 +65,15 @@ namespace Seastrap.Utility
 
             foreach (string key in state.ShortcutBindings.Keys.ToList())
             {
-                if (String.IsNullOrWhiteSpace(state.ShortcutBindings[key])
+                if (String.IsNullOrWhiteSpace(key) || key.Length > 64
+                    || String.IsNullOrWhiteSpace(state.ShortcutBindings[key])
                     || state.ShortcutBindings[key].Length > 64)
                     state.ShortcutBindings.Remove(key);
             }
+
+            if (state.LastPageTag.Length > 64
+                || state.LastPageTag.Any(Char.IsControl))
+                state.LastPageTag = "";
         }
 
         private static void Save()
@@ -124,7 +129,7 @@ namespace Seastrap.Utility
 
         public static void RecordLastPage(string tag)
         {
-            if (String.IsNullOrWhiteSpace(tag))
+            if (String.IsNullOrWhiteSpace(tag) || tag.Length > 64)
                 return;
 
             lock (IoLock)
@@ -153,9 +158,12 @@ namespace Seastrap.Utility
 
         public static void SetShortcutBinding(string actionId, string? gesture)
         {
+            if (String.IsNullOrWhiteSpace(actionId) || actionId.Length > 64)
+                return;
+
             lock (IoLock)
             {
-                if (String.IsNullOrWhiteSpace(gesture))
+                if (String.IsNullOrWhiteSpace(gesture) || gesture.Trim().Length > 64)
                     Manager.Prop.ShortcutBindings.Remove(actionId);
                 else
                     Manager.Prop.ShortcutBindings[actionId] = gesture.Trim();

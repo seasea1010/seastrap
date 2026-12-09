@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 
 namespace Seastrap.Utility
 {
@@ -177,7 +177,10 @@ namespace Seastrap.Utility
                 if (targetLength <= 0 || targetLength > MaxTargetBytes)
                     return null;
 
-                using var output = new MemoryStream((int)targetLength);
+                // Do not pre-allocate the claimed target size: a
+                // tiny patch claiming 64 MiB would force that
+                // allocation before a single op is validated.
+                using var output = new MemoryStream((int)Math.Min(targetLength, 1024 * 1024));
 
                 for (int ops = 0; ; ops++)
                 {

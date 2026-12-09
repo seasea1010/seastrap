@@ -149,9 +149,11 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _friendSearchText;
             set
             {
+                value ??= string.Empty;
+
                 if (_friendSearchText == value)
                     return;
-                _friendSearchText = value;
+                _friendSearchText = value ?? string.Empty;
                 OnPropertyChanged(nameof(FriendSearchText));
                 ApplyFriendFilter();
             }
@@ -257,7 +259,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _finderUsername;
             set
             {
-                _finderUsername = value;
+                _finderUsername = value ?? string.Empty;
                 OnPropertyChanged(nameof(FinderUsername));
             }
         }
@@ -269,7 +271,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _finderGameInput;
             set
             {
-                _finderGameInput = value;
+                _finderGameInput = value ?? string.Empty;
                 OnPropertyChanged(nameof(FinderGameInput));
             }
         }
@@ -323,9 +325,16 @@ namespace Seastrap.UI.ViewModels.Settings
             OnPropertyChanged(nameof(FavoritesFilterEmptyVisibility));
         }
 
+        private bool _addingFavorite;
+
         private async void AddFavorite()
         {
             const string LOG_IDENT = "GamesViewModel::AddFavorite";
+
+            if (_addingFavorite)
+                return;
+
+            _addingFavorite = true;
 
             // async void: the dialog, parsing and refresh all stay inside
             // try/catch so a failure surfaces as a message, not a crash
@@ -357,6 +366,16 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 var info = await RobloxPlaceInfo.ResolveAsync(placeId);
 
+                // re-check right before adding: the same game may
+                // have been added while resolving (another window,
+                // a second click that slipped past the guard)
+                if (App.Favorites.Contains(placeId))
+                {
+                    Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_AlreadyExists, MessageBoxImage.Information);
+                    RefreshFavorites();
+                    return;
+                }
+
                 App.Favorites.Add(placeId, info.Name);
 
                 RefreshFavorites();
@@ -377,6 +396,10 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_AddFailed, MessageBoxImage.Error);
             }
+            finally
+            {
+                _addingFavorite = false;
+            }
         }
 
         private void RemoveFavorite(FavoriteGameEntryViewModel? entry)
@@ -394,7 +417,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException("GamesViewModel::RemoveFavorite", ex);
 
                 if (ex is not IOException)
-                    Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_AddFailed, MessageBoxImage.Error);
+                    Frontend.ShowMessageBox(Strings.Menu_Games_Favorites_RemoveFailed, MessageBoxImage.Error);
             }
 
             RefreshFavorites();
@@ -552,13 +575,29 @@ namespace Seastrap.UI.ViewModels.Settings
 
             long placeId;
 
+            // the cancellation source exists from the start so the
+            // cancel button also works while the game input is
+            // still being parsed/resolved, not only during the scan
+            _finderCancellation?.Cancel();
+            _finderCancellation?.Dispose();
+            _finderCancellation = new CancellationTokenSource();
+            var cancellationToken = _finderCancellation.Token;
+
             FinderIsSearching = true;
             NotifyFinderChanged();
 
             try
             {
-                var (parsed, parsedPlaceId, parseFailure) = await RobloxPlaceInfo.ParsePlaceIdAsync(FinderGameInput);
+                var (parsed, parsedPlaceId, parseFailure) = await RobloxPlaceInfo.ParsePlaceIdAsync(FinderGameInput, cancellationToken);
                 placeId = parsedPlaceId;
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    FinderIsSearching = false;
+                    NotifyFinderChanged();
+                    SetFinderStatus(Strings.Menu_Games_Finder_Cancelled);
+                    return;
+                }
 
                 if (!parsed)
                 {
@@ -570,6 +609,13 @@ namespace Seastrap.UI.ViewModels.Settings
                         : Strings.Menu_Games_Finder_InvalidGame);
                     return;
                 }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                FinderIsSearching = false;
+                NotifyFinderChanged();
+                SetFinderStatus(Strings.Menu_Games_Finder_Cancelled);
+                return;
             }
             catch (Exception ex)
             {
@@ -587,10 +633,6 @@ namespace Seastrap.UI.ViewModels.Settings
             FinderResultText = string.Empty;
             FinderResultVisibility = Visibility.Collapsed;
 
-            _finderCancellation?.Cancel();
-            _finderCancellation?.Dispose();
-            _finderCancellation = new CancellationTokenSource();
-
             SetFinderStatus(String.Format(Strings.Menu_Games_Finder_Searching, 0));
 
             var progress = new Progress<int>(checkedCount =>
@@ -600,7 +642,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
             try
             {
-                result = await PlayerFinderService.FindPlayerAsync(username, placeId, progress, _finderCancellation.Token);
+                result = await PlayerFinderService.FindPlayerAsync(username, placeId, progress, cancellationToken);
             }
             catch (Exception ex)
             {

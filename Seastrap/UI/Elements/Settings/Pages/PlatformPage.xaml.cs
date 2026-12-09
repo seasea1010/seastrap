@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 
 namespace Seastrap.UI.Elements.Settings.Pages
@@ -24,7 +25,34 @@ namespace Seastrap.UI.Elements.Settings.Pages
             RefreshPlugins();
         }
 
+        private void ShowStatus(string message)
+        {
+            PlatformStatusText.Text = message;
+            PlatformStatusText.Visibility = String.IsNullOrEmpty(message)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+        }
+
+        private void ReportFailure(string action, Exception ex)
+        {
+            App.Logger.WriteLine("PlatformPage", $"Platform action failed: {action}");
+            App.Logger.WriteException("PlatformPage", ex);
+            ShowStatus(Strings.Platform_ActionFailed);
+        }
+
         private void RefreshNotifications()
+        {
+            try
+            {
+                RefreshNotificationsCore();
+            }
+            catch (Exception ex)
+            {
+                ReportFailure("RefreshNotifications", ex);
+            }
+        }
+
+        private void RefreshNotificationsCore()
         {
             NotificationList.Children.Clear();
 
@@ -60,6 +88,18 @@ namespace Seastrap.UI.Elements.Settings.Pages
         }
 
         private void RefreshPlugins()
+        {
+            try
+            {
+                RefreshPluginsCore();
+            }
+            catch (Exception ex)
+            {
+                ReportFailure("RefreshPlugins", ex);
+            }
+        }
+
+        private void RefreshPluginsCore()
         {
             PluginList.Children.Clear();
 
@@ -116,9 +156,19 @@ namespace Seastrap.UI.Elements.Settings.Pages
                     IsChecked = plugin.Enabled,
                     Margin = new Thickness(0, 6, 0, 6)
                 };
+                AutomationProperties.SetName(toggle, plugin.Manifest.Name);
                 toggle.Click += (_, _) =>
                 {
-                    PluginApi.SetEnabled(captured.Manifest.Id, toggle.IsChecked == true);
+                    try
+                    {
+                        PluginApi.SetEnabled(captured.Manifest.Id, toggle.IsChecked == true);
+                        ShowStatus(String.Empty);
+                    }
+                    catch (Exception ex)
+                    {
+                        ReportFailure("PluginToggle", ex);
+                    }
+
                     RefreshPlugins();
                 };
                 panel.Children.Add(toggle);
@@ -134,7 +184,19 @@ namespace Seastrap.UI.Elements.Settings.Pages
                         HorizontalAlignment = HorizontalAlignment.Left,
                         IsEnabled = plugin.Enabled
                     };
-                    button.Click += (_, _) => PluginApi.Execute(captured, capturedAction);
+                    AutomationProperties.SetName(button, action.Label);
+                    button.Click += (_, _) =>
+                    {
+                        try
+                        {
+                            PluginApi.Execute(captured, capturedAction);
+                            ShowStatus(String.Empty);
+                        }
+                        catch (Exception ex)
+                        {
+                            ReportFailure("PluginAction", ex);
+                        }
+                    };
                     panel.Children.Add(button);
                 }
 
@@ -144,32 +206,84 @@ namespace Seastrap.UI.Elements.Settings.Pages
 
         private void MarkAllReadButton_Click(object sender, RoutedEventArgs e)
         {
-            NotificationCenter.MarkAllRead();
+            try
+            {
+                NotificationCenter.MarkAllRead();
+                ShowStatus(String.Empty);
+            }
+            catch (Exception ex)
+            {
+                ReportFailure("MarkAllRead", ex);
+            }
+
             RefreshNotifications();
         }
 
         private void ClearNotificationsButton_Click(object sender, RoutedEventArgs e)
         {
-            NotificationCenter.Clear();
+            if (Frontend.ShowMessageBox(
+                    Strings.Platform_Notifications_ClearConfirm,
+                    MessageBoxImage.Warning, MessageBoxButton.YesNo, MessageBoxResult.No)
+                != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                NotificationCenter.Clear();
+                ShowStatus(String.Empty);
+            }
+            catch (Exception ex)
+            {
+                ReportFailure("ClearNotifications", ex);
+            }
+
             RefreshNotifications();
         }
 
         private void TrayToggle_Click(object sender, RoutedEventArgs e)
         {
-            App.Settings.Prop.TrayResidentEnabled = TrayToggle.IsChecked == true;
-            App.Settings.Save();
+            try
+            {
+                App.Settings.Prop.TrayResidentEnabled = TrayToggle.IsChecked == true;
+                App.Settings.Save();
 
-            if (App.Settings.Prop.TrayResidentEnabled)
-                TrayResident.EnsureStartedFromSettings();
+                if (App.Settings.Prop.TrayResidentEnabled)
+                    TrayResident.EnsureStartedFromSettings();
+
+                ShowStatus(String.Empty);
+            }
+            catch (Exception ex)
+            {
+                ReportFailure("TrayToggle", ex);
+                TrayToggle.IsChecked = App.Settings.Prop.TrayResidentEnabled;
+            }
         }
 
         private void StartTrayButton_Click(object sender, RoutedEventArgs e)
-            => TrayResident.SpawnTrayProcess();
+        {
+            try
+            {
+                TrayResident.SpawnTrayProcess();
+                ShowStatus(String.Empty);
+            }
+            catch (Exception ex)
+            {
+                ReportFailure("StartTray", ex);
+            }
+        }
 
         private void OpenPluginsFolderButton_Click(object sender, RoutedEventArgs e)
         {
-            Directory.CreateDirectory(PluginApi.PluginsFolder);
-            Utilities.ShellExecute(PluginApi.PluginsFolder);
+            try
+            {
+                Directory.CreateDirectory(PluginApi.PluginsFolder);
+                Utilities.ShellExecute(PluginApi.PluginsFolder);
+                ShowStatus(String.Empty);
+            }
+            catch (Exception ex)
+            {
+                ReportFailure("OpenPluginsFolder", ex);
+            }
         }
     }
 }

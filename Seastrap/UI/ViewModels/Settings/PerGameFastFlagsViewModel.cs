@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 using CommunityToolkit.Mvvm.Input;
 
@@ -314,22 +316,37 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public bool IsNotBusy => !_isBusy;
 
-        public ICommand RefreshCommand => new RelayCommand(Refresh);
-        public ICommand NewProfileCommand => new RelayCommand(NewProfile);
-        public ICommand SaveProfileCommand => new RelayCommand(SaveProfile);
-        public ICommand DeleteProfileCommand => new RelayCommand(DeleteProfile);
-        public ICommand AddFlagRowCommand => new RelayCommand(() => FlagRows.Add(new PerGameFastFlagFlagRow()));
-        public ICommand RemoveFlagRowCommand => new RelayCommand<PerGameFastFlagFlagRow>(row =>
-        {
-            if (row is not null)
-                FlagRows.Remove(row);
-        });
-        public ICommand ValidateCommand => new RelayCommand(ValidateEditor);
-        public ICommand CopyGlobalFlagsCommand => new RelayCommand(CopyGlobalFlags);
-        public ICommand ResolveNameCommand => new AsyncRelayCommand(ResolveNameAsync);
+        public ICommand RefreshCommand { get; }
+        public ICommand NewProfileCommand { get; }
+        public ICommand SaveProfileCommand { get; }
+        public ICommand DeleteProfileCommand { get; }
+        public ICommand AddFlagRowCommand { get; }
+        public ICommand RemoveFlagRowCommand { get; }
+        public ICommand ValidateCommand { get; }
+        public ICommand CopyGlobalFlagsCommand { get; }
+        public ICommand ResolveNameCommand { get; }
+
+        private readonly Dispatcher? _dispatcher;
+        private int _candidatesGeneration;
 
         public PerGameFastFlagsViewModel()
         {
+            _dispatcher = Application.Current?.Dispatcher;
+
+            RefreshCommand = new RelayCommand(Refresh);
+            NewProfileCommand = new RelayCommand(NewProfile);
+            SaveProfileCommand = new RelayCommand(SaveProfile);
+            DeleteProfileCommand = new RelayCommand(DeleteProfile);
+            AddFlagRowCommand = new RelayCommand(() => FlagRows.Add(new PerGameFastFlagFlagRow()));
+            RemoveFlagRowCommand = new RelayCommand<PerGameFastFlagFlagRow>(row =>
+            {
+                if (row is not null)
+                    FlagRows.Remove(row);
+            });
+            ValidateCommand = new RelayCommand(ValidateEditor);
+            CopyGlobalFlagsCommand = new RelayCommand(CopyGlobalFlags);
+            ResolveNameCommand = new AsyncRelayCommand(ResolveNameAsync);
+
             PerGameFastFlagService.ProfilesChanged += OnProfilesChanged;
             Refresh();
         }
@@ -346,7 +363,24 @@ namespace Seastrap.UI.ViewModels.Settings
         private void OnProfilesChanged(object? sender, EventArgs e)
         {
             // our own saves already refresh; this covers changes made
-            // elsewhere in the process without disturbing the editor
+            // elsewhere in the process without disturbing the editor.
+            // The event can arrive on a background thread (launch
+            // path), while RefreshProfiles touches bound collections.
+            if (_disposed)
+                return;
+
+            if (_dispatcher is not null && !_dispatcher.CheckAccess())
+            {
+                if (!_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+                    _dispatcher.BeginInvoke(() =>
+                    {
+                        if (!_disposed)
+                            RefreshProfiles(keepSelection: true);
+                    });
+
+                return;
+            }
+
             RefreshProfiles(keepSelection: true);
         }
 
@@ -393,82 +427,115 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void RefreshCandidates()
         {
+            // history reads take an inter-process lock and can take
+            // seconds; build the rows off the UI thread and apply
+            // them back on it (generation-guarded)
+            int generation = ++_candidatesGeneration;
+            var profileNames = Profiles
+                .Where(x => !String.IsNullOrWhiteSpace(x.GameName))
+                .GroupBy(x => x.PlaceId)
+                .ToDictionary(x => x.Key, x => x.First().GameName);
+
+            _ = RefreshCandidatesAsync(generation, profileNames);
+        }
+
+        private async Task RefreshCandidatesAsync(
+            int generation, Dictionary<long, string> profileNames)
+        {
+            List<PerGameFastFlagCandidateRow> rows;
+
             try
             {
-                var names = new Dictionary<long, string>();
-                var sources = new Dictionary<long, (bool Favorite, DateTime? LastPlayed)>();
-
-                foreach (var favorite in App.Favorites.Favorites)
-                {
-                    if (favorite.PlaceId <= 0)
-                        continue;
-
-                    if (!String.IsNullOrWhiteSpace(favorite.Name))
-                        names[favorite.PlaceId] = favorite.Name;
-
-                    sources[favorite.PlaceId] = (true, sources.TryGetValue(favorite.PlaceId, out var s) ? s.LastPlayed : null);
-                }
-
-                foreach (var entry in ActivityHistoryManager.GetEntries())
-                {
-                    if (entry.PlaceId <= 0)
-                        continue;
-
-                    // entries are newest first, so the first sighting
-                    // of a place is its most recent session
-                    if (sources.TryGetValue(entry.PlaceId, out var existing))
-                    {
-                        if (existing.LastPlayed is null)
-                            sources[entry.PlaceId] = (existing.Favorite, entry.TimeJoined);
-                    }
-                    else
-                    {
-                        sources[entry.PlaceId] = (false, entry.TimeJoined);
-                    }
-                }
-
-                // existing profiles lend their cached names to
-                // history-only candidates
-                foreach (var row in Profiles)
-                {
-                    if (!names.ContainsKey(row.PlaceId) && !String.IsNullOrWhiteSpace(row.GameName))
-                        names[row.PlaceId] = row.GameName;
-                }
-
-                _loadingEditor = true;
-                Candidates.Clear();
-
-                foreach (var pair in sources
-                    .OrderByDescending(x => x.Value.LastPlayed ?? DateTime.MinValue)
-                    .ThenBy(x => names.TryGetValue(x.Key, out string? n) ? n : string.Empty, StringComparer.CurrentCultureIgnoreCase))
-                {
-                    string sourceText;
-
-                    if (pair.Value.Favorite && pair.Value.LastPlayed is DateTime played)
-                        sourceText = String.Format(Strings.Menu_PerGameFastFlags_SourceBoth, played);
-                    else if (pair.Value.Favorite)
-                        sourceText = Strings.Menu_PerGameFastFlags_SourceFavorite;
-                    else
-                        sourceText = String.Format(Strings.Menu_PerGameFastFlags_SourceHistory, pair.Value.LastPlayed ?? DateTime.MinValue);
-
-                    Candidates.Add(new PerGameFastFlagCandidateRow(
-                        pair.Key,
-                        names.TryGetValue(pair.Key, out string? name) ? name : string.Empty,
-                        sourceText));
-                }
-
-                _selectedCandidate = null;
-                OnPropertyChanged(nameof(SelectedCandidate));
-                OnPropertyChanged(nameof(HasCandidates));
+                rows = await Task.Run(() => BuildCandidateRows(profileNames));
             }
             catch (Exception ex)
             {
-                ReportFailure(ex);
+                if (generation == _candidatesGeneration && !_disposed)
+                    ReportFailure(ex);
+
+                return;
             }
-            finally
+
+            if (generation != _candidatesGeneration || _disposed)
+                return;
+
+            _loadingEditor = true;
+            Candidates.Clear();
+
+            foreach (var row in rows)
+                Candidates.Add(row);
+
+            _selectedCandidate = null;
+            OnPropertyChanged(nameof(SelectedCandidate));
+            OnPropertyChanged(nameof(HasCandidates));
+            _loadingEditor = false;
+        }
+
+        private static List<PerGameFastFlagCandidateRow> BuildCandidateRows(
+            Dictionary<long, string> profileNames)
+        {
+            var names = new Dictionary<long, string>();
+            var sources = new Dictionary<long, (bool Favorite, DateTime? LastPlayed)>();
+
+            foreach (var favorite in App.Favorites.Favorites)
             {
-                _loadingEditor = false;
+                if (favorite.PlaceId <= 0)
+                    continue;
+
+                if (!String.IsNullOrWhiteSpace(favorite.Name))
+                    names[favorite.PlaceId] = favorite.Name;
+
+                sources[favorite.PlaceId] = (true, sources.TryGetValue(favorite.PlaceId, out var s) ? s.LastPlayed : null);
             }
+
+            foreach (var entry in ActivityHistoryManager.GetEntries())
+            {
+                if (entry.PlaceId <= 0)
+                    continue;
+
+                // entries are newest first, so the first sighting
+                // of a place is its most recent session
+                if (sources.TryGetValue(entry.PlaceId, out var existing))
+                {
+                    if (existing.LastPlayed is null)
+                        sources[entry.PlaceId] = (existing.Favorite, entry.TimeJoined);
+                }
+                else
+                {
+                    sources[entry.PlaceId] = (false, entry.TimeJoined);
+                }
+            }
+
+            // existing profiles lend their cached names to
+            // history-only candidates
+            foreach (var pair in profileNames)
+            {
+                if (!names.ContainsKey(pair.Key))
+                    names[pair.Key] = pair.Value;
+            }
+
+            var rows = new List<PerGameFastFlagCandidateRow>();
+
+            foreach (var pair in sources
+                .OrderByDescending(x => x.Value.LastPlayed ?? DateTime.MinValue)
+                .ThenBy(x => names.TryGetValue(x.Key, out string? n) ? n : string.Empty, StringComparer.CurrentCultureIgnoreCase))
+            {
+                string sourceText;
+
+                if (pair.Value.Favorite && pair.Value.LastPlayed is DateTime played)
+                    sourceText = String.Format(Strings.Menu_PerGameFastFlags_SourceBoth, played);
+                else if (pair.Value.Favorite)
+                    sourceText = Strings.Menu_PerGameFastFlags_SourceFavorite;
+                else
+                    sourceText = String.Format(Strings.Menu_PerGameFastFlags_SourceHistory, pair.Value.LastPlayed ?? DateTime.MinValue);
+
+                rows.Add(new PerGameFastFlagCandidateRow(
+                    pair.Key,
+                    names.TryGetValue(pair.Key, out string? name) ? name : string.Empty,
+                    sourceText));
+            }
+
+            return rows;
         }
 
         private void ShowPendingRecoveryWarning()
@@ -713,6 +780,24 @@ namespace Seastrap.UI.ViewModels.Settings
 
             try
             {
+                // overwriting a different existing profile (typed a
+                // place id that already has one) needs confirmation;
+                // saving the profile loaded in the editor does not
+                if (_selectedProfile?.PlaceId != placeId
+                    && PerGameFastFlagService.TryGetProfile(placeId, out var existing)
+                    && existing is not null)
+                {
+                    string display = String.IsNullOrWhiteSpace(existing.GameName)
+                        ? String.Format(Strings.Menu_PerGameFastFlags_PlaceIdValue, placeId)
+                        : existing.GameName;
+
+                    if (Frontend.ShowMessageBox(
+                            String.Format(Strings.Menu_PerGameFastFlags_ConfirmOverwrite, display),
+                            MessageBoxImage.Warning, MessageBoxButton.YesNo, MessageBoxResult.No)
+                        != MessageBoxResult.Yes)
+                        return;
+                }
+
                 var saved = PerGameFastFlagService.SaveProfile(new PerGameFastFlagProfile
                 {
                     PlaceId = placeId,
@@ -755,6 +840,16 @@ namespace Seastrap.UI.ViewModels.Settings
                 ValidationMessage = Strings.Menu_PerGameFastFlags_InvalidPlaceId;
                 return;
             }
+
+            string deleteDisplay = _selectedProfile?.PlaceId == placeId
+                ? _selectedProfile.DisplayName
+                : String.Format(Strings.Menu_PerGameFastFlags_PlaceIdValue, placeId);
+
+            if (Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_PerGameFastFlags_ConfirmDelete, deleteDisplay),
+                    MessageBoxImage.Warning, MessageBoxButton.YesNo, MessageBoxResult.No)
+                != MessageBoxResult.Yes)
+                return;
 
             try
             {
@@ -827,6 +922,13 @@ namespace Seastrap.UI.ViewModels.Settings
             try
             {
                 var info = await RobloxPlaceInfo.ResolveAsync(placeId);
+
+                // the editor moved to another game meanwhile: do not
+                // stamp this game's name onto it
+                if (!RobloxPlaceInfo.TryParsePlaceId(PlaceIdText, out long currentPlaceId)
+                    || currentPlaceId != placeId)
+                    return;
+
                 GameName = info.Name;
                 StatusMessage = String.Format(Strings.Menu_PerGameFastFlags_StatusNameResolved, info.Name);
             }

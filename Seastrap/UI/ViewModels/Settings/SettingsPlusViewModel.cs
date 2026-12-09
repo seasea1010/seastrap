@@ -133,7 +133,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _status;
             private set
             {
-                _status = value;
+                _status = value ?? String.Empty;
                 OnPropertyChanged(nameof(Status));
                 OnPropertyChanged(nameof(StatusVisibility));
             }
@@ -290,7 +290,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _diffTitle;
             private set
             {
-                _diffTitle = value;
+                _diffTitle = value ?? String.Empty;
                 OnPropertyChanged(nameof(DiffTitle));
                 OnPropertyChanged(nameof(DiffVisibility));
             }
@@ -337,7 +337,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => App.Settings.Prop.SettingsBackupFolder;
             private set
             {
-                App.Settings.Prop.SettingsBackupFolder = value;
+                App.Settings.Prop.SettingsBackupFolder = value ?? String.Empty;
                 App.Settings.Save();
                 OnPropertyChanged(nameof(BackupFolder));
                 OnPropertyChanged(nameof(FolderActionsEnabled));
@@ -444,7 +444,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _newProfileName;
             set
             {
-                _newProfileName = value;
+                _newProfileName = value ?? String.Empty;
                 OnPropertyChanged(nameof(NewProfileName));
             }
         }
@@ -455,7 +455,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _scheduleTime;
             set
             {
-                _scheduleTime = value;
+                _scheduleTime = value ?? String.Empty;
                 OnPropertyChanged(nameof(ScheduleTime));
             }
         }
@@ -482,10 +482,20 @@ namespace Seastrap.UI.ViewModels.Settings
             SelectedProfile = Profiles.FirstOrDefault(p => p.Name == selectedName)
                 ?? Profiles.FirstOrDefault();
 
+            var selectedSchedule = _selectedSchedule;
             Schedules.Clear();
 
             foreach (var schedule in SettingsProfileService.Schedules)
                 Schedules.Add(schedule);
+
+            // keep the selection across reloads (add/delete/refresh
+            // rebuild the list with fresh objects)
+            SelectedSchedule = selectedSchedule is null
+                ? null
+                : Schedules.FirstOrDefault(s =>
+                    s.ProfileName == selectedSchedule.ProfileName
+                    && s.DaysMask == selectedSchedule.DaysMask
+                    && s.StartMinutes == selectedSchedule.StartMinutes);
 
             OnPropertyChanged(nameof(ActiveProfileText));
         }
@@ -750,6 +760,8 @@ namespace Seastrap.UI.ViewModels.Settings
             new StartupPageOption("manager", Strings.Menu_Manager_Title),
             new StartupPageOption("bootstrapper", Strings.Menu_Behaviour_Title),
             new StartupPageOption("pcspecs", Strings.Menu_PcSpecs_Title),
+            new StartupPageOption("diagnostics", Strings.Menu_Diagnostics_Title),
+            new StartupPageOption("platform", Strings.Platform_Title),
             new StartupPageOption("tide", "Tide"),
             new StartupPageOption("last",
                 Strings.Menu_Bloxstrap_SettingsPlus_Startup_LastPage)

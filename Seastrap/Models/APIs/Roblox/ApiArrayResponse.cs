@@ -13,7 +13,9 @@
         public IEnumerable<T> Data
         {
             get => _data;
-            set => _data = value ?? Enumerable.Empty<T>();
+            set => _data = value is null
+                ? Enumerable.Empty<T>()
+                : value.Where(x => x is not null).ToList();
         }
     }
 }

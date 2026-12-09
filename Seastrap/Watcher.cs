@@ -20,7 +20,12 @@ namespace Seastrap
 
         public readonly DiscordRichPresence? RichPresence;
 
+        public readonly FluxerPresence? FluxerPresence;
+
         private readonly CoPlayTracker? _coPlayTracker;
+
+        private readonly Dictionary<int, DateTime> _autocloseStartTimes = new();
+        private int _disposed;
 
         public Watcher()
         {
@@ -125,6 +130,9 @@ namespace Seastrap
 
                 if (App.Settings.Prop.UseDiscordRichPresence)
                     RichPresence = new(ActivityWatcher);
+
+                if (App.Settings.Prop.UseFluxerPresence)
+                    FluxerPresence = new(ActivityWatcher);
             }
 
             // apply the desired Roblox volume while the game runs, even
@@ -134,7 +142,19 @@ namespace Seastrap
             _notifyIcon = new(this);
         }
 
-        public void KillRobloxProcess() => CloseProcess(_watcherData!.ProcessId, true);
+        public void KillRobloxProcess()
+        {
+            // _watcherData is null when another watcher already
+            // holds the lock; the notify icon of such a watcher
+            // must not crash on a null dereference
+            if (_watcherData is null)
+            {
+                App.Logger.WriteLine("Watcher::KillRobloxProcess", "No watcher data (another watcher is running); nothing to kill");
+                return;
+            }
+
+            CloseProcess(_watcherData.ProcessId, true);
+        }
 
         public void CloseProcess(int pid, bool force = false)
         {
@@ -170,6 +190,24 @@ namespace Seastrap
                 return;
 
             ActivityWatcher?.Start();
+
+            // snapshot autoclose start times now, while the PIDs
+            // still name the integrations this launch started
+            if (_watcherData.AutoclosePids is not null)
+            {
+                foreach (int pid in _watcherData.AutoclosePids)
+                {
+                    try
+                    {
+                        using var autocloseProcess = Process.GetProcessById(pid);
+                        _autocloseStartTimes[pid] = autocloseProcess.StartTime;
+                    }
+                    catch (Exception)
+                    {
+                        // already exited; nothing to close later
+                    }
+                }
+            }
 
             // remember when the player process started so a recycled PID
             // is not mistaken for the player still running (which would
@@ -221,15 +259,51 @@ namespace Seastrap
             if (_watcherData.AutoclosePids is not null)
             {
                 foreach (int pid in _watcherData.AutoclosePids)
+                {
+                    // only close the process that was recorded at
+                    // launch: a PID recycled during a long session
+                    // belongs to something else entirely
+                    if (_autocloseStartTimes.TryGetValue(pid, out DateTime recordedStart))
+                    {
+                        try
+                        {
+                            using var candidate = Process.GetProcessById(pid);
+
+                            if (candidate.StartTime != recordedStart)
+                            {
+                                App.Logger.WriteLine("Watcher::Run", $"Autoclose PID {pid} was recycled; leaving the new process alone");
+                                continue;
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            continue; // already gone
+                        }
+                    }
+
                     CloseProcess(pid);
+                }
             }
 
             if (App.LaunchSettings.TestModeFlag.Active)
-                Process.Start(Paths.Process, "-settings -testmode");
+            {
+                try
+                {
+                    using var testModeProcess = Process.Start(Paths.Process, "-settings -testmode");
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine("Watcher::Run", "Could not start the test-mode settings window");
+                    App.Logger.WriteException("Watcher::Run", ex);
+                }
+            }
         }
 
         public void Dispose()
         {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+                return;
+
             App.Logger.WriteLine("Watcher::Dispose", "Disposing Watcher");
 
             MultiInstanceHandler.ReleaseSingletonMutex();
@@ -237,6 +311,7 @@ namespace Seastrap
             _notifyIcon?.Dispose();
             _coPlayTracker?.Dispose();
             RichPresence?.Dispose();
+            FluxerPresence?.Dispose();
             ActivityWatcher?.Dispose();
             _lock.Dispose();
 

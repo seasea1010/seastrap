@@ -10,6 +10,15 @@ namespace Seastrap.Models.Persistable
         public string BootstrapperTitle { get; set; } = App.ProjectName;
         public string BootstrapperIconCustomLocation { get; set; } = "";
         public Theme Theme { get; set; } = Theme.Default;
+        // Tide's own appearance (see Utility/AppThemeApplier.cs).
+        // Empty accent/background color means "follow Windows/theme".
+        public string AppAccentColor { get; set; } = "";
+        public AppBackdrop AppBackdrop { get; set; } = AppBackdrop.Mica;
+        public string AppBackgroundColor { get; set; } = "";
+        public string AppBackgroundImagePath { get; set; } = "";
+        public int AppBackgroundImageDimPercent { get; set; } = 40;
+        public bool AppBackgroundImageBlur { get; set; } = false;
+        public string AppThemePreset { get; set; } = "";
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool DeveloperMode { get; set; } = false;
         public bool AutoUpdateEnabled { get; set; } = false;
@@ -117,6 +126,19 @@ namespace Seastrap.Models.Persistable
         // integration configuration
         public bool EnableActivityTracking { get; set; } = true;
         public bool UseDiscordRichPresence { get; set; } = true;
+        /// <summary>
+        /// Publish the current game to Fluxer as a custom status.
+        /// Fluxer has no Rich Presence IPC yet, so this uses the
+        /// account's custom status API and needs a user token.
+        /// Off by default because it requires that token.
+        /// </summary>
+        public bool UseFluxerPresence { get; set; } = false;
+        /// <summary>
+        /// Optional Fluxer user session token (flx_...),
+        /// CookieVault-protected, never plaintext. Only ever sent
+        /// to api.fluxer.app by FluxerPresence.
+        /// </summary>
+        public string FluxerToken { get; set; } = "";
         public bool HideRPCButtons { get; set; } = true;
         public bool ShowAccountOnRichPresence { get; set; } = false;
         public bool ShowServerDetails { get; set; } = false;
@@ -197,18 +219,39 @@ namespace Seastrap.Models.Persistable
             if (!Enum.IsDefined(Theme))
                 Theme = Theme.Default;
 
+            if (!Enum.IsDefined(AppBackdrop))
+                AppBackdrop = AppBackdrop.Mica;
+
+            AppAccentColor = NormalizeHexColor(AppAccentColor);
+            AppBackgroundColor = NormalizeHexColor(AppBackgroundColor);
+            AppBackgroundImagePath = (AppBackgroundImagePath ?? "").Trim();
+            if (AppBackgroundImagePath.Length > 1024)
+                AppBackgroundImagePath = "";
+            AppBackgroundImageDimPercent = Math.Clamp(AppBackgroundImageDimPercent, 0, 90);
+            AppThemePreset = (AppThemePreset ?? "").Trim();
+            if (AppThemePreset.Length > 64)
+                AppThemePreset = "";
+
             if (!Enum.IsDefined(WebEnvironment))
                 WebEnvironment = WebEnvironment.Production;
 
             if (!Enum.IsDefined(ServerLocationProvider))
                 ServerLocationProvider = ServerLocationProvider.IpInfo;
 
-            BootstrapperTitle ??= App.ProjectName;
+            // an empty/whitespace title is corruption, not a choice
+            // (the import path rejects it for the same reason); cap
+            // the length like the import does
+            BootstrapperTitle = (BootstrapperTitle ?? "").Trim();
+            if (BootstrapperTitle.Length == 0)
+                BootstrapperTitle = App.ProjectName;
+            else if (BootstrapperTitle.Length > 256)
+                BootstrapperTitle = BootstrapperTitle[..256];
             BootstrapperIconCustomLocation ??= "";
             AutoUpdatePassword ??= "";
             GithubApiToken ??= "";
             IpGeolocationApiKey ??= "";
             VirusTotalApiKey ??= "";
+            FluxerToken ??= "";
             AppFontFamilyName ??= "";
             SelectedInstanceId = (SelectedInstanceId ?? "").Trim();
 
@@ -226,8 +269,14 @@ namespace Seastrap.Models.Persistable
                     or '-' or '_')))
                 SelectedInstanceId = "";
 
-            if (String.IsNullOrEmpty(Locale))
-                Locale = "nil";
+            // canonicalise to a shipped locale: an unknown or
+            // differently-cased value would otherwise survive here
+            // and then throw in the language selectors, which index
+            // Locale.SupportedLocales by this string
+            Locale = (Locale ?? "").Trim();
+            Locale = Seastrap.Locale.SupportedLocales.Keys
+                .FirstOrDefault(key => String.Equals(key, Locale, StringComparison.OrdinalIgnoreCase))
+                ?? "nil";
 
             // SelectedCustomTheme is legitimately null (no theme picked),
             // but an empty name can only be corruption. The name also
@@ -252,7 +301,9 @@ namespace Seastrap.Models.Persistable
             ModThemeAutoUpdateIntervalHours = Math.Clamp(ModThemeAutoUpdateIntervalHours, 1, 168);
 
             AccountSwitchHotkey = (AccountSwitchHotkey ?? "").Trim();
-            if (AccountSwitchHotkey.Length > 40)
+            if (AccountSwitchHotkey.Length == 0)
+                AccountSwitchHotkey = "Ctrl+Alt+A";
+            else if (AccountSwitchHotkey.Length > 40)
                 AccountSwitchHotkey = AccountSwitchHotkey[..40];
 
             FriendNotificationPollIntervalMinutes = Math.Clamp(FriendNotificationPollIntervalMinutes, 2, 15);
@@ -269,7 +320,7 @@ namespace Seastrap.Models.Persistable
             PinnedSettingsPages ??= new();
 
             DisabledPluginIds = (DisabledPluginIds ?? new())
-                .Where(id => !String.IsNullOrWhiteSpace(id))
+                .Where(id => !String.IsNullOrWhiteSpace(id) && id.Trim().Length <= 256)
                 .Select(id => id.Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -285,7 +336,7 @@ namespace Seastrap.Models.Persistable
             // onto "games".
             var seenPins = new HashSet<string>(StringComparer.Ordinal);
             PinnedSettingsPages = PinnedSettingsPages
-                .Where(tag => !String.IsNullOrWhiteSpace(tag))
+                .Where(tag => !String.IsNullOrWhiteSpace(tag) && tag.Trim().Length <= 64)
                 .Select(tag => tag.Trim())
                 .Select(tag => tag switch
                 {
@@ -309,6 +360,13 @@ namespace Seastrap.Models.Persistable
 
             UiFontScalePercent = Math.Clamp(UiFontScalePercent, 80, 150);
 
+            // a last-check stamp far in the future (hand edit, clock
+            // moved backwards) would suppress scheduled checks until
+            // that date plus the interval; treat it as never checked
+            if (ModThemeAutoUpdateLastCheckUtc is { } lastCheck
+                && lastCheck > DateTimeOffset.UtcNow.AddDays(1))
+                ModThemeAutoUpdateLastCheckUtc = null;
+
             CustomIntegrations ??= new();
 
             for (int i = CustomIntegrations.Count - 1; i >= 0; i--)
@@ -324,5 +382,18 @@ namespace Seastrap.Models.Persistable
                 integration.LaunchArgs ??= "";
             }
         }
+        private static string NormalizeHexColor(string? value)
+        {
+            value = (value ?? "").Trim();
+            if (value.Length == 0)
+                return "";
+
+            string hex = value.StartsWith('#') ? value[1..] : value;
+            if (hex.Length is not (6 or 8) || hex.Any(c => !Uri.IsHexDigit(c)))
+                return "";
+
+            return "#" + hex.ToUpperInvariant();
+        }
+
     }
 }

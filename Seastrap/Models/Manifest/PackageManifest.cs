@@ -10,7 +10,7 @@ namespace Seastrap.Models.Manifest
     {
         public PackageManifest(string data)
         {
-            using var reader = new StringReader(data);
+            using var reader = new StringReader(data ?? "");
             string? version = reader.ReadLine();
 
             if (version != "v0")
@@ -34,8 +34,14 @@ namespace Seastrap.Models.Manifest
                 if (fileName == "RobloxPlayerLauncher.exe")
                     break;
 
-                int packedSize = int.Parse(rawPackedSize);
-                int size = int.Parse(rawSize);
+                // a corrupt/truncated manifest must fail as invalid
+                // data with the package named, not as a bare
+                // FormatException/OverflowException; negative sizes
+                // would poison the download accounting downstream
+                if (!int.TryParse(rawPackedSize, out int packedSize) || packedSize < 0
+                    || !int.TryParse(rawSize, out int size) || size < 0)
+                    throw new InvalidDataException(
+                        $"Package manifest entry for {fileName} has invalid sizes ({rawPackedSize}/{rawSize})");
 
                 Add(new Package
                 {

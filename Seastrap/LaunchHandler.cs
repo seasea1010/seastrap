@@ -97,7 +97,19 @@ namespace Seastrap
                 // The process stays alive (no window, explicit
                 // terminate) until the check finishes.
                 _ = UpdateManager.CheckForUpdatesAsync()
-                    .ContinueWith(_ => App.Terminate(), TaskScheduler.Default);
+                    .ContinueWith(t =>
+                    {
+                        // a faulted check must not vanish silently:
+                        // the process still terminates, but the
+                        // failure is on record first
+                        if (t.IsFaulted && t.Exception is not null)
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, "The update check failed");
+                            App.Logger.WriteException(LOG_IDENT, t.Exception.GetBaseException());
+                        }
+
+                        App.Terminate();
+                    }, TaskScheduler.Default);
             }
             else if (App.LaunchSettings.UninstallFlag.Active)
             {
@@ -132,6 +144,11 @@ namespace Seastrap
             {
                 App.Logger.WriteLine(LOG_IDENT, "Opening launch monitor");
                 LaunchLaunchMonitor();
+            }
+            else if (App.LaunchSettings.ProcessWatchFlag.Active)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Opening post-launch watch companion");
+                LaunchProcessWatch();
             }
             else if (App.LaunchSettings.WatcherFlag.Active)
             {
@@ -246,6 +263,11 @@ namespace Seastrap
 
             Frontend.ShowMessageBox(Strings.Bootstrapper_SuccessfullyUninstalled, MessageBoxImage.Information);
 
+            // only now start the delayed self-delete countdown:
+            // starting it before the dialog let it fire (and fail
+            // on the still-running exe) while the user read it
+            Installer.ScheduleDelayedUninstallDelete();
+
             App.Terminate();
         }
 
@@ -261,7 +283,11 @@ namespace Seastrap
                 TrayResident.EnsureStartedFromSettings();
                 PluginApi.RunHook("onSettingsOpen");
 
-                bool showAlreadyRunningWarning = Process.GetProcessesByName(App.ProjectName).Length > 1;
+                var ownProcesses = Process.GetProcessesByName(App.ProjectName);
+                bool showAlreadyRunningWarning = ownProcesses.Length > 1;
+
+                foreach (var ownProcess in ownProcesses)
+                    ownProcess.Dispose();
 
                 var window = new UI.Elements.Settings.MainWindow(showAlreadyRunningWarning);
 
@@ -272,10 +298,22 @@ namespace Seastrap
             {
                 App.Logger.WriteLine(LOG_IDENT, "Found an already existing menu window");
 
-                var process = Utilities.GetProcessesSafe().Where(x => x.MainWindowTitle == Strings.Menu_Title).FirstOrDefault();
+                var allProcesses = Utilities.GetProcessesSafe();
 
-                if (process is not null)
-                    PInvoke.SetForegroundWindow((HWND)process.MainWindowHandle);
+                try
+                {
+                    var process = allProcesses.Where(x => x.MainWindowTitle == Strings.Menu_Title).FirstOrDefault();
+
+                    if (process is not null)
+                        PInvoke.SetForegroundWindow((HWND)process.MainWindowHandle);
+                }
+                finally
+                {
+                    // GetProcessesSafe hands over a full process
+                    // table of handles; every entry is ours to close
+                    foreach (var entry in allProcesses)
+                        entry.Dispose();
+                }
 
                 App.Terminate();
             }
@@ -401,6 +439,26 @@ namespace Seastrap
                 if (t.IsFaulted)
                 {
                     App.Logger.WriteLine("LaunchHandler::LaunchLaunchMonitor", "An exception occurred when running the launch monitor");
+
+                    if (t.Exception is not null)
+                        App.FinalizeExceptionHandling(t.Exception);
+                }
+
+                App.Terminate();
+            });
+        }
+
+        /// <summary>
+        /// Long-lived companion for the post-launch behaviour
+        /// watch. See Utility/ProcessWatch.cs.
+        /// </summary>
+        public static void LaunchProcessWatch()
+        {
+            Task.Run(() => ProcessWatch.RunCompanionAsync(App.LaunchSettings.ProcessWatchFlag.Data)).ContinueWith(t =>
+            {
+                if (t.IsFaulted)
+                {
+                    App.Logger.WriteLine("LaunchHandler::LaunchProcessWatch", "An exception occurred when running the post-launch watch");
 
                     if (t.Exception is not null)
                         App.FinalizeExceptionHandling(t.Exception);
@@ -552,12 +610,25 @@ namespace Seastrap
             Task.Run(() =>
             {
                 App.Logger.WriteLine(LOG_IDENT, "Started event waiter");
-                using (EventWaitHandle handle = new EventWaitHandle(false, EventResetMode.AutoReset, "Seastrap-BackgroundUpdaterKillEvent"))
-                    handle.WaitOne();
+
+                using EventWaitHandle handle = new EventWaitHandle(false, EventResetMode.AutoReset, "Seastrap-BackgroundUpdaterKillEvent");
+
+                // wait on the kill event OR cancellation: the token
+                // alone (as a Task.Run token) only stops the task
+                // from starting, it cannot interrupt WaitOne, so a
+                // finished background updater left this waiter (and
+                // its handle) parked for the rest of the process
+                int signaled = WaitHandle.WaitAny(new WaitHandle[] { handle, cts.Token.WaitHandle });
+
+                if (signaled != 0)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Event waiter stopped without a close event");
+                    return;
+                }
 
                 App.Logger.WriteLine(LOG_IDENT, "Received close event, killing it all!");
                 App.Bootstrapper.Cancel();
-            }, cts.Token);
+            });
 
             Task.Run(App.Bootstrapper.Run).ContinueWith(t =>
             {

@@ -80,6 +80,13 @@ namespace Seastrap.Utility
                 startInfo.ArgumentList.Add(arg);
 
                 using var monitor = Process.Start(startInfo);
+
+                if (monitor is null)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Launch monitor did not start; the launch continues without measurement");
+                    return;
+                }
+
                 App.Logger.WriteLine(LOG_IDENT, $"Launch monitor started for instance '{data.InstanceId}' place {data.PlaceId}");
             }
             catch (Exception ex)
@@ -115,7 +122,12 @@ namespace Seastrap.Utility
                 && !InstanceManager.IsUsableInstanceId(data.InstanceId))
                 data.InstanceId = String.Empty;
 
-            var startedUtc = new DateTime(data.StartedUtcTicks, DateTimeKind.Utc);
+            // out-of-range ticks from a hand-edited command line
+            // must not throw out of RunAsync before the try below
+            var startedUtc = data.StartedUtcTicks >= DateTime.MinValue.Ticks
+                && data.StartedUtcTicks <= DateTime.MaxValue.Ticks
+                    ? new DateTime(data.StartedUtcTicks, DateTimeKind.Utc)
+                    : DateTime.UtcNow;
 
             if (startedUtc > DateTime.UtcNow || startedUtc < DateTime.UtcNow - AppearanceTimeout)
                 startedUtc = DateTime.UtcNow;
@@ -288,6 +300,12 @@ namespace Seastrap.Utility
 
                 using var relaunched = Process.Start(startInfo);
 
+                if (relaunched is null)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Auto-restart process did not start");
+                    return;
+                }
+
                 InstanceLaunchService.UpdateHistoryEntry(entryId, entry => entry.Restarted = true);
                 App.Logger.WriteLine(LOG_IDENT, $"Auto-restarted instance '{data.InstanceId}' place {data.PlaceId} after a crash");
             }
@@ -338,18 +356,72 @@ namespace Seastrap.Utility
                 Directory.CreateDirectory(Paths.Temp);
                 string path = Path.Combine(Paths.Temp, $"launchmonitor-{pid}.claim");
 
-                using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                return path;
-            }
-            catch (IOException)
-            {
-                return null; // already claimed (or a stale claim; the pid is then simply not ours to track)
+                if (TryCreateClaim(path))
+                    return path;
+
+                // A claim whose owning monitor is gone (killed,
+                // crashed, machine slept through a cleanup) would
+                // otherwise block tracking forever once the client
+                // pid is recycled. The claim records the owner's
+                // pid + start time; only a provably dead owner
+                // lets us take over, and CreateNew still decides
+                // the race between two monitors doing so.
+                if (!IsClaimOwnerAlive(path))
+                {
+                    ReleaseClaim(path);
+
+                    if (TryCreateClaim(path))
+                        return path;
+                }
+
+                return null; // another live monitor tracks this client
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Could not claim the Player process");
                 App.Logger.WriteException(LOG_IDENT, ex);
                 return null;
+            }
+        }
+
+        private static bool TryCreateClaim(string path)
+        {
+            try
+            {
+                using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                using var writer = new StreamWriter(stream);
+                writer.Write($"{Environment.ProcessId}:{Process.GetCurrentProcess().StartTime.Ticks}");
+                return true;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
+
+        private static bool IsClaimOwnerAlive(string path)
+        {
+            try
+            {
+                string[] parts = File.ReadAllText(path).Trim().Split(':');
+
+                if (parts.Length != 2
+                    || !Int32.TryParse(parts[0], out int ownerPid)
+                    || !Int64.TryParse(parts[1], out long ownerStartTicks))
+                {
+                    // an old-format or half-written claim: age is
+                    // the only signal, and a live monitor holds its
+                    // claim for the whole session, so treat a
+                    // recent one as owned and an old one as stale
+                    return File.GetLastWriteTimeUtc(path) > DateTime.UtcNow - AppearanceTimeout;
+                }
+
+                using var owner = Process.GetProcessById(ownerPid);
+                return owner.StartTime.Ticks == ownerStartTicks;
+            }
+            catch (Exception)
+            {
+                return false; // owner gone or claim unreadable/gone
             }
         }
 

@@ -386,7 +386,10 @@ namespace Seastrap.Utility
             int maliciousFiles = results.Count(x => x.Detections > 0);
             int unknownHashes = resolved.Values.Count(x => !x.Known);
             int knownWithoutEngines = resolved.Values.Count(x => x.Known && x.TotalEngines == 0);
-            bool anyKnown = resolved.Values.Any(x => x.Known);
+
+            // "known but zero engines reported" is no evidence at
+            // all; it must not be what makes the verdict Clean
+            bool anyKnown = resolved.Values.Any(x => x.Known && x.TotalEngines > 0);
 
             VirusTotalVerdict verdict;
 
@@ -566,8 +569,11 @@ namespace Seastrap.Utility
             {
                 using var document = JsonDocument.Parse(body);
 
-                if (!document.RootElement.TryGetProperty("data", out JsonElement data)
+                if (document.RootElement.ValueKind != JsonValueKind.Object
+                    || !document.RootElement.TryGetProperty("data", out JsonElement data)
+                    || data.ValueKind != JsonValueKind.Object
                     || !data.TryGetProperty("attributes", out JsonElement attributes)
+                    || attributes.ValueKind != JsonValueKind.Object
                     || !attributes.TryGetProperty("last_analysis_stats", out JsonElement stats)
                     || stats.ValueKind != JsonValueKind.Object)
                     return null;

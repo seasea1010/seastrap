@@ -34,10 +34,15 @@
 
         public override bool Changed => !_newState.Equals(OriginalState);
 
-        public IEnumerable<T> Selections { get; private set; } 
+        // materialised once: a deferred OrderBy would re-run the
+        // reflection on every enumeration by the settings UI
+        public IEnumerable<T> Selections { get; private set; }
             = Enum.GetValues(typeof(T)).Cast<T>().OrderBy(x =>
                 {
-                    var attributes = x.GetType().GetMember(x.ToString())[0].GetCustomAttributes(typeof(EnumSortAttribute), false);
+                    var members = x.GetType().GetMember(x.ToString());
+                    var attributes = members.Length == 0
+                        ? Array.Empty<object>()
+                        : members[0].GetCustomAttributes(typeof(EnumSortAttribute), false);
 
                     if (attributes.Length > 0)
                     {
@@ -46,7 +51,7 @@
                     }
 
                     return 0;
-                });
+                }).ToList();
 
         public EnumBaseTask(string prefix, string name) : base(prefix, name) { }
     }

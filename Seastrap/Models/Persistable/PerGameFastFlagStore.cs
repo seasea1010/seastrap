@@ -50,7 +50,7 @@ namespace Seastrap.Models.Persistable
             PlaceId = PlaceId,
             GameName = GameName,
             Enabled = Enabled,
-            Flags = new Dictionary<string, string?>(Flags, StringComparer.Ordinal),
+            Flags = new Dictionary<string, string?>(Flags ?? new Dictionary<string, string?>(), StringComparer.Ordinal),
             CreatedUtc = CreatedUtc,
             UpdatedUtc = UpdatedUtc
         };
@@ -71,7 +71,10 @@ namespace Seastrap.Models.Persistable
         public Dictionary<string, PerGameFastFlagProfile> Profiles
         {
             get => _profiles;
-            set => _profiles = value ?? new Dictionary<string, PerGameFastFlagProfile>();
+            set => _profiles = value is null
+                ? new Dictionary<string, PerGameFastFlagProfile>()
+                : value.Where(x => !String.IsNullOrEmpty(x.Key) && x.Value is not null)
+                    .ToDictionary(x => x.Key, x => x.Value);
         }
     }
 }

@@ -52,6 +52,17 @@ namespace Seastrap.Utility
         private static Task? _loopTask;
         private static int _groupRotation;
 
+        // set when a kind transitions disabled -> enabled while the
+        // loop keeps running for the other kind: its persisted
+        // baseline is stale by however long it was off, and diffing
+        // against it would announce every change from that period
+        private static bool _resetFriendBaseline;
+        private static bool _resetGroupBaseline;
+
+        // the first Configure after launch is not a re-enable: the
+        // persisted baseline is exactly what prevents a startup burst
+        private static bool _configuredOnce;
+
         private sealed class FriendSeen
         {
             public string Name { get; set; } = string.Empty;
@@ -79,6 +90,15 @@ namespace Seastrap.Utility
             var normalized = options.Normalized();
             lock (Lock)
             {
+                if (_configuredOnce
+                    && !_options.FriendProfileChangesEnabled && normalized.FriendProfileChangesEnabled)
+                    _resetFriendBaseline = true;
+
+                if (_configuredOnce
+                    && !_options.GroupNewsEnabled && normalized.GroupNewsEnabled)
+                    _resetGroupBaseline = true;
+
+                _configuredOnce = true;
                 _options = normalized;
                 if (!normalized.AnyEnabled)
                 {
@@ -155,6 +175,21 @@ namespace Seastrap.Utility
                 var state = LoadState();
                 if (state.AccountId != account.UserId)
                     state = new SeenState { AccountId = account.UserId };
+
+                lock (Lock)
+                {
+                    if (_resetFriendBaseline)
+                    {
+                        state.Friends = null;
+                        _resetFriendBaseline = false;
+                    }
+
+                    if (_resetGroupBaseline)
+                    {
+                        state.Groups = null;
+                        _resetGroupBaseline = false;
+                    }
+                }
 
                 var messages = new List<(string Title, string Body)>();
                 bool failed = false;
@@ -255,7 +290,8 @@ namespace Seastrap.Utility
                 {
                     if (current.Count >= MaxFriendsTracked)
                         break;
-                    if (!entry.TryGetProperty("id", out var idElement) || !idElement.TryGetInt64(out long id) || id <= 0)
+                    if (entry.ValueKind != JsonValueKind.Object
+                        || !entry.TryGetProperty("id", out var idElement) || !idElement.TryGetInt64(out long id) || id <= 0)
                         continue;
                     current[id.ToString(CultureInfo.InvariantCulture)] = new FriendSeen
                     {
@@ -314,19 +350,35 @@ namespace Seastrap.Utility
             var groups = new List<(long Id, string Name)>();
             if (roles.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array)
             {
+                var seenGroupIds = new HashSet<long>();
+
                 foreach (var entry in data.EnumerateArray())
                 {
-                    if (entry.TryGetProperty("group", out var group)
+                    if (entry.ValueKind == JsonValueKind.Object
+                        && entry.TryGetProperty("group", out var group)
+                        && group.ValueKind == JsonValueKind.Object
                         && group.TryGetProperty("id", out var idElement)
-                        && idElement.TryGetInt64(out long id) && id > 0)
+                        && idElement.TryGetInt64(out long id) && id > 0
+                        && seenGroupIds.Add(id))
                     {
                         groups.Add((id, GetString(group, "name")));
+
+                        if (groups.Count >= 1000)
+                            break;
                     }
                 }
             }
 
             bool firstBaseline = state.Groups is null;
             state.Groups ??= new Dictionary<string, GroupSeen>();
+
+            // groups the account left must not accumulate in the
+            // persisted state forever
+            var currentGroupKeys = new HashSet<string>(
+                groups.Select(g => g.Id.ToString(CultureInfo.InvariantCulture)));
+
+            foreach (string staleKey in state.Groups.Keys.Where(k => !currentGroupKeys.Contains(k)).ToList())
+                state.Groups.Remove(staleKey);
 
             // rotate through large group lists instead of checking all
             var batch = groups.Count <= MaxGroupsPerPoll
@@ -438,7 +490,36 @@ namespace Seastrap.Utility
                 if (!Paths.Initialized || !File.Exists(StatePath)
                     || new FileInfo(StatePath).Length > 1024 * 1024)
                     return new SeenState();
-                return JsonSerializer.Deserialize<SeenState>(File.ReadAllText(StatePath)) ?? new SeenState();
+                var state = JsonSerializer.Deserialize<SeenState>(File.ReadAllText(StatePath)) ?? new SeenState();
+
+                // explicit nulls in a hand-edited file must not turn
+                // into a poll that throws (and backs off) forever:
+                // drop null entries, cap the dictionaries
+                if (state.Friends is not null)
+                {
+                    state.Friends = state.Friends
+                        .Where(x => x.Value is not null)
+                        .Take(MaxFriendsTracked)
+                        .ToDictionary(x => x.Key, x => new FriendSeen
+                        {
+                            Name = NotificationText.Truncate(x.Value.Name, 50),
+                            DisplayName = NotificationText.Truncate(x.Value.DisplayName, 50)
+                        });
+                }
+
+                if (state.Groups is not null)
+                {
+                    state.Groups = state.Groups
+                        .Where(x => x.Value is not null)
+                        .Take(1000)
+                        .ToDictionary(x => x.Key, x => new GroupSeen
+                        {
+                            Name = NotificationText.Truncate(x.Value.Name, 100),
+                            ShoutHash = NotificationText.Truncate(x.Value.ShoutHash, 128)
+                        });
+                }
+
+                return state;
             }
             catch (Exception ex)
             {

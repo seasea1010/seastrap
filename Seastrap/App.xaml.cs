@@ -108,7 +108,7 @@ namespace Seastrap
             )
         );
 
-        private static bool _showingExceptionDialog = false;
+        private static int _showingExceptionDialog = 0;
 
         private static string? _webUrl = null;
         public static string WebUrl
@@ -139,7 +139,14 @@ namespace Seastrap
 
             Logger.WriteLine("App::SoftTerminate", $"Terminating with exit code {exitCodeNum} ({exitCode})");
 
-            Current.Dispatcher.Invoke(() => Current.Shutdown(exitCodeNum));
+            var dispatcher = Current?.Dispatcher;
+            if (dispatcher is null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+            {
+                Terminate(exitCode);
+                return;
+            }
+
+            dispatcher.Invoke(() => Current.Shutdown(exitCodeNum));
         }
 
         void GlobalExceptionHandler(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -164,24 +171,35 @@ namespace Seastrap
             if (log)
                 Logger.WriteException("App::FinalizeExceptionHandling", ex);
 
-            if (_showingExceptionDialog)
+            if (Interlocked.Exchange(ref _showingExceptionDialog, 1) != 0)
                 return;
 
-            _showingExceptionDialog = true;
-
-            SendLog();
-
-            if (Bootstrapper?.Dialog != null)
+            try
             {
-                if (Bootstrapper.Dialog.TaskbarProgressValue == 0)
-                    Bootstrapper.Dialog.TaskbarProgressValue = 1; // make sure it's visible
+                SendLog();
 
-                Bootstrapper.Dialog.TaskbarProgressState = TaskbarItemProgressState.Error;
+                if (Bootstrapper?.Dialog != null)
+                {
+                    if (Bootstrapper.Dialog.TaskbarProgressValue == 0)
+                        Bootstrapper.Dialog.TaskbarProgressValue = 1; // make sure it's visible
+
+                    Bootstrapper.Dialog.TaskbarProgressState = TaskbarItemProgressState.Error;
+                }
+
+                Frontend.ShowExceptionDialog(ex);
             }
-
-            Frontend.ShowExceptionDialog(ex);
-
-            Terminate(ErrorCode.ERROR_INSTALL_FAILURE);
+            catch (Exception dialogEx)
+            {
+                // Showing the dialog must never replace termination
+                // with a zombie process whose exception was marked
+                // handled.
+                Logger.WriteLine("App::FinalizeExceptionHandling", "Failed to show the exception dialog");
+                Logger.WriteException("App::FinalizeExceptionHandling", dialogEx);
+            }
+            finally
+            {
+                Terminate(ErrorCode.ERROR_INSTALL_FAILURE);
+            }
         }
 
         public static string ConstructSeastrapWebUrl()
@@ -209,7 +227,8 @@ namespace Seastrap
 
             try
             {
-                await HttpClient.GetAsync($"https://{WebUrl}/metrics/post?key={key}&value={value}");
+                using var response = await HttpClient.GetAsync(
+                    $"https://{WebUrl}/metrics/post?key={Uri.EscapeDataString(key)}&value={Uri.EscapeDataString(value)}");
             }
             catch (Exception ex)
             {
@@ -224,9 +243,10 @@ namespace Seastrap
 
             try
             {
-                await HttpClient.PostAsync(
-                    $"https://{WebUrl}/metrics/post-exception", 
-                    new StringContent(Logger.AsDocument)
+                using var content = new StringContent(Logger.AsDocument);
+                using var response = await HttpClient.PostAsync(
+                    $"https://{WebUrl}/metrics/post-exception",
+                    content
                 );
             }
             catch (Exception ex)
@@ -453,6 +473,7 @@ namespace Seastrap
                         {
                             foreach (var process in Process.GetProcessesByName(ProjectName))
                             {
+                                using var processHandle = process;
                                 try
                                 {
                                     if (process.Id == Environment.ProcessId)

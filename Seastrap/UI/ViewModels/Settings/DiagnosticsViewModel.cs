@@ -63,6 +63,8 @@ namespace Seastrap.UI.ViewModels.Settings
         private string _logSummaryText = String.Empty;
         private bool _followTail;
         private IReadOnlyList<string> _logLines = Array.Empty<string>();
+        private int _logLoadGeneration;
+        private int _logListGeneration;
 
         // 83 network
         private string _networkText = String.Empty;
@@ -72,6 +74,7 @@ namespace Seastrap.UI.ViewModels.Settings
         private string _diskStatusText = String.Empty;
         private string _cacheStatusText = String.Empty;
         private bool _isDiskRunning;
+        private bool _isCacheCleaning;
 
         // 86 schedule
         private string _scheduleStatusText = String.Empty;
@@ -79,6 +82,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
         // 87 quarantine
         private DiagnosticsQuarantineRow? _selectedQuarantine;
+        private bool _isDeletingQuarantine;
+        private int _quarantineLoadGeneration;
         private string _quarantineStatusText = String.Empty;
         private string _quarantinePreviewText = String.Empty;
 
@@ -126,7 +131,7 @@ namespace Seastrap.UI.ViewModels.Settings
             CleanCacheCommand = new AsyncRelayCommand(CleanCacheAsync);
             RunIntegrityNowCommand = new AsyncRelayCommand(RunIntegrityNowAsync);
             RefreshQuarantineCommand = new RelayCommand(() => _ = LoadQuarantineAsync());
-            DeleteQuarantineCommand = new RelayCommand(DeleteQuarantine);
+            DeleteQuarantineCommand = new AsyncRelayCommand(DeleteQuarantineAsync);
             OpenQuarantineFolderCommand = new RelayCommand(() => OpenFolder(Paths.Quarantine));
             RefreshAuditCommand = new RelayCommand(() => _ = LoadAuditAsync());
             RefreshSpecCommand = new AsyncRelayCommand(() => CheckSpecAsync(updateSnapshot: true));
@@ -181,8 +186,29 @@ namespace Seastrap.UI.ViewModels.Settings
         public void Dispose()
         {
             _disposed = true;
+            _logLoadGeneration++;
             _timer.Stop();
             _timer.Tick -= OnTimerTick;
+        }
+
+        /// <summary>
+        /// The page was shown again after <see cref="Dispose"/>
+        /// (navigation reuses the page instance): revive the
+        /// follow-tail / due-check timer instead of leaving the
+        /// page permanently frozen.
+        /// </summary>
+        public void Resume()
+        {
+            if (!_disposed)
+                return;
+
+            _disposed = false;
+            _timer.Tick -= OnTimerTick;
+            _timer.Tick += OnTimerTick;
+            _timer.Start();
+
+            if (_followTail && _selectedLogFile is not null)
+                _ = LoadLogTailAsync(_selectedLogFile);
         }
 
         // ----------------------------------------------------------
@@ -219,33 +245,45 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 _followTail = value;
                 OnPropertyChanged(nameof(FollowTail));
+
+                // invalidate any tail load already in flight so a
+                // stale read cannot land after toggling
+                _logLoadGeneration++;
+
+                if (value && _selectedLogFile is not null)
+                    _ = LoadLogTailAsync(_selectedLogFile);
             }
         }
 
         public string LogText
         {
             get => _logText;
-            private set { _logText = value; OnPropertyChanged(nameof(LogText)); }
+            private set { _logText = value ?? String.Empty; OnPropertyChanged(nameof(LogText)); }
         }
 
         public string LogStatusText
         {
             get => _logStatusText;
-            private set { _logStatusText = value; OnPropertyChanged(nameof(LogStatusText)); }
+            private set { _logStatusText = value ?? String.Empty; OnPropertyChanged(nameof(LogStatusText)); }
         }
 
         public string LogSummaryText
         {
             get => _logSummaryText;
-            private set { _logSummaryText = value; OnPropertyChanged(nameof(LogSummaryText)); }
+            private set { _logSummaryText = value ?? String.Empty; OnPropertyChanged(nameof(LogSummaryText)); }
         }
 
         private async Task LoadLogsAsync(bool selectNewest)
         {
+            int generation = ++_logListGeneration;
+
             try
             {
                 IReadOnlyList<LogFileInfo> files =
                     await Task.Run(() => ClientLogService.ListLogFiles());
+
+                if (_disposed || generation != _logListGeneration)
+                    return;
 
                 string? previousPath = _selectedLogFile?.FullPath;
                 LogFiles.Clear();
@@ -280,11 +318,16 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task LoadLogTailAsync(LogFileInfo file)
         {
+            int generation = ++_logLoadGeneration;
+
             try
             {
                 LogTailResult result = await Task.Run(() => ClientLogService.ReadTail(file.FullPath));
 
+                // a newer load (selection change, follow-tail toggle,
+                // next timer tick) supersedes this result
                 if (_disposed
+                    || generation != _logLoadGeneration
                     || !String.Equals(_selectedLogFile?.FullPath, file.FullPath,
                         StringComparison.OrdinalIgnoreCase))
                     return;
@@ -364,7 +407,7 @@ namespace Seastrap.UI.ViewModels.Settings
         public string NetworkText
         {
             get => _networkText;
-            private set { _networkText = value; OnPropertyChanged(nameof(NetworkText)); }
+            private set { _networkText = value ?? String.Empty; OnPropertyChanged(nameof(NetworkText)); }
         }
 
         public bool IsNetworkRunning
@@ -442,16 +485,16 @@ namespace Seastrap.UI.ViewModels.Settings
         public string DiskStatusText
         {
             get => _diskStatusText;
-            private set { _diskStatusText = value; OnPropertyChanged(nameof(DiskStatusText)); }
+            private set { _diskStatusText = value ?? String.Empty; OnPropertyChanged(nameof(DiskStatusText)); }
         }
 
         public string CacheStatusText
         {
             get => _cacheStatusText;
-            private set { _cacheStatusText = value; OnPropertyChanged(nameof(CacheStatusText)); }
+            private set { _cacheStatusText = value ?? String.Empty; OnPropertyChanged(nameof(CacheStatusText)); }
         }
 
-        public bool DiskButtonEnabled => !_isDiskRunning;
+        public bool DiskButtonEnabled => !_isDiskRunning && !_isCacheCleaning;
 
         private async Task LoadDiskAsync()
         {
@@ -520,6 +563,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task CleanCacheAsync()
         {
+            if (_isCacheCleaning || _isDiskRunning)
+                return;
+
             List<CacheCleanKind> selected = CacheRows
                 .Where(row => row.IsChecked && row.IsAvailable)
                 .Select(row => row.Kind)
@@ -542,6 +588,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (answer != MessageBoxResult.Yes)
                 return;
 
+            _isCacheCleaning = true;
+            OnPropertyChanged(nameof(DiskButtonEnabled));
             CacheStatusText = Strings.Common_Loading;
             try
             {
@@ -561,6 +609,11 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteLine(LOG_IDENT, "Cache clean failed");
                 App.Logger.WriteException(LOG_IDENT, ex);
                 CacheStatusText = String.Format(Strings.Menu_Diagnostics_Failed, ex.Message);
+            }
+            finally
+            {
+                _isCacheCleaning = false;
+                OnPropertyChanged(nameof(DiskButtonEnabled));
             }
         }
 
@@ -625,7 +678,7 @@ namespace Seastrap.UI.ViewModels.Settings
         public string ScheduleStatusText
         {
             get => _scheduleStatusText;
-            private set { _scheduleStatusText = value; OnPropertyChanged(nameof(ScheduleStatusText)); }
+            private set { _scheduleStatusText = value ?? String.Empty; OnPropertyChanged(nameof(ScheduleStatusText)); }
         }
 
         public bool IntegrityButtonEnabled => !_isIntegrityRunning;
@@ -719,21 +772,26 @@ namespace Seastrap.UI.ViewModels.Settings
         public string QuarantineStatusText
         {
             get => _quarantineStatusText;
-            private set { _quarantineStatusText = value; OnPropertyChanged(nameof(QuarantineStatusText)); }
+            private set { _quarantineStatusText = value ?? String.Empty; OnPropertyChanged(nameof(QuarantineStatusText)); }
         }
 
         public string QuarantinePreviewText
         {
             get => _quarantinePreviewText;
-            private set { _quarantinePreviewText = value; OnPropertyChanged(nameof(QuarantinePreviewText)); }
+            private set { _quarantinePreviewText = value ?? String.Empty; OnPropertyChanged(nameof(QuarantinePreviewText)); }
         }
 
         private async Task LoadQuarantineAsync()
         {
+            int generation = ++_quarantineLoadGeneration;
+
             try
             {
                 IReadOnlyList<QuarantineEntry> entries =
                     await Task.Run(() => QuarantineManagerService.ListEntries());
+
+                if (_disposed || generation != _quarantineLoadGeneration)
+                    return;
 
                 QuarantineRows.Clear();
                 foreach (QuarantineEntry entry in entries)
@@ -768,10 +826,12 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        private void DeleteQuarantine()
+        public bool QuarantineDeleteEnabled => !_isDeletingQuarantine;
+
+        private async Task DeleteQuarantineAsync()
         {
             DiagnosticsQuarantineRow? row = _selectedQuarantine;
-            if (row is null)
+            if (row is null || _isDeletingQuarantine)
                 return;
 
             MessageBoxResult answer = Frontend.ShowMessageBox(
@@ -782,12 +842,39 @@ namespace Seastrap.UI.ViewModels.Settings
             if (answer != MessageBoxResult.Yes)
                 return;
 
-            bool deleted = QuarantineManagerService.DeleteEntry(row.Entry.FullPath);
-            SelectedQuarantine = null;
-            _ = LoadQuarantineAsync();
-            _ = LoadDiskAsync();
+            _isDeletingQuarantine = true;
+            OnPropertyChanged(nameof(QuarantineDeleteEnabled));
 
-            if (!deleted)
+            bool deleted;
+
+            try
+            {
+                deleted = await Task.Run(
+                    () => QuarantineManagerService.DeleteEntry(row.Entry.FullPath));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Quarantine delete failed");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                deleted = false;
+            }
+            finally
+            {
+                _isDeletingQuarantine = false;
+                OnPropertyChanged(nameof(QuarantineDeleteEnabled));
+            }
+
+            if (deleted)
+            {
+                // only clear the selection when the entry is
+                // actually gone; a failed delete keeps it selected
+                if (_selectedQuarantine?.Entry.FullPath == row.Entry.FullPath)
+                    SelectedQuarantine = null;
+
+                _ = LoadQuarantineAsync();
+                _ = LoadDiskAsync();
+            }
+            else
             {
                 Frontend.ShowMessageBox(Strings.Menu_Diagnostics_Quarantine_DeleteFailed,
                     MessageBoxImage.Error);
@@ -830,13 +917,13 @@ namespace Seastrap.UI.ViewModels.Settings
         public string AuditStatusText
         {
             get => _auditStatusText;
-            private set { _auditStatusText = value; OnPropertyChanged(nameof(AuditStatusText)); }
+            private set { _auditStatusText = value ?? String.Empty; OnPropertyChanged(nameof(AuditStatusText)); }
         }
 
         public string AuditDetailText
         {
             get => _auditDetailText;
-            private set { _auditDetailText = value; OnPropertyChanged(nameof(AuditDetailText)); }
+            private set { _auditDetailText = value ?? String.Empty; OnPropertyChanged(nameof(AuditDetailText)); }
         }
 
         private async Task LoadAuditAsync()
@@ -877,13 +964,13 @@ namespace Seastrap.UI.ViewModels.Settings
         public string SpecStatusText
         {
             get => _specStatusText;
-            private set { _specStatusText = value; OnPropertyChanged(nameof(SpecStatusText)); }
+            private set { _specStatusText = value ?? String.Empty; OnPropertyChanged(nameof(SpecStatusText)); }
         }
 
         public string DriverStatusText
         {
             get => _driverStatusText;
-            private set { _driverStatusText = value; OnPropertyChanged(nameof(DriverStatusText)); }
+            private set { _driverStatusText = value ?? String.Empty; OnPropertyChanged(nameof(DriverStatusText)); }
         }
 
         public Visibility DriverPageVisibility =>

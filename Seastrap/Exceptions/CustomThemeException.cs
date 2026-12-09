@@ -27,15 +27,29 @@ namespace Seastrap.Exceptions
         }
 
         public CustomThemeException(string translationString, params object?[] args)
-            : base(string.Format(Strings.ResourceManager.GetStringSafe(translationString), args))
+            : base(FormatSafe(Strings.ResourceManager.GetStringSafe(translationString), args))
         {
-            EnglishMessage = string.Format(Strings.ResourceManager.GetStringSafe(translationString, new CultureInfo("en-GB")), args);
+            EnglishMessage = FormatSafe(Strings.ResourceManager.GetStringSafe(translationString, new CultureInfo("en-GB")), args);
         }
 
         public CustomThemeException(Exception innerException, string translationString, params object?[] args)
-            : base(string.Format(Strings.ResourceManager.GetStringSafe(translationString), args), innerException)
+            : base(FormatSafe(Strings.ResourceManager.GetStringSafe(translationString), args), innerException)
         {
-            EnglishMessage = string.Format(Strings.ResourceManager.GetStringSafe(translationString, new CultureInfo("en-GB")), args);
+            EnglishMessage = FormatSafe(Strings.ResourceManager.GetStringSafe(translationString, new CultureInfo("en-GB")), args);
+        }
+
+        // a translation with more placeholders than arguments must
+        // not replace the real theme error with a FormatException
+        private static string FormatSafe(string format, object?[] args)
+        {
+            try
+            {
+                return string.Format(format, args);
+            }
+            catch (FormatException)
+            {
+                return format;
+            }
         }
 
         public override string ToString()

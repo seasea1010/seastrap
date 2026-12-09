@@ -98,8 +98,8 @@ namespace Seastrap.Utility
         /// </summary>
         private static string CanonicalJson(JsonObject node)
         {
-            // JsonNode.DeepClone is .NET 8+; this project targets
-            // .NET 6, so clone through a serialise/parse round-trip
+            // clone through a serialise/parse round-trip so the
+            // caller's node is never mutated
             var copy = (JsonObject)JsonNode.Parse(node.ToJsonString())!;
             copy.Remove(SettingsTransfer.ExportedAtKey);
             return copy.ToJsonString();
@@ -187,10 +187,18 @@ namespace Seastrap.Utility
             try
             {
                 using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write))
-                using (var writer = new StreamWriter(stream))
                 {
-                    writer.Write(node.ToJsonString(
-                        new JsonSerializerOptions { WriteIndented = true }));
+                    using (var writer = new StreamWriter(stream, leaveOpen: true))
+                    {
+                        writer.Write(node.ToJsonString(
+                            new JsonSerializerOptions { WriteIndented = true }));
+                        writer.Flush();
+                    }
+
+                    // flush to disk before the move, like JsonManager:
+                    // a power loss must not leave a present-but-empty
+                    // generation that looks usable
+                    stream.Flush(flushToDisk: true);
                 }
 
                 File.Move(tempPath, finalPath, overwrite: false);

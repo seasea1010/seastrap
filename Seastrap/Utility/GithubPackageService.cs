@@ -219,7 +219,7 @@ namespace Seastrap.Utility
         /// </summary>
         public static GithubPackageSource ParseInput(string input)
         {
-            input = input.Trim();
+            input = (input ?? String.Empty).Trim();
 
             if (input.StartsWith("https://www.github.com/", StringComparison.OrdinalIgnoreCase))
                 input = "https://github.com/" + input["https://www.github.com/".Length..];
@@ -396,8 +396,9 @@ namespace Seastrap.Utility
 
         private static ReleaseAssetDto SelectAsset(ReleaseDto release, GithubPackageSource source, GithubPackageKind kind)
         {
-            var uploaded = release.Assets
-                .Where(a => a.State is null || String.Equals(a.State, "uploaded", StringComparison.OrdinalIgnoreCase))
+            var uploaded = (release.Assets ?? new List<ReleaseAssetDto>())
+                .Where(a => a is not null && a.Name is not null
+                    && (a.State is null || String.Equals(a.State, "uploaded", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
             if (source.AssetName is not null)
@@ -606,8 +607,26 @@ namespace Seastrap.Utility
                 long total = 0;
                 int read;
 
-                while ((read = await input.ReadAsync(buffer, ct)) > 0)
+                while (true)
                 {
+                    // idle deadline per read: the download client has
+                    // no overall timeout (large assets), so a stalled
+                    // connection otherwise hung the install forever
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    idle.CancelAfter(TimeSpan.FromMinutes(2));
+
+                    try
+                    {
+                        read = await input.ReadAsync(buffer, idle.Token);
+                    }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                    {
+                        throw new GithubPackageException(Strings.Menu_GithubPackages_Error_Network);
+                    }
+
+                    if (read <= 0)
+                        break;
+
                     total += read;
 
                     if (total > maxBytes)
@@ -618,6 +637,13 @@ namespace Seastrap.Utility
 
                     sha256.TransformBlock(buffer, 0, read, null, 0);
                     await output.WriteAsync(buffer.AsMemory(0, read), ct);
+                }
+
+                if (candidate.AssetSize > 0 && total != candidate.AssetSize)
+                {
+                    App.Logger.WriteLine(LOG_IDENT,
+                        $"Downloaded size {total} does not match the published {candidate.AssetSize} for {candidate.Owner}/{candidate.Repo} {candidate.AssetName}");
+                    throw new GithubPackageException(Strings.Menu_GithubPackages_Error_Network);
                 }
 
                 sha256.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
@@ -1346,6 +1372,7 @@ namespace Seastrap.Utility
         private static bool IsPlausibleEntry(GithubPackageEntry? entry)
         {
             if (entry is null
+                || !Enum.IsDefined(entry.Kind)
                 || String.IsNullOrEmpty(entry.Id) || entry.Id.Length > 128
                 || entry.Id.Any(Char.IsControl)
                 || !OwnerRegex.IsMatch(entry.Owner ?? String.Empty)
@@ -1468,15 +1495,17 @@ namespace Seastrap.Utility
         public static async Task<GithubUpdateCheckResult> CheckForUpdatesAsync(
             GithubPackageKind kind, bool force, CancellationToken ct = default)
         {
-            var entries = LoadEntries().Where(e => e.Kind == kind).ToList();
-
-            if (entries.Count == 0)
-                return new GithubUpdateCheckResult();
-
             await _checkLock.WaitAsync(ct);
 
             try
             {
+                // load inside the lock: a snapshot taken while waiting
+                // could miss a package installed meanwhile (or check
+                // one that was just forgotten)
+                var entries = LoadEntries().Where(e => e.Kind == kind).ToList();
+
+                if (entries.Count == 0)
+                    return new GithubUpdateCheckResult();
                 int checkedRepositories = 0;
                 int failedRepositories = 0;
                 bool rateLimited = false;
@@ -1501,7 +1530,11 @@ namespace Seastrap.Utility
                         _lastAutoCheck[repoKey] = DateTimeOffset.UtcNow;
                         checkedRepositories++;
 
-                        if (!String.IsNullOrEmpty(release.TagName))
+                        // same tag sanity as ResolveAsync: it lands in
+                        // the registry and the UI
+                        if (!String.IsNullOrEmpty(release.TagName)
+                            && release.TagName.Length <= 255
+                            && !release.TagName.Any(Char.IsControl))
                         {
                             foreach (var entry in group)
                                 checkedEntryIds.Add((entry.Id, release.TagName));
@@ -1520,7 +1553,11 @@ namespace Seastrap.Utility
                     catch (Exception ex)
                     {
                         // a deleted repository or one without releases
-                        // must not block checking the others
+                        // must not block checking the others; still
+                        // stamp the attempt, or an auto-check re-asked
+                        // the same failing repository on every
+                        // settings-page open
+                        _lastAutoCheck[repoKey] = DateTimeOffset.UtcNow;
                         App.Logger.WriteLine(LOG_IDENT, $"Update check failed for {repoKey}");
                         App.Logger.WriteException(LOG_IDENT, ex);
                         failedRepositories++;

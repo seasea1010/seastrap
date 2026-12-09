@@ -18,9 +18,26 @@ namespace Seastrap.UI.Elements.Dialogs
         /// <summary>Drop the entered cookie from the password box.</summary>
         public void ClearCookie() => CookiePasswordBox.Clear();
 
+        /// <summary>
+        /// The cookie storage method the user selected. Defaults to
+        /// TPM (the previous automatic preference); when no TPM is
+        /// usable the TPM option is disabled with an explanation and
+        /// DPAPI is preselected, never silently substituted later.
+        /// </summary>
+        public CookieProtectionMethod SelectedProtectionMethod =>
+            DpapiRadioButton.IsChecked == true ? CookieProtectionMethod.Dpapi : CookieProtectionMethod.Tpm;
+
         public AddAccountDialog()
         {
             InitializeComponent();
+
+            if (!CookieVault.IsTpmProtectionAvailable())
+            {
+                TpmRadioButton.IsEnabled = false;
+                TpmRadioButton.IsChecked = false;
+                DpapiRadioButton.IsChecked = true;
+                TpmUnavailableText.Visibility = Visibility.Visible;
+            }
         }
 
         private void CookiePasswordBox_PasswordChanged(object sender, RoutedEventArgs e)

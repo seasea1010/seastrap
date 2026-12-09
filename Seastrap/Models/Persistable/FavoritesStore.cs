@@ -25,7 +25,9 @@
         public List<FavoriteGame> Favorites
         {
             get => _favorites;
-            set => _favorites = value ?? new List<FavoriteGame>();
+            set => _favorites = value is null
+                ? new List<FavoriteGame>()
+                : value.Where(x => x is not null).ToList();
         }
     }
 }

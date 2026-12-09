@@ -57,7 +57,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _tagText;
             private set
             {
-                _tagText = value;
+                _tagText = value ?? String.Empty;
                 OnPropertyChanged(nameof(TagText));
                 OnPropertyChanged(nameof(TagVisibility));
             }
@@ -128,6 +128,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private List<MediaEntryViewModel> _allEntries = new();
         private int _loadGeneration;
+        private CancellationTokenSource? _thumbnailCancellation;
         private bool _isLoading;
 
         public bool IsLoading
@@ -155,7 +156,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _galleryStatusText;
             private set
             {
-                _galleryStatusText = value;
+                _galleryStatusText = value ?? String.Empty;
                 OnPropertyChanged(nameof(GalleryStatusText));
                 OnPropertyChanged(nameof(GalleryStatusVisibility));
             }
@@ -171,7 +172,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _rootsText;
             private set
             {
-                _rootsText = value;
+                _rootsText = value ?? String.Empty;
                 OnPropertyChanged(nameof(RootsText));
                 OnPropertyChanged(nameof(RootsVisibility));
             }
@@ -204,6 +205,8 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _searchText;
             set
             {
+                value ??= String.Empty;
+
                 if (_searchText == value)
                     return;
                 _searchText = value;
@@ -212,9 +215,20 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        public string TrimStartText { get; set; } = "0:00";
+        private string _trimStartText = "0:00";
+        private string _trimDurationText = "0:30";
 
-        public string TrimDurationText { get; set; } = "0:30";
+        public string TrimStartText
+        {
+            get => _trimStartText;
+            set { _trimStartText = value ?? String.Empty; OnPropertyChanged(nameof(TrimStartText)); }
+        }
+
+        public string TrimDurationText
+        {
+            get => _trimDurationText;
+            set { _trimDurationText = value ?? String.Empty; OnPropertyChanged(nameof(TrimDurationText)); }
+        }
 
         public ICommand ConvertJpegCommand => new RelayCommand(() => _ = ConvertShownAsync(MediaToolsService.ConvertFormat.Jpeg));
 
@@ -229,9 +243,14 @@ namespace Seastrap.UI.ViewModels.Settings
             if (_converting)
                 return;
 
+            // claim the guard before the folder dialog opens, so a
+            // second click behind the dialog cannot start another run
+            _converting = true;
+
             var images = Items.Where(x => !x.IsVideo).Select(x => x.Item).ToList();
             if (images.Count == 0)
             {
+                _converting = false;
                 Frontend.ShowMessageBox(Strings.Menu_Media_ConvertNone, MessageBoxImage.Information);
                 return;
             }
@@ -244,9 +263,11 @@ namespace Seastrap.UI.ViewModels.Settings
             };
             if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK
                 || String.IsNullOrEmpty(dialog.SelectedPath))
+            {
+                _converting = false;
                 return;
+            }
 
-            _converting = true;
             try
             {
                 var tags = Items.Where(x => x.Tag is not null)
@@ -271,10 +292,27 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
+        private bool _trimming;
+
         private async Task TrimMediaAsync(MediaEntryViewModel? entry)
         {
-            if (entry is null || !entry.IsVideo)
+            if (entry is null || !entry.IsVideo || _trimming)
                 return;
+
+            _trimming = true;
+
+            try
+            {
+                await TrimMediaCoreAsync(entry);
+            }
+            finally
+            {
+                _trimming = false;
+            }
+        }
+
+        private async Task TrimMediaCoreAsync(MediaEntryViewModel entry)
+        {
 
             if (!MediaToolsService.TryParseTime(TrimStartText, out var start)
                 || !MediaToolsService.TryParseTime(TrimDurationText, out var duration)
@@ -315,6 +353,11 @@ namespace Seastrap.UI.ViewModels.Settings
         public async Task RefreshGalleryAsync()
         {
             int generation = ++_loadGeneration;
+
+            // thumbnails of the previous load are no longer wanted
+            _thumbnailCancellation?.Cancel();
+            _thumbnailCancellation?.Dispose();
+            _thumbnailCancellation = new CancellationTokenSource();
             IsLoading = true;
             GalleryStatusText = String.Empty;
 
@@ -413,10 +456,16 @@ namespace Seastrap.UI.ViewModels.Settings
             OnPropertyChanged(nameof(EmptyVisibility));
             OnPropertyChanged(nameof(ListVisibility));
 
-            _ = LoadThumbnailsAsync(generation, Items.ToList());
+            // a new filter pass supersedes the previous thumbnail
+            // batch; cancel it instead of decoding off-screen rows
+            _thumbnailCancellation?.Cancel();
+            _thumbnailCancellation?.Dispose();
+            _thumbnailCancellation = new CancellationTokenSource();
+
+            _ = LoadThumbnailsAsync(generation, Items.ToList(), _thumbnailCancellation.Token);
         }
 
-        private async Task LoadThumbnailsAsync(int generation, List<MediaEntryViewModel> entries)
+        private async Task LoadThumbnailsAsync(int generation, List<MediaEntryViewModel> entries, CancellationToken cancellationToken)
         {
             // decode a few at a time; the service caches, so re-filtering
             // or refreshing mostly hits the cache
@@ -426,14 +475,25 @@ namespace Seastrap.UI.ViewModels.Settings
                 .Where(x => !x.IsVideo)
                 .Select(async entry =>
                 {
-                    await gate.WaitAsync();
+                    try
+                    {
+                        await gate.WaitAsync(cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return;
+                    }
 
                     try
                     {
-                        if (generation != _loadGeneration)
+                        if (generation != _loadGeneration || cancellationToken.IsCancellationRequested)
                             return;
 
-                        await entry.LoadThumbnailAsync(CancellationToken.None);
+                        await entry.LoadThumbnailAsync(cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // superseded by a newer load/filter pass
                     }
                     catch (Exception ex)
                     {
@@ -629,7 +689,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _audioStatusText;
             private set
             {
-                _audioStatusText = value;
+                _audioStatusText = value ?? String.Empty;
                 OnPropertyChanged(nameof(AudioStatusText));
             }
         }
@@ -802,6 +862,10 @@ namespace Seastrap.UI.ViewModels.Settings
         public void OnPageUnloaded()
         {
             _audioPollTimer.Stop();
+            _volumeApplyTimer.Stop();
+
+            // stop decoding thumbnails for a page nobody sees
+            _thumbnailCancellation?.Cancel();
 
             // flush a pending desired-level save instead of losing it
             if (_settingsSaveTimer.IsEnabled)

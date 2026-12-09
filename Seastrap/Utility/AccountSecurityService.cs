@@ -84,8 +84,12 @@ namespace Seastrap.Utility
             var phoneTask = TryGetJsonAsync("phone", "https://accountinformation.roblox.com/v1/phone", cookie);
 
             JsonElement? twoStep = await twoStepTask;
-            if (twoStep is JsonElement twoStepRoot && twoStepRoot.ValueKind == JsonValueKind.Object)
+            if (twoStep is JsonElement twoStepRoot && twoStepRoot.ValueKind == JsonValueKind.Object
+                && (GetArray(twoStepRoot, "methods") is not null
+                    || GetString(twoStepRoot, "primaryMediaType") is not null))
             {
+                // only claim Yes/No when the shape actually carries
+                // the fact; an unrecognized 200 is "unknown", not "off"
                 status.AnyAnswer = true;
                 bool anyEnabled = false;
 
@@ -116,7 +120,8 @@ namespace Seastrap.Utility
             }
 
             JsonElement? email = await emailTask;
-            if (email is JsonElement emailRoot && emailRoot.ValueKind == JsonValueKind.Object)
+            if (email is JsonElement emailRoot && emailRoot.ValueKind == JsonValueKind.Object
+                && (emailRoot.TryGetProperty("emailAddress", out _) || emailRoot.TryGetProperty("email", out _)))
             {
                 status.AnyAnswer = true;
                 // the address itself is deliberately not read into any
@@ -130,7 +135,8 @@ namespace Seastrap.Utility
             }
 
             JsonElement? phone = await phoneTask;
-            if (phone is JsonElement phoneRoot && phoneRoot.ValueKind == JsonValueKind.Object)
+            if (phone is JsonElement phoneRoot && phoneRoot.ValueKind == JsonValueKind.Object
+                && phoneRoot.TryGetProperty("phone", out _))
             {
                 status.AnyAnswer = true;
                 string? number = GetString(phoneRoot, "phone");
@@ -367,7 +373,8 @@ namespace Seastrap.Utility
                 JsonSerializer.Serialize(new { usernames = new[] { username }, excludeBannedUsers = false }),
                 Encoding.UTF8, "application/json");
 
-            using var response = await App.HttpClient.SendAsync(request, timeout.Token);
+            using var response = await App.HttpClient.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             response.EnsureSuccessStatusCode();
 
             string json = await ReadBoundedAsync(response, timeout.Token);
@@ -395,7 +402,8 @@ namespace Seastrap.Utility
                 $"https://avatar.roblox.com/v1/users/{account.UserId}/avatar");
             request.Headers.TryAddWithoutValidation("Referer", "https://www.roblox.com/");
 
-            using var response = await App.HttpClient.SendAsync(request, timeout.Token);
+            using var response = await App.HttpClient.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             response.EnsureSuccessStatusCode();
 
             string json = await ReadBoundedAsync(response, timeout.Token);
@@ -489,6 +497,22 @@ namespace Seastrap.Utility
         /// </summary>
         public static async Task<List<long>> ApplyOutfitPresetAsync(StoredAccount account, OutfitPreset preset)
         {
+            // validate everything before the first mutating call: a
+            // preset loaded from disk can carry null collections, and
+            // discovering that halfway left the avatar half-applied
+            if (preset is null)
+                throw new ArgumentNullException(nameof(preset));
+
+            preset.BodyColorIds ??= new Dictionary<string, long>();
+            preset.Scales ??= new Dictionary<string, double>();
+            preset.Assets ??= new List<OutfitPresetAsset>();
+
+            if (preset.BodyColorIds.Count > 16 || preset.Scales.Count > 16
+                || preset.BodyColorIds.Keys.Any(k => String.IsNullOrEmpty(k) || k.Length > 40)
+                || preset.Scales.Any(x => String.IsNullOrEmpty(x.Key) || x.Key.Length > 40
+                    || Double.IsNaN(x.Value) || Double.IsInfinity(x.Value) || x.Value is < 0 or > 10))
+                throw new InvalidOperationException("The outfit preset contains invalid body colour or scale data.");
+
             if (preset.PlayerAvatarType is 1 or 3)
             {
                 await PostAuthenticatedOrThrowAsync(account,
@@ -580,7 +604,8 @@ namespace Seastrap.Utility
                     $"https://users.roblox.com/v1/users/{userId}");
                 request.Headers.TryAddWithoutValidation("Referer", "https://www.roblox.com/");
 
-                using var response = await App.HttpClient.SendAsync(request, timeout.Token);
+                using var response = await App.HttpClient.SendAsync(
+                    request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
                 if (!response.IsSuccessStatusCode)
                     return null;
 

@@ -28,6 +28,18 @@ namespace Seastrap.UI.ViewModels.Settings
 
     public class ManagerInstallEntryViewModel : NotifyPropertyChangedViewModel
     {
+        private readonly Action _gateChangedHandler;
+
+        public ManagerInstallEntryViewModel()
+        {
+            _gateChangedHandler = () =>
+            {
+                OnPropertyChanged(nameof(CanUsePrimaryAction));
+                OnPropertyChanged(nameof(CanDelete));
+            };
+            ManagerOperationGate.Subscribe(_gateChangedHandler);
+        }
+
         private ManagerInstallStatus _status;
         private string _sizeText = String.Empty;
         private bool _isBusy;
@@ -121,7 +133,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _sizeText;
             set
             {
-                _sizeText = value;
+                _sizeText = value ?? String.Empty;
                 OnPropertyChanged(nameof(SizeText));
                 OnPropertyChanged(nameof(SizeRowVisibility));
             }
@@ -181,13 +193,21 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        public bool CanUsePrimaryAction => !IsBusy;
+        public bool CanUsePrimaryAction => !IsBusy && !ManagerOperationGate.IsHeld;
 
-        public bool CanDelete => IsInstalled && !IsBusy;
+        public bool CanDelete => IsInstalled && !IsBusy && !ManagerOperationGate.IsHeld;
     }
 
     public class ClassicClientEntryViewModel : NotifyPropertyChangedViewModel
     {
+        private readonly Action _gateChangedHandler;
+
+        public ClassicClientEntryViewModel()
+        {
+            _gateChangedHandler = () => OnPropertyChanged(nameof(CanAct));
+            ManagerOperationGate.Subscribe(_gateChangedHandler);
+        }
+
         private bool _isInstalled;
         private bool _isBusy;
         private ImageSource? _posterIcon;
@@ -224,7 +244,7 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        public bool CanAct => !IsBusy;
+        public bool CanAct => !IsBusy && !ManagerOperationGate.IsHeld;
 
         /// <summary>
         /// Poster artwork for this client: the genuine era icon of the
@@ -338,7 +358,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _searchText;
             set
             {
-                _searchText = value;
+                _searchText = value ?? String.Empty;
                 OnPropertyChanged(nameof(SearchText));
                 ApplyFilter();
             }
@@ -360,7 +380,16 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _selectedInstall;
             set
             {
-                _selectedInstall = value;
+                if (!ReferenceEquals(_selectedInstall, value))
+                {
+                    if (_selectedInstall is not null)
+                        _selectedInstall.PropertyChanged -= OnSelectedInstallPropertyChanged;
+
+                    _selectedInstall = value;
+
+                    if (_selectedInstall is not null)
+                        _selectedInstall.PropertyChanged += OnSelectedInstallPropertyChanged;
+                }
 
                 if (value is not null && !_switchingSelection)
                 {
@@ -387,7 +416,16 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _selectedClassic;
             set
             {
-                _selectedClassic = value;
+                if (!ReferenceEquals(_selectedClassic, value))
+                {
+                    if (_selectedClassic is not null)
+                        _selectedClassic.PropertyChanged -= OnSelectedClassicPropertyChanged;
+
+                    _selectedClassic = value;
+
+                    if (_selectedClassic is not null)
+                        _selectedClassic.PropertyChanged += OnSelectedClassicPropertyChanged;
+                }
 
                 if (value is not null && !_switchingSelection)
                 {
@@ -414,6 +452,22 @@ namespace Seastrap.UI.ViewModels.Settings
                 _selectedClassicMap = value;
                 OnPropertyChanged(nameof(SelectedClassicMap));
             }
+        }
+
+        // the detail pane buttons bind to these view-model
+        // properties, so entry state changes (busy, status) must
+        // re-raise them or the buttons keep their old enabled state
+        private void OnSelectedInstallPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
+            OnPropertyChanged(nameof(CanDeleteSelected));
+            OnPropertyChanged(nameof(CanCleanupOldVersions));
+        }
+
+        private void OnSelectedClassicPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            OnPropertyChanged(nameof(HasClassicSelection));
+            OnPropertyChanged(nameof(ClassicDetailVisibility));
         }
 
         public bool HasSelection => SelectedInstall is not null;
@@ -464,7 +518,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _classicStatusText;
             set
             {
-                _classicStatusText = value;
+                _classicStatusText = value ?? String.Empty;
                 OnPropertyChanged(nameof(ClassicStatusText));
                 OnPropertyChanged(nameof(ClassicStatusVisibility));
             }
@@ -523,7 +577,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _classicNewClientsText;
             private set
             {
-                _classicNewClientsText = value;
+                _classicNewClientsText = value ?? String.Empty;
                 OnPropertyChanged(nameof(ClassicNewClientsText));
                 OnPropertyChanged(nameof(ClassicNewClientsVisibility));
             }
@@ -545,14 +599,16 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 ClassicSetupMode.DeleteStaleResult();
 
-                var setup = Process.Start(new ProcessStartInfo(Paths.Process, "-classic-setup -classic-clear")
+                using var setup = Process.Start(new ProcessStartInfo(Paths.Process, "-classic-setup -classic-clear")
                 {
                     Verb = "runas",
                     UseShellExecute = true
                 });
 
-                if (setup is not null)
-                    await setup.WaitForExitAsync();
+                if (setup is null)
+                    throw new InvalidOperationException("The classic setup process did not start.");
+
+                await setup.WaitForExitAsync();
 
                 var failures = ClassicSetupMode.ReadFailures();
 
@@ -591,7 +647,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _githubAccountLogin;
             private set
             {
-                _githubAccountLogin = value;
+                _githubAccountLogin = value ?? String.Empty;
                 OnPropertyChanged(nameof(GithubAccountLogin));
                 OnPropertyChanged(nameof(GithubAccountText));
                 OnPropertyChanged(nameof(GithubAccountVisibility));
@@ -709,7 +765,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _actionStatusText;
             set
             {
-                _actionStatusText = value;
+                _actionStatusText = value ?? String.Empty;
                 OnPropertyChanged(nameof(ActionStatusText));
                 OnPropertyChanged(nameof(ActionStatusVisibility));
             }
@@ -821,7 +877,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _diskStatusText;
             private set
             {
-                _diskStatusText = value;
+                _diskStatusText = value ?? String.Empty;
                 OnPropertyChanged(nameof(DiskStatusText));
                 OnPropertyChanged(nameof(DiskStatusVisibility));
             }
@@ -856,6 +912,7 @@ namespace Seastrap.UI.ViewModels.Settings
             && !_isScanningDisk
             && !_isCleaningDisk
             && !_isCheckingUpdates
+            && !ManagerOperationGate.IsHeldByOther(this)
             && !_allInstalls.Any(x => x.IsBusy);
 
         public ICommand CleanupOldVersionsCommand => new AsyncRelayCommand(CleanupOldVersionsAsync);
@@ -984,7 +1041,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task CleanupOldVersionsAsync()
         {
-            if (_isCleaningDisk || _isScanningDisk || _isCheckingUpdates || _diskScan is null)
+            if (_isCleaningDisk || _isScanningDisk || _isCheckingUpdates || _diskScan is null
+                || ManagerOperationGate.IsHeldByOther(this))
                 return;
 
             if (_allInstalls.Any(x => x.IsBusy))
@@ -1007,6 +1065,10 @@ namespace Seastrap.UI.ViewModels.Settings
                 FormatSize(_diskScan.SafeBytes));
 
             if (Frontend.ShowMessageBox(message, MessageBoxImage.Warning, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            // re-check after the confirmation dialog
+            if (!ManagerOperationGate.TryEnter(this))
                 return;
 
             _isCleaningDisk = true;
@@ -1040,6 +1102,7 @@ namespace Seastrap.UI.ViewModels.Settings
             finally
             {
                 _isCleaningDisk = false;
+                ManagerOperationGate.Exit(this);
                 RaiseDiskProperties();
             }
 
@@ -1061,7 +1124,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand SelectAndDeployCommand => new RelayCommand<ManagerInstallEntryViewModel>(SelectAndDeploy);
 
-        public ICommand DeleteCommand => new AsyncRelayCommand(DeleteAsync);
+        public ICommand DeleteCommand { get; }
 
         public ICommand InstallClassicCommand => new AsyncRelayCommand<ClassicClientEntryViewModel>(entry => InstallClassicAsync(entry));
 
@@ -1098,8 +1161,20 @@ namespace Seastrap.UI.ViewModels.Settings
         /// </summary>
         public ManagerDowngraderViewModel Downgrader { get; }
 
+        private readonly Action _gateChangedHandler;
+
         public ManagerViewModel()
         {
+            DeleteCommand = new AsyncRelayCommand(DeleteAsync);
+
+            _gateChangedHandler = () =>
+            {
+                OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
+                OnPropertyChanged(nameof(CanDeleteSelected));
+                OnPropertyChanged(nameof(CanCleanupOldVersions));
+            };
+            ManagerOperationGate.Subscribe(_gateChangedHandler);
+
             Downgrader = new ManagerDowngraderViewModel(() => Load());
             Load();
         }
@@ -1116,9 +1191,40 @@ namespace Seastrap.UI.ViewModels.Settings
                 // A deployment in another process may have changed the
                 // recorded current versions since this page last loaded.
                 VersionDiskManager.ReloadDistributionStates();
+
+                // a reload (manual refresh, another section's state
+                // change) must not drop the busy state of a card
+                // mid-deployment/delete, or its buttons re-enable
+                // and a second operation can start on it
+                var busyKeys = _allInstalls
+                    .Where(x => x.IsBusy)
+                    .Select(x => (x.Product, x.VersionGuid, x.DirectoryPath))
+                    .ToHashSet();
+                var selectedKey = _selectedInstall is null
+                    ? ((ManagerProduct, string, string)?)null
+                    : (_selectedInstall.Product, _selectedInstall.VersionGuid, _selectedInstall.DirectoryPath);
+
                 _allInstalls.Clear();
                 _allInstalls.AddRange(BuildEntries());
+
+                foreach (var entry in _allInstalls)
+                {
+                    if (busyKeys.Contains((entry.Product, entry.VersionGuid, entry.DirectoryPath)))
+                        entry.IsBusy = true;
+                }
+
                 ApplyFilter();
+
+                if (selectedKey is { } key)
+                {
+                    var restored = FilteredInstalls.FirstOrDefault(x =>
+                        x.Product == key.Item1
+                        && x.VersionGuid == key.Item2
+                        && x.DirectoryPath == key.Item3);
+
+                    if (restored is not null && !ReferenceEquals(restored, SelectedInstall))
+                        SelectedInstall = restored;
+                }
                 RaiseUpdateBanner();
                 Downgrader.RefreshLocal();
             }
@@ -1455,6 +1561,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void ClearClassicBusy(ClassicClientEntryViewModel entry)
         {
+            ManagerOperationGate.Exit(this);
             _classicBusyCodes.Remove(entry.Code);
             entry.IsBusy = false;
 
@@ -1476,6 +1583,9 @@ namespace Seastrap.UI.ViewModels.Settings
                     MessageBoxImage.Warning);
                 return;
             }
+
+            if (!ManagerOperationGate.TryEnter(this))
+                return;
 
             entry.IsBusy = true;
             _classicBusyCodes.Add(entry.Code);
@@ -1509,6 +1619,9 @@ namespace Seastrap.UI.ViewModels.Settings
             var entry = SelectedClassic;
 
             if (entry is null || entry.IsBusy || _classicBusyCodes.Count > 0)
+                return;
+
+            if (!ManagerOperationGate.TryEnter(this))
                 return;
 
             entry.IsBusy = true;
@@ -1575,7 +1688,10 @@ namespace Seastrap.UI.ViewModels.Settings
                     return;
                 }
 
-                if (setup is not null)
+                if (setup is null)
+                    throw new InvalidOperationException("The classic setup process did not start.");
+
+                using (setup)
                     await setup.WaitForExitAsync();
 
                 // The setup process reports hosts/urlacl failures in its
@@ -1622,6 +1738,9 @@ namespace Seastrap.UI.ViewModels.Settings
                     MessageBoxImage.Warning);
                 return;
             }
+
+            if (!ManagerOperationGate.TryEnter(this))
+                return;
 
             entry.IsBusy = true;
             _classicBusyCodes.Add(entry.Code);
@@ -2322,11 +2441,24 @@ namespace Seastrap.UI.ViewModels.Settings
             RunPrimaryAction();
         }
 
+        private void ClearBusyFor(ManagerInstallEntryViewModel entry)
+        {
+            entry.IsBusy = false;
+
+            // a reload during the operation rebuilt the list; the
+            // on-screen copy carries the restored busy flag
+            foreach (var current in _allInstalls.Where(x =>
+                x.Product == entry.Product
+                && x.VersionGuid == entry.VersionGuid
+                && x.DirectoryPath == entry.DirectoryPath))
+                current.IsBusy = false;
+        }
+
         private void RunPrimaryAction()
         {
             var entry = SelectedInstall;
 
-            if (entry is null || entry.IsBusy)
+            if (entry is null || entry.IsBusy || ManagerOperationGate.IsHeldByOther(this))
                 return;
 
             try
@@ -2366,11 +2498,28 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (entry.Product == ManagerProduct.Player)
                     args += " -instance default -novng";
 
-                var deployment = Process.Start(Paths.Process, args);
+                if (!ManagerOperationGate.TryEnter(this))
+                    return;
+
+                Process? deployment;
+
+                try
+                {
+                    deployment = Process.Start(Paths.Process, args);
+
+                    if (deployment is null)
+                        throw new InvalidOperationException("The deployment process did not start.");
+                }
+                catch
+                {
+                    ManagerOperationGate.Exit(this);
+                    throw;
+                }
+
                 ActionStatusText = Strings.Menu_Manager_DeploymentStarted;
 
-                if (deployment is not null)
                 {
+
                     // Keep the card busy until the deployment process
                     // exits: the old code left every action enabled, so a
                     // second click spawned a second deployment and Delete
@@ -2395,7 +2544,8 @@ namespace Seastrap.UI.ViewModels.Settings
                             deployment.Dispose();
                             Application.Current?.Dispatcher.BeginInvoke(() =>
                             {
-                                entry.IsBusy = false;
+                                ClearBusyFor(entry);
+                                ManagerOperationGate.Exit(this);
 
                                 // the deployment may have switched the
                                 // current version: reload so the cards
@@ -2478,12 +2628,16 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
 
             // re-validate after the confirmation: the product may
-            // have been launched while the dialog was open
+            // have been launched while the dialog was open, and
+            // another Manager section may have started operating
             if (IsProductRunning(entry))
             {
                 Frontend.ShowMessageBox(String.Format(Strings.Menu_Manager_RunningWarning, entry.ProductName), MessageBoxImage.Warning);
                 return;
             }
+
+            if (!ManagerOperationGate.TryEnter(this))
+                return;
 
             entry.IsBusy = true;
             OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
@@ -2520,7 +2674,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 }
             }
 
-            entry.IsBusy = false;
+            ClearBusyFor(entry);
+            ManagerOperationGate.Exit(this);
 
             if (!deleted)
             {

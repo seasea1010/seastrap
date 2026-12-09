@@ -129,7 +129,17 @@ namespace Seastrap.Utility
                 || s.StartMinutes is < 0 or > 1439);
 
             foreach (var profile in store.Profiles)
+            {
                 profile.SettingsJson ??= "{}";
+                // stored names are trimmed at creation; a hand-edited
+                // untrimmed name would never match a lookup again
+                profile.Name = profile.Name.Trim();
+            }
+
+            foreach (var schedule in store.Schedules)
+                schedule.ProfileName = schedule.ProfileName.Trim();
+
+            store.ActiveProfileName = store.ActiveProfileName.Trim();
 
             // caps and de-duplication on load too, not just on
             // creation: a hand-edited or synced store must not be
@@ -349,6 +359,9 @@ namespace Seastrap.Utility
 
         public static bool RemoveSchedule(SettingsProfileSchedule schedule)
         {
+            if (schedule is null)
+                return false;
+
             lock (IoLock)
             {
                 var store = Manager.Prop;

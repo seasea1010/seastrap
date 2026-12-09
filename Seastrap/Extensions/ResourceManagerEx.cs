@@ -16,6 +16,9 @@ namespace Seastrap.Extensions
         /// </summary>
         public static string GetStringSafe(this ResourceManager manager, string name, CultureInfo? culture)
         {
+            if (String.IsNullOrEmpty(name))
+                return name ?? "";
+
             string? resourceValue = manager.GetString(name, culture);
 
             return resourceValue ?? name;

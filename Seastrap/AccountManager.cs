@@ -88,9 +88,11 @@
 
         #region Cookie encryption
 
-        private static string EncryptCookie(string cookie)
+        private static string EncryptCookie(string cookie, CookieProtectionMethod method)
         {
-            return CookieVault.Protect(cookie);
+            // strict: the stored value must match the method the user
+            // chose in the add dialog, never a silent fallback
+            return CookieVault.Protect(cookie, method);
         }
 
         private string DecryptCookie(StoredAccount account)
@@ -259,7 +261,7 @@
         /// Throws if the cookie is invalid. The plaintext cookie is only held in
         /// memory for the duration of this call.
         /// </summary>
-        public async Task<StoredAccount> AddAccountAsync(string cookieInput)
+        public async Task<StoredAccount> AddAccountAsync(string cookieInput, CookieProtectionMethod method)
         {
             const string LOG_IDENT = "AccountManager::AddAccountAsync";
 
@@ -276,7 +278,7 @@
             // encrypt (with CookieVault's round-trip verification) before
             // touching the store, so a protection failure leaves any
             // previously stored cookie for this account intact
-            string encryptedCookie = EncryptCookie(cookie);
+            string encryptedCookie = EncryptCookie(cookie, method);
 
             var account = Prop.Accounts.FirstOrDefault(x => x.UserId == user.Id);
             bool isNew = account is null;
@@ -285,6 +287,7 @@
             string previousDisplayName = account?.DisplayName ?? string.Empty;
             string previousEncryptedCookie = account?.EncryptedCookie ?? string.Empty;
             DateTime previousCookieUpdatedAt = account?.CookieUpdatedAt ?? default;
+            string previousProtectionMethod = account?.CookieProtectionMethod ?? string.Empty;
 
             if (account is null)
             {
@@ -300,6 +303,7 @@
             account.Username = user.Name;
             account.DisplayName = user.DisplayName;
             account.EncryptedCookie = encryptedCookie;
+            account.CookieProtectionMethod = method == CookieProtectionMethod.Tpm ? "TPM" : "DPAPI";
             account.CookieUpdatedAt = DateTime.Now;
 
             if (Prop.Accounts.All(x => x.UserId != Prop.ActiveUserId))
@@ -319,6 +323,7 @@
                     account.Username = previousUsername;
                     account.DisplayName = previousDisplayName;
                     account.EncryptedCookie = previousEncryptedCookie;
+                    account.CookieProtectionMethod = previousProtectionMethod;
                     account.CookieUpdatedAt = previousCookieUpdatedAt;
                 }
 
@@ -330,6 +335,43 @@
             App.Logger.WriteLine(LOG_IDENT, $"Registered account with user id {user.Id}");
 
             return account;
+        }
+
+        /// <summary>
+        /// Change how an existing account's cookie is stored: decrypt
+        /// and re-encrypt with the chosen method (strictly, no silent
+        /// fallback) and remember the choice so read-path migration
+        /// respects it. Throws on failure, leaving the previously
+        /// stored value and method untouched.
+        /// </summary>
+        public void ChangeCookieProtectionMethod(long userId, CookieProtectionMethod method)
+        {
+            EnsureLoaded();
+            ThrowIfStoreUnreadable();
+
+            var account = Prop.Accounts.FirstOrDefault(x => x.UserId == userId)
+                ?? throw new InvalidOperationException("No registered account with that user id");
+
+            string previousEncryptedCookie = account.EncryptedCookie;
+            string previousProtectionMethod = account.CookieProtectionMethod;
+
+            // re-encrypt first; a failure here changes nothing
+            string reprotected = CookieVault.Reprotect(previousEncryptedCookie, method);
+
+            account.EncryptedCookie = reprotected;
+            account.CookieProtectionMethod = method == CookieProtectionMethod.Tpm ? "TPM" : "DPAPI";
+
+            Save();
+
+            if (!LastSaveSucceeded)
+            {
+                account.EncryptedCookie = previousEncryptedCookie;
+                account.CookieProtectionMethod = previousProtectionMethod;
+                throw new IOException("The cookie storage method change could not be saved");
+            }
+
+            App.Logger.WriteLine("AccountManager::ChangeCookieProtectionMethod",
+                $"Changed cookie storage method for account with user id {userId} to {(method == CookieProtectionMethod.Tpm ? "TPM" : "DPAPI")}");
         }
 
         public void RemoveAccount(long userId)

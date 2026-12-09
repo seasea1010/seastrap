@@ -38,6 +38,45 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility SetActiveVisibility => IsActive ? Visibility.Collapsed : Visibility.Visible;
 
+        /// <summary>
+        /// How this account's cookie is actually stored, derived from
+        /// the stored value's prefix (TPM1:/DPAPI1:/legacy), so the
+        /// badge always matches the real data even for accounts added
+        /// before the storage-method choice existed.
+        /// </summary>
+        public string ProtectionBadgeText => CookieVault.GetProtectionScheme(Account.EncryptedCookie) switch
+        {
+            "TPM" => Strings.Menu_Accounts_ProtectionBadge_Tpm,
+            "DPAPI" => Strings.Menu_Accounts_ProtectionBadge_Dpapi,
+            _ => Strings.Menu_Accounts_ProtectionBadge_Legacy
+        };
+
+        /// <summary>
+        /// The method the change button would switch to, or null when
+        /// no change is possible (already DPAPI and no TPM usable).
+        /// Legacy values can always move to the best chosen method.
+        /// </summary>
+        public CookieProtectionMethod? ChangeTargetMethod
+        {
+            get
+            {
+                string scheme = CookieVault.GetProtectionScheme(Account.EncryptedCookie);
+
+                if (scheme == "TPM")
+                    return CookieProtectionMethod.Dpapi;
+
+                if (CookieVault.IsTpmProtectionAvailable())
+                    return CookieProtectionMethod.Tpm;
+
+                // DPAPI already and no TPM: nothing to change to.
+                // Legacy without TPM can still move up to DPAPI.
+                return scheme == "Legacy" ? CookieProtectionMethod.Dpapi : null;
+            }
+        }
+
+        public Visibility ChangeProtectionVisibility =>
+            ChangeTargetMethod is null ? Visibility.Collapsed : Visibility.Visible;
+
         public AccountEntryViewModel(StoredAccount account, bool isActive)
         {
             Account = account;
@@ -68,6 +107,8 @@ namespace Seastrap.UI.ViewModels.Settings
         public ICommand SetActiveAccountCommand => new RelayCommand<AccountEntryViewModel>(SetActiveAccount);
 
         public ICommand LaunchAccountCommand => new RelayCommand<AccountEntryViewModel>(LaunchAccount);
+
+        public ICommand ChangeProtectionCommand => new RelayCommand<AccountEntryViewModel>(ChangeProtection);
 
         public AccountsViewModel()
         {
@@ -144,6 +185,7 @@ namespace Seastrap.UI.ViewModels.Settings
                     return;
 
                 string cookie = dialog.Cookie;
+                CookieProtectionMethod protectionMethod = dialog.SelectedProtectionMethod;
 
                 // the dialog must not keep holding the credential in
                 // its password box after we have copied it out
@@ -152,7 +194,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (String.IsNullOrWhiteSpace(cookie))
                     return;
 
-                await AddAccountWithCookie(cookie);
+                await AddAccountWithCookie(cookie, protectionMethod);
             }
             catch (Exception ex)
             {
@@ -167,7 +209,7 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        private async Task AddAccountWithCookie(string cookie)
+        private async Task AddAccountWithCookie(string cookie, CookieProtectionMethod protectionMethod)
         {
             // drop any downgrade notice left over from an unrelated
             // earlier Protect() (API key save etc.) so the notice
@@ -176,7 +218,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
             try
             {
-                await App.Accounts.AddAccountAsync(cookie);
+                await App.Accounts.AddAccountAsync(cookie, protectionMethod);
             }
             catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode status)
             {
@@ -195,6 +237,26 @@ namespace Seastrap.UI.ViewModels.Settings
             catch (HttpRequestException)
             {
                 Frontend.ShowMessageBox(Strings.Dialog_AddAccount_ErrorNetwork, MessageBoxImage.Error);
+                return;
+            }
+            catch (System.Security.Cryptography.CryptographicException ex)
+            {
+                // the chosen storage method failed strictly (no silent
+                // fallback to a different method than the user picked)
+                App.Logger.WriteLine("AccountsViewModel::AddAccountWithCookie", "Chosen cookie protection failed, account not added");
+                App.Logger.WriteException("AccountsViewModel::AddAccountWithCookie", ex);
+
+                Frontend.ShowMessageBox(Strings.Dialog_AddAccount_ProtectionFailed, MessageBoxImage.Error);
+                Refresh();
+                return;
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("cookie protection", StringComparison.OrdinalIgnoreCase))
+            {
+                App.Logger.WriteLine("AccountsViewModel::AddAccountWithCookie", "Chosen cookie protection unavailable, account not added");
+                App.Logger.WriteException("AccountsViewModel::AddAccountWithCookie", ex);
+
+                Frontend.ShowMessageBox(Strings.Dialog_AddAccount_ProtectionFailed, MessageBoxImage.Error);
+                Refresh();
                 return;
             }
             catch (InvalidOperationException ex)
@@ -268,6 +330,37 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteLine("AccountsViewModel::AddAccountWithCookie", "Could not check/clear the clipboard after adding the account");
                 App.Logger.WriteException("AccountsViewModel::AddAccountWithCookie", ex);
             }
+        }
+
+        private void ChangeProtection(AccountEntryViewModel? entry)
+        {
+            if (entry is null || _addInProgress || entry.ChangeTargetMethod is not CookieProtectionMethod target)
+                return;
+
+            string targetName = target == CookieProtectionMethod.Tpm
+                ? Strings.Menu_Accounts_ProtectionBadge_Tpm
+                : Strings.Menu_Accounts_ProtectionBadge_Dpapi;
+
+            var result = Frontend.ShowMessageBox(
+                String.Format(Strings.Menu_Accounts_ChangeProtectionConfirm, targetName),
+                MessageBoxImage.Warning, MessageBoxButton.YesNo);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                App.Accounts.ChangeCookieProtectionMethod(entry.Account.UserId, target);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("AccountsViewModel::ChangeProtection", $"Failed to change cookie storage method for account with user id {entry.Account.UserId}");
+                App.Logger.WriteException("AccountsViewModel::ChangeProtection", ex);
+
+                Frontend.ShowMessageBox(Strings.Menu_Accounts_ChangeProtectionFailed, MessageBoxImage.Error);
+            }
+
+            Refresh();
         }
 
         private void RemoveAccount(AccountEntryViewModel? entry)

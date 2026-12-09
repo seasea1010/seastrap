@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 
 namespace Seastrap.Utility
 {
@@ -114,6 +114,25 @@ namespace Seastrap.Utility
                     entry.Name = NotificationText.Truncate(entry.Name, MaxNameLength);
                     entry.DescriptionHash = NotificationText.Truncate(entry.DescriptionHash, 128);
                     entry.Playing = Math.Max(0, entry.Playing);
+                    entry.UniverseId = Math.Max(0, entry.UniverseId);
+
+                    // future stamps (clock skew, hand-edited file)
+                    // would suppress notifications/cooldowns until
+                    // that date; drop them instead
+                    var now = DateTimeOffset.UtcNow;
+
+                    if (entry.UpdatedUtc is DateTimeOffset updated
+                        && (updated.Year < 2000 || updated > now.AddDays(1)))
+                        entry.UpdatedUtc = null;
+
+                    if (entry.LastNotifiedUtc > now.AddDays(1))
+                        entry.LastNotifiedUtc = null;
+
+                    if (entry.LastEventCheckUtc > now.AddDays(1))
+                        entry.LastEventCheckUtc = null;
+
+                    if (entry.EventCheckFailedUtc > now.AddDays(1))
+                        entry.EventCheckFailedUtc = null;
 
                     if (entry.KnownEventIds is not null)
                     {
@@ -201,15 +220,18 @@ namespace Seastrap.Utility
 
         private int _consecutiveFailures;
 
-        public void Reset() => _consecutiveFailures = 0;
+        public void Reset() => Interlocked.Exchange(ref _consecutiveFailures, 0);
 
         /// <param name="minimum">Optional floor for this failure kind,
         /// e.g. a rejected cookie should not be retried every minute.</param>
         public TimeSpan RegisterFailure(bool rateLimited = false, TimeSpan? retryAfter = null, TimeSpan? minimum = null)
         {
-            _consecutiveFailures = Math.Min(_consecutiveFailures + 1, 10);
+            // Reset (Configure) can race a poll registering a
+            // failure; keep the counter atomic either way.
+            int failures = Math.Min(Interlocked.Increment(ref _consecutiveFailures), 10);
+            Interlocked.Exchange(ref _consecutiveFailures, failures);
 
-            double minutes = BaseDelay.TotalMinutes * Math.Pow(2, _consecutiveFailures - 1);
+            double minutes = BaseDelay.TotalMinutes * Math.Pow(2, failures - 1);
             var delay = TimeSpan.FromMinutes(Math.Min(minutes, MaxDelay.TotalMinutes));
 
             if (rateLimited && delay < RateLimitedFloor)
@@ -235,7 +257,7 @@ namespace Seastrap.Utility
 
         public static string Truncate(string? text, int maxLength)
         {
-            if (String.IsNullOrEmpty(text))
+            if (String.IsNullOrEmpty(text) || maxLength <= 0)
                 return string.Empty;
 
             // balloon text carries other people's names and

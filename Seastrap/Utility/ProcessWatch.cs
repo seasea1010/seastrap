@@ -145,7 +145,116 @@ namespace Seastrap.Utility
         /// without watching anything, archive build or not.
         /// Never throws.
         /// </summary>
+        public sealed class CompanionData
+        {
+            public int ProcessId { get; set; }
+            public string VersionFolder { get; set; } = String.Empty;
+            public bool ArchiveSourced { get; set; }
+        }
+
+        /// <summary>
+        /// Spawns the watch in a companion process ("-processwatch").
+        /// The bootstrapper process that calls this exits seconds
+        /// after the client starts (LaunchHandler terminates it as
+        /// soon as Bootstrapper.Run returns), so a watch task started
+        /// in-process was killed with it and the three-minute window
+        /// never actually ran. Best-effort: a companion that fails
+        /// to start must never fail the launch.
+        /// </summary>
         public static void StartWatch(int processId, string versionFolder, bool archiveSourced)
+        {
+            try
+            {
+                if (processId <= 0)
+                    return;
+
+                bool enabled;
+
+                try
+                {
+                    enabled = App.Settings.Prop.PostLaunchWatchEnabled;
+                }
+                catch
+                {
+                    enabled = true;
+                }
+
+                if (!enabled)
+                {
+                    App.Logger.WriteLine(LOG_IDENT,
+                        $"Post-launch watch disabled in settings; not watching process {processId}");
+                    return;
+                }
+
+                var data = new CompanionData
+                {
+                    ProcessId = processId,
+                    VersionFolder = versionFolder ?? String.Empty,
+                    ArchiveSourced = archiveSourced
+                };
+
+                string arg = Convert.ToBase64String(
+                    Encoding.UTF8.GetBytes(JsonSerializer.Serialize(data)));
+
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = Paths.Process,
+                    UseShellExecute = false
+                };
+
+                startInfo.ArgumentList.Add("-processwatch");
+                startInfo.ArgumentList.Add(arg);
+
+                using var companion = Process.Start(startInfo);
+
+                if (companion is null)
+                    App.Logger.WriteLine(LOG_IDENT, "Post-launch watch companion did not start");
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to start the post-launch watch companion; the launch continues without it");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        /// <summary>Companion-process entry point; runs the watch to completion.</summary>
+        public static async Task RunCompanionAsync(string? dataArg)
+        {
+            CompanionData? data = null;
+
+            try
+            {
+                if (!String.IsNullOrEmpty(dataArg))
+                    data = JsonSerializer.Deserialize<CompanionData>(
+                        Encoding.UTF8.GetString(Convert.FromBase64String(dataArg)));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Invalid post-launch watch companion data");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+
+            if (data is null || data.ProcessId <= 0)
+                return;
+
+            StartWatchCore(data.ProcessId, data.VersionFolder, data.ArchiveSourced);
+
+            // StartWatchCore runs the watch on a background task;
+            // keep this companion alive until it finishes instead of
+            // exiting (and killing the watch) right away
+            while (true)
+            {
+                lock (ActiveLock)
+                {
+                    if (!ActiveWatches.Contains(data.ProcessId))
+                        return;
+                }
+
+                await Task.Delay(500);
+            }
+        }
+
+        private static void StartWatchCore(int processId, string versionFolder, bool archiveSourced)
         {
             try
             {

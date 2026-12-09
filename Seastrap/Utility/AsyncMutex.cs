@@ -22,6 +22,7 @@ namespace Seastrap.Utility
         private ManualResetEventSlim? _releaseEvent;
         private CancellationTokenSource? _cancellationTokenSource;
         private bool _disposed;
+        private bool _releaseRequestedBeforeAcquire;
 
         public AsyncMutex(bool initiallyOwned, string name)
         {
@@ -55,6 +56,12 @@ namespace Seastrap.Utility
 
                 _releaseEvent = releaseEvent;
                 _cancellationTokenSource = cancellationTokenSource;
+
+                // ReleaseAsync ran before AcquireAsync: honour it
+                // instead of parking the worker until a second
+                // release that may never come
+                if (_releaseRequestedBeforeAcquire)
+                    releaseEvent.Set();
             }
 
             // Putting all mutex manipulation in its own task as it doesn't work in async contexts.
@@ -70,18 +77,27 @@ namespace Seastrap.Utility
                         CancellationToken token = cancellationTokenSource.Token;
                         using var mutex = new Mutex(_initiallyOwned, _name);
 
-                        try
+                        // initiallyOwned grants ownership to this
+                        // worker thread at creation; waiting on the
+                        // mutex again would take it a second time
+                        // (recursion count 2) and the single
+                        // ReleaseMutex below would leave it owned
+                        // until this thread exits
+                        if (!_initiallyOwned)
                         {
-                            // Wait for either the mutex to be acquired, or cancellation
-                            if (WaitHandle.WaitAny(new WaitHandle[] { mutex, token.WaitHandle }) != 0)
+                            try
                             {
-                                taskCompletionSource.TrySetCanceled(token);
-                                return;
+                                // Wait for either the mutex to be acquired, or cancellation
+                                if (WaitHandle.WaitAny(new WaitHandle[] { mutex, token.WaitHandle }) != 0)
+                                {
+                                    taskCompletionSource.TrySetCanceled(token);
+                                    return;
+                                }
                             }
-                        }
-                        catch (AbandonedMutexException)
-                        {
-                            // Abandoned by another process, we acquired it.
+                            catch (AbandonedMutexException)
+                            {
+                                // Abandoned by another process, we acquired it.
+                            }
                         }
 
                         taskCompletionSource.TrySetResult();
@@ -121,6 +137,9 @@ namespace Seastrap.Utility
             {
                 mutexTask = _mutexTask;
                 releaseEvent = _releaseEvent;
+
+                if (releaseEvent is null)
+                    _releaseRequestedBeforeAcquire = true;
             }
 
             try

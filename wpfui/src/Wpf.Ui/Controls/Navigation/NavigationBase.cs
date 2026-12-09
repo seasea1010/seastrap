@@ -615,9 +615,14 @@ public abstract class NavigationBase : System.Windows.Controls.Control, INavigat
 
         navigationBase.InitializeServiceItems();
 
+        if (e.OldValue is ObservableCollection<INavigationControl> oldCollection
+            && !ReferenceEquals(oldCollection, e.NewValue))
+            oldCollection.CollectionChanged -= navigationBase.OnNavigationCollectionChanged;
+
         if (e.NewValue is not ObservableCollection<INavigationControl> itemsCollection)
             return;
 
+        itemsCollection.CollectionChanged -= navigationBase.OnNavigationCollectionChanged;
         itemsCollection.CollectionChanged += navigationBase.OnNavigationCollectionChanged;
     }
 
@@ -631,9 +636,14 @@ public abstract class NavigationBase : System.Windows.Controls.Control, INavigat
 
         navigationBase.InitializeServiceItems();
 
+        if (e.OldValue is ObservableCollection<INavigationControl> oldCollection
+            && !ReferenceEquals(oldCollection, e.NewValue))
+            oldCollection.CollectionChanged -= navigationBase.OnNavigationCollectionChanged;
+
         if (e.NewValue is not ObservableCollection<INavigationControl> itemsCollection)
             return;
 
+        itemsCollection.CollectionChanged -= navigationBase.OnNavigationCollectionChanged;
         itemsCollection.CollectionChanged += navigationBase.OnNavigationCollectionChanged;
     }
 

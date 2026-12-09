@@ -16,7 +16,15 @@ namespace Seastrap.UI.Elements.Settings.Pages
             _viewModel = new DiagnosticsViewModel();
             DataContext = _viewModel;
             InitializeComponent();
+            Loaded += OnLoaded;
             Unloaded += OnUnloaded;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            // navigation may reuse this page after Unloaded disposed
+            // the view model; revive its timer on re-show
+            _viewModel.Resume();
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)

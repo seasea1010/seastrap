@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Data;
+﻿using System.Windows.Data;
 
 namespace Seastrap.UI.Converters
 {
@@ -22,12 +17,17 @@ namespace Seastrap.UI.Converters
 
             string[] args = parameterStr.Split(new char[] { '|' });
 
-            return string.Format(valueStr, args);
+            try
+            {
+                return string.Format(culture ?? CultureInfo.CurrentCulture, valueStr, args);
+            }
+            catch (FormatException)
+            {
+                return valueStr;
+            }
         }
 
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            throw new NotImplementedException(nameof(ConvertBack));
-        }
+            => Binding.DoNothing;
     }
 }

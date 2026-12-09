@@ -46,7 +46,9 @@ namespace Seastrap.Utility
         public RobloxAudioDesiredState(bool enabled, float volume, bool muted)
         {
             Enabled = enabled;
-            Volume = Math.Clamp(volume, 0f, 1f);
+            // Math.Clamp passes NaN through, and NaN volume into COM
+            // is undefined; treat non-finite as full volume
+            Volume = Single.IsFinite(volume) ? Math.Clamp(volume, 0f, 1f) : 1f;
             Muted = muted;
         }
     }
@@ -113,7 +115,7 @@ namespace Seastrap.Utility
         public static int TrySetVolume(float volume, bool muted, out string? error)
         {
             error = null;
-            volume = Math.Clamp(volume, 0f, 1f);
+            volume = Single.IsFinite(volume) ? Math.Clamp(volume, 0f, 1f) : 1f;
 
             var processIds = GetRobloxProcessIds();
 
@@ -181,7 +183,13 @@ namespace Seastrap.Utility
             Func<RobloxAudioDesiredState> desiredProvider,
             TimeSpan? interval = null)
         {
-            return new DesiredVolumeWatcher(desiredProvider, interval ?? TimeSpan.FromSeconds(2));
+            // clamp: a zero/negative interval either throws from
+            // Timer or turns the watcher into a busy COM poll loop
+            TimeSpan clamped = interval is TimeSpan requested
+                ? TimeSpan.FromMilliseconds(Math.Clamp(requested.TotalMilliseconds, 500, 60000))
+                : TimeSpan.FromSeconds(2);
+
+            return new DesiredVolumeWatcher(desiredProvider, clamped);
         }
 
         private sealed class DesiredVolumeWatcher : IDisposable

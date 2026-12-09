@@ -56,13 +56,11 @@ namespace Seastrap.Utility.Diagnostics
 
         public static async Task<NetworkDiagnosticsResult> RunAsync(CancellationToken cancellationToken = default)
         {
-            var probes = new List<NetworkProbeResult>();
-
-            foreach ((string name, string url) in Endpoints)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                probes.Add(await ProbeAsync(name, url, cancellationToken));
-            }
+            // probes are independent; sequential probing meant five
+            // dead endpoints took 5 x 2 x 15s before reporting.
+            // Task.WhenAll keeps the endpoint order in the result.
+            var probes = await Task.WhenAll(
+                Endpoints.Select(endpoint => ProbeAsync(endpoint.Name, endpoint.Url, cancellationToken)));
 
             (double? mbps, long bytes, string? note) = await MeasureDownloadSpeedAsync(cancellationToken);
 
@@ -82,9 +80,24 @@ namespace Seastrap.Utility.Diagnostics
             {
                 string host = new Uri(url).Host;
                 var dnsWatch = Stopwatch.StartNew();
-                await Dns.GetHostAddressesAsync(host);
+
+                using var dnsTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                dnsTimeout.CancelAfter(ProbeTimeout);
+                await Dns.GetHostAddressesAsync(host, dnsTimeout.Token);
                 dnsWatch.Stop();
                 dnsMs = dnsWatch.Elapsed.TotalMilliseconds;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                return new NetworkProbeResult
+                {
+                    Name = name, Url = url, Reachable = false,
+                    Error = "DNS: timed out"
+                };
             }
             catch (Exception ex) when (ex is SocketException or ArgumentException)
             {
@@ -129,6 +142,12 @@ namespace Seastrap.Utility.Diagnostics
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
                     error = "Timed out";
+                }
+                catch (OperationCanceledException)
+                {
+                    // caller cancellation must not be reported as a
+                    // probe failure (and must not start attempt two)
+                    throw;
                 }
                 catch (Exception ex)
                 {

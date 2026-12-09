@@ -373,6 +373,210 @@ namespace Seastrap.UI.ViewModels.Settings
             Utilities.OpenInExplorer(dialog.FileName, select: true);
         }
 
+
+        #region Tide appearance theme (accent / backdrop / background)
+
+        public sealed class AppThemePresetEntry
+        {
+            public string Id { get; init; } = "";
+            public string Name { get; init; } = "";
+            public Theme Theme { get; init; }
+            public string AccentHex { get; init; } = "";
+            public AppBackdrop Backdrop { get; init; } = AppBackdrop.Mica;
+            public string BackgroundHex { get; init; } = "";
+            public System.Windows.Media.Brush SwatchBrush { get; init; } = System.Windows.Media.Brushes.Gray;
+            public System.Windows.Media.Brush BackgroundBrush { get; init; } = System.Windows.Media.Brushes.Gray;
+        }
+
+        public sealed class AccentSwatchEntry
+        {
+            public string Hex { get; init; } = "";
+            public System.Windows.Media.Brush Brush { get; init; } = System.Windows.Media.Brushes.Gray;
+        }
+
+        private static System.Windows.Media.Brush Swatch(string hex) => Brush(hex);
+
+        // flat, plain palettes; "ocean" is the Tide default look
+        public List<AppThemePresetEntry> AppThemePresets { get; } = new()
+        {
+            new() { Id = "ocean", Name = Strings.Menu_Appearance_AppTheme_PresetOcean, Theme = Theme.Default, AccentHex = "#0E7C86", Backdrop = AppBackdrop.Mica, BackgroundHex = "", SwatchBrush = Swatch("#0E7C86"), BackgroundBrush = Swatch("#16323A") },
+            new() { Id = "dark", Name = Strings.Menu_Appearance_AppTheme_PresetDark, Theme = Theme.Dark, AccentHex = "#4CC2FF", Backdrop = AppBackdrop.Mica, BackgroundHex = "", SwatchBrush = Swatch("#4CC2FF"), BackgroundBrush = Swatch("#202020") },
+            new() { Id = "light", Name = Strings.Menu_Appearance_AppTheme_PresetLight, Theme = Theme.Light, AccentHex = "#0067C0", Backdrop = AppBackdrop.Mica, BackgroundHex = "", SwatchBrush = Swatch("#0067C0"), BackgroundBrush = Swatch("#F3F3F3") },
+            new() { Id = "purple", Name = Strings.Menu_Appearance_AppTheme_PresetPurple, Theme = Theme.Dark, AccentHex = "#8764B8", Backdrop = AppBackdrop.Acrylic, BackgroundHex = "#241B33", SwatchBrush = Swatch("#8764B8"), BackgroundBrush = Swatch("#241B33") },
+            new() { Id = "green", Name = Strings.Menu_Appearance_AppTheme_PresetGreen, Theme = Theme.Dark, AccentHex = "#3A9E6E", Backdrop = AppBackdrop.Mica, BackgroundHex = "#16261E", SwatchBrush = Swatch("#3A9E6E"), BackgroundBrush = Swatch("#16261E") },
+            new() { Id = "sunset", Name = Strings.Menu_Appearance_AppTheme_PresetSunset, Theme = Theme.Dark, AccentHex = "#D96C33", Backdrop = AppBackdrop.Acrylic, BackgroundHex = "#2E1D16", SwatchBrush = Swatch("#D96C33"), BackgroundBrush = Swatch("#2E1D16") },
+        };
+
+        public List<AccentSwatchEntry> AccentSwatches { get; } = new[]
+        {
+            "#0E7C86", "#0067C0", "#4CC2FF", "#8764B8", "#B146C2", "#C2396B",
+            "#D13438", "#D96C33", "#CA8A04", "#3A9E6E", "#107C41", "#5D5D5D"
+        }.Select(hex => new AccentSwatchEntry { Hex = hex, Brush = Swatch(hex) }).ToList();
+
+        private void RefreshAppTheme()
+        {
+            if (Window.GetWindow(_page) is MainWindow window)
+                window.ApplyTheme();
+
+            // surface background-image failures instead of silently
+            // dropping the image
+            string? error = Utility.AppThemeApplier.ApplyBackground();
+            AppThemeStatusText = error is null
+                ? String.Empty
+                : String.Format(Strings.Menu_Appearance_AppTheme_BackgroundImageFailed, error);
+            OnPropertyChanged(nameof(AppThemeStatusText));
+            OnPropertyChanged(nameof(AppAccentHex));
+            OnPropertyChanged(nameof(AppBackgroundHex));
+            OnPropertyChanged(nameof(AppBackdropChoice));
+            OnPropertyChanged(nameof(Theme));
+        }
+
+        public string AppThemeStatusText { get; private set; } = "";
+
+        public ICommand ApplyAppThemePresetCommand => new RelayCommand<AppThemePresetEntry>(preset =>
+        {
+            if (preset is null)
+                return;
+
+            App.Settings.Prop.AppThemePreset = preset.Id;
+            App.Settings.Prop.Theme = preset.Theme;
+            App.Settings.Prop.AppAccentColor = preset.AccentHex;
+            App.Settings.Prop.AppBackdrop = preset.Backdrop;
+            App.Settings.Prop.AppBackgroundColor = preset.BackgroundHex;
+            RefreshAppTheme();
+        });
+
+        public ICommand ApplyAccentSwatchCommand => new RelayCommand<AccentSwatchEntry>(swatch =>
+        {
+            if (swatch is null)
+                return;
+
+            App.Settings.Prop.AppAccentColor = swatch.Hex;
+            App.Settings.Prop.AppThemePreset = "";
+            RefreshAppTheme();
+        });
+
+        public string AppAccentHex
+        {
+            get => App.Settings.Prop.AppAccentColor;
+            set
+            {
+                if (String.IsNullOrWhiteSpace(value))
+                {
+                    App.Settings.Prop.AppAccentColor = "";
+                }
+                else if (Utility.AppThemeApplier.ParseHexColor(value) is { } color)
+                {
+                    App.Settings.Prop.AppAccentColor = Utility.AppThemeApplier.ToHex(color);
+                }
+                else
+                {
+                    AppThemeStatusText = Strings.Menu_Appearance_AppTheme_InvalidColor;
+                    OnPropertyChanged(nameof(AppThemeStatusText));
+                    return;
+                }
+
+                App.Settings.Prop.AppThemePreset = "";
+                RefreshAppTheme();
+            }
+        }
+
+        public ICommand FollowSystemAccentCommand => new RelayCommand(() =>
+        {
+            App.Settings.Prop.AppAccentColor = "";
+            App.Settings.Prop.AppThemePreset = "";
+            RefreshAppTheme();
+        });
+
+        public IEnumerable<AppBackdrop> AppBackdrops { get; } = Enum.GetValues(typeof(AppBackdrop)).Cast<AppBackdrop>();
+
+        public AppBackdrop AppBackdropChoice
+        {
+            get => App.Settings.Prop.AppBackdrop;
+            set
+            {
+                App.Settings.Prop.AppBackdrop = value;
+                RefreshAppTheme();
+            }
+        }
+
+        public string AppBackgroundHex
+        {
+            get => App.Settings.Prop.AppBackgroundColor;
+            set
+            {
+                if (String.IsNullOrWhiteSpace(value))
+                {
+                    App.Settings.Prop.AppBackgroundColor = "";
+                }
+                else if (Utility.AppThemeApplier.ParseHexColor(value) is { } color)
+                {
+                    App.Settings.Prop.AppBackgroundColor = Utility.AppThemeApplier.ToHex(color);
+                }
+                else
+                {
+                    AppThemeStatusText = Strings.Menu_Appearance_AppTheme_InvalidColor;
+                    OnPropertyChanged(nameof(AppThemeStatusText));
+                    return;
+                }
+
+                App.Settings.Prop.AppThemePreset = "";
+                RefreshAppTheme();
+            }
+        }
+
+        public string AppBackgroundImagePath
+        {
+            get => App.Settings.Prop.AppBackgroundImagePath;
+            set
+            {
+                App.Settings.Prop.AppBackgroundImagePath = (value ?? "").Trim();
+                RefreshAppTheme();
+            }
+        }
+
+        public ICommand BrowseBackgroundImageCommand => new RelayCommand(() =>
+        {
+            var dialog = new OpenFileDialog
+            {
+                Filter = $"{Strings.Menu_Appearance_AppTheme_ImageFiles}|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            AppBackgroundImagePath = dialog.FileName;
+            OnPropertyChanged(nameof(AppBackgroundImagePath));
+        });
+
+        public ICommand ClearBackgroundImageCommand => new RelayCommand(() =>
+        {
+            AppBackgroundImagePath = "";
+            OnPropertyChanged(nameof(AppBackgroundImagePath));
+        });
+
+        public double AppBackgroundImageDimPercent
+        {
+            get => App.Settings.Prop.AppBackgroundImageDimPercent;
+            set
+            {
+                App.Settings.Prop.AppBackgroundImageDimPercent = (int)Math.Clamp(Math.Round(value), 0, 90);
+                RefreshAppTheme();
+            }
+        }
+
+        public bool AppBackgroundImageBlur
+        {
+            get => App.Settings.Prop.AppBackgroundImageBlur;
+            set
+            {
+                App.Settings.Prop.AppBackgroundImageBlur = value;
+                RefreshAppTheme();
+            }
+        }
+
+        #endregion
+
         #region Theme preview + auto-update (items 46, 50)
 
         private Theme _previewTheme;

@@ -2,8 +2,10 @@
 {
     public class FastFlag
     {
-        // public bool Enabled { get; set; }
-        public string Name { get; set; } = null!;
-        public string Value { get; set; } = null!;
+        private string _name = "";
+        public string Name { get => _name; set => _name = value ?? ""; }
+
+        private string _value = "";
+        public string Value { get => _value; set => _value = value ?? ""; }
     }
 }

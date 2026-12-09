@@ -23,28 +23,34 @@
         /// The game name
         /// </summary>
         [JsonPropertyName("name")]
-        public string Name { get; set; } = null!;
+        private string _name = string.Empty;
+        public string Name { get => _name; set => _name = value ?? string.Empty; }
 
         /// <summary>
         /// The game description
         /// </summary>
         [JsonPropertyName("description")]
-        public string Description { get; set; } = null!;
+        private string _description = string.Empty;
+        public string Description { get => _description; set => _description = value ?? string.Empty; }
 
         /// <summary>
         /// The game name in the source language, if different from the returned name.
         /// </summary>
         [JsonPropertyName("sourceName")]
-        public string SourceName { get; set; } = null!;
+        private string _sourceName = string.Empty;
+        public string SourceName { get => _sourceName; set => _sourceName = value ?? string.Empty; }
 
         /// <summary>
         /// The game description in the source language, if different from the returned description.
         /// </summary>
         [JsonPropertyName("sourceDescription")]
-        public string SourceDescription { get; set; } = null!;
+        private string _sourceDescription = string.Empty;
+        public string SourceDescription { get => _sourceDescription; set => _sourceDescription = value ?? string.Empty; }
+
+        private GameCreator _creator = new();
 
         [JsonPropertyName("creator")]
-        public GameCreator Creator { get; set; } = null!;
+        public GameCreator Creator { get => _creator; set => _creator = value ?? new GameCreator(); }
 
         /// <summary>
         /// The game paid access price
@@ -55,14 +61,30 @@
         /// <summary>
         /// The game allowed gear genres
         /// </summary>
+        private IEnumerable<string> _allowedGearGenres = Enumerable.Empty<string>();
+
         [JsonPropertyName("allowedGearGenres")]
-        public IEnumerable<string> AllowedGearGenres { get; set; } = null!;
+        public IEnumerable<string> AllowedGearGenres
+        {
+            get => _allowedGearGenres;
+            set => _allowedGearGenres = value is null
+                ? Enumerable.Empty<string>()
+                : value.Where(x => x is not null).ToList();
+        }
 
         /// <summary>
         /// The game allowed gear categoris
         /// </summary>
+        private IEnumerable<string> _allowedGearCategories = Enumerable.Empty<string>();
+
         [JsonPropertyName("allowedGearCategories")]
-        public IEnumerable<string> AllowedGearCategories { get; set; } = null!;
+        public IEnumerable<string> AllowedGearCategories
+        {
+            get => _allowedGearCategories;
+            set => _allowedGearCategories = value is null
+                ? Enumerable.Empty<string>()
+                : value.Where(x => x is not null).ToList();
+        }
 
         /// <summary>
         /// The game allows place to be copied
@@ -122,13 +144,15 @@
         /// Avatar type. Possible values are MorphToR6, MorphToR15, and PlayerChoice ['MorphToR6' = 1, 'PlayerChoice' = 2, 'MorphToR15' = 3]
         /// </summary>
         [JsonPropertyName("universeAvatarType")]
-        public string UniverseAvatarType { get; set; } = null!;
+        private string _universeAvatarType = string.Empty;
+        public string UniverseAvatarType { get => _universeAvatarType; set => _universeAvatarType = value ?? string.Empty; }
 
         /// <summary>
         /// The game genre display name
         /// </summary>
         [JsonPropertyName("genre")]
-        public string Genre { get; set; } = null!;
+        private string _genre = string.Empty;
+        public string Genre { get => _genre; set => _genre = value ?? string.Empty; }
 
         /// <summary>
         /// Is this game all genre.

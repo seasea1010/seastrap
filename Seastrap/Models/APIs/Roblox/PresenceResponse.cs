@@ -58,7 +58,7 @@
         public List<UserPresence> UserPresences
         {
             get => _userPresences;
-            set => _userPresences = value ?? new List<UserPresence>();
+            set => _userPresences = value is null ? new List<UserPresence>() : value.Where(x => x is not null).ToList();
         }
     }
 }

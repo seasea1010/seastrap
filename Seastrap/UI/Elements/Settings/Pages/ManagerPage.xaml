@@ -95,7 +95,7 @@
             <ComboBox Grid.Column="0" Width="170" Padding="10,5" ItemsSource="{Binding FilterOptions}" DisplayMemberPath="Text" SelectedIndex="{Binding SelectedFilterIndex, Mode=TwoWay}" />
             <ui:TextBox Grid.Column="1" Margin="12,0,0,0" Icon="Search24" PlaceholderText="{x:Static resources:Strings.Menu_Manager_SearchPlaceholder}" Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <ui:Button Grid.Column="2" Margin="12,0,0,0" Icon="FolderOpen24" Content="{x:Static resources:Strings.Menu_Manager_InstallFolder}" Command="{Binding OpenInstallFolderCommand, Mode=OneWay}" />
-            <ui:Button Grid.Column="3" Margin="8,0,0,0" Icon="ArrowClockwise24" ToolTip="{x:Static resources:Strings.Menu_Manager_Refresh}" Command="{Binding RefreshCommand, Mode=OneWay}" />
+            <ui:Button Grid.Column="3" Margin="8,0,0,0" Icon="ArrowClockwise24" ToolTip="{x:Static resources:Strings.Menu_Manager_Refresh}" AutomationProperties.Name="{x:Static resources:Strings.Menu_Manager_Refresh}" Command="{Binding RefreshCommand, Mode=OneWay}" />
         </Grid>
 
         <Grid Grid.Row="1" Margin="0,12,0,0">
@@ -177,7 +177,7 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Text="{Binding ProductName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Description}" />
-                                            <ui:Button Grid.Column="1" Icon="ArrowDownload24" VerticalAlignment="Center" Command="{Binding DataContext.SelectAndDeployCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanUsePrimaryAction, Mode=OneWay}" />
+                                            <ui:Button Grid.Column="1" Icon="ArrowDownload24" AutomationProperties.Name="{Binding PrimaryActionText, Mode=OneWay}" VerticalAlignment="Center" Command="{Binding DataContext.SelectAndDeployCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanUsePrimaryAction, Mode=OneWay}" />
                                         </Grid>
                                     </StackPanel>
                                 </DataTemplate>
@@ -824,7 +824,7 @@
                             </Grid.ColumnDefinitions>
                             <ui:SymbolIcon Grid.Column="0" Symbol="Info28" Foreground="{DynamicResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding ClassicNewClientsText, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="Dismiss24" ToolTip="{x:Static resources:Strings.Common_Close}" Command="{Binding DismissClassicNewClientsCommand, Mode=OneWay}" VerticalAlignment="Center" />
+                            <ui:Button Grid.Column="2" Margin="8,0,0,0" Icon="Dismiss24" ToolTip="{x:Static resources:Strings.Common_Close}" AutomationProperties.Name="{x:Static resources:Strings.Common_Close}" Command="{Binding DismissClassicNewClientsCommand, Mode=OneWay}" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
 
@@ -850,7 +850,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="{Binding GithubApiTokenStatusText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
-                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="ArrowClockwise24" ToolTip="{x:Static resources:Strings.Menu_Manager_GithubApiKey_RefreshAccount}" Command="{Binding RefreshGithubAccountCommand, Mode=OneWay}" Visibility="{Binding GithubAccountRefreshVisibility, Mode=OneWay}" VerticalAlignment="Center" />
+                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="ArrowClockwise24" ToolTip="{x:Static resources:Strings.Menu_Manager_GithubApiKey_RefreshAccount}" AutomationProperties.Name="{x:Static resources:Strings.Menu_Manager_GithubApiKey_RefreshAccount}" Command="{Binding RefreshGithubAccountCommand, Mode=OneWay}" Visibility="{Binding GithubAccountRefreshVisibility, Mode=OneWay}" VerticalAlignment="Center" />
                             </Grid>
                             <StackPanel Margin="0,8,0,0" Orientation="Horizontal" Visibility="{Binding GithubAccountVisibility, Mode=OneWay}">
                                 <Grid Width="28" Height="28" VerticalAlignment="Center">
@@ -916,8 +916,8 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" VerticalAlignment="Center" />
-                                        <ui:Button Grid.Column="1" Icon="ArrowDownload24" VerticalAlignment="Center" Style="{StaticResource ClassicInstallButtonStyle}" Command="{Binding DataContext.ClassicCardActionCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
-                                        <ui:Button Grid.Column="1" Icon="Play24" VerticalAlignment="Center" Style="{StaticResource ClassicInstalledButtonStyle}" Command="{Binding DataContext.ClassicCardActionCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        <ui:Button Grid.Column="1" Icon="ArrowDownload24" AutomationProperties.Name="{x:Static resources:Strings.Menu_Manager_Classic_Install}" VerticalAlignment="Center" Style="{StaticResource ClassicInstallButtonStyle}" Command="{Binding DataContext.ClassicCardActionCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
+                                        <ui:Button Grid.Column="1" Icon="Play24" AutomationProperties.Name="{x:Static resources:Strings.Menu_Manager_Classic_Launch}" VerticalAlignment="Center" Style="{StaticResource ClassicInstalledButtonStyle}" Command="{Binding DataContext.ClassicCardActionCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" IsEnabled="{Binding CanAct, Mode=OneWay}" />
                                     </Grid>
                                     <TextBlock Text="{Binding StatusText, Mode=OneWay}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="2,2,0,0" />
                                 </StackPanel>
@@ -1041,10 +1041,10 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="42" />
                             </Grid.ColumnDefinitions>
-                            <ui:Button Grid.Column="0" Icon="FolderOpen24" ToolTip="{x:Static resources:Strings.Menu_Manager_OpenFolder}" Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
-                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="Copy24" ToolTip="{x:Static resources:Strings.Menu_Manager_CopyPath}" Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+                            <ui:Button Grid.Column="0" Icon="FolderOpen24" ToolTip="{x:Static resources:Strings.Menu_Manager_OpenFolder}" AutomationProperties.Name="{x:Static resources:Strings.Menu_Manager_OpenFolder}" Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+                            <ui:Button Grid.Column="1" Margin="8,0,0,0" Icon="Copy24" ToolTip="{x:Static resources:Strings.Menu_Manager_CopyPath}" AutomationProperties.Name="{x:Static resources:Strings.Menu_Manager_CopyPath}" Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
                             <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Primary" Icon="ArrowDownload24" Content="{Binding PrimaryActionText, Mode=OneWay}" Command="{Binding DataContext.PrimaryActionCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanUseSelectedPrimaryAction, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
-                            <ui:Button Grid.Column="3" Margin="8,0,0,0" Appearance="Danger" Icon="Delete24" Style="{StaticResource DangerDeleteButtonStyle}" Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanDeleteSelected, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
+                            <ui:Button Grid.Column="3" Margin="8,0,0,0" Appearance="Danger" Icon="Delete24" AutomationProperties.Name="{x:Static resources:Strings.Menu_Manager_Delete}" ToolTip="{x:Static resources:Strings.Menu_Manager_Delete}" Style="{StaticResource DangerDeleteButtonStyle}" Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ui:UiPage}}" IsEnabled="{Binding DataContext.CanDeleteSelected, RelativeSource={RelativeSource AncestorType=ui:UiPage}, Mode=OneWay}" />
                         </Grid>
                     </StackPanel>
 

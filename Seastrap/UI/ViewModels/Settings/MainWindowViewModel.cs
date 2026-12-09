@@ -37,10 +37,15 @@ namespace Seastrap.UI.ViewModels.Settings
                     var result = Frontend.ShowMessageBox(Strings.Menu_TestMode_Prompt, MessageBoxImage.Information, MessageBoxButton.YesNo);
 
                     if (result != MessageBoxResult.Yes)
+                    {
+                        // re-raise so the toggle snaps back to off
+                        OnPropertyChanged(nameof(TestModeEnabled));
                         return;
+                    }
                 }
 
                 App.LaunchSettings.TestModeFlag.Active = value;
+                OnPropertyChanged(nameof(TestModeEnabled));
             }
         }
 

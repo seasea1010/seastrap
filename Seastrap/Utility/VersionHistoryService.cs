@@ -366,13 +366,21 @@ namespace Seastrap.Utility
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
 
-            foreach (var entry in await FetchPreviousAsync(cancellationToken))
+            // fetch the three network sources in parallel (each can
+            // take the shared client's full timeout on a bad network,
+            // so sequential fetching tripled the wait), then merge in
+            // the original precedence order
+            var previousTask = FetchPreviousAsync(cancellationToken);
+            var deployHistoryTask = FetchDeployHistoryAsync(cancellationToken);
+            var setupRbxcdnTask = FetchSetupRbxcdnAsync(cancellationToken);
+
+            foreach (var entry in await previousTask)
                 Merge(entry);
 
-            foreach (var entry in await FetchDeployHistoryAsync(cancellationToken))
+            foreach (var entry in await deployHistoryTask)
                 Merge(entry);
 
-            foreach (var entry in await FetchSetupRbxcdnAsync(cancellationToken))
+            foreach (var entry in await setupRbxcdnTask)
                 Merge(entry);
 
             // the current version and every pin must be in the list
@@ -485,7 +493,10 @@ namespace Seastrap.Utility
                 // the API documents this user agent for third-party use
                 request.Headers.UserAgent.ParseAdd("WEAO-3PService");
 
-                using var response = await App.HttpClient.SendAsync(request, cancellationToken);
+                // ResponseHeadersRead: the default buffers the whole
+                // body before ReadBoundedAsync can enforce its cap
+                using var response = await App.HttpClient.SendAsync(
+                    request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
                 response.EnsureSuccessStatusCode();
 
                 string json = await ReadBoundedAsync(response, 1024 * 1024, cancellationToken);
@@ -502,7 +513,7 @@ namespace Seastrap.Utility
                     result.Add(new VersionHistoryEntry
                     {
                         VersionGuid = guid!,
-                        Version = (data?.WindowsResponse?.Version ?? String.Empty).Trim(),
+                        Version = SanitizeVersionString(data?.WindowsResponse?.Version),
                         DateUtc = timestamp is > 946684800 and < 4102444800
                             ? DateTimeOffset.FromUnixTimeSeconds(timestamp).UtcDateTime
                             : null,
@@ -662,6 +673,11 @@ namespace Seastrap.Utility
 
                     return String.Compare(b.Version, a.Version, StringComparison.Ordinal);
                 });
+
+                // the real index is about a thousand rows; a swollen
+                // or hostile one must not flood the candidate list
+                if (result.Count > 5000)
+                    result.RemoveRange(5000, result.Count - 5000);
             }
             catch (OperationCanceledException)
             {
@@ -789,7 +805,25 @@ namespace Seastrap.Utility
                     // the CDN serves it
                     await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
                     byte[] head = new byte[64];
-                    int read = await stream.ReadAsync(head, cancellationToken);
+                    int read = 0;
+
+                    // one ReadAsync may return a short first chunk
+                    // ("v" alone); keep reading until the version line
+                    // can actually be judged
+                    while (read < head.Length)
+                    {
+                        int chunk = await stream.ReadAsync(
+                            head.AsMemory(read, head.Length - read), cancellationToken);
+
+                        if (chunk == 0)
+                            break;
+
+                        read += chunk;
+
+                        if (Array.IndexOf(head, (byte)'\n', 0, read) >= 0)
+                            break;
+                    }
+
                     string headText = Encoding.UTF8.GetString(head, 0, read);
 
                     if (headText.StartsWith("v0\r", StringComparison.Ordinal)

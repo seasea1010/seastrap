@@ -358,6 +358,12 @@ public class Snackbar : System.Windows.Controls.ContentControl, ISnackbarControl
     {
         await HideIfVisible();
 
+        // Invalidate a hide that is still completing asynchronously
+        // (Hide() sets IsShown=false before its continuation runs):
+        // without this its continuation would hide this fresh
+        // showing and raise Closed for it.
+        _eventIdentifier.GetNext();
+
         IsShown = true;
 
         OnOpened();
@@ -371,6 +377,12 @@ public class Snackbar : System.Windows.Controls.ContentControl, ISnackbarControl
     private async Task<bool> ShowComponentAsync(string title)
     {
         await HideIfVisible();
+
+        // Invalidate a hide that is still completing asynchronously
+        // (Hide() sets IsShown=false before its continuation runs):
+        // without this its continuation would hide this fresh
+        // showing and raise Closed for it.
+        _eventIdentifier.GetNext();
 
         Title = title;
         IsShown = true;
@@ -387,6 +399,12 @@ public class Snackbar : System.Windows.Controls.ContentControl, ISnackbarControl
     {
         await HideIfVisible();
 
+        // Invalidate a hide that is still completing asynchronously
+        // (Hide() sets IsShown=false before its continuation runs):
+        // without this its continuation would hide this fresh
+        // showing and raise Closed for it.
+        _eventIdentifier.GetNext();
+
         Title = title;
         Message = message;
         IsShown = true;
@@ -402,6 +420,12 @@ public class Snackbar : System.Windows.Controls.ContentControl, ISnackbarControl
     private async Task<bool> ShowComponentAsync(string title, string message, SymbolRegular icon)
     {
         await HideIfVisible();
+
+        // Invalidate a hide that is still completing asynchronously
+        // (Hide() sets IsShown=false before its continuation runs):
+        // without this its continuation would hide this fresh
+        // showing and raise Closed for it.
+        _eventIdentifier.GetNext();
 
         Title = title;
         Message = message;
@@ -420,6 +444,12 @@ public class Snackbar : System.Windows.Controls.ContentControl, ISnackbarControl
     private async Task<bool> ShowComponentAsync(string title, string message, SymbolRegular icon, ControlAppearance appearance)
     {
         await HideIfVisible();
+
+        // Invalidate a hide that is still completing asynchronously
+        // (Hide() sets IsShown=false before its continuation runs):
+        // without this its continuation would hide this fresh
+        // showing and raise Closed for it.
+        _eventIdentifier.GetNext();
 
         Title = title;
         Message = message;

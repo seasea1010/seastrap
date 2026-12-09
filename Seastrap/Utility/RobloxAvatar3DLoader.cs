@@ -80,6 +80,22 @@ namespace Seastrap.Utility
                             MemoryCache.Remove(userId);
                     }
                 }
+                else
+                {
+                    // each model holds decoded textures; cap how many
+                    // users' models stay resident for the session
+                    lock (MemoryCacheLock)
+                    {
+                        foreach (long cachedId in MemoryCache.Keys.ToList())
+                        {
+                            if (MemoryCache.Count <= 8)
+                                break;
+
+                            if (cachedId != userId && MemoryCache[cachedId].IsCompleted)
+                                MemoryCache.Remove(cachedId);
+                        }
+                    }
+                }
 
                 return model;
             }
@@ -229,10 +245,26 @@ namespace Seastrap.Utility
                     mtlText = Encoding.UTF8.GetString(mtlBytes);
             }
 
+            // bounded parallelism: 64 textures at up to 10 MB each
+            // downloaded all at once was a memory spike, not a speedup
+            using var textureGate = new SemaphoreSlim(4, 4);
+
             var textureTasks = textureReferences
-                .Select(async reference => new TextureData(
-                    reference,
-                    await DownloadCandidateAsync(reference, MaxTextureBytes)))
+                .Select(async reference =>
+                {
+                    await textureGate.WaitAsync();
+
+                    try
+                    {
+                        return new TextureData(
+                            reference,
+                            await DownloadCandidateAsync(reference, MaxTextureBytes));
+                    }
+                    finally
+                    {
+                        textureGate.Release();
+                    }
+                })
                 .ToList();
 
             TextureData[] textures = await Task.WhenAll(textureTasks);
@@ -401,14 +433,22 @@ namespace Seastrap.Utility
                 if (!File.Exists(manifestPath))
                     return null;
 
+                if (new FileInfo(manifestPath).Length > MaxDescriptorBytes)
+                    return null;
+
                 var manifest = JsonSerializer.Deserialize<DiskManifest>(File.ReadAllText(manifestPath));
 
                 if (manifest is null)
                     return null;
 
+                manifest.TextureReferences ??= new List<string>();
+
                 var savedAt = DateTimeOffset.FromUnixTimeSeconds(manifest.SavedAtUnix);
 
-                if (DateTimeOffset.UtcNow - savedAt > DiskCacheLifetime)
+                // a future stamp would keep the cache "fresh" until
+                // that date; treat it as expired
+                if (savedAt > DateTimeOffset.UtcNow.AddHours(1)
+                    || DateTimeOffset.UtcNow - savedAt > DiskCacheLifetime)
                     return null;
 
                 string objPath = Path.Combine(directory, "model.obj");
@@ -561,6 +601,10 @@ namespace Seastrap.Utility
                         && TryParseDouble(parts[2], out double v):
                         // OBJ texture origin is bottom-left, WPF is top-left
                         textureCoordinates.Add(new Point(u, 1 - v));
+
+                        if (textureCoordinates.Count > MaxPositions)
+                            return null;
+
                         break;
 
                     case "vn" when parts.Length >= 4
@@ -568,6 +612,10 @@ namespace Seastrap.Utility
                         && TryParseDouble(parts[2], out double ny)
                         && TryParseDouble(parts[3], out double nz):
                         normals.Add(new Vector3D(nx, ny, nz));
+
+                        if (normals.Count > MaxPositions)
+                            return null;
+
                         break;
 
                     case "usemtl":
@@ -575,6 +623,12 @@ namespace Seastrap.Utility
                         break;
 
                     case "f" when parts.Length >= 4:
+                        // one face with a million vertices triangulates
+                        // into a million triangles; real avatar faces
+                        // are triangles/quads
+                        if (parts.Length > 1027)
+                            return null;
+
                         var vertices = new List<FaceVertex>();
 
                         foreach (string token in parts.Skip(1))

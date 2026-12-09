@@ -41,7 +41,7 @@ namespace Seastrap.Models.APIs.Roblox
         public List<AccountInventoryAssetResponse> Data
         {
             get => _data;
-            set => _data = value ?? new List<AccountInventoryAssetResponse>();
+            set => _data = value is null ? new List<AccountInventoryAssetResponse>() : value.Where(x => x is not null).ToList();
         }
     }
 

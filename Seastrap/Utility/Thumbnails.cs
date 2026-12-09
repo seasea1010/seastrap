@@ -23,11 +23,16 @@ namespace Seastrap.Utility
 
             string?[] urls = new string?[requests.Count];
 
+            if (requests.Count == 0)
+                return urls;
+
             // assign unique request ids to each request
             for (int i = 0; i < requests.Count; i++)
                 requests[i].RequestId = i.ToString();
 
-            using var payload = new StringContent(JsonSerializer.Serialize(requests));
+            // the batch endpoint expects a JSON body; a bare
+            // StringContent defaults to text/plain
+            using var payload = new StringContent(JsonSerializer.Serialize(requests), Encoding.UTF8, "application/json");
 
             ThumbnailResponse[] response = Array.Empty<ThumbnailResponse>();
 
@@ -50,16 +55,23 @@ namespace Seastrap.Utility
                     await Task.Delay(RETRY_TIME_INCREMENT * i, token);
             }
 
+            var answered = new HashSet<int>();
+
             foreach (var item in response)
             {
+                if (item is null)
+                    continue;
+
                 LogResponseState(LOG_IDENT, item);
 
                 // RequestId comes back from the server: never trust it
-                // as an array index without checking it first
-                if (Int32.TryParse(item.RequestId, out int index) && index >= 0 && index < urls.Length)
-                    urls[index] = item.ImageUrl;
+                // as an array index without checking it first, and a
+                // duplicated id must not overwrite the first answer
+                if (Int32.TryParse(item.RequestId, out int index) && index >= 0 && index < urls.Length
+                    && answered.Add(index))
+                    urls[index] = item.State == "Completed" ? item.ImageUrl : null;
                 else
-                    App.Logger.WriteLine(LOG_IDENT, $"Ignoring thumbnail response with out-of-range request id '{item.RequestId}'");
+                    App.Logger.WriteLine(LOG_IDENT, $"Ignoring thumbnail response with out-of-range or duplicate request id '{item.RequestId}'");
             }
 
             return urls;
@@ -73,7 +85,7 @@ namespace Seastrap.Utility
 
             request.RequestId = "0";
 
-            using var payload = new StringContent(JsonSerializer.Serialize(new ThumbnailRequest[] { request }));
+            using var payload = new StringContent(JsonSerializer.Serialize(new ThumbnailRequest[] { request }), Encoding.UTF8, "application/json");
 
             ThumbnailResponse? response = null;
 
@@ -100,7 +112,9 @@ namespace Seastrap.Utility
 
             LogResponseState(LOG_IDENT, response);
 
-            return response.ImageUrl;
+            // an Error/Pending entry can still carry a placeholder
+            // imageUrl; only a completed render is a real thumbnail
+            return response.State == "Completed" ? response.ImageUrl : null;
         }
     }
 }

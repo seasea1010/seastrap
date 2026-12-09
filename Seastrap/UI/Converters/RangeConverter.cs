@@ -10,7 +10,19 @@ namespace Seastrap.UI.Converters
 
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            int numvalue = (int)value;
+            int numvalue;
+
+            try
+            {
+                if (value is null)
+                    return false;
+
+                numvalue = System.Convert.ToInt32(value, CultureInfo.InvariantCulture);
+            }
+            catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+            {
+                return false;
+            }
 
             if (From is null)
                 return numvalue < To;
@@ -22,8 +34,6 @@ namespace Seastrap.UI.Converters
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            throw new NotImplementedException();
-        }
+            => Binding.DoNothing;
     }
 }

@@ -1,4 +1,4 @@
-namespace Seastrap.Utility
+﻿namespace Seastrap.Utility
 {
     /// <summary>
     /// Coordinator wiring for the 1.5.9 feature batch: notification
@@ -19,38 +19,54 @@ namespace Seastrap.Utility
         /// services. Safe to call repeatedly (toggle changes, startup).</summary>
         public static void ConfigureNotifications()
         {
-            try
-            {
-                var settings = App.Settings.Prop;
+            var settings = App.Settings.Prop;
 
+            // Each service is configured independently: one throwing
+            // (e.g. an out-of-range hand-edited poll interval) must
+            // not leave the remaining services unconfigured. The
+            // intervals are also clamped here, not only in
+            // Settings.Normalize, because settings can be replaced
+            // by an import after startup.
+            TryConfigure("friend notifications", () =>
                 FriendNotificationService.Configure(new FriendNotificationOptions
                 {
                     Enabled = settings.FriendStartedPlayingNotificationsEnabled,
-                    PollInterval = TimeSpan.FromMinutes(settings.FriendNotificationPollIntervalMinutes),
+                    PollInterval = TimeSpan.FromMinutes(Math.Clamp(settings.FriendNotificationPollIntervalMinutes, 2, 15)),
                     NotifyOnGameChange = settings.FriendGameChangeNotificationsEnabled
-                });
+                }));
 
+            TryConfigure("social notifications", () =>
                 SocialNotificationService.Configure(new SocialNotificationOptions
                 {
                     FriendProfileChangesEnabled = settings.FriendProfileChangeNotificationsEnabled,
                     GroupNewsEnabled = settings.GroupNewsNotificationsEnabled
-                });
+                }));
 
+            TryConfigure("favorite game notifications", () =>
                 FavoriteGameNotificationService.Configure(new FavoriteGameNotificationOptions
                 {
                     Enabled = settings.FavoriteGameNotificationsEnabled,
-                    PollInterval = TimeSpan.FromMinutes(settings.FavoriteGameNotificationPollIntervalMinutes),
+                    PollInterval = TimeSpan.FromMinutes(Math.Clamp(settings.FavoriteGameNotificationPollIntervalMinutes, 15, 240)),
                     NotifyOnUpdate = true,
                     NotifyOnNewEvent = settings.FavoriteGameEventNotificationsEnabled,
                     NotifyOnPlayingSpike = settings.FavoriteGamePlayingSpikeNotificationsEnabled
-                });
+                }));
 
-                FriendRequestNotificationService.Configure(settings.FriendRequestNotificationsEnabled);
-                AccountSwitchHotkeyService.Configure();
+            TryConfigure("friend request notifications", () =>
+                FriendRequestNotificationService.Configure(settings.FriendRequestNotificationsEnabled));
+
+            TryConfigure("account switch hotkey", AccountSwitchHotkeyService.Configure);
+        }
+
+        private static void TryConfigure(string name, Action configure)
+        {
+            try
+            {
+                configure();
             }
             catch (Exception ex)
             {
-                App.Logger.WriteLine(LOG_IDENT, "Failed to configure notification services");
+                App.Logger.WriteLine(LOG_IDENT, $"Failed to configure {name}");
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
         }

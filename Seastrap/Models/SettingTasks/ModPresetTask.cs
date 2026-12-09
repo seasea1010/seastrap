@@ -13,7 +13,7 @@ namespace Seastrap.Models.SettingTasks
 
         public ModPresetTask(string name, Dictionary<string, string> pathMap) : base("ModPreset", name)
         {
-            _pathMap = pathMap;
+            _pathMap = pathMap ?? new Dictionary<string, string>();
 
             foreach (var pair in _pathMap)
             {

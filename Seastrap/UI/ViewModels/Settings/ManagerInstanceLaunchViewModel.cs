@@ -74,6 +74,12 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ManagerInstanceLaunchViewModel(Action<string> setStatus, Action refreshInstances)
         {
+            _gateChangedHandler = () =>
+            {
+                OnPropertyChanged(nameof(IsBusy));
+                OnPropertyChanged(nameof(CanAct));
+            };
+            ManagerOperationGate.Subscribe(_gateChangedHandler);
             _setStatus = setStatus;
             _refreshInstances = refreshInstances;
 
@@ -115,14 +121,46 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ICommand ClearHistoryCommand { get; }
 
-        public bool CanAct => !_isBusy;
+        public bool CanAct => !IsBusy;
 
+        /// <summary>Claim busy + the shared Manager gate; false
+        /// when another section is already operating (checked
+        /// again here because confirmation dialogs pump messages
+        /// and another operation can start behind them).</summary>
+        private bool TryAcquireBusy()
+        {
+            if (IsBusy)
+                return false;
+
+            IsBusy = true;
+            return _isBusy;
+        }
+
+        private readonly Action _gateChangedHandler;
+
+        // busy also while another Manager section holds the shared
+        // operation gate, so deploys/cleanups cannot overlap
         private bool IsBusy
         {
-            get => _isBusy;
+            get => _isBusy || ManagerOperationGate.IsHeldByOther(this);
             set
             {
-                _isBusy = value;
+                if (value)
+                {
+                    if (!ManagerOperationGate.TryEnter(this))
+                    {
+                                OnPropertyChanged(nameof(CanAct));
+                        return;
+                    }
+
+                    _isBusy = true;
+                }
+                else
+                {
+                    _isBusy = false;
+                    ManagerOperationGate.Exit(this);
+                }
+
                 OnPropertyChanged(nameof(CanAct));
             }
         }
@@ -257,7 +295,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _newPresetName;
             set
             {
-                _newPresetName = value;
+                _newPresetName = value ?? String.Empty;
                 OnPropertyChanged(nameof(NewPresetName));
             }
         }
@@ -267,7 +305,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _newPresetChannel;
             set
             {
-                _newPresetChannel = value;
+                _newPresetChannel = value ?? String.Empty;
                 OnPropertyChanged(nameof(NewPresetChannel));
             }
         }
@@ -289,6 +327,13 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 _newPresetVng = value;
                 OnPropertyChanged(nameof(NewPresetVng));
+
+                // -vng and -novng contradict each other
+                if (value && _newPresetNoVng)
+                {
+                    _newPresetNoVng = false;
+                    OnPropertyChanged(nameof(NewPresetNoVng));
+                }
             }
         }
 
@@ -299,6 +344,12 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 _newPresetNoVng = value;
                 OnPropertyChanged(nameof(NewPresetNoVng));
+
+                if (value && _newPresetVng)
+                {
+                    _newPresetVng = false;
+                    OnPropertyChanged(nameof(NewPresetVng));
+                }
             }
         }
 
@@ -317,7 +368,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _mappingPlaceIdText;
             set
             {
-                _mappingPlaceIdText = value;
+                _mappingPlaceIdText = value ?? String.Empty;
                 OnPropertyChanged(nameof(MappingPlaceIdText));
             }
         }
@@ -327,7 +378,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _mappingGameNameText;
             set
             {
-                _mappingGameNameText = value;
+                _mappingGameNameText = value ?? String.Empty;
                 OnPropertyChanged(nameof(MappingGameNameText));
             }
         }
@@ -337,7 +388,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _diffText;
             private set
             {
-                _diffText = value;
+                _diffText = value ?? String.Empty;
                 OnPropertyChanged(nameof(DiffText));
                 OnPropertyChanged(nameof(DiffVisibility));
             }
@@ -351,7 +402,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _historySummaryText;
             private set
             {
-                _historySummaryText = value;
+                _historySummaryText = value ?? String.Empty;
                 OnPropertyChanged(nameof(HistorySummaryText));
             }
         }
@@ -547,8 +598,17 @@ namespace Seastrap.UI.ViewModels.Settings
             if (_selected is null)
                 return null;
 
-            return InstanceManager.LoadAll()
-                .FirstOrDefault(x => String.Equals(x.Id, _selected.Id, StringComparison.OrdinalIgnoreCase));
+            try
+            {
+                return InstanceManager.LoadAll()
+                    .FirstOrDefault(x => String.Equals(x.Id, _selected.Id, StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Failed to resolve the selected instance");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return null;
+            }
         }
 
         private void ShowError()
@@ -563,7 +623,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (instance is null || IsBusy)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
 
             try
             {
@@ -608,12 +669,19 @@ namespace Seastrap.UI.ViewModels.Settings
             if (Frontend.ShowMessageBox(confirm, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
 
             try
             {
                 var (started, failed) = await InstanceLaunchService.LaunchInstancesAsync(targets);
                 _setStatus(String.Format(Strings.Menu_Manager_Launch_BulkResult, started, failed));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Bulk launch failed");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                Frontend.ShowMessageBox(Strings.Menu_Manager_Launch_LaunchFailed, MessageBoxImage.Error);
             }
             finally
             {
@@ -637,7 +705,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (dialog.ShowDialog() != true)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
 
             try
             {
@@ -651,6 +720,12 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 _setStatus(String.Format(Strings.Menu_Manager_Launch_Exported, instance.Name, written));
                 Utilities.OpenInExplorer(dialog.FileName, select: true);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Instance export failed");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                Frontend.ShowMessageBox(Strings.Menu_Manager_Launch_ExportFailed, MessageBoxImage.Error);
             }
             finally
             {
@@ -671,7 +746,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (dialog.ShowDialog() != true)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
 
             try
             {
@@ -685,6 +761,12 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 _refreshInstances();
                 _setStatus(String.Format(Strings.Menu_Manager_Launch_Imported, imported.Name));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Instance import failed");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                Frontend.ShowMessageBox(Strings.Menu_Manager_Launch_ImportFailed, MessageBoxImage.Error);
             }
             finally
             {
@@ -845,11 +927,18 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
 
             try
             {
                 DiffText = await Task.Run(() => InstanceLaunchService.BuildDiff(instance, other));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Instance diff failed");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                ShowError();
             }
             finally
             {
@@ -859,6 +948,15 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void ClearHistory()
         {
+            if (IsBusy || HistoryLines.Count == 0)
+                return;
+
+            if (Frontend.ShowMessageBox(
+                    Strings.Menu_Manager_Launch_HistoryClearConfirm,
+                    MessageBoxImage.Warning, MessageBoxButton.YesNo, MessageBoxResult.No)
+                != MessageBoxResult.Yes)
+                return;
+
             if (!InstanceLaunchService.ClearHistory())
             {
                 ShowError();

@@ -250,7 +250,8 @@
                     continue;
 
                 var list = pair.Value
-                    .Where(x => x is not null && x.Playing >= 0 && x.AtUtc >= cutoff)
+                    .Where(x => x is not null && x.Playing >= 0 && x.AtUtc >= cutoff
+                                && x.AtUtc <= DateTimeOffset.UtcNow.AddDays(1))
                     .OrderBy(x => x.AtUtc)
                     .TakeLast(MaxSnapshotsPerGame)
                     .ToList();
@@ -262,7 +263,9 @@
             data.Snapshots = snapshots;
 
             data.Updates = data.Updates
-                .Where(x => x is not null && x.PlaceId > 0)
+                .Where(x => x is not null && x.PlaceId > 0
+                            && x.UpdatedUtc.Year >= 2000
+                            && x.UpdatedUtc <= DateTimeOffset.UtcNow.AddDays(1))
                 .Select(x =>
                 {
                     x.GameName = Truncate(x.GameName, 200);
@@ -564,7 +567,8 @@
         private static (bool Recorded, bool IsNewUpdate) RecordUpdateObservationLocked(
             long placeId, string? gameName, DateTimeOffset updatedUtc)
         {
-            if (placeId <= 0 || updatedUtc == default)
+            if (placeId <= 0 || updatedUtc.Year < 2000
+                || updatedUtc > DateTimeOffset.UtcNow.AddDays(1))
                 return (false, false);
 
             {
@@ -675,12 +679,16 @@
             if (String.IsNullOrEmpty(key))
                 return false;
 
+            // compare in stored (truncated) form, or an over-long key
+            // would never match and re-notify forever
+            key = Truncate(key, 128);
+
             lock (Lock)
             {
                 if (Data.ExpiryNotifiedKeys.Contains(key, StringComparer.Ordinal))
                     return false;
 
-                Data.ExpiryNotifiedKeys.Add(Truncate(key, 128));
+                Data.ExpiryNotifiedKeys.Add(key);
 
                 if (Data.ExpiryNotifiedKeys.Count > MaxExpiryKeys)
                     Data.ExpiryNotifiedKeys.RemoveRange(0, Data.ExpiryNotifiedKeys.Count - MaxExpiryKeys);

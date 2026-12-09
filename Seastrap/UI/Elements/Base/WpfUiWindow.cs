@@ -22,7 +22,23 @@ namespace Seastrap.UI.Elements.Base
             const int customThemeIndex = 2; // index for CustomTheme merged dictionary
 
             _themeService.SetTheme(App.Settings.Prop.Theme.GetFinal() == Enums.Theme.Dark ? ThemeType.Dark : ThemeType.Light);
-            _themeService.SetSystemAccent();
+            Utility.AppThemeApplier.ApplyAccent(_themeService);
+            Utility.AppThemeApplier.ApplyBackground();
+
+            // backdrop material only for Tide's own main windows;
+            // bootstrapper dialogs manage their own (incl. the
+            // transparent style) and must not be overridden here
+            string ns = GetType().Namespace ?? "";
+            if (ns.Contains(".Settings") || ns.Contains(".About"))
+            {
+                WindowBackdropType = App.Settings.Prop.AppBackdrop switch
+                {
+                    Enums.AppBackdrop.Acrylic => BackgroundType.Acrylic,
+                    Enums.AppBackdrop.Tabbed => BackgroundType.Tabbed,
+                    Enums.AppBackdrop.Solid => BackgroundType.Disable,
+                    _ => BackgroundType.Mica
+                };
+            }
 
             // there doesn't seem to be a way to query the name for merged dictionaries
             var dict = new ResourceDictionary { Source = new Uri($"pack://application:,,,/UI/Style/{Enum.GetName(App.Settings.Prop.Theme.GetFinal())}.xaml") };

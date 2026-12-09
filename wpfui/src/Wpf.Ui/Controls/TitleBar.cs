@@ -30,6 +30,16 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
 
     private System.Windows.Window _parent;
 
+    private System.Windows.Window _stateChangedWindow;
+
+    private System.Windows.Controls.Grid _templateGrid;
+
+    private bool _themeSubscribed;
+
+    private Wpf.Ui.Controls.Button _maximizeButton;
+
+    private Wpf.Ui.Controls.Button _restoreButton;
+
     internal Interop.WinDef.POINT _doubleClickPoint;
 
     internal SnapLayout _snapLayout;
@@ -383,6 +393,7 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
         SetValue(TemplateButtonCommandProperty, new Common.RelayCommand(o => OnTemplateButtonClick(this, o)));
 
         Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
 
     /// <inheritdoc />
@@ -391,13 +402,71 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
         base.OnInitialized(e);
 
         Theme = Appearance.Theme.GetAppTheme();
-        Appearance.Theme.Changed += OnThemeChanged;
     }
 
     protected virtual void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (ParentWindow != null)
-            ParentWindow.StateChanged += OnParentWindowStateChanged;
+        // Theme.Changed is a static event: subscribing in
+        // OnInitialized (with no matching unsubscribe) kept every
+        // TitleBar ever created -- and through it the whole closed
+        // window -- alive for the life of the process, and every
+        // theme change touched all of them. Subscribe only while
+        // loaded, and refresh the theme on (re)load in case it
+        // changed while unloaded.
+        Theme = Appearance.Theme.GetAppTheme();
+
+        if (!_themeSubscribed)
+        {
+            Appearance.Theme.Changed += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+
+        // Loaded can fire again after a reparent; the parent window
+        // may also have changed, so move the StateChanged handler
+        // instead of stacking another copy on the same window.
+        var parent = System.Windows.Window.GetWindow(this);
+        _parent = parent;
+
+        if (!ReferenceEquals(_stateChangedWindow, parent))
+        {
+            if (_stateChangedWindow != null)
+                _stateChangedWindow.StateChanged -= OnParentWindowStateChanged;
+
+            _stateChangedWindow = parent;
+
+            if (_stateChangedWindow != null)
+                _stateChangedWindow.StateChanged += OnParentWindowStateChanged;
+        }
+
+        if (_stateChangedWindow != null)
+            IsMaximized = _stateChangedWindow.WindowState == WindowState.Maximized;
+
+        // OnUnloaded unregistered the snap-layout hook; a reload
+        // does not re-apply the template, so restore it here.
+        if (ShowMaximize && UseSnapLayout && _maximizeButton != null && _restoreButton != null)
+            InitializeSnapLayout(_maximizeButton, _restoreButton);
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_themeSubscribed)
+        {
+            Appearance.Theme.Changed -= OnThemeChanged;
+            _themeSubscribed = false;
+        }
+
+        if (_stateChangedWindow != null)
+        {
+            _stateChangedWindow.StateChanged -= OnParentWindowStateChanged;
+            _stateChangedWindow = null;
+        }
+
+        // The snap-layout hook lives on the window's HwndSource and
+        // would otherwise keep firing (and keep this TitleBar alive)
+        // after the window closed; OnApplyTemplate re-registers it
+        // if the control is loaded again.
+        _snapLayout?.Unregister();
+        _snapLayout = null;
     }
 
     /// <summary>
@@ -412,6 +481,19 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
         var maximizeButton = GetTemplateChild(ElementMaximizeButton) as Wpf.Ui.Controls.Button;
         var restoreButton = GetTemplateChild(ElementRestoreButton) as Wpf.Ui.Controls.Button;
 
+        // OnApplyTemplate can run again (template/style change);
+        // stacking the handlers would maximise-then-restore on a
+        // double click and call DragMove twice per move.
+        if (_templateGrid != null)
+        {
+            _templateGrid.MouseLeftButtonDown -= OnMainGridMouseLeftButtonDown;
+            _templateGrid.MouseMove -= OnMainGridMouseMove;
+        }
+
+        _templateGrid = mainGrid;
+        _maximizeButton = maximizeButton;
+        _restoreButton = restoreButton;
+
         if (mainGrid != null)
         {
             mainGrid.MouseLeftButtonDown += OnMainGridMouseLeftButtonDown;
@@ -420,6 +502,11 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
 
         if (ShowMaximize && UseSnapLayout && maximizeButton != null && restoreButton != null)
             InitializeSnapLayout(maximizeButton, restoreButton);
+        else
+        {
+            _snapLayout?.Unregister();
+            _snapLayout = null;
+        }
     }
 
     /// <summary>
@@ -451,7 +538,7 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
             return;
         }
 
-        ParentWindow.Close();
+        ParentWindow?.Close();
     }
 
     private void MinimizeWindow()
@@ -466,12 +553,13 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
             return;
         }
 
-        ParentWindow.WindowState = WindowState.Minimized;
+        if (ParentWindow != null)
+            ParentWindow.WindowState = WindowState.Minimized;
     }
 
     private void MaximizeWindow()
     {
-        if (!CanMaximize)
+        if (!CanMaximize || ParentWindow == null)
             return;
 
         if (MaximizeActionOverride != null)
@@ -495,7 +583,7 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
 
     private void RestoreWindow()
     {
-        if (!CanMaximize)
+        if (!CanMaximize || ParentWindow == null)
             return;
 
         if (MaximizeActionOverride != null)
@@ -522,6 +610,9 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
         if (!Tray.IsRegistered)
             return false;
 
+        if (ParentWindow == null)
+            return false;
+
         ParentWindow.WindowState = WindowState.Minimized;
         ParentWindow.Hide();
 
@@ -533,6 +624,9 @@ public class TitleBar : System.Windows.Controls.Control, IThemeControl
         if (!SnapLayout.IsSupported())
             return;
 
+        // Registering again would add a second HwndSource hook and
+        // invoke the maximise/restore click twice per click.
+        _snapLayout?.Unregister();
         _snapLayout = SnapLayout.Register(ParentWindow, maximizeButton, restoreButton);
 
         // Can be taken it from the Template, but honestly - a classic - TODO: 

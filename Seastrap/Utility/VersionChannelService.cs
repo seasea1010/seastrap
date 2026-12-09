@@ -138,10 +138,25 @@ namespace Seastrap.Utility
                         };
                     }
 
-                    string json = await response.Content.ReadAsStringAsync(cancellationToken);
+                    // bounded read: checking the length after
+                    // ReadAsStringAsync buffered the whole body first
+                    string json;
+                    await using (var stream = await response.Content.ReadAsStreamAsync(cancellationToken))
+                    using (var buffer = new MemoryStream())
+                    {
+                        byte[] chunk = new byte[8192];
+                        int read;
 
-                    if (json.Length > 64 * 1024)
-                        return new ChannelProbeResult { Channel = channel, Accessible = false };
+                        while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
+                        {
+                            if (buffer.Length + read > 64 * 1024)
+                                return new ChannelProbeResult { Channel = channel, Accessible = false };
+
+                            buffer.Write(chunk, 0, read);
+                        }
+
+                        json = Encoding.UTF8.GetString(buffer.ToArray());
+                    }
 
                     var info = JsonSerializer.Deserialize<ClientVersion>(json);
 
@@ -153,7 +168,8 @@ namespace Seastrap.Utility
                         Channel = channel,
                         Accessible = true,
                         VersionGuid = info.VersionGuid.ToLowerInvariant(),
-                        Version = (info.Version ?? String.Empty).Trim()
+                        Version = new string((info.Version ?? String.Empty)
+                            .Where(c => !Char.IsControl(c)).Take(64).ToArray()).Trim()
                     };
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

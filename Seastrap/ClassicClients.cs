@@ -2368,12 +2368,31 @@ namespace Seastrap
 
             try
             {
-                if (!process.WaitForExit(120000))
+                // poll instead of one 120-second wait so
+                // cancellation stops expand.exe promptly instead
+                // of leaving it writing into a staging folder the
+                // caller is about to delete
+                var deadline = DateTimeOffset.UtcNow.AddSeconds(120);
+
+                while (!process.WaitForExit(500))
                 {
-                    try { process.Kill(true); } catch { }
-                    App.Logger.WriteLine(LOG_IDENT, $"expand.exe timed out on {cabinetPath}");
-                    return false;
+                    if (ct.IsCancellationRequested)
+                    {
+                        try { process.Kill(true); } catch { }
+                        ct.ThrowIfCancellationRequested();
+                    }
+
+                    if (DateTimeOffset.UtcNow >= deadline)
+                    {
+                        try { process.Kill(true); } catch { }
+                        App.Logger.WriteLine(LOG_IDENT, $"expand.exe timed out on {cabinetPath}");
+                        return false;
+                    }
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch
             {
@@ -3733,6 +3752,27 @@ namespace Seastrap
 
         public static async Task LaunchAsync(string code, string? mapName = null, IProgress<string>? status = null, CancellationToken ct = default)
         {
+            // same gate as install/delete: a launch racing an
+            // install/delete (or a second launch) would fight over
+            // the client files, the hosts redirect, the web server
+            // process handle and the host UDP port. The gate is
+            // only held until the player is up, not for the
+            // session, so a later launch is not blocked by a
+            // running one.
+            await _classicOperationGate.WaitAsync(ct);
+
+            try
+            {
+                await LaunchCoreAsync(code, mapName, status, ct);
+            }
+            finally
+            {
+                _classicOperationGate.Release();
+            }
+        }
+
+        private static async Task LaunchCoreAsync(string code, string? mapName, IProgress<string>? status, CancellationToken ct)
+        {
             if (!IsEngineInstalled || !IsClientInstalled(code))
                 throw new InvalidOperationException(Strings.Menu_Manager_Classic_EngineRequired);
 
@@ -3841,8 +3881,11 @@ namespace Seastrap
                     throw;
                 }
 
-                // the host keeps running for the session; its Process
-                // handle is intentionally not disposed here
+                // the host keeps running for the session; disposing
+                // the Process object only releases our handle to it
+                // and does not terminate it, so do not leak the
+                // handle for every launch
+                host.Dispose();
             }
             catch
             {

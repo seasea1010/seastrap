@@ -396,6 +396,8 @@ namespace Seastrap
         private AsyncMutex? _mutex;
 
         private int _appPid = 0;
+        private DateTime? _appStartTime;
+        private List<Task<bool>>? _extractionTasks;
 
         // per-game FastFlag session for this launch, if a profile applied
         private PerGameFastFlagLease? _perGameLease;
@@ -562,6 +564,12 @@ namespace Seastrap
             {
                 await SafeGetLatestVersionInfo();
 
+                if (_cancelTokenSource.IsCancellationRequested)
+                {
+                    Dialog?.CloseBootstrapper();
+                    return;
+                }
+
                 if (_launchMode == LaunchMode.Unknown)
                     throw new ApplicationException("Failed to deduce launch type");
             }
@@ -587,7 +595,20 @@ namespace Seastrap
 
             // wait for mutex to be released if it's not yet
             await using var mutex = new AsyncMutex(false, MutexName);
-            await mutex.AcquireAsync(_cancelTokenSource.Token);
+
+            try
+            {
+                await mutex.AcquireAsync(_cancelTokenSource.Token);
+            }
+            catch (OperationCanceledException) when (_cancelTokenSource.IsCancellationRequested)
+            {
+                // cancelled while queued behind another deployment:
+                // a quiet exit, not a faulted bootstrapper task
+                App.Logger.WriteLine(LOG_IDENT, "Cancelled while waiting for the bootstrapper mutex");
+                RestorePerGameFastFlagsIfClientNotStarted();
+                Dialog?.CloseBootstrapper();
+                return;
+            }
 
             _mutex = mutex;
 
@@ -611,6 +632,13 @@ namespace Seastrap
             }
 
             await SafeGetLatestVersionInfo();
+
+            if (_cancelTokenSource.IsCancellationRequested)
+            {
+                RestorePerGameFastFlagsIfClientNotStarted();
+                Dialog?.CloseBootstrapper();
+                return;
+            }
 
             if (!String.IsNullOrEmpty(AppData.DistributionState.VersionGuid) && !IsVersionComplete(AppData.Directory))
             {
@@ -1031,6 +1059,13 @@ namespace Seastrap
                 _latestVersionGuid = newVersionGuid!;
                 _latestVersion = newVersion;
 
+                // state belonging to the previous target must not
+                // leak into this one: a manifest-unavailable verdict
+                // for an old GUID would otherwise skip the upgrade
+                // of a perfectly deployable new one
+                _manifestUnavailableButComplete = false;
+                _versionPackageManifest = null!;
+
                 _latestVersionDirectory = Path.Combine(AppData.VersionsRoot, _latestVersionGuid);
 
                 // a pinned / explicitly versioned Player build may
@@ -1056,7 +1091,7 @@ namespace Seastrap
                     // and GetStringAsync would buffer however much a
                     // broken/hostile endpoint sends into memory
                     using var manifestResponse = await App.HttpClient.GetAsync(
-                        pkgManifestUrl, HttpCompletionOption.ResponseHeadersRead);
+                        pkgManifestUrl, HttpCompletionOption.ResponseHeadersRead, _cancelTokenSource.Token);
                     manifestResponse.EnsureSuccessStatusCode();
 
                     if (manifestResponse.RequestMessage?.RequestUri is Uri manifestFinalUri
@@ -1064,12 +1099,13 @@ namespace Seastrap
                         throw new InvalidDataException("Package manifest was redirected away from HTTPS");
 
                     using var manifestBuffer = await HttpClientEx.ReadContentCappedAsync(
-                        manifestResponse.Content, 1024 * 1024, CancellationToken.None);
+                        manifestResponse.Content, 1024 * 1024, _cancelTokenSource.Token);
                     string pkgManifestData = Encoding.UTF8.GetString(manifestBuffer.ToArray());
 
                     _versionPackageManifest = new(pkgManifestData);
                 }
-                catch (Exception ex) when ((pinUsable || versionFlagUsable) && IsVersionComplete(_latestVersionDirectory))
+                catch (Exception ex) when (!_cancelTokenSource.IsCancellationRequested
+                    && (pinUsable || versionFlagUsable) && IsVersionComplete(_latestVersionDirectory))
                 {
                     // expired on the CDN but complete on disk (archive
                     // fallback): there is nothing to deploy, so carry
@@ -1146,6 +1182,14 @@ namespace Seastrap
                 try
                 {
                     await GetLatestVersionInfo();
+                }
+                catch (OperationCanceledException) when (_cancelTokenSource.IsCancellationRequested)
+                {
+                    // the user cancelled; that is not a connection
+                    // failure and must not raise the connectivity
+                    // dialog (or mark the launch offline). Run()
+                    // checks the token right after this call
+                    App.Logger.WriteLine("Bootstrapper::SafeGetLatestVersionInfo", "Cancelled while fetching version info");
                 }
                 catch (Exception ex)
                 {
@@ -1436,7 +1480,7 @@ namespace Seastrap
             }
             else if (_launchMode == LaunchMode.StudioAuth)
             {
-                Process.Start(startInfo);
+                using var studioAuthProcess = Process.Start(startInfo);
                 return;
             }
 
@@ -1471,6 +1515,9 @@ namespace Seastrap
             {
                 using var process = Process.Start(startInfo)!;
                 _appPid = process.Id;
+
+                try { _appStartTime = process.StartTime; }
+                catch { _appStartTime = null; }
                 _perGameClientStarted = true;
                 StartPerGameFastFlagRestoreWatcher();
                 StartPostLaunchWatch();
@@ -1719,7 +1766,18 @@ namespace Seastrap
                     bool isPinnedDirectory = !String.IsNullOrEmpty(_latestVersionGuid)
                         && InstanceManager.GetAllPinnedVersionGuids().Contains(_latestVersionGuid);
 
-                    if (!isLiveDirectory && !isPinnedDirectory
+                    // extraction tasks may still be writing into
+                    // the folder on background threads: deleting
+                    // underneath them races their writes (and the
+                    // delete itself half-fails). An incomplete
+                    // folder left behind is repaired or cleaned up
+                    // by the next launch; a torn one is not better
+                    bool extractionStillRunning = _extractionTasks is not null
+                        && _extractionTasks.Any(task => !task.IsCompleted);
+
+                    if (extractionStillRunning)
+                        App.Logger.WriteLine(LOG_IDENT, "Extraction is still running; leaving the partial install for the next launch to repair instead of deleting under it");
+                    else if (!isLiveDirectory && !isPinnedDirectory
                         && Directory.Exists(_latestVersionDirectory)
                         && !IsVersionComplete(_latestVersionDirectory))
                         SafeDirectoryDelete.DeleteRecursive(_latestVersionDirectory);
@@ -1735,9 +1793,24 @@ namespace Seastrap
                 try
                 {
                     using var process = Process.GetProcessById(_appPid);
-                    process.Kill();
+
+                    // a recycled PID must never be killed in the
+                    // client's place: only the exact process this
+                    // launch started (same start time) may be ended
+                    if (_appStartTime is not null && process.StartTime != _appStartTime.Value)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"PID {_appPid} now belongs to a different process; not killing it");
+                    }
+                    else if (!process.HasExited)
+                    {
+                        process.Kill();
+                    }
                 }
-                catch (Exception) { }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Could not stop the launched client (PID {_appPid})");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
             }
 
             Dialog?.CloseBootstrapper();
@@ -2069,8 +2142,43 @@ namespace Seastrap
                 }
             }
 
-            if (Process.GetProcessesByName(AppData.ProcessName).Length > 0)
-                App.Logger.WriteLine(LOG_IDENT, "Roblox instances are still running after the graceful-close timeout, continuing the upgrade anyway");
+            var remaining = Process.GetProcessesByName(AppData.ProcessName);
+
+            try
+            {
+                if (remaining.Length > 0)
+                    App.Logger.WriteLine(LOG_IDENT, "Roblox instances are still running after the graceful-close timeout, continuing the upgrade anyway");
+            }
+            finally
+            {
+                foreach (var process in remaining)
+                    process.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Waits for already-started package extractions to finish
+        /// before giving up on a cancelled upgrade. Returning while
+        /// they still write into the version folder lets the caller
+        /// release the bootstrapper mutex (and Cancel delete the
+        /// folder) underneath them, so the next launch can deploy
+        /// into the same folder concurrently with a zombie
+        /// extraction from this one.
+        /// </summary>
+        private async Task AwaitExtractionTasksQuietly(List<Task<bool>> extractionTasks)
+        {
+            if (extractionTasks.Count == 0)
+                return;
+
+            try
+            {
+                await Task.WhenAll(extractionTasks);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("Bootstrapper::UpgradeRoblox", "Package extraction did not finish cleanly after cancellation");
+                App.Logger.WriteException("Bootstrapper::UpgradeRoblox", ex);
+            }
         }
 
         private async Task UpgradeRoblox()
@@ -2182,11 +2290,15 @@ namespace Seastrap
             }
 
             var extractionTasks = new List<Task<bool>>();
+            _extractionTasks = extractionTasks;
 
             foreach (var package in _versionPackageManifest)
             {
                 if (_cancelTokenSource.IsCancellationRequested)
+                {
+                    await AwaitExtractionTasksQuietly(extractionTasks);
                     return;
+                }
 
                 // download all the packages synchronously
                 await DownloadPackage(package);
@@ -2200,7 +2312,10 @@ namespace Seastrap
             }
 
             if (_cancelTokenSource.IsCancellationRequested)
+            {
+                await AwaitExtractionTasksQuietly(extractionTasks);
                 return;
+            }
 
             if (Dialog is not null)
             {
@@ -2209,7 +2324,20 @@ namespace Seastrap
                 SetStatus(Strings.Bootstrapper_Status_Configuring);
             }
 
-            bool[] extractionResults = await Task.WhenAll(extractionTasks);
+            bool[] extractionResults;
+
+            try
+            {
+                extractionResults = await Task.WhenAll(extractionTasks);
+            }
+            catch (OperationCanceledException) when (_cancelTokenSource.IsCancellationRequested)
+            {
+                // extraction tasks started with the cancel token
+                // fault as cancelled instead of reporting a result;
+                // that is the user cancelling, not a failed deploy
+                App.Logger.WriteLine(LOG_IDENT, "Package extraction cancelled");
+                return;
+            }
 
             if (_cancelTokenSource.IsCancellationRequested)
                 return;
@@ -2236,7 +2364,7 @@ namespace Seastrap
                 {
                     // reset prompt state if the user has it installed
                     App.State.Prop.PromptWebView2Install = true;
-                }   
+                }
                 else
                 {
                     var result = Frontend.ShowMessageBox(Strings.Bootstrapper_WebView2NotFound, MessageBoxImage.Warning, MessageBoxButton.YesNo, MessageBoxResult.Yes);
@@ -2285,7 +2413,25 @@ namespace Seastrap
                             Arguments = "/silent /install"
                         };
 
-                        await Process.Start(startInfo)!.WaitForExitAsync();
+                        using (var runtimeInstaller = Process.Start(startInfo)!)
+                        {
+                            // bounded wait: a hung runtime installer
+                            // must not hang the whole deployment
+                            using var runtimeTimeout = CancellationTokenSource.CreateLinkedTokenSource(_cancelTokenSource.Token);
+                            runtimeTimeout.CancelAfter(TimeSpan.FromMinutes(5));
+
+                            try
+                            {
+                                await runtimeInstaller.WaitForExitAsync(runtimeTimeout.Token);
+                            }
+                            catch (OperationCanceledException) when (!_cancelTokenSource.IsCancellationRequested)
+                            {
+                                App.Logger.WriteLine(LOG_IDENT, "The WebView2 runtime installer did not finish in time; continuing without it");
+                            }
+
+                            if (runtimeInstaller.HasExited && runtimeInstaller.ExitCode != 0)
+                                App.Logger.WriteLine(LOG_IDENT, $"The WebView2 runtime installer exited with code {runtimeInstaller.ExitCode}");
+                        }
 
                         App.Logger.WriteLine(LOG_IDENT, "Finished installing runtime");
 
@@ -2478,7 +2624,20 @@ namespace Seastrap
                 startInfo.ArgumentList.Add(_activeInstance?.Id ?? "default");
             }
 
-            Process.Start(startInfo);
+            try
+            {
+                using var backgroundUpdater = Process.Start(startInfo);
+
+                if (backgroundUpdater is null)
+                    App.Logger.WriteLine(LOG_IDENT, "The background updater did not start; the update will happen on a later launch");
+            }
+            catch (Exception ex)
+            {
+                // a background update is optional: failing to spawn
+                // it must not fail the launch in front of the user
+                App.Logger.WriteLine(LOG_IDENT, "Could not start the background updater; continuing with the launch");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
         }
 
         /// <summary>
@@ -2754,8 +2913,11 @@ namespace Seastrap
                 if (_cancelTokenSource.IsCancellationRequested)
                     return true;
 
-                // get relative directory path
-                string relativeFile = file.Substring(ModificationsRoot.Length + 1);
+                // get relative directory path (GetRelativePath, not
+                // substring arithmetic: a ModificationsRoot with a
+                // trailing separator would eat the first character
+                // of every relative path)
+                string relativeFile = Path.GetRelativePath(ModificationsRoot, file);
 
                 // v1.7.0 - README has been moved to the preferences menu now
                 if (relativeFile == "README.txt")
@@ -2825,7 +2987,18 @@ namespace Seastrap
                     continue;
                 }
 
-                var packageMapEntry = AppData.PackageDirectoryMap.SingleOrDefault(x => !String.IsNullOrEmpty(x.Value) && fileLocation.StartsWith(x.Value));
+                // longest matching package folder wins, compared
+                // case-insensitively (the manifest preserves the
+                // case the mod file had on disk, the map is
+                // canonical): SingleOrDefault threw when two map
+                // folders prefix-matched, and a case difference
+                // made the file look packageless and got it
+                // deleted instead of restored
+                var packageMapEntry = AppData.PackageDirectoryMap
+                    .Where(x => !String.IsNullOrEmpty(x.Value)
+                        && fileLocation.StartsWith(x.Value, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(x => x.Value.Length)
+                    .FirstOrDefault();
                 string packageName = packageMapEntry.Key;
 
                 // package doesn't exist, likely mistakenly placed file

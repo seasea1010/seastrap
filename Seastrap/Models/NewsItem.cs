@@ -34,7 +34,7 @@ namespace Seastrap.Models
         {
             Title = item.Title;
             Date = item.PublishDate;
-            ThumbnailURL = item.Images?.First().AbsoluteUri;
+            ThumbnailURL = item.Images?.FirstOrDefault()?.AbsoluteUri;
             PostURL = item.Uri?.AbsoluteUri;
         }
 

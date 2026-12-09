@@ -17,10 +17,12 @@ namespace Seastrap.Models.Persistable
         }
 
         /// <summary>Credited co-play seconds (poll-interval granularity).</summary>
-        public long TotalSeconds { get; set; } = 0;
+        private long _totalSeconds;
+        public long TotalSeconds { get => _totalSeconds; set => _totalSeconds = Math.Max(0, value); }
 
         /// <summary>Distinct game sessions the friend was seen in.</summary>
-        public int Sessions { get; set; } = 0;
+        private int _sessions;
+        public int Sessions { get => _sessions; set => _sessions = Math.Max(0, value); }
 
         public DateTime LastSeen { get; set; }
     }
@@ -39,10 +41,12 @@ namespace Seastrap.Models.Persistable
         public DateTime? RecordingSince { get; set; }
 
         /// <summary>Watcher processes started for a launched player.</summary>
-        public long LaunchAttempts { get; set; } = 0;
+        private long _launchAttempts;
+        public long LaunchAttempts { get => _launchAttempts; set => _launchAttempts = Math.Max(0, value); }
 
         /// <summary>Launches where a game join was confirmed in the log.</summary>
-        public long LaunchSuccesses { get; set; } = 0;
+        private long _launchSuccesses;
+        public long LaunchSuccesses { get => _launchSuccesses; set => _launchSuccesses = Math.Max(0, value); }
 
         /// <summary>
         /// Estimated downloaded bytes: growth of the package download
@@ -50,10 +54,20 @@ namespace Seastrap.Models.Persistable
         /// StatisticsRecorder.RecordDownload. An estimate, not a meter:
         /// cache deletions between samples make it under-count.
         /// </summary>
-        public long DownloadBytesEstimate { get; set; } = 0;
+        private long _downloadBytesEstimate;
+        public long DownloadBytesEstimate
+        {
+            get => _downloadBytesEstimate;
+            set => _downloadBytesEstimate = Math.Max(0, value);
+        }
 
         /// <summary>Last sampled size of the download cache folder.</summary>
-        public long LastDownloadCacheBytes { get; set; } = -1;
+        private long _lastDownloadCacheBytes = -1;
+        public long LastDownloadCacheBytes
+        {
+            get => _lastDownloadCacheBytes;
+            set => _lastDownloadCacheBytes = Math.Max(-1, value);
+        }
 
         public DateTime? LastDownloadCacheSample { get; set; }
 
@@ -62,7 +76,9 @@ namespace Seastrap.Models.Persistable
         public List<CoPlayEntry> CoPlay
         {
             get => _coPlay;
-            set => _coPlay = value ?? new List<CoPlayEntry>();
+            set => _coPlay = value is null
+                ? new List<CoPlayEntry>()
+                : value.Where(x => x is not null).ToList();
         }
     }
 
@@ -82,7 +98,9 @@ namespace Seastrap.Models.Persistable
         public List<ActivityHistoryEntry> ActivityHistory
         {
             get => _activityHistory;
-            set => _activityHistory = value ?? new List<ActivityHistoryEntry>();
+            set => _activityHistory = value is null
+                ? new List<ActivityHistoryEntry>()
+                : value.Where(x => x is not null).ToList();
         }
 
         private StatisticsData _statistics = new();

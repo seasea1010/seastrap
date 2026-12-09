@@ -7,9 +7,11 @@
     /// </summary>
     public class ActivityHistoryEntry
     {
-        public long PlaceId { get; set; } = 0;
+        private long _placeId;
+        public long PlaceId { get => _placeId; set => _placeId = Math.Max(0, value); }
 
-        public long UniverseId { get; set; } = 0;
+        private long _universeId;
+        public long UniverseId { get => _universeId; set => _universeId = Math.Max(0, value); }
 
         /// <summary>
         /// Roblox user id that played this session, as reported by the
@@ -17,7 +19,8 @@
         /// (or when the log did not carry it): those count as "unknown
         /// account" in per-account playtime, never guessed.
         /// </summary>
-        public long UserId { get; set; } = 0;
+        private long _userId;
+        public long UserId { get => _userId; set => _userId = Math.Max(0, value); }
 
         private string _jobId = string.Empty;
 
@@ -140,7 +143,14 @@
             }
         }
 
-        public ServerType ServerType { get; set; } = ServerType.Public;
+        private ServerType _serverType = ServerType.Public;
+        public ServerType ServerType
+        {
+            get => _serverType;
+            // an undefined value from a hand-edited history file
+            // must not reach the enum-name converter / rejoin logic
+            set => _serverType = Enum.IsDefined(value) ? value : ServerType.Public;
+        }
 
         public DateTime TimeJoined { get; set; }
 

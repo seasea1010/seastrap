@@ -69,7 +69,13 @@ namespace Seastrap
             // reserved device names and empty results cannot be written
             string[] reserved = { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" };
 
-            if (String.IsNullOrWhiteSpace(fileName) || reserved.Contains(fileName, StringComparer.OrdinalIgnoreCase))
+            // cap the name: a very long game name would exceed the
+            // 255-character file-name limit and the write would fail
+            if (fileName.Length > 100)
+                fileName = fileName[..100].TrimEnd('.', ' ');
+
+            if (String.IsNullOrWhiteSpace(fileName) || reserved.Contains(fileName, StringComparer.OrdinalIgnoreCase)
+                || reserved.Contains(Path.GetFileNameWithoutExtension(fileName), StringComparer.OrdinalIgnoreCase))
                 fileName = $"Roblox {favorite.PlaceId}";
 
             string path = Path.Combine(Paths.Desktop, fileName + ".url");
@@ -112,6 +118,9 @@ namespace Seastrap
             }
 
             using var launchedProcess = Process.Start(startInfo);
+
+            if (launchedProcess is null)
+                throw new InvalidOperationException($"The launch process for place {placeId} did not start.");
 
             App.Logger.WriteLine(LOG_IDENT, $"Launched place {placeId}");
         }

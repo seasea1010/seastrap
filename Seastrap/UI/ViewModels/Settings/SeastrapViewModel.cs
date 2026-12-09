@@ -79,6 +79,14 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private bool _autoUpdateEnabled = App.Settings.Prop.AutoUpdateEnabled;
 
+        // generation of the latest enable attempt; turning the
+        // toggle off (or starting a newer attempt) bumps it so a
+        // late verification result cannot switch updates back on
+        private int _autoUpdateGeneration;
+        private bool _autoUpdateVerifying;
+
+        public bool AutoUpdateToggleEnabled => !_autoUpdateVerifying;
+
         public bool AutoUpdateEnabled
         {
             get => _autoUpdateEnabled;
@@ -91,7 +99,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 {
                     _autoUpdateEnabled = true;
                     OnPropertyChanged(nameof(AutoUpdateEnabled));
-                    _ = EnableAutoUpdateAsync();
+                    _ = EnableAutoUpdateAsync(++_autoUpdateGeneration);
                 }
                 else
                 {
@@ -100,12 +108,18 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        private async Task EnableAutoUpdateAsync()
+        private async Task EnableAutoUpdateAsync(int generation)
         {
+            _autoUpdateVerifying = true;
+            OnPropertyChanged(nameof(AutoUpdateToggleEnabled));
+
             try
             {
                 var dialog = new UpdatePasswordDialog();
                 dialog.ShowDialog();
+
+                if (generation != _autoUpdateGeneration)
+                    return;
 
                 if (dialog.Result != MessageBoxResult.OK)
                 {
@@ -115,6 +129,11 @@ namespace Seastrap.UI.ViewModels.Settings
                 }
 
                 var verification = await UpdateManager.VerifyPasswordAsync(dialog.Password);
+
+                // turned off (or superseded) while verifying: the
+                // stale result must not re-enable anything
+                if (generation != _autoUpdateGeneration)
+                    return;
 
                 if (verification == UpdateManager.PasswordVerificationResult.Verified)
                 {
@@ -141,14 +160,30 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteLine("SeastrapViewModel::EnableAutoUpdateAsync", "Failed to enable automatic updates");
                 App.Logger.WriteException("SeastrapViewModel::EnableAutoUpdateAsync", ex);
 
+                if (generation != _autoUpdateGeneration)
+                    return;
+
                 _autoUpdateEnabled = false;
                 OnPropertyChanged(nameof(AutoUpdateEnabled));
                 Frontend.ShowMessageBox(Strings.Dialog_UpdatePassword_ConnectionFailed, MessageBoxImage.Error);
+            }
+            finally
+            {
+                if (generation == _autoUpdateGeneration)
+                {
+                    _autoUpdateVerifying = false;
+                    OnPropertyChanged(nameof(AutoUpdateToggleEnabled));
+                }
             }
         }
 
         private void DisableAutoUpdate()
         {
+            // invalidate any verification still in flight
+            _autoUpdateGeneration++;
+            _autoUpdateVerifying = false;
+            OnPropertyChanged(nameof(AutoUpdateToggleEnabled));
+
             App.Settings.Prop.AutoUpdateEnabled = false;
             UpdateManager.ClearStoredPassword();
             App.Settings.Save();
@@ -240,7 +275,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _googleFontFamilyInput;
             set
             {
-                _googleFontFamilyInput = value;
+                _googleFontFamilyInput = value ?? String.Empty;
                 OnPropertyChanged(nameof(GoogleFontFamilyInput));
             }
         }
@@ -701,7 +736,11 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void RefreshAfterImport()
         {
-            // the auto-update toggle caches its value in a field
+            // the auto-update toggle caches its value in a field;
+            // an in-flight verification no longer matches the
+            // imported state, so its result is discarded
+            _autoUpdateGeneration++;
+            _autoUpdateVerifying = false;
             _autoUpdateEnabled = App.Settings.Prop.AutoUpdateEnabled;
 
             // empty property name re-reads every binding on this page;
@@ -746,7 +785,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _gistRestoreInput;
             set
             {
-                _gistRestoreInput = value;
+                _gistRestoreInput = value ?? String.Empty;
                 OnPropertyChanged(nameof(GistRestoreInput));
             }
         }
@@ -758,7 +797,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _gistBackupStatus;
             private set
             {
-                _gistBackupStatus = value;
+                _gistBackupStatus = value ?? String.Empty;
                 OnPropertyChanged(nameof(GistBackupStatus));
                 OnPropertyChanged(nameof(GistBackupStatusVisibility));
             }
@@ -777,7 +816,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _gistBackupUrl;
             private set
             {
-                _gistBackupUrl = value;
+                _gistBackupUrl = value ?? String.Empty;
                 OnPropertyChanged(nameof(GistBackupUrl));
                 OnPropertyChanged(nameof(GistBackupUrlVisibility));
             }
@@ -795,7 +834,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _diagnosticsGistStatus;
             private set
             {
-                _diagnosticsGistStatus = value;
+                _diagnosticsGistStatus = value ?? String.Empty;
                 OnPropertyChanged(nameof(DiagnosticsGistStatus));
                 OnPropertyChanged(nameof(DiagnosticsGistStatusVisibility));
             }
@@ -811,7 +850,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _diagnosticsGistUrl;
             private set
             {
-                _diagnosticsGistUrl = value;
+                _diagnosticsGistUrl = value ?? String.Empty;
                 OnPropertyChanged(nameof(DiagnosticsGistUrl));
                 OnPropertyChanged(nameof(DiagnosticsGistUrlVisibility));
             }

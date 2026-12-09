@@ -577,12 +577,12 @@ namespace Seastrap.Utility
                             if (sample.TryGetProperty("signature", out JsonElement sig)
                                 && sig.ValueKind == JsonValueKind.String
                                 && !String.IsNullOrWhiteSpace(sig.GetString()))
-                                signature = sig.GetString()!;
+                                signature = NotificationText.Truncate(sig.GetString(), 100);
 
                             if (sample.TryGetProperty("first_seen", out JsonElement seen)
                                 && seen.ValueKind == JsonValueKind.String
                                 && !String.IsNullOrWhiteSpace(seen.GetString()))
-                                firstSeen = $", first seen {seen.GetString()}";
+                                firstSeen = $", first seen {NotificationText.Truncate(seen.GetString(), 40)}";
                         }
 
                         return new SourceOutcome(SourceOutcomeKind.Answered,
@@ -669,6 +669,20 @@ namespace Seastrap.Utility
                 if (root.ValueKind != JsonValueKind.Object)
                     return new SourceOutcome(SourceOutcomeKind.Error, null, null);
 
+                // a 200 with an empty/unrecognizable object is no
+                // evidence the hash is known software; only a record
+                // carrying identifying fields counts as known
+                bool hasIdentifyingField = new[]
+                    {
+                        "SHA256", "sha256", "FileName", "file_name", "filename",
+                        "MD5", "md5", "SHA1", "sha1", "ProductName", "KnownMalicious",
+                        "known_malicious", "malicious", "Malicious"
+                    }
+                    .Any(prop => root.TryGetProperty(prop, out _));
+
+                if (!hasIdentifyingField)
+                    return new SourceOutcome(SourceOutcomeKind.Error, null, null);
+
                 // CIRCL records carry an explicit malicious flag in
                 // some feeds ("KnownMalicious"); honour any explicit
                 // true flag, but never infer malice from absence of
@@ -686,7 +700,7 @@ namespace Seastrap.Utility
                         && nameEl.ValueKind == JsonValueKind.String
                         && !String.IsNullOrWhiteSpace(nameEl.GetString()))
                     {
-                        fileName = $" (recorded file name: {nameEl.GetString()})";
+                        fileName = $" (recorded file name: {NotificationText.Truncate(nameEl.GetString(), 100)})";
                         break;
                     }
                 }
@@ -810,6 +824,12 @@ namespace Seastrap.Utility
 
             try
             {
+                if (new FileInfo(path).Length > 4 * 1024 * 1024)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Reputation cache file is unexpectedly large; ignoring it");
+                    return new Dictionary<string, CacheEntry>(StringComparer.Ordinal);
+                }
+
                 string json = File.ReadAllText(path);
                 CacheFile? file = JsonSerializer.Deserialize<CacheFile>(json);
 
@@ -831,9 +851,20 @@ namespace Seastrap.Utility
                     if (now - entry.CheckedAtUtc >= CacheTtl || entry.CheckedAtUtc > now)
                         continue;
 
-                    entry.Source ??= "none";
-                    entry.Detail ??= "";
+                    // a tampered cache must not manufacture verdicts:
+                    // unknown is never malicious, sources are the two
+                    // known names, detail text is bounded
+                    if (!entry.Known)
+                        entry.Malicious = false;
+
+                    entry.Source = entry.Source is "MalwareBazaar" or "CIRCL hashlookup" or "none"
+                        ? entry.Source
+                        : "none";
+                    entry.Detail = NotificationText.Truncate(entry.Detail, 500);
                     entries[normalized] = entry;
+
+                    if (entries.Count >= MaxCacheEntries)
+                        break;
                 }
 
                 return entries;
@@ -876,10 +907,21 @@ namespace Seastrap.Utility
                     new JsonSerializerOptions { WriteIndented = true });
 
                 // Atomic replace: a crash mid-write must not leave
-                // a torn cache behind.
-                string tempPath = path + ".tmp";
-                File.WriteAllText(tempPath, json);
-                File.Move(tempPath, path, overwrite: true);
+                // a torn cache behind. Unique temp name, like the
+                // other caches: a predictable ".tmp" could be
+                // pre-planted as a link.
+                string tempPath = path + ".tmp-" + Guid.NewGuid().ToString("N");
+
+                try
+                {
+                    File.WriteAllText(tempPath, json);
+                    File.Move(tempPath, path, overwrite: true);
+                }
+                finally
+                {
+                    try { if (File.Exists(tempPath)) File.Delete(tempPath); }
+                    catch { /* best-effort cleanup of our own temp file */ }
+                }
             }
             catch (Exception ex)
             {

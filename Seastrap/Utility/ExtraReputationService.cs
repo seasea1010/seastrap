@@ -731,6 +731,7 @@ namespace Seastrap.Utility
                 bool malicious = false;
                 string worstVerdict = "";
                 long worstScore = -1;
+                bool anyUsableReport = false;
 
                 foreach (JsonElement report in root.EnumerateArray())
                 {
@@ -758,11 +759,22 @@ namespace Seastrap.Utility
                         worstVerdict = reportVerdict;
                     }
 
+                    if (reportVerdict.Length > 0 || score >= 0)
+                        anyUsableReport = true;
+
                     if (String.Equals(reportVerdict, "malicious", StringComparison.OrdinalIgnoreCase)
                         || String.Equals(reportVerdict, "suspicious", StringComparison.OrdinalIgnoreCase)
                         || score >= 70)
                         malicious = true;
                 }
+
+                // reports with neither verdict nor score are no
+                // evidence; reading them as "known and clean" would
+                // manufacture a Clean verdict from an empty shape
+                if (!anyUsableReport)
+                    return null;
+
+                worstVerdict = NotificationText.Truncate(worstVerdict, 60);
 
                 string detail = $"Hybrid Analysis: {root.GetArrayLength()} report(s)"
                     + (worstVerdict.Length > 0 ? $", verdict \"{worstVerdict}\"" : "")
@@ -818,6 +830,12 @@ namespace Seastrap.Utility
                     && o.ValueKind == JsonValueKind.String
                     ? (o.GetString() ?? "")
                     : "";
+
+                // an empty scan_results object is no evidence
+                if (total <= 0 && overall.Length == 0)
+                    return null;
+
+                overall = NotificationText.Truncate(overall, 80);
 
                 bool malicious = detected > 0
                     || overall.Contains("infected", StringComparison.OrdinalIgnoreCase)

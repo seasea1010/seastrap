@@ -115,7 +115,14 @@ namespace Seastrap.Models.APIs.Roblox
 
         public string? NextPageCursor { get; set; }
 
-        public List<PrivateServerEntryResponse> Data { get; set; } = new();
+        private List<PrivateServerEntryResponse> _data = new();
+        public List<PrivateServerEntryResponse> Data
+        {
+            get => _data;
+            set => _data = value is null
+                ? new List<PrivateServerEntryResponse>()
+                : value.Where(x => x is not null).ToList();
+        }
     }
 
     /// <summary>
@@ -228,7 +235,8 @@ namespace Seastrap.Models.APIs.Roblox
                         break;
 
                     case "fps":
-                        if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double fps))
+                        if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double fps)
+                            && Double.IsFinite(fps) && fps >= 0)
                             entry.Fps = fps;
                         break;
 

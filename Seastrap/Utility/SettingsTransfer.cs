@@ -105,6 +105,7 @@ namespace Seastrap.Utility
             nameof(Settings.GithubApiToken),
             nameof(Settings.IpGeolocationApiKey),
             nameof(Settings.VirusTotalApiKey),
+            nameof(Settings.FluxerToken),
             nameof(Settings.AutoUpdateEnabled),
             nameof(Settings.DisabledPluginIds),
             nameof(Settings.DeveloperMode),
@@ -252,7 +253,15 @@ namespace Seastrap.Utility
         /// </summary>
         public static JsonObject BuildExportObject(Settings current)
         {
-            string json = JsonSerializer.Serialize(current);
+            ArgumentNullException.ThrowIfNull(current);
+
+            // export a normalised clone, never the live object:
+            // a null collection / empty title / unknown locale in
+            // memory would otherwise be written verbatim and then
+            // counted as skipped (or worse, applied) on import,
+            // breaking the export->import round trip
+            Settings clone = Clone(current);
+            string json = JsonSerializer.Serialize(clone);
             var node = JsonNode.Parse(json) as JsonObject ?? new JsonObject();
 
             foreach (string key in PreservedKeys)
@@ -320,7 +329,9 @@ namespace Seastrap.Utility
                     buffer.Write(chunk, 0, read);
                 }
 
-                contents = Encoding.UTF8.GetString(buffer.ToArray()).TrimStart('\uFEFF');
+                // strict UTF-8: invalid bytes are a malformed file
+                // to reject, not mojibake settings to apply
+                contents = new UTF8Encoding(false, true).GetString(buffer.ToArray()).TrimStart('\uFEFF');
             }
 
             if (JsonNode.Parse(contents) is not JsonObject node)
@@ -459,8 +470,9 @@ namespace Seastrap.Utility
             merged.GithubApiToken = current.GithubApiToken;
             merged.IpGeolocationApiKey = current.IpGeolocationApiKey;
             merged.VirusTotalApiKey = current.VirusTotalApiKey;
+            merged.FluxerToken = current.FluxerToken;
             merged.AutoUpdateEnabled = current.AutoUpdateEnabled;
-            merged.DisabledPluginIds = new List<string>(current.DisabledPluginIds);
+            merged.DisabledPluginIds = new List<string>(current.DisabledPluginIds ?? new List<string>());
             merged.DeveloperMode = current.DeveloperMode;
             merged.WebEnvironment = current.WebEnvironment;
             merged.SettingsBackupFolder = current.SettingsBackupFolder;
@@ -478,15 +490,17 @@ namespace Seastrap.Utility
             List<CustomIntegration>? pendingIntegrations = null;
 
             if (importedKeys.Contains(nameof(Settings.CustomIntegrations))
-                && !CustomIntegrationsEqual(merged.CustomIntegrations, current.CustomIntegrations))
+                && !CustomIntegrationsEqual(merged.CustomIntegrations,
+                    current.CustomIntegrations ?? new ObservableCollection<CustomIntegration>()))
             {
                 pendingIntegrations = merged.CustomIntegrations
                     .Select(ImportPlan.CloneIntegration).ToList();
                 merged.CustomIntegrations = new ObservableCollection<CustomIntegration>(
-                    current.CustomIntegrations.Select(ImportPlan.CloneIntegration));
+                    (current.CustomIntegrations ?? new ObservableCollection<CustomIntegration>())
+                        .Where(x => x is not null).Select(ImportPlan.CloneIntegration));
 
                 App.Logger.WriteLine(LOG_IDENT,
-                    $"Import carries {pendingIntegrations.Count} custom integration(s) differing from the current {current.CustomIntegrations.Count}; held back pending explicit user confirmation");
+                    $"Import carries {pendingIntegrations.Count} custom integration(s) differing from the current {current.CustomIntegrations?.Count ?? 0}; held back pending explicit user confirmation");
             }
 
             App.Logger.WriteLine(LOG_IDENT, $"Prepared settings import: {importedKeys.Count} imported, {skippedKeys.Count} skipped, {fastFlags.Count} FastFlags, {skippedFastFlagKeys.Count} FastFlags skipped");
@@ -573,6 +587,7 @@ namespace Seastrap.Utility
                 };
 
                 if (value is null || value.Length > MaxStringLength
+                    || name.Length > 128
                     || accepted.Count >= MaxImportedFastFlags
                     || !IsValidFastFlag(name, value))
                 {
@@ -625,23 +640,41 @@ namespace Seastrap.Utility
         /// </summary>
         public static void ApplyTo(Settings target, Settings merged)
         {
+            ArgumentNullException.ThrowIfNull(target);
+            ArgumentNullException.ThrowIfNull(merged);
+
             foreach (PropertyInfo property in typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
-                if (!property.CanWrite || PreservedKeys.Contains(property.Name))
+                // UnknownFields stays with the live settings: it is
+                // this build's record of newer fields in the local
+                // file, not something an import may replace
+                if (!property.CanWrite || PreservedKeys.Contains(property.Name)
+                    || property.Name == nameof(Settings.UnknownFields))
                     continue;
 
                 if (property.Name == nameof(Settings.CustomIntegrations))
                 {
                     // mutate the existing collection so live bindings
                     // observe the change
+                    target.CustomIntegrations ??= new ObservableCollection<CustomIntegration>();
                     target.CustomIntegrations.Clear();
-                    foreach (var integration in merged.CustomIntegrations)
-                        target.CustomIntegrations.Add(integration);
+                    foreach (var integration in merged.CustomIntegrations
+                        ?? new ObservableCollection<CustomIntegration>())
+                    {
+                        if (integration is not null)
+                            target.CustomIntegrations.Add(ImportPlan.CloneIntegration(integration));
+                    }
 
                     continue;
                 }
 
-                property.SetValue(target, property.GetValue(merged));
+                object? value = property.GetValue(merged);
+
+                // never alias the plan's lists into the live settings
+                if (value is List<string> list)
+                    value = new List<string>(list);
+
+                property.SetValue(target, value);
             }
         }
 
@@ -657,8 +690,9 @@ namespace Seastrap.Utility
                     GithubApiToken = current.GithubApiToken,
                     IpGeolocationApiKey = current.IpGeolocationApiKey,
                     VirusTotalApiKey = current.VirusTotalApiKey,
+                    FluxerToken = current.FluxerToken,
                     AutoUpdateEnabled = current.AutoUpdateEnabled,
-                    DisabledPluginIds = new List<string>(current.DisabledPluginIds),
+                    DisabledPluginIds = new List<string>(current.DisabledPluginIds ?? new List<string>()),
                     DeveloperMode = current.DeveloperMode,
                     WebEnvironment = current.WebEnvironment,
                     SettingsBackupFolder = current.SettingsBackupFolder,
@@ -775,6 +809,30 @@ namespace Seastrap.Utility
                 return false;
             }
 
+            if (propertyType == typeof(DateTimeOffset?))
+            {
+                // ModThemeAutoUpdateLastCheckUtc: exported as an ISO
+                // string (or null); without this branch the key was
+                // always counted as skipped on import
+                if (node is null)
+                {
+                    converted = null;
+                    return true;
+                }
+
+                if (node is JsonValue dateValue
+                    && dateValue.TryGetValue<string>(out string dateText)
+                    && dateText is not null && dateText.Length <= 64
+                    && DateTimeOffset.TryParse(dateText, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind, out DateTimeOffset parsed))
+                {
+                    converted = parsed;
+                    return true;
+                }
+
+                return false;
+            }
+
             if (propertyType.IsEnum)
                 return TryConvertEnum(propertyType, node, out converted);
 
@@ -834,10 +892,16 @@ namespace Seastrap.Utility
 
                 case nameof(Settings.Locale):
                     // Tide only ships these locales; anything else would
-                    // be stored but never applied
-                    if (!Locale.SupportedLocales.ContainsKey(text))
+                    // be stored but never applied. Case variants of a
+                    // shipped locale canonicalise to its exact key.
+                    string? localeKey = Locale.SupportedLocales.Keys.FirstOrDefault(key =>
+                        String.Equals(key, text.Trim(), StringComparison.OrdinalIgnoreCase));
+
+                    if (localeKey is null)
                         return false;
-                    break;
+
+                    converted = localeKey;
+                    return true;
 
                 case nameof(Settings.BootstrapperIconCustomLocation):
                     // a path from another launcher/machine is only useful
@@ -868,19 +932,44 @@ namespace Seastrap.Utility
                     break;
 
                 case nameof(Settings.StartupSettingsPage):
-                    if (text is not ("integrations" or "games" or "appearance"
+                    // Normalize lower-cases this, so accept (and store)
+                    // the canonical lower-case form
+                    string startupPage = text.Trim().ToLowerInvariant();
+
+                    if (startupPage is not ("integrations" or "games" or "appearance"
                             or "mods" or "fastflags" or "shortcuts" or "accounts"
                             or "manager" or "bootstrapper" or "pcspecs" or "tide" or "last"))
                         return false;
-                    break;
+
+                    converted = startupPage;
+                    return true;
+
+                case nameof(Settings.AccountSwitchHotkey):
+                    // Normalize truncates past 40 chars; an over-long
+                    // imported spec would be silently mangled into a
+                    // different (probably unparseable) hotkey
+                    if (String.IsNullOrWhiteSpace(text) || text.Trim().Length > 40)
+                        return false;
+
+                    converted = text.Trim();
+                    return true;
 
                 case nameof(Settings.SelectedInstanceId):
                     // instances do not travel with a settings export,
                     // so a non-empty id is only meaningful when that
-                    // instance exists on this machine
-                    if (!String.IsNullOrEmpty(text)
-                        && !InstanceManager.LoadAll().Any(x => String.Equals(x.Id, text, StringComparison.OrdinalIgnoreCase)))
-                        return false;
+                    // instance exists on this machine; store the
+                    // instance's exact id, not the file's casing
+                    if (!String.IsNullOrEmpty(text))
+                    {
+                        var instance = InstanceManager.LoadAll().FirstOrDefault(x =>
+                            String.Equals(x.Id, text.Trim(), StringComparison.OrdinalIgnoreCase));
+
+                        if (instance is null)
+                            return false;
+
+                        converted = instance.Id;
+                        return true;
+                    }
                     break;
             }
 
@@ -1019,6 +1108,19 @@ namespace Seastrap.Utility
                 }
 
                 if (array[i] is not JsonObject obj)
+                {
+                    skippedKeys.Add(skippedKey);
+                    continue;
+                }
+
+                // a field that is present but not a string is a
+                // malformed entry, not an empty one
+                if (HasNonStringField(obj, nameof(CustomIntegration.Name))
+                    || HasNonStringField(obj, nameof(CustomIntegration.Location))
+                    || HasNonStringField(obj, nameof(CustomIntegration.LaunchArgs))
+                    || (obj[nameof(CustomIntegration.AutoClose)] is not null
+                        && !(obj[nameof(CustomIntegration.AutoClose)] is JsonValue autoCloseCheck
+                            && autoCloseCheck.TryGetValue<bool>(out _))))
                 {
                     skippedKeys.Add(skippedKey);
                     continue;
@@ -1207,6 +1309,10 @@ namespace Seastrap.Utility
 
             return true;
         }
+
+        private static bool HasNonStringField(JsonObject obj, string key)
+            => obj[key] is not null
+                && !(obj[key] is JsonValue value && value.TryGetValue<string>(out _));
 
         private static string? GetOptionalString(JsonObject obj, string key)
         {

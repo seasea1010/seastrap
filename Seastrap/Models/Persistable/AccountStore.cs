@@ -52,6 +52,32 @@
         /// <see cref="DateAdded"/> then.
         /// </summary>
         public DateTime CookieUpdatedAt { get; set; }
+
+        /// <summary>
+        /// The cookie storage method the user explicitly chose for this
+        /// account: "TPM", "DPAPI", or empty for accounts added before
+        /// the choice existed (those keep the automatic strongest-
+        /// available behaviour, including opportunistic upgrade on
+        /// read). A chosen method is respected by CookieVault's
+        /// read-path migration, so e.g. a DPAPI account on a TPM
+        /// machine is not silently moved back to TPM.
+        /// </summary>
+        private string _cookieProtectionMethod = string.Empty;
+
+        public string CookieProtectionMethod
+        {
+            get => _cookieProtectionMethod;
+            set => _cookieProtectionMethod = value ?? string.Empty;
+        }
+
+        /// <summary>Parsed <see cref="CookieProtectionMethod"/>, or null for automatic.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public Seastrap.CookieProtectionMethod? ChosenProtectionMethod => _cookieProtectionMethod switch
+        {
+            "TPM" => Seastrap.CookieProtectionMethod.Tpm,
+            "DPAPI" => Seastrap.CookieProtectionMethod.Dpapi,
+            _ => null
+        };
     }
 
     public class AccountStore
@@ -61,7 +87,9 @@
         public List<StoredAccount> Accounts
         {
             get => _accounts;
-            set => _accounts = value ?? new List<StoredAccount>();
+            set => _accounts = value is null
+                ? new List<StoredAccount>()
+                : value.Where(x => x is not null).ToList();
         }
 
         /// <summary>

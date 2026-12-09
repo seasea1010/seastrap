@@ -13,7 +13,7 @@ namespace Seastrap.Models.APIs.Roblox
         public List<OmniSearchResultGroup> SearchResults
         {
             get => _searchResults;
-            set => _searchResults = value ?? new List<OmniSearchResultGroup>();
+            set => _searchResults = value is null ? new List<OmniSearchResultGroup>() : value.Where(x => x is not null).ToList();
         }
 
         /// <summary>
@@ -42,7 +42,7 @@ namespace Seastrap.Models.APIs.Roblox
         public List<OmniSearchGameContent> Contents
         {
             get => _contents;
-            set => _contents = value ?? new List<OmniSearchGameContent>();
+            set => _contents = value is null ? new List<OmniSearchGameContent>() : value.Where(x => x is not null).ToList();
         }
     }
 
@@ -140,7 +140,7 @@ namespace Seastrap.Models.APIs.Roblox
         public List<DiscoveryServerInstance> Data
         {
             get => _data;
-            set => _data = value ?? new List<DiscoveryServerInstance>();
+            set => _data = value is null ? new List<DiscoveryServerInstance>() : value.Where(x => x is not null).ToList();
         }
     }
 }

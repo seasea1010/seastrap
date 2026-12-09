@@ -19965,5 +19965,456 @@ namespace Seastrap.Resources {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Tide theme.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_Title {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Colors for Tide itself. Changes apply immediately, no restart needed..
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_Description {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Preset themes.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_Presets {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.Presets", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Ocean (default).
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_PresetOcean {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.PresetOcean", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Dark.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_PresetDark {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.PresetDark", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Light.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_PresetLight {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.PresetLight", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Purple.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_PresetPurple {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.PresetPurple", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Green.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_PresetGreen {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.PresetGreen", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sunset.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_PresetSunset {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.PresetSunset", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Accent color (pick a color or enter a HEX value; empty follows Windows).
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_Accent {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.Accent", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Follow Windows.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_FollowSystemAccent {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.FollowSystemAccent", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Window backdrop.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_Backdrop {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.Backdrop", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Mica, Acrylic and Tabbed use the Windows backdrop material. Solid uses the background color below..
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_BackdropDescription {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.BackdropDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Background color (HEX, empty for the theme default).
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_BackgroundColor {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.BackgroundColor", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Background image (local file).
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_BackgroundImage {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.BackgroundImage", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Image dimming.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_BackgroundImageDim {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.BackgroundImageDim", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Blur.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_BackgroundImageBlur {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.BackgroundImageBlur", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Could not load the background image: {0}.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_BackgroundImageFailed {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.BackgroundImageFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a color as #RRGGBB..
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_InvalidColor {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.InvalidColor", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Image files.
+        /// </summary>
+        public static string Menu_Appearance_AppTheme_ImageFiles {
+            get {
+                return ResourceManager.GetString("Menu.Appearance.AppTheme.ImageFiles", resourceCulture);
+            }
+        }
+
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cookie storage method.
+        /// </summary>
+        public static string Dialog_AddAccount_ProtectionLabel {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ProtectionLabel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to TPM (recommended).
+        /// </summary>
+        public static string Dialog_AddAccount_ProtectionTpm {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ProtectionTpm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The decryption key never leaves this PC's TPM, so a copied Accounts.json cannot be decrypted on another machine..
+        /// </summary>
+        public static string Dialog_AddAccount_ProtectionTpmDescription {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ProtectionTpmDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to DPAPI.
+        /// </summary>
+        public static string Dialog_AddAccount_ProtectionDpapi {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ProtectionDpapi", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Windows DPAPI with extra entropy kept in Credential Manager. Protects against theft of Accounts.json alone, but not against malware running under your Windows account..
+        /// </summary>
+        public static string Dialog_AddAccount_ProtectionDpapiDescription {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ProtectionDpapiDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to TPM is not available on this PC, so only DPAPI can be selected..
+        /// </summary>
+        public static string Dialog_AddAccount_ProtectionTpmUnavailable {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ProtectionTpmUnavailable", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The cookie could not be stored with the selected storage method, so the account was not added. It was not stored with a different method instead..
+        /// </summary>
+        public static string Dialog_AddAccount_ProtectionFailed {
+            get {
+                return ResourceManager.GetString("Dialog.AddAccount.ProtectionFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to TPM.
+        /// </summary>
+        public static string Menu_Accounts_ProtectionBadge_Tpm {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.ProtectionBadge.Tpm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to DPAPI.
+        /// </summary>
+        public static string Menu_Accounts_ProtectionBadge_Dpapi {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.ProtectionBadge.Dpapi", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Legacy DPAPI.
+        /// </summary>
+        public static string Menu_Accounts_ProtectionBadge_Legacy {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.ProtectionBadge.Legacy", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Change storage method.
+        /// </summary>
+        public static string Menu_Accounts_ChangeProtection {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.ChangeProtection", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Change this account's cookie storage method to {0}? The stored cookie will be re-encrypted with that method..
+        /// </summary>
+        public static string Menu_Accounts_ChangeProtectionConfirm {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.ChangeProtectionConfirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The cookie storage method could not be changed. The previous stored cookie was kept unchanged..
+        /// </summary>
+        public static string Menu_Accounts_ChangeProtectionFailed {
+            get {
+                return ResourceManager.GetString("Menu.Accounts.ChangeProtectionFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to remove the favorite. Please try again..
+        /// </summary>
+        public static string Menu_Games_Favorites_RemoveFailed {
+            get {
+                return ResourceManager.GetString("Menu.Games.Favorites.RemoveFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to copy the Wrapped summary. The clipboard may be in use by another app..
+        /// </summary>
+        public static string Menu_Statistics_WrappedCopyFailed {
+            get {
+                return ResourceManager.GetString("Menu.Statistics.WrappedCopyFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the per-game FastFlag profile for {0}? This cannot be undone..
+        /// </summary>
+        public static string Menu_PerGameFastFlags_ConfirmDelete {
+            get {
+                return ResourceManager.GetString("Menu.PerGameFastFlags.ConfirmDelete", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A profile for {0} already exists. Overwrite it with the current editor contents?.
+        /// </summary>
+        public static string Menu_PerGameFastFlags_ConfirmOverwrite {
+            get {
+                return ResourceManager.GetString("Menu.PerGameFastFlags.ConfirmOverwrite", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Clear the instance launch history? This cannot be undone..
+        /// </summary>
+        public static string Menu_Manager_Launch_HistoryClearConfirm {
+            get {
+                return ResourceManager.GetString("Menu.Manager.Launch.HistoryClearConfirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Clear all notifications? This cannot be undone..
+        /// </summary>
+        public static string Platform_Notifications_ClearConfirm {
+            get {
+                return ResourceManager.GetString("Platform.Notifications.ClearConfirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The action failed. Please try again..
+        /// </summary>
+        public static string Platform_ActionFailed {
+            get {
+                return ResourceManager.GetString("Platform.ActionFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The memo for {0} has unsaved changes. Discard them and switch games?.
+        /// </summary>
+        public static string Menu_GameInsights_Memo_UnsavedConfirm {
+            get {
+                return ResourceManager.GetString("Menu.GameInsights.Memo.UnsavedConfirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Fluxer presence.
+        /// </summary>
+        public static string Menu_Integrations_Fluxer_Title {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.Fluxer.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fluxer does not support Rich Presence yet, so Tide shows the game you are playin.
+        /// </summary>
+        public static string Menu_Integrations_Fluxer_Description {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.Fluxer.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show game activity on Fluxer.
+        /// </summary>
+        public static string Menu_Integrations_Fluxer_Enable_Title {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.Fluxer.Enable.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to While you are in a game, your Fluxer custom status shows the game name. It is cl.
+        /// </summary>
+        public static string Menu_Integrations_Fluxer_Enable_Description {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.Fluxer.Enable.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste your Fluxer user token (starts with flx_). You can find it in Fluxer under.
+        /// </summary>
+        public static string Menu_Integrations_Fluxer_Token_Description {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.Fluxer.Token.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fluxer user token (flx_...).
+        /// </summary>
+        public static string Menu_Integrations_Fluxer_Token_Placeholder {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.Fluxer.Token.Placeholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A Fluxer token is saved..
+        /// </summary>
+        public static string Menu_Integrations_Fluxer_TokenSaved {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.Fluxer.TokenSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No Fluxer token is saved yet. Fluxer presence will not work until you save one..
+        /// </summary>
+        public static string Menu_Integrations_Fluxer_TokenMissing {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.Fluxer.TokenMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That does not look like a valid Fluxer token..
+        /// </summary>
+        public static string Menu_Integrations_Fluxer_TokenInvalid {
+            get {
+                return ResourceManager.GetString("Menu.Integrations.Fluxer.TokenInvalid", resourceCulture);
+            }
+        }
+        
     }
 }

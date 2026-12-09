@@ -12,12 +12,14 @@
         // mutated or enumerated unsynchronised
         private static readonly object _cacheLock = new();
 
-        public GameDetailResponse Data { get; set; } = null!;
+        private GameDetailResponse _data = new();
+        public GameDetailResponse Data { get => _data; set => _data = value ?? new GameDetailResponse(); }
 
         /// <summary>
         /// Returns data for a 128x128 icon
         /// </summary>
-        public ThumbnailResponse Thumbnail { get; set; } = null!;
+        private ThumbnailResponse _thumbnail = new();
+        public ThumbnailResponse Thumbnail { get => _thumbnail; set => _thumbnail = value ?? new ThumbnailResponse(); }
 
         public static UniverseDetails? LoadFromCache(long id)
         {
@@ -31,6 +33,9 @@
 
         public static async Task FetchBulk(string ids)
         {
+            if (String.IsNullOrWhiteSpace(ids))
+                return;
+
             var gameDetailResponse = await Http.GetJson<ApiArrayResponse<GameDetailResponse>>($"https://games.roblox.com/v1/games?universeIds={ids}");
 
             if (!gameDetailResponse.Data.Any())

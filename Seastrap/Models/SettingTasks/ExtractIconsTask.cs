@@ -23,7 +23,10 @@ namespace Seastrap.Models.SettingTasks
                 foreach (string name in resourceNames)
                 {
                     string path = Path.Combine(_path, name.Replace("Seastrap.Resources.", ""));
-                    var stream = assembly.GetManifestResourceStream(name)!;
+                    using var stream = assembly.GetManifestResourceStream(name);
+
+                    if (stream is null)
+                        continue;
 
                     using var memoryStream = new MemoryStream();
                     stream.CopyTo(memoryStream);

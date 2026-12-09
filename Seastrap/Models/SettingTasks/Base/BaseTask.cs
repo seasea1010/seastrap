@@ -14,7 +14,7 @@ namespace Seastrap.Models.SettingTasks.Base
 
         public BaseTask(string prefix, string name) : this($"{prefix}.{name}") { }
         
-        public BaseTask(string name) => Name = name;
+        public BaseTask(string name) => Name = name ?? "";
 
         public override string ToString() => Name;
 

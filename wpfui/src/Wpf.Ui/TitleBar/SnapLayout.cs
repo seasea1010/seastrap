@@ -23,6 +23,8 @@ internal sealed class SnapLayout : IThemeControl
     /// </summary>
     private readonly SnapLayoutButton[] _buttons;
 
+    private HwndSource _windowSource;
+
     /// <summary>
     /// Currently used theme.
     /// </summary>
@@ -82,10 +84,22 @@ internal sealed class SnapLayout : IThemeControl
             new SnapLayoutButton(restoreButton, TitleBarButton.Restore, windowDpi.DpiScaleX),
         };
 
-        var windowSource = HwndSource.FromHwnd(windowHandle);
+        _windowSource = HwndSource.FromHwnd(windowHandle);
 
-        if (windowSource != null)
-            windowSource.AddHook(HwndSourceHook);
+        if (_windowSource != null)
+            _windowSource.AddHook(HwndSourceHook);
+    }
+
+    /// <summary>
+    /// Removes the window-message hook. Without this the hook (and
+    /// through it this instance and its buttons) stayed registered
+    /// on the window for its whole life, and re-registering stacked
+    /// a second hook that invoked clicks again.
+    /// </summary>
+    public void Unregister()
+    {
+        _windowSource?.RemoveHook(HwndSourceHook);
+        _windowSource = null;
     }
 
     /// <summary>
@@ -115,6 +129,9 @@ internal sealed class SnapLayout : IThemeControl
     /// <returns>The appropriate return value depends on the particular message. See the message documentation details for the Win32 message being handled.</returns>
     private IntPtr HwndSourceHook(IntPtr hWnd, int uMsg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (_buttons == null || _buttons.Length < 2)
+            return IntPtr.Zero;
+
         var mouseNotification = (Interop.User32.WM)uMsg;
 
         switch (mouseNotification)

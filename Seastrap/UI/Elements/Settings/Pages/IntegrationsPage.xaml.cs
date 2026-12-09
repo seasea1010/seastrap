@@ -35,11 +35,29 @@ namespace Seastrap.UI.Elements.Settings.Pages
             }
         }
 
+        private void SaveFluxerToken_Click(object sender, RoutedEventArgs e)
+        {
+            var viewModel = (IntegrationsViewModel)DataContext;
+            string token = FluxerTokenBox.Password.Trim();
+
+            if (String.IsNullOrEmpty(token))
+                return;
+
+            try
+            {
+                viewModel.SaveFluxerToken(token);
+                FluxerTokenBox.Clear();
+            }
+            catch (ArgumentException)
+            {
+                Frontend.ShowMessageBox(Strings.Menu_Integrations_Fluxer_TokenInvalid, MessageBoxImage.Warning);
+            }
+        }
+
         public void CustomIntegrationSelection(object sender, SelectionChangedEventArgs e)
         {
             IntegrationsViewModel viewModel = (IntegrationsViewModel)DataContext;
-            viewModel.SelectedCustomIntegration = (CustomIntegration)((ListBox)sender).SelectedItem;
-            viewModel.OnPropertyChanged(nameof(viewModel.SelectedCustomIntegration));
+            viewModel.SelectedCustomIntegration = ((ListBox)sender).SelectedItem as CustomIntegration;
         }
     }
 }

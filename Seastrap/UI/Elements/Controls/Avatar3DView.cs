@@ -45,6 +45,9 @@ namespace Seastrap.UI.Elements.Controls
             Cursor = Cursors.SizeAll;
             ClipToBounds = true;
 
+            // keyboard access: tab to the view, arrow keys rotate
+            Focusable = true;
+
             _camera = new PerspectiveCamera
             {
                 Position = new Point3D(0, 0, DefaultCameraDistance),
@@ -122,6 +125,7 @@ namespace Seastrap.UI.Elements.Controls
                 return;
             }
 
+            Focus();
             _dragging = true;
             _lastMousePosition = e.GetPosition(this);
             CaptureMouse();
@@ -156,6 +160,46 @@ namespace Seastrap.UI.Elements.Controls
                 ReleaseMouseCapture();
                 e.Handled = true;
             }
+        }
+
+        protected override void OnLostMouseCapture(MouseEventArgs e)
+        {
+            base.OnLostMouseCapture(e);
+
+            // capture can be taken away mid-drag (window switch,
+            // another element capturing): stop rotating instead of
+            // staying stuck in drag mode
+            _dragging = false;
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+
+            const double step = 10;
+
+            switch (e.Key)
+            {
+                case Key.Left:
+                    _yawRotation.Angle -= step;
+                    break;
+                case Key.Right:
+                    _yawRotation.Angle += step;
+                    break;
+                case Key.Up:
+                    _pitchRotation.Angle = Math.Clamp(_pitchRotation.Angle - step, -75, 75);
+                    break;
+                case Key.Down:
+                    _pitchRotation.Angle = Math.Clamp(_pitchRotation.Angle + step, -75, 75);
+                    break;
+                case Key.Home:
+                    ResetView();
+                    break;
+                default:
+                    return;
+            }
+
+            e.Handled = true;
         }
 
         protected override void OnMouseWheel(MouseWheelEventArgs e)

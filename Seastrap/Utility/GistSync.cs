@@ -114,6 +114,11 @@ namespace Seastrap.Utility
 
         private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
 
+        // one gist write at a time: two overlapping backups would
+        // both see "no stored gist" and create one each, orphaning
+        // the first (its link is never stored anywhere)
+        private static readonly SemaphoreSlim WriteGate = new(1, 1);
+
         // gist ids are alphanumeric (hex in practice); anything else
         // is not an id and must never be interpolated into an API URL
         private static readonly Regex GistIdPattern = new("^[A-Za-z0-9]{5,64}$", RegexOptions.Compiled);
@@ -211,6 +216,20 @@ namespace Seastrap.Utility
         /// </summary>
         public static async Task<GistBackupResult> BackupAsync(CancellationToken ct = default)
         {
+            await WriteGate.WaitAsync(ct);
+
+            try
+            {
+                return await BackupCoreAsync(ct);
+            }
+            finally
+            {
+                WriteGate.Release();
+            }
+        }
+
+        private static async Task<GistBackupResult> BackupCoreAsync(CancellationToken ct)
+        {
             EnsureToken();
 
             string content = BuildBackupContent();
@@ -242,7 +261,7 @@ namespace Seastrap.Utility
                 {
                     throw MapGithubError(ex, scopeOnNotFound: true);
                 }
-                catch (Exception ex) when (IsTransportFailure(ex))
+                catch (Exception ex) when (IsTransportFailure(ex) && !ct.IsCancellationRequested)
                 {
                     throw MapTransportError(ex);
                 }
@@ -263,7 +282,7 @@ namespace Seastrap.Utility
             {
                 throw MapGithubError(ex, scopeOnNotFound: true);
             }
-            catch (Exception ex) when (IsTransportFailure(ex))
+            catch (Exception ex) when (IsTransportFailure(ex) && !ct.IsCancellationRequested)
             {
                 throw MapTransportError(ex);
             }
@@ -401,7 +420,7 @@ namespace Seastrap.Utility
             {
                 throw MapGithubError(ex, scopeOnNotFound: false);
             }
-            catch (Exception ex) when (IsTransportFailure(ex))
+            catch (Exception ex) when (IsTransportFailure(ex) && !ct.IsCancellationRequested)
             {
                 throw MapTransportError(ex);
             }
@@ -459,6 +478,20 @@ namespace Seastrap.Utility
         /// </summary>
         public static async Task<string> UploadDiagnosticsAsync(CancellationToken ct = default)
         {
+            await WriteGate.WaitAsync(ct);
+
+            try
+            {
+                return await UploadDiagnosticsCoreAsync(ct);
+            }
+            finally
+            {
+                WriteGate.Release();
+            }
+        }
+
+        private static async Task<string> UploadDiagnosticsCoreAsync(CancellationToken ct)
+        {
             EnsureToken();
 
             Dictionary<string, string> files = BuildDiagnosticsFiles();
@@ -477,7 +510,7 @@ namespace Seastrap.Utility
             {
                 throw MapGithubError(ex, scopeOnNotFound: true);
             }
-            catch (Exception ex) when (IsTransportFailure(ex))
+            catch (Exception ex) when (IsTransportFailure(ex) && !ct.IsCancellationRequested)
             {
                 throw MapTransportError(ex);
             }
@@ -535,9 +568,20 @@ namespace Seastrap.Utility
         /// </summary>
         private static List<(string Name, string Content)> CollectDiagnosticsLogs()
         {
+            // cap before redacting, not after: the in-memory log can
+            // be far larger than the gist budget, and running fourteen
+            // regexes over all of it (on the caller's thread) froze
+            // the page for content that was then thrown away.
+            // TakeTailBytes drops the first partial line, so a secret
+            // split by the cut cannot survive as a fragment.
+            string currentLog = App.Logger.AsDocument;
+            bool currentTruncated = Encoding.UTF8.GetByteCount(currentLog) > MaxDiagnosticsLogBytes;
+
             var candidates = new List<(string Name, string Content, bool TruncatedOnRead)>
             {
-                ("tide-log-current.log", Redact(App.Logger.AsDocument), false)
+                ("tide-log-current.log",
+                    Redact(currentTruncated ? TakeTailBytes(currentLog, MaxDiagnosticsLogBytes) : currentLog),
+                    currentTruncated)
             };
 
             int omitted = 0;
@@ -660,11 +704,13 @@ namespace Seastrap.Utility
                 return text;
 
             // start from a char count that fits for ASCII, then trim
-            // further while multibyte characters keep it over budget
+            // further while multibyte characters keep it over budget;
+            // each step drops at least a quarter, so the repeated
+            // byte counts stay linear-ish instead of quadratic
             string tail = text.Substring(Math.Max(0, text.Length - maxBytes));
 
             while (tail.Length > 0 && Encoding.UTF8.GetByteCount(tail) > maxBytes)
-                tail = tail.Substring(Math.Min(tail.Length, Math.Max(1, tail.Length / 10)));
+                tail = tail.Substring(Math.Max(1, tail.Length / 4));
 
             return DropFirstPartialLine(tail);
         }

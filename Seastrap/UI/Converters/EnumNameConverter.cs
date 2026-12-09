@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Data;
-using System.Xml.Linq;
+﻿using System.Windows.Data;
 
 namespace Seastrap.UI.Converters
 {
@@ -13,14 +6,21 @@ namespace Seastrap.UI.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            // https://stackoverflow.com/a/28672015/11852173
-    
-            var enumVal = (Enum)value;
-            var stringVal = enumVal.ToString();
+            if (value is not Enum enumVal)
+                return value?.ToString() ?? String.Empty;
 
+            var stringVal = enumVal.ToString();
             var type = enumVal.GetType();
-            var typeName = type.FullName!;
-            var attributes = type.GetMember(stringVal)[0].GetCustomAttributes(typeof(EnumNameAttribute), false);
+            var typeName = type.FullName ?? type.Name;
+
+            // composite [Flags] values ("A, B") and undefined values
+            // have no single member to read attributes from
+            var members = type.GetMember(stringVal);
+
+            if (members.Length == 0)
+                return stringVal;
+
+            var attributes = members[0].GetCustomAttributes(typeof(EnumNameAttribute), false);
 
             if (attributes.Length > 0)
             {
@@ -36,16 +36,18 @@ namespace Seastrap.UI.Converters
                 }
             }
 
-            return Strings.ResourceManager.GetStringSafe(String.Format(
+            string resourceName = String.Format(
                 "{0}.{1}",
                 typeName.Substring(typeName.IndexOf('.', StringComparison.Ordinal) + 1),
-                stringVal
-            ));
+                stringVal);
+
+            string? translated = Strings.ResourceManager.GetStringSafe(resourceName);
+            return String.IsNullOrEmpty(translated) || translated == resourceName
+                ? stringVal
+                : translated;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            throw new NotSupportedException();
-        }
+            => System.Windows.Data.Binding.DoNothing;
     }
 }

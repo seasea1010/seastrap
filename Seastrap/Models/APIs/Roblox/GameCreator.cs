@@ -16,13 +16,15 @@
         /// The game creator name
         /// </summary>
         [JsonPropertyName("name")]
-        public string Name { get; set; } = null!;
+        private string _name = string.Empty;
+        public string Name { get => _name; set => _name = value ?? string.Empty; }
 
         /// <summary>
         /// The game creator type
         /// </summary>
         [JsonPropertyName("type")]
-        public string Type { get; set; } = null!;
+        private string _type = string.Empty;
+        public string Type { get => _type; set => _type = value ?? string.Empty; }
 
         /// <summary>
         /// The game creator account is Luobu Real Name Verified

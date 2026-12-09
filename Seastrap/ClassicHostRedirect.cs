@@ -351,7 +351,13 @@
                     CreateNoWindow = true,
                     UseShellExecute = false
                 });
-                process?.WaitForExit(5000);
+                if (process is not null && !process.WaitForExit(5000))
+                {
+                    // disposing the Process object would not stop
+                    // it; do not leave a hung ipconfig behind
+                    try { process.Kill(true); } catch { }
+                    App.Logger.WriteLine(LOG_IDENT, "ipconfig /flushdns timed out and was stopped");
+                }
             }
             catch (Exception ex)
             {
@@ -798,10 +804,24 @@
                 RedirectStandardError = true
             };
 
-            using var process = Process.Start(startInfo)!;
+            using var process = Process.Start(startInfo);
+
+            if (process is null)
+                return (-1, "netsh.exe did not start");
+
             var outputTask = process.StandardOutput.ReadToEndAsync();
             var errorTask = process.StandardError.ReadToEndAsync();
-            process.WaitForExit();
+
+            // bounded wait: this runs in the elevated setup
+            // process while the UI waits for it, so a hung netsh
+            // must not hang the whole setup (and its UAC-elevated
+            // process) forever
+            if (!process.WaitForExit(30000))
+            {
+                try { process.Kill(true); } catch { }
+                App.Logger.WriteLine(LOG_IDENT, $"netsh timed out: {arguments}");
+                return (-1, "netsh.exe timed out");
+            }
 
             return (process.ExitCode, outputTask.GetAwaiter().GetResult() + errorTask.GetAwaiter().GetResult());
         }

@@ -7,7 +7,10 @@
         public virtual T Prop
         {
             get => _prop;
-            set => _prop = value;
+            // a null assignment must not turn every later reader
+            // into a NullReferenceException; defaults are the only
+            // safe meaning of "no value"
+            set => _prop = value ?? new T();
         }
 
         /// <summary>
@@ -37,6 +40,24 @@
         // larger file is corruption (or something else entirely in
         // its place) and must not be buffered whole into memory
         private const long MaxFileBytes = 64L * 1024 * 1024;
+
+        // hand-edited files are a supported input (Settings.json
+        // especially): accept differently-cased property names,
+        // trailing commas and comments instead of falling back to
+        // defaults and overwriting the user's edits on next save
+        private static readonly JsonSerializerOptions ReadOptions = new()
+        {
+            PropertyNameCaseInsensitive = true,
+            AllowTrailingCommas = true,
+            ReadCommentHandling = JsonCommentHandling.Skip
+        };
+
+        // strict UTF-8: invalid bytes are corruption to report and
+        // back up, not mojibake to silently rewrite on the next save
+        private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
+
+        private static string DecodeContents(byte[] bytes)
+            => StrictUtf8.GetString(bytes).TrimStart('\uFEFF');
 
         /// <summary>
         /// Whether the most recent Save() actually reached disk. Save()
@@ -137,12 +158,12 @@
 
                     // tolerate a BOM from a hand-edited file; hash the raw
                     // bytes so HasFileOnDiskChanged compares like with like
-                    string contents = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
+                    string contents = DecodeContents(bytes);
 
                     if (String.IsNullOrWhiteSpace(contents))
                         throw new InvalidDataException("File is empty");
 
-                    T? settings = JsonSerializer.Deserialize<T>(contents);
+                    T? settings = JsonSerializer.Deserialize<T>(contents, ReadOptions);
 
                     if (settings is null)
                         throw new ArgumentNullException("Deserialization returned null");
@@ -196,6 +217,11 @@
                         Frontend.ShowMessageBox($"{message}\n\n{ex.Message}", System.Windows.MessageBoxImage.Warning);
                 }
 
+                // in-memory values are defaults (or the recovered
+                // backup below), never whatever a previous load left
+                // behind: stale values would look like the user's
+                // current data while LoadFailed says otherwise
+                _prop = new T();
                 LoadFailed = true;
                 RecoveredFromBackup = TryRecoverFromBackup(LOG_IDENT);
 
@@ -230,7 +256,24 @@
                     if (info.Length > MaxFileBytes)
                         throw new InvalidDataException($"File is unexpectedly large ({info.Length} bytes)");
 
-                    return File.ReadAllBytes(path);
+                    // capped stream, not ReadAllBytes: the length
+                    // check and the read are not atomic, and a file
+                    // swapped/grown between them must not be buffered
+                    // unbounded into memory
+                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using var buffer = new MemoryStream();
+                    var chunk = new byte[81920];
+                    int read;
+
+                    while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+                    {
+                        if (buffer.Length + read > MaxFileBytes)
+                            throw new InvalidDataException("File is unexpectedly large");
+
+                        buffer.Write(chunk, 0, read);
+                    }
+
+                    return buffer.ToArray();
                 }
                 catch (IOException) when (attempt < 2)
                 {
@@ -266,12 +309,12 @@
                 }
 
                 byte[] bytes = ReadFileBoundedWithRetry(backupLocation);
-                string contents = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
+                string contents = DecodeContents(bytes);
 
                 if (String.IsNullOrWhiteSpace(contents))
                     return false;
 
-                T? recovered = JsonSerializer.Deserialize<T>(contents);
+                T? recovered = JsonSerializer.Deserialize<T>(contents, ReadOptions);
 
                 if (recovered is null)
                     return false;
@@ -580,9 +623,9 @@
                 {
                     try
                     {
-                        string backupContents = Encoding.UTF8.GetString(ReadFileBoundedWithRetry(backupLocation)).TrimStart('\uFEFF');
+                        string backupContents = DecodeContents(ReadFileBoundedWithRetry(backupLocation));
 
-                        if (JsonSerializer.Deserialize<T>(backupContents) is not null)
+                        if (JsonSerializer.Deserialize<T>(backupContents, ReadOptions) is not null)
                         {
                             App.Logger.WriteLine(logIdent, "Keeping the existing readable .bak backup instead of overwriting it with the unreadable file");
                             return;
@@ -595,10 +638,19 @@
                     }
                 }
 
-                File.Copy(FileLocation, backupLocation, true);
+                // bounded read + write instead of File.Copy, for
+                // the same swap/grow reason as the load path; the
+                // ACL is tightened before any credential bytes land
+                byte[] bytes = ReadFileBoundedWithRetry(FileLocation);
 
-                if (IsSecretBearingFile)
-                    SecretFileGuard.TryRestrictToCurrentUser(backupLocation, logIdent);
+                using (var stream = new FileStream(backupLocation, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    if (IsSecretBearingFile)
+                        SecretFileGuard.TryRestrictToCurrentUser(backupLocation, logIdent);
+
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(flushToDisk: true);
+                }
             }
             catch (Exception copyEx)
             {
@@ -696,7 +748,7 @@
             }
             set
             {
-                _prop = value;
+                _prop = value ?? new T();
                 Loaded = true;
             }
         }

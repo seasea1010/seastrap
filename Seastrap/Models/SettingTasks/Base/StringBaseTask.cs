@@ -18,8 +18,8 @@ namespace Seastrap.Models.SettingTasks.Base
 
             set
             {
-                _originalState = value;
-                _newState = value;
+                _originalState = value ?? "";
+                _newState = _originalState;
             }
         }
 
@@ -29,7 +29,7 @@ namespace Seastrap.Models.SettingTasks.Base
 
             set
             {
-                _newState = value;
+                _newState = value ?? "";
 
                 if (Changed)
                     App.PendingSettingTasks[Name] = this;

@@ -353,6 +353,8 @@ namespace Seastrap.Utility
             if (item.Kind != MediaKind.Image)
                 return null;
 
+            decodeWidth = Math.Clamp(decodeWidth, 16, 2048);
+
             string cacheKey = $"{item.FullPath}|{item.Length}|{item.LastWriteTime.Ticks}|{decodeWidth}";
 
             lock (ThumbnailCacheLock)
@@ -371,6 +373,12 @@ namespace Seastrap.Utility
                     // the user) to overwrite/delete the file meanwhile
                     using var stream = new FileStream(item.FullPath, FileMode.Open, FileAccess.Read,
                         FileShare.ReadWrite | FileShare.Delete);
+
+                    // a screenshot is never this big; do not pull an
+                    // unbounded file into memory for a thumbnail
+                    if (stream.Length > 64L * 1024 * 1024)
+                        return null;
+
                     using var memory = new MemoryStream();
                     stream.CopyTo(memory);
                     memory.Position = 0;

@@ -18,7 +18,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _detailText;
             set
             {
-                _detailText = value;
+                _detailText = value ?? String.Empty;
                 OnPropertyChanged(nameof(DetailText));
             }
         }
@@ -93,6 +93,12 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ManagerVersionExtrasViewModel(ManagerDowngraderViewModel parent)
         {
+            _gateChangedHandler = () =>
+            {
+                OnPropertyChanged(nameof(IsBusy));
+                OnPropertyChanged(nameof(CanAct));
+            };
+            ManagerOperationGate.Subscribe(_gateChangedHandler);
             _parent = parent;
 
             DiffCommand = new AsyncRelayCommand(DiffAsync);
@@ -111,7 +117,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 () => ApplyStudioAsync((_studioManualGuidText ?? String.Empty).Trim().ToLowerInvariant()));
             BackToLatestStudioCommand = new AsyncRelayCommand(BackToLatestStudioAsync);
             SaveCleanupRulesCommand = new RelayCommand(SaveCleanupRules);
-            RunCleanupRulesCommand = new AsyncRelayCommand(() => RunCleanupRulesAsync(manual: true));
+            RunCleanupRulesCommand = new AsyncRelayCommand(async () => await RunCleanupRulesAsync(manual: true));
             SetPinExpiryCommand = new RelayCommand(SetPinExpiry);
             ClearPinExpiryCommand = new RelayCommand(ClearPinExpiry);
             CheckNewVersionsCommand = new AsyncRelayCommand(CheckNewVersionsAsync);
@@ -126,12 +132,32 @@ namespace Seastrap.UI.ViewModels.Settings
             RefreshLocal();
         }
 
+        private readonly Action _gateChangedHandler;
+
+        // busy also while another Manager section holds the shared
+        // operation gate, so deploys/cleanups cannot overlap
         public bool IsBusy
         {
-            get => _isBusy;
+            get => _isBusy || ManagerOperationGate.IsHeldByOther(this);
             private set
             {
-                _isBusy = value;
+                if (value)
+                {
+                    if (!ManagerOperationGate.TryEnter(this))
+                    {
+                        OnPropertyChanged(nameof(IsBusy));
+                        OnPropertyChanged(nameof(CanAct));
+                        return;
+                    }
+
+                    _isBusy = true;
+                }
+                else
+                {
+                    _isBusy = false;
+                    ManagerOperationGate.Exit(this);
+                }
+
                 OnPropertyChanged(nameof(IsBusy));
                 OnPropertyChanged(nameof(CanAct));
             }
@@ -139,12 +165,25 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public bool CanAct => !IsBusy;
 
+        /// <summary>Claim busy + the shared Manager gate; false
+        /// when another section is already operating (checked
+        /// again here because confirmation dialogs pump messages
+        /// and another operation can start behind them).</summary>
+        private bool TryAcquireBusy()
+        {
+            if (IsBusy)
+                return false;
+
+            IsBusy = true;
+            return _isBusy;
+        }
+
         public string StatusText
         {
             get => _statusText;
             private set
             {
-                _statusText = value;
+                _statusText = value ?? String.Empty;
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(StatusVisibility));
             }
@@ -386,8 +425,10 @@ namespace Seastrap.UI.ViewModels.Settings
                 // the background, only when the owner turned them on
                 if (!_autoCleanupStarted && App.Settings.Prop.VersionCleanupEnabled)
                 {
-                    _autoCleanupStarted = true;
-                    _ = RunCleanupRulesAsync(manual: false);
+                    // only mark as started when it actually starts:
+                    // if another Manager operation holds the gate,
+                    // a later refresh must retry the auto cleanup
+                    _ = StartAutoCleanupAsync();
                 }
             }
             catch (Exception ex)
@@ -431,7 +472,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_VersionExtras_DiffWorking;
 
             try
@@ -493,7 +535,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_VersionExtras_NotesWorking;
 
             try
@@ -640,7 +683,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (IsBusy)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_VersionExtras_ChannelChecking;
 
             try
@@ -705,7 +749,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 != MessageBoxResult.Yes)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
 
             try
             {
@@ -781,7 +826,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (IsBusy)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_VersionExtras_StudioLoading;
 
             try
@@ -888,7 +934,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 != MessageBoxResult.Yes)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
 
             try
             {
@@ -988,7 +1035,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
 
             try
             {
@@ -1043,12 +1091,17 @@ namespace Seastrap.UI.ViewModels.Settings
         /// latest versions cannot be fetched, nothing is deleted: the
         /// newest published build must stay protected.
         /// </summary>
-        private async Task RunCleanupRulesAsync(bool manual)
+        private async Task StartAutoCleanupAsync()
         {
-            if (IsBusy)
-                return;
+            if (await RunCleanupRulesAsync(manual: false))
+                _autoCleanupStarted = true;
+        }
 
-            IsBusy = true;
+        /// <returns>True when the cleanup actually started.</returns>
+        private async Task<bool> RunCleanupRulesAsync(bool manual)
+        {
+            if (!TryAcquireBusy())
+                return false;
 
             try
             {
@@ -1070,7 +1123,7 @@ namespace Seastrap.UI.ViewModels.Settings
                             $"Cleanup rules: latest {product} version unknown; deleting nothing");
                         App.Logger.WriteException(LOG_IDENT, ex);
                         CleanupResultText = Strings.Menu_Manager_VersionExtras_CleanupLatestUnknown;
-                        return;
+                        return true;
                     }
                 }
 
@@ -1120,7 +1173,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (doomed.Count == 0)
                 {
                     CleanupResultText = Strings.Menu_Manager_VersionExtras_CleanupNone;
-                    return;
+                    return true;
                 }
 
                 long doomedBytes = safe
@@ -1135,7 +1188,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
                     if (Frontend.ShowMessageBox(confirm, MessageBoxImage.Warning, MessageBoxButton.YesNo)
                         != MessageBoxResult.Yes)
-                        return;
+                        return true;
                 }
 
                 var paths = doomed.ToList();
@@ -1161,6 +1214,8 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 IsBusy = false;
             }
+
+            return true;
         }
 
         private static DateTime FolderTimeUtc(string directory)
@@ -1242,7 +1297,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (IsBusy)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_VersionExtras_CheckWorking;
 
             try

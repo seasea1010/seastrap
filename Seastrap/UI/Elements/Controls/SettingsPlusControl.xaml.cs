@@ -20,6 +20,16 @@ namespace Seastrap.UI.Elements.Controls
             DataContext = _viewModel;
             InitializeComponent();
             Loaded += (_, _) => _viewModel.Refresh();
+
+            // losing keyboard focus (clicking elsewhere, switching
+            // page/window) cancels a pending shortcut capture so a
+            // later key press is not swallowed as a binding
+            LostKeyboardFocus += (_, e) =>
+            {
+                if (!IsKeyboardFocusWithin)
+                    _viewModel.CancelCapture();
+            };
+            Unloaded += (_, _) => _viewModel.CancelCapture();
         }
 
         private void Control_PreviewKeyDown(object sender, KeyEventArgs e)

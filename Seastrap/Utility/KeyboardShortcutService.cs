@@ -1,4 +1,4 @@
-using System.Windows.Input;
+﻿using System.Windows.Input;
 
 namespace Seastrap.Utility
 {
@@ -48,8 +48,10 @@ namespace Seastrap.Utility
         };
 
         public static string GestureFor(string actionId)
+            => GestureFor(actionId, SettingsUiStateService.ShortcutBindings);
+
+        private static string GestureFor(string actionId, IReadOnlyDictionary<string, string> bindings)
         {
-            var bindings = SettingsUiStateService.ShortcutBindings;
 
             // a stored binding is only honoured when it could have
             // been assigned through TryAssign: a hand-edited state
@@ -78,9 +80,14 @@ namespace Seastrap.Utility
 
             string pressed = Format(e.KeyboardDevice.Modifiers, key);
 
+            // One snapshot for the whole match: GestureFor copies
+            // the bindings dictionary on every call, and Match runs
+            // on every key press in the settings window.
+            var bindings = SettingsUiStateService.ShortcutBindings;
+
             foreach (var action in Actions)
             {
-                if (String.Equals(GestureFor(action.Id), pressed, StringComparison.OrdinalIgnoreCase))
+                if (String.Equals(GestureFor(action.Id, bindings), pressed, StringComparison.OrdinalIgnoreCase))
                     return action.Id;
             }
 
@@ -225,6 +232,13 @@ namespace Seastrap.Utility
         public static bool IsAssignable(string? gesture)
         {
             if (!TryParse(gesture, out var modifiers, out var key))
+                return false;
+
+            // Win combinations belong to the OS even when Ctrl/Alt
+            // is also present (Ctrl+Win+... is still a shell
+            // shortcut family); the previous check let them through
+            // as long as Ctrl or Alt was included.
+            if ((modifiers & ModifierKeys.Windows) != 0)
                 return false;
 
             bool modified = (modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0;

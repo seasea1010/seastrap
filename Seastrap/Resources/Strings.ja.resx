@@ -7030,4 +7030,166 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   <data name="Menu.Bloxstrap.SettingsTransfer.CustomIntegrationsClearedNote" xml:space="preserve">
     <value>（現在の統合はすべて削除されます）</value>
   </data>
+  <data name="Menu.Appearance.AppTheme.Title" xml:space="preserve">
+    <value>Tideのテーマ</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.Description" xml:space="preserve">
+    <value>Tide自体の色設定です。変更は再起動なしですぐ反映されます。</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.Presets" xml:space="preserve">
+    <value>プリセットテーマ</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetOcean" xml:space="preserve">
+    <value>海色（既定）</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetDark" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetLight" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetPurple" xml:space="preserve">
+    <value>紫</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetGreen" xml:space="preserve">
+    <value>緑</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetSunset" xml:space="preserve">
+    <value>夕焼け</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.Accent" xml:space="preserve">
+    <value>アクセントカラー（色を選ぶかHEX入力。空欄でWindows追従）</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.FollowSystemAccent" xml:space="preserve">
+    <value>Windowsに追従</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.Backdrop" xml:space="preserve">
+    <value>ウィンドウの背景素材</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackdropDescription" xml:space="preserve">
+    <value>Mica／Acrylic／TabbedはWindowsの背景素材を使います。単色は下の背景色を使います。</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundColor" xml:space="preserve">
+    <value>背景色（HEX、空欄でテーマ既定）</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundImage" xml:space="preserve">
+    <value>背景画像（ローカルファイル）</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundImageDim" xml:space="preserve">
+    <value>画像の暗さ</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundImageBlur" xml:space="preserve">
+    <value>ぼかし</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundImageFailed" xml:space="preserve">
+    <value>背景画像を読み込めませんでした: {0}</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.InvalidColor" xml:space="preserve">
+    <value>色は #RRGGBB の形式で入力してください。</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.ImageFiles" xml:space="preserve">
+    <value>画像ファイル</value>
+  </data>
+  <data name="Enums.AppBackdrop.Mica" xml:space="preserve">
+    <value>Mica</value>
+  </data>
+  <data name="Enums.AppBackdrop.Acrylic" xml:space="preserve">
+    <value>Acrylic</value>
+  </data>
+  <data name="Enums.AppBackdrop.Tabbed" xml:space="preserve">
+    <value>Tabbed</value>
+  </data>
+  <data name="Enums.AppBackdrop.Solid" xml:space="preserve">
+    <value>単色</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionLabel" xml:space="preserve">
+    <value>Cookie の保存方法</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionTpm" xml:space="preserve">
+    <value>TPM（推奨）</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionTpmDescription" xml:space="preserve">
+    <value>復号キーはこの PC の TPM の外に出ないため、Accounts.json をコピーしても別の PC では復号できません。</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionDpapi" xml:space="preserve">
+    <value>DPAPI</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionDpapiDescription" xml:space="preserve">
+    <value>資格情報マネージャーに保管した追加エントロピー付きの Windows DPAPI。Accounts.json 単体の盗難には有効ですが、同じ Windows アカウントで動くマルウェアには効きません。</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionTpmUnavailable" xml:space="preserve">
+    <value>この PC では TPM が使えないため、DPAPI のみ選択できます。</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionFailed" xml:space="preserve">
+    <value>選択した保存方法で Cookie を保存できなかったため、アカウントは追加されませんでした。別の方法で勝手に保存もしていません。</value>
+  </data>
+  <data name="Menu.Accounts.ProtectionBadge.Tpm" xml:space="preserve">
+    <value>TPM</value>
+  </data>
+  <data name="Menu.Accounts.ProtectionBadge.Dpapi" xml:space="preserve">
+    <value>DPAPI</value>
+  </data>
+  <data name="Menu.Accounts.ProtectionBadge.Legacy" xml:space="preserve">
+    <value>旧形式 DPAPI</value>
+  </data>
+  <data name="Menu.Accounts.ChangeProtection" xml:space="preserve">
+    <value>保存方法を変更</value>
+  </data>
+  <data name="Menu.Accounts.ChangeProtectionConfirm" xml:space="preserve">
+    <value>このアカウントの Cookie 保存方法を {0} に変更しますか？保存済み Cookie はその方法で再暗号化されます。</value>
+  </data>
+  <data name="Menu.Accounts.ChangeProtectionFailed" xml:space="preserve">
+    <value>Cookie の保存方法を変更できませんでした。以前の保存済み Cookie はそのまま保持されています。</value>
+  </data>
+  <data name="Menu.Games.Favorites.RemoveFailed" xml:space="preserve">
+    <value>お気に入りを削除できませんでした。もう一度お試しください。</value>
+  </data>
+  <data name="Menu.Statistics.WrappedCopyFailed" xml:space="preserve">
+    <value>Wrapped の要約をコピーできませんでした。クリップボードが他のアプリで使用中の可能性があります。</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.ConfirmDelete" xml:space="preserve">
+    <value>{0} のゲーム別 FastFlag プロファイルを削除しますか？この操作は取り消せません。</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.ConfirmOverwrite" xml:space="preserve">
+    <value>{0} のプロファイルが既にあります。現在の編集内容で上書きしますか？</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryClearConfirm" xml:space="preserve">
+    <value>インスタンス起動履歴を消去しますか？この操作は取り消せません。</value>
+  </data>
+  <data name="Platform.Notifications.ClearConfirm" xml:space="preserve">
+    <value>通知をすべて消去しますか？この操作は取り消せません。</value>
+  </data>
+  <data name="Platform.ActionFailed" xml:space="preserve">
+    <value>操作に失敗しました。もう一度お試しください。</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.UnsavedConfirm" xml:space="preserve">
+    <value>{0} のメモに未保存の変更があります。破棄してゲームを切り替えますか？</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Title" xml:space="preserve">
+    <value>Fluxer プレゼンス</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Description" xml:space="preserve">
+    <value>FluxerはまだRich Presenceに対応していないため、代わりにカスタムステータスにプレイ中のゲームを表示します。Fluxerのユーザートークンが必要です。</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Enable.Title" xml:space="preserve">
+    <value>Fluxerにゲームアクティビティを表示</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Enable.Description" xml:space="preserve">
+    <value>ゲーム中はFluxerのカスタムステータスにゲーム名が表示され、退出すると消えます。プレイ中は今のカスタムステータスが置き換わります。</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Token.Description" xml:space="preserve">
+    <value>Fluxerのユーザートークン（flx_ で始まるもの）を貼ってください。Fluxerで開発者ツール（Ctrl+Shift+I）→ Application → Local storage → https://web.fluxer.app → token にあります。トークンはアカウントへの完全なアクセス権を持つので、絶対に共有しないでください。Tideは暗号化して保存し、api.fluxer.app 以外には送りません。</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Token.Placeholder" xml:space="preserve">
+    <value>Fluxerユーザートークン（flx_...）</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.TokenSaved" xml:space="preserve">
+    <value>Fluxerトークンが保存されています。</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.TokenMissing" xml:space="preserve">
+    <value>Fluxerトークンがまだ保存されていません。保存するまでFluxerプレゼンスは動作しません。</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.TokenInvalid" xml:space="preserve">
+    <value>有効なFluxerトークンではないようです。</value>
+  </data>
 </root>

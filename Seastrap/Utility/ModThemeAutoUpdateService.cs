@@ -1,4 +1,4 @@
-namespace Seastrap.Utility
+﻿namespace Seastrap.Utility
 {
     /// <summary>
     /// Item 50: scheduled update checks for GitHub-installed mods and
@@ -27,6 +27,13 @@ namespace Seastrap.Utility
                     return true;
 
                 int hours = Math.Clamp(App.Settings.Prop.ModThemeAutoUpdateIntervalHours, 1, 168);
+
+                // A last-check time in the future (clock moved
+                // backwards, hand-edited settings) must not silence
+                // scheduled checks until that date arrives.
+                if (last.Value > DateTimeOffset.UtcNow)
+                    return true;
+
                 return DateTimeOffset.UtcNow - last.Value >= TimeSpan.FromHours(hours);
             }
         }
@@ -41,7 +48,22 @@ namespace Seastrap.Utility
             if (!IsDue)
                 return;
 
-            _ = CheckNowAsync(scheduled: true);
+            _ = RunScheduledAsync();
+        }
+
+        private static async Task RunScheduledAsync()
+        {
+            try
+            {
+                await CheckNowAsync(scheduled: true);
+            }
+            catch (Exception)
+            {
+                // CheckNowAsync already logged the failure and
+                // rethrows for manual callers; the startup hook has
+                // nobody to report to, so do not leave it as an
+                // unobserved task exception.
+            }
         }
 
         public static async Task<(int ModUpdates, int ThemeUpdates, bool RateLimited)> CheckNowAsync(bool scheduled = false)
@@ -70,6 +92,21 @@ namespace Seastrap.Utility
             }
             catch (Exception ex)
             {
+                // record a failed scheduled attempt too, or every
+                // launch retries a check that keeps failing
+                if (scheduled)
+                {
+                    try
+                    {
+                        App.Settings.Prop.ModThemeAutoUpdateLastCheckUtc = DateTimeOffset.UtcNow;
+                        App.Settings.Save();
+                    }
+                    catch
+                    {
+                        // the original failure is the one to report
+                    }
+                }
+
                 App.Logger.WriteLine(LOG_IDENT, "Mod/theme update check failed");
                 App.Logger.WriteException(LOG_IDENT, ex);
                 throw;

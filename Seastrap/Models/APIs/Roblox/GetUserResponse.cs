@@ -9,7 +9,8 @@
         /// The user description.
         /// </summary>
         [JsonPropertyName("description")]
-        public string Description { get; set; } = null!;
+        private string _description = string.Empty;
+        public string Description { get => _description; set => _description = value ?? string.Empty; }
 
         /// <summary>
         /// When the user signed up.
@@ -27,7 +28,8 @@
         /// Unused, legacy attribute… rely on its existence.
         /// </summary>
         [JsonPropertyName("externalAppDisplayName")]
-        public string ExternalAppDisplayName { get; set; } = null!;
+        private string _externalAppDisplayName = string.Empty;
+        public string ExternalAppDisplayName { get => _externalAppDisplayName; set => _externalAppDisplayName = value ?? string.Empty; }
 
         /// <summary>
         /// The user's verified badge status.
@@ -45,12 +47,14 @@
         /// The user name.
         /// </summary>
         [JsonPropertyName("name")]
-        public string Name { get; set; } = null!;
+        private string _name = string.Empty;
+        public string Name { get => _name; set => _name = value ?? string.Empty; }
 
         /// <summary>
         /// The user DisplayName.
         /// </summary>
         [JsonPropertyName("displayName")]
-        public string DisplayName { get; set; } = null!;
+        private string _displayName = string.Empty;
+        public string DisplayName { get => _displayName; set => _displayName = value ?? string.Empty; }
     }
 }

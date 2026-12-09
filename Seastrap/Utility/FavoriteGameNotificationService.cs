@@ -388,7 +388,7 @@
                     continue;
                 }
 
-                foreach (var detail in details!)
+                foreach (var detail in details ?? new List<PlaceDetailsResponse>())
                 {
                     if (detail is not null && detail.PlaceId > 0 && detail.UniverseId > 0)
                         universeByPlaceId[detail.PlaceId] = detail.UniverseId;
@@ -431,7 +431,7 @@
                     continue;
                 }
 
-                foreach (var detail in response!.Data)
+                foreach (var detail in response?.Data ?? new List<GameDetailResponse>())
                 {
                     if (detail is not null && detail.Id > 0)
                         detailByUniverseId[detail.Id] = detail;
@@ -559,8 +559,14 @@
         {
             // Oldest-checked first, so a long favorites list rotates
             // through the per-poll cap instead of starving its tail.
+            // Games paused after an events failure are filtered out
+            // before the cap: they used to occupy the front slots
+            // (their LastEventCheckUtc never advances) and starve
+            // every game behind them for a day.
             var candidates = favorites
                 .Where(f => universeByPlaceId.ContainsKey(f.PlaceId) && state.Games.ContainsKey(Key(f.PlaceId)))
+                .Where(f => state.Games[Key(f.PlaceId)].EventCheckFailedUtc is not DateTimeOffset failedAt
+                    || now - failedAt >= EventFailurePause)
                 .OrderBy(f => state.Games[Key(f.PlaceId)].LastEventCheckUtc ?? DateTimeOffset.MinValue)
                 .Take(MaxEventChecksPerPoll)
                 .ToList();

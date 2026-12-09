@@ -340,18 +340,26 @@ namespace Seastrap.Utility
                 return false;
 
             string cleaned = SanitizeMemo(memo);
+            bool capReached = false;
 
-            return Mutate(store =>
+            bool ok = Mutate(store =>
             {
                 if (cleaned.Length == 0)
                     return store.Memos.Remove(normalized);
 
                 if (!store.Memos.ContainsKey(normalized) && store.Memos.Count >= MaxMemos)
+                {
+                    // Mutate reads "no change" as success; a memo
+                    // refused by the cap is not a successful save
+                    capReached = true;
                     return false;
+                }
 
                 store.Memos[normalized] = cleaned;
                 return true;
             });
+
+            return ok && !capReached;
         }
 
         // ---- auto-archive protection (14) ----
@@ -421,7 +429,8 @@ namespace Seastrap.Utility
 
         // ---- pin expiry (18) ----
 
-        public static List<PinExpiryEntry> GetPinExpiries() => Snapshot().PinExpiries;
+        // copies: callers must not mutate the cached snapshot
+        public static List<PinExpiryEntry> GetPinExpiries() => new(Snapshot().PinExpiries);
 
         public static PinExpiryEntry? GetPinExpiry(string scope)
             => GetPinExpiries().FirstOrDefault(x =>
@@ -485,7 +494,7 @@ namespace Seastrap.Utility
 
         // ---- Studio seen GUIDs (16) ----
 
-        public static List<string> GetStudioSeen() => Snapshot().StudioSeen;
+        public static List<string> GetStudioSeen() => new(Snapshot().StudioSeen);
 
         public static void RecordStudioSeen(string? guid)
         {
@@ -511,7 +520,7 @@ namespace Seastrap.Utility
 
         // ---- new-version change log (20) ----
 
-        public static List<VersionChangeEntry> GetChangeLog() => Snapshot().ChangeLog;
+        public static List<VersionChangeEntry> GetChangeLog() => new(Snapshot().ChangeLog);
 
         public static void RecordVersionChange(string product, string? fromGuid, string? toGuid)
         {

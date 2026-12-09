@@ -67,13 +67,23 @@ public class Breadcrumb : System.Windows.Controls.Control
 
     protected virtual void OnNavigationChanged()
     {
-        Navigation.Navigated += OnNavigated;
+        if (Navigation != null)
+        {
+            Navigation.Navigated -= OnNavigated;
+            Navigation.Navigated += OnNavigated;
+        }
     }
 
     private static void OnNavigationChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not Breadcrumb breadcrumb)
             return;
+
+        // Detach from the previous navigation source (and tolerate
+        // being set to null): otherwise the old source kept this
+        // control alive and kept updating it after a rebind.
+        if (e.OldValue is INavigation oldNavigation)
+            oldNavigation.Navigated -= breadcrumb.OnNavigated;
 
         breadcrumb.OnNavigationChanged();
     }

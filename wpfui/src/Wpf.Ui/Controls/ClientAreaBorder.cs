@@ -84,10 +84,39 @@ public class ClientAreaBorder : System.Windows.Controls.Border, IThemeControl
         ResizeFrameBorderThickness.Right + PaddedBorderThickness.Right,
         ResizeFrameBorderThickness.Bottom + PaddedBorderThickness.Bottom);
 
+    private bool _themeSubscribed;
+
     public ClientAreaBorder()
     {
         Theme = Appearance.Theme.GetAppTheme();
+
+        // Theme.Changed is static: subscribing here with no
+        // unsubscribe kept every window template instance (and its
+        // window) alive for the life of the process. Only listen
+        // while loaded.
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Theme = Appearance.Theme.GetAppTheme();
+        ApplyDefaultWindowBorder();
+
+        if (_themeSubscribed)
+            return;
+
         Appearance.Theme.Changed += OnThemeChanged;
+        _themeSubscribed = true;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
+            return;
+
+        Appearance.Theme.Changed -= OnThemeChanged;
+        _themeSubscribed = false;
     }
 
     private void OnThemeChanged(ThemeType currentTheme, Color systemAccent)

@@ -385,7 +385,13 @@ namespace Seastrap.UI.Elements.Settings
                 var result = Frontend.ShowMessageBox(Strings.Menu_UnsavedChanges, MessageBoxImage.Warning, MessageBoxButton.YesNo);
 
                 if (result != MessageBoxResult.Yes)
+                {
                     e.Cancel = true;
+
+                    // the window stays open: the schedule timer must
+                    // keep running and no close-time state is saved
+                    return;
+                }
             }
 
             _scheduleTimer?.Stop();
@@ -396,6 +402,8 @@ namespace Seastrap.UI.Elements.Settings
 
         private void WpfUiWindow_Closed(object sender, EventArgs e)
         {
+            try
+            {
             if (DataContext is MainWindowViewModel viewModel && viewModel.LaunchRobloxAfterClose)
             {
                 // Save and Launch: don't run the bootstrapper inside this
@@ -407,13 +415,32 @@ namespace Seastrap.UI.Elements.Settings
                 App.Logger.WriteLine("MainWindow", "Save and Launch: starting a new process to launch Roblox");
 
                 Process.Start(Paths.Process, "-player");
-
-                App.SoftTerminate();
             }
             else if (App.LaunchSettings.TestModeFlag.Active)
+            {
                 LaunchHandler.LaunchRoblox(LaunchMode.Player);
-            else
-                App.SoftTerminate();
+                return;
+            }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("MainWindow", "Failed to launch Roblox after closing the settings window");
+                App.Logger.WriteException("MainWindow", ex);
+
+                try
+                {
+                    Frontend.ShowMessageBox(
+                        Strings.Menu_Games_JoinFailed,
+                        MessageBoxImage.Error);
+                }
+                catch
+                {
+                    // the window is already closed; termination below
+                    // must still happen
+                }
+            }
+
+            App.SoftTerminate();
         }
 
         #region Settings-plus (items 71-80)

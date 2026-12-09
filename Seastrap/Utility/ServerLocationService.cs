@@ -85,21 +85,44 @@ namespace Seastrap.Utility
         /// region is unavailable for any reason (including a missing or
         /// rejected ipgeolocation.io key); never throws.
         /// </summary>
-        public static async Task<string?> QueryAsync(string machineAddress)
+        public static async Task<string?> QueryAsync(string machineAddress, CancellationToken cancellationToken = default)
         {
             try
             {
+                // only ever look up a literal IP: anything else (a
+                // hostname, a crafted string from a log line) would
+                // turn this into a request to an arbitrary ipinfo path
+                if (!System.Net.IPAddress.TryParse((machineAddress ?? String.Empty).Trim(), out var address))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing a server-location lookup for a non-IP address");
+                    return null;
+                }
+
+                machineAddress = address.ToString();
+
                 if (Provider == ServerLocationProvider.IpGeolocation)
-                    return await QueryIpGeolocationAsync(machineAddress);
+                    return await QueryIpGeolocationAsync(machineAddress, cancellationToken);
 
-                var ipInfo = await Http.GetJson<IPInfoResponse>($"https://ipinfo.io/{Uri.EscapeDataString(machineAddress)}/json");
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(15));
 
-                if (String.IsNullOrEmpty(ipInfo.City))
-                    throw new InvalidHTTPResponseException("Reported city was blank");
+                var ipInfo = await Http.GetJson<IPInfoResponse>(
+                    $"https://ipinfo.io/{Uri.EscapeDataString(machineAddress)}/json", timeout.Token);
 
-                return ipInfo.City == ipInfo.Region
-                    ? $"{ipInfo.Region}, {ipInfo.Country}"
-                    : $"{ipInfo.City}, {ipInfo.Region}, {ipInfo.Country}";
+                var parts = new[] { ipInfo.City, ipInfo.Region, ipInfo.Country }
+                    .Select(x => NotificationText.Truncate(x, 100))
+                    .Where(x => x.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                if (parts.Count == 0)
+                    throw new InvalidHTTPResponseException("Reported location was blank");
+
+                return String.Join(", ", parts);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
@@ -109,7 +132,7 @@ namespace Seastrap.Utility
             }
         }
 
-        private static async Task<string?> QueryIpGeolocationAsync(string machineAddress)
+        private static async Task<string?> QueryIpGeolocationAsync(string machineAddress, CancellationToken cancellationToken)
         {
             string? key = TryGetIpGeolocationKey();
 
@@ -127,12 +150,16 @@ namespace Seastrap.Utility
 
             try
             {
-                using var keyedResponse = await KeyedClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(15));
+
+                using var keyedResponse = await KeyedClient.GetAsync(
+                    url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
 
                 keyedResponse.EnsureSuccessStatusCode();
 
                 response = await HttpClientEx.DeserializeCappedAsync<IpGeolocationResponse>(
-                        keyedResponse.Content, HttpClientEx.DefaultMaxResponseBytes, CancellationToken.None)
+                        keyedResponse.Content, HttpClientEx.DefaultMaxResponseBytes, timeout.Token)
                     ?? throw new InvalidHTTPResponseException("ipgeolocation.io returned invalid data");
             }
             catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized
@@ -144,9 +171,9 @@ namespace Seastrap.Utility
                 return null;
             }
 
-            string city = (response.City ?? string.Empty).Trim();
-            string region = (response.StateProv ?? string.Empty).Trim();
-            string country = (response.CountryName ?? response.CountryCode2 ?? string.Empty).Trim();
+            string city = NotificationText.Truncate(response.City, 100);
+            string region = NotificationText.Truncate(response.StateProv, 100);
+            string country = NotificationText.Truncate(response.CountryName ?? response.CountryCode2, 100);
 
             if (String.IsNullOrEmpty(city) && String.IsNullOrEmpty(region) && String.IsNullOrEmpty(country))
             {

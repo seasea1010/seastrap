@@ -326,7 +326,7 @@
         {
             var urls = new Dictionary<long, string>();
 
-            var distinctIds = assetIds.Where(x => x > 0).Distinct().ToList();
+            var distinctIds = (assetIds ?? Array.Empty<long>()).Where(x => x > 0).Distinct().Take(1000).ToList();
 
             foreach (var batch in distinctIds.Chunk(ThumbnailBatchSize))
             {
@@ -419,7 +419,10 @@
             {
                 string cookie = CookieVault.Unprotect(account.EncryptedCookie);
 
-                if (String.IsNullOrWhiteSpace(cookie))
+                // same header-injection guard as the other
+                // authenticated services: the cookie goes into a
+                // header verbatim via TryAddWithoutValidation
+                if (!CookieVault.IsSendableCookie(cookie))
                     return (AccountAssetsStatus.InvalidCookie, account, null);
 
                 return (AccountAssetsStatus.Success, account, cookie);
@@ -495,15 +498,20 @@
             {
                 var items = result.Value.Data
                     .Where(x => x is not null && x.AssetId > 0)
+                    .Take(InventoryPageSize * 2)
                     .Select(x => new AccountInventoryItem
                     {
                         AssetId = x.AssetId,
-                        Name = x.Name.Trim(),
-                        AssetType = x.AssetType.Trim()
+                        Name = NotificationText.Truncate(x.Name, 200),
+                        AssetType = NotificationText.Truncate(x.AssetType, 100)
                     })
                     .ToList();
 
+                // a cursor that repeats the one just used (or is
+                // absurdly long) would loop load-more forever
                 string? nextCursor = String.IsNullOrWhiteSpace(result.Value.NextPageCursor)
+                    || result.Value.NextPageCursor.Length > 4096
+                    || String.Equals(result.Value.NextPageCursor, cursor, StringComparison.Ordinal)
                     ? null
                     : result.Value.NextPageCursor;
 

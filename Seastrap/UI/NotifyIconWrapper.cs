@@ -8,7 +8,11 @@ namespace Seastrap.UI
     {
         // lol who needs properly structured mvvm and xaml when you have the absolute catastrophe that this is
 
-        private bool _disposing = false;
+        private int _disposing = 0;
+
+        private int _alertGeneration = 0;
+
+        private readonly System.Drawing.Icon _trayIcon;
 
         private readonly System.Windows.Forms.NotifyIcon _notifyIcon;
         
@@ -26,9 +30,11 @@ namespace Seastrap.UI
 
             _watcher = watcher;
 
+            _trayIcon = BootstrapperIcon.IconBloxstrap.GetIcon();
+
             _notifyIcon = new(new System.ComponentModel.Container())
             {
-                Icon = BootstrapperIcon.IconBloxstrap.GetIcon(),
+                Icon = _trayIcon,
                 Text = App.ProjectName,
                 Visible = true
             };
@@ -45,7 +51,7 @@ namespace Seastrap.UI
         #region Context menu
         public void MouseClickEventHandler(object? sender, System.Windows.Forms.MouseEventArgs e)
         {
-            if (e.Button != System.Windows.Forms.MouseButtons.Right)
+            if (Volatile.Read(ref _disposing) != 0 || e.Button != System.Windows.Forms.MouseButtons.Right)
                 return;
 
             _menuContainer.Activate();
@@ -108,6 +114,21 @@ namespace Seastrap.UI
         // we may need to create our own handler for this, because this sorta sucks
         public void ShowAlert(string caption, string message, int duration, EventHandler? clickHandler)
         {
+            if (Volatile.Read(ref _disposing) != 0)
+                return;
+
+            // WinForms controls are thread-affine; callers can be on
+            // a background continuation (OnGameJoinAsync).
+            var dispatcher = _menuContainer.Dispatcher;
+            if (!dispatcher.CheckAccess())
+            {
+                if (!dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
+                    dispatcher.BeginInvoke(new Action(() => ShowAlert(caption, message, duration, clickHandler)));
+                return;
+            }
+
+            duration = Math.Clamp(duration, 1, 30);
+
             string id = Guid.NewGuid().ToString()[..8];
 
             string LOG_IDENT = $"NotifyIconWrapper::ShowAlert.{id}";
@@ -130,36 +151,79 @@ namespace Seastrap.UI
             // ShowBalloonTip takes milliseconds; duration here is seconds
             _notifyIcon.ShowBalloonTip(duration * 1000);
 
+            int generation = Interlocked.Increment(ref _alertGeneration);
+
             _ = Task.Run(async () =>
             {
                 await Task.Delay(duration * 1000);
 
-                _notifyIcon.BalloonTipClicked -= clickHandler;
+                // Only the latest alert may clear the handler, and
+                // never after Dispose: the previous version touched
+                // the (possibly disposed) NotifyIcon from a
+                // thread-pool thread and let a stale timer remove a
+                // newer alert's handler when both shared one.
+                if (Volatile.Read(ref _disposing) != 0
+                    || Volatile.Read(ref _alertGeneration) != generation)
+                    return;
 
-                App.Logger.WriteLine(LOG_IDENT, "Duration over, erasing current click handler");
+                try
+                {
+                    if (!dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
+                    {
+                        await dispatcher.InvokeAsync(() =>
+                        {
+                            if (Volatile.Read(ref _disposing) != 0
+                                || Volatile.Read(ref _alertGeneration) != generation)
+                                return;
 
-                if (_alertClickHandler == clickHandler)
-                    _alertClickHandler = null;
-                else
-                    App.Logger.WriteLine(LOG_IDENT, "Click handler has been overridden by another alert");
+                            _notifyIcon.BalloonTipClicked -= clickHandler;
+
+                            if (_alertClickHandler == clickHandler)
+                                _alertClickHandler = null;
+                        });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
             });
         }
 
         public void Dispose()
         {
-            if (_disposing)
+            if (Interlocked.Exchange(ref _disposing, 1) != 0)
                 return;
 
-            _disposing = true;
+            Interlocked.Increment(ref _alertGeneration);
 
             App.Logger.WriteLine("NotifyIconWrapper::Dispose", "Disposing NotifyIcon");
 
             if (_activityWatcher is not null)
                 _activityWatcher.OnGameJoin -= OnGameJoin;
 
-            _menuContainer.Dispatcher.Invoke(_menuContainer.Close);
+            _notifyIcon.MouseClick -= MouseClickEventHandler;
+
+            if (_alertClickHandler is not null)
+            {
+                _notifyIcon.BalloonTipClicked -= _alertClickHandler;
+                _alertClickHandler = null;
+            }
+
+            try
+            {
+                var dispatcher = _menuContainer.Dispatcher;
+                if (!dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
+                    dispatcher.Invoke(_menuContainer.Close);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("NotifyIconWrapper::Dispose", ex);
+            }
+
             _notifyIcon.Visible = false;
             _notifyIcon.Dispose();
+            _trayIcon.Dispose();
 
             GC.SuppressFinalize(this);
         }

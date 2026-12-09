@@ -1,4 +1,4 @@
-namespace Seastrap.Utility
+﻿namespace Seastrap.Utility
 {
     /// <summary>One entry in the in-app notification center (item 96).</summary>
     internal sealed class NotificationEntry
@@ -45,7 +45,7 @@ namespace Seastrap.Utility
 
         private static readonly object Lock = new();
         private static List<NotificationEntry>? _entries;
-        private static long _loadedFileStamp;
+        private static (long Ticks, long Length) _loadedFileStamp;
 
         public static event Action? Changed;
 
@@ -56,7 +56,21 @@ namespace Seastrap.Utility
             lock (Lock)
             {
                 RefreshLocked();
-                return EntriesLocked().OrderByDescending(e => e.Time).ToList();
+                // Copies, not the live entries: a caller mutating a
+                // returned entry would otherwise change the store
+                // without saving (or resurrect it on the next save).
+                return EntriesLocked()
+                    .OrderByDescending(e => e.Time)
+                    .Select(e => new NotificationEntry
+                    {
+                        Id = e.Id,
+                        Time = e.Time,
+                        Category = e.Category,
+                        Title = e.Title,
+                        Message = e.Message,
+                        Read = e.Read
+                    })
+                    .ToList();
             }
         }
 
@@ -95,7 +109,7 @@ namespace Seastrap.Utility
                     SaveLocked();
                 }
 
-                Changed?.Invoke();
+                RaiseChanged();
             }
             catch (Exception ex)
             {
@@ -116,7 +130,7 @@ namespace Seastrap.Utility
                         entry.Read = true;
                     SaveLocked();
                 }
-                Changed?.Invoke();
+                RaiseChanged();
             }
             catch (Exception ex)
             {
@@ -135,12 +149,35 @@ namespace Seastrap.Utility
                     _entries = new List<NotificationEntry>();
                     SaveLocked();
                 }
-                Changed?.Invoke();
+                RaiseChanged();
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Failed to clear notifications");
                 App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        /// <summary>Notify subscribers one by one: a throwing
+        /// subscriber must neither fail the (already saved)
+        /// mutation nor starve the remaining subscribers.</summary>
+        private static void RaiseChanged()
+        {
+            var handlers = Changed;
+            if (handlers is null)
+                return;
+
+            foreach (var handler in handlers.GetInvocationList())
+            {
+                try
+                {
+                    ((Action)handler)();
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "A notification-center subscriber threw");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
             }
         }
 
@@ -192,34 +229,46 @@ namespace Seastrap.Utility
             if (!Paths.Initialized)
                 return;
 
-            // the stamp check subsumes the force flag: a mutation
-            // only needs the file re-read when it actually changed
-            _ = force;
-            long stamp = FileStamp();
-            if (_entries is not null && stamp == _loadedFileStamp)
+            // mutations pass force: the stamp (mtime ^ length) can
+            // collide when another process rewrites the file within
+            // the same tick at the same length, and a mutation must
+            // never merge into a stale copy and resurrect entries
+            // the other process cleared
+            var stamp = FileStamp();
+            if (!force && _entries is not null && stamp == _loadedFileStamp)
                 return;
 
             _entries = LoadLocked();
             _loadedFileStamp = FileStamp();
         }
 
-        private static long FileStamp()
+        private static (long Ticks, long Length) FileStamp()
         {
             try
             {
                 var info = new FileInfo(StorePath);
-                return info.Exists ? info.LastWriteTimeUtc.Ticks ^ info.Length : 0;
+                // Ticks and length separately: XOR-ing them let two
+                // different files collide into the same stamp and
+                // serve a stale store.
+                return info.Exists ? (info.LastWriteTimeUtc.Ticks, info.Length) : (0, 0);
             }
             catch (Exception)
             {
-                return -1;
+                return (-1, -1);
             }
         }
 
         private static string Truncate(string? value, int max)
         {
             value = (value ?? "").Trim();
-            return value.Length <= max ? value : value[..max] + "…";
+            if (value.Length <= max)
+                return value;
+
+            int cut = max;
+            if (cut > 0 && Char.IsHighSurrogate(value[cut - 1]))
+                cut--;
+
+            return value[..cut] + "…";
         }
 
         /// <summary>
@@ -230,6 +279,12 @@ namespace Seastrap.Utility
         {
             if (String.IsNullOrEmpty(value))
                 return "";
+
+            // stored text is truncated to a few hundred characters;
+            // do not run the redaction regexes over an unbounded
+            // caller-supplied string first
+            if (value.Length > 8192)
+                value = value[..8192];
 
             var builder = new StringBuilder(value.Length);
             foreach (char c in value)

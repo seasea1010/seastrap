@@ -427,6 +427,15 @@ internal sealed class NavigationService : IDisposable
         if (frame == null)
             return;
 
+        // Detach from a previous frame: it would otherwise keep
+        // this service alive and feed it navigation events for a
+        // frame that is no longer displayed.
+        if (_frame != null && !ReferenceEquals(_frame, frame))
+        {
+            _frame.Navigating -= OnFrameNavigating;
+            _frame.Navigated -= OnFrameNavigated;
+        }
+
         _frame = frame;
 
         _frame.NavigationUIVisibility = NavigationUIVisibility.Hidden;

@@ -36,7 +36,7 @@
         public List<string> PlayerTokens
         {
             get => _playerTokens;
-            set => _playerTokens = value ?? new List<string>();
+            set => _playerTokens = value is null ? new List<string>() : value.Where(x => x is not null).ToList();
         }
     }
 
@@ -57,7 +57,7 @@
         public List<GameServerInstance> Data
         {
             get => _data;
-            set => _data = value ?? new List<GameServerInstance>();
+            set => _data = value is null ? new List<GameServerInstance>() : value.Where(x => x is not null).ToList();
         }
     }
 }

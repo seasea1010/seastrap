@@ -2,10 +2,19 @@
 {
     public class RobloxState
     {
-        public AppState Player { get; set; } = new();
+        private AppState _player = new();
+        public AppState Player { get => _player; set => _player = value ?? new AppState(); }
 
-        public AppState Studio { get; set; } = new();
+        private AppState _studio = new();
+        public AppState Studio { get => _studio; set => _studio = value ?? new AppState(); }
 
-        public List<string> ModManifest { get; set; } = new();
+        private List<string> _modManifest = new();
+        public List<string> ModManifest
+        {
+            get => _modManifest;
+            set => _modManifest = value is null
+                ? new List<string>()
+                : value.Where(x => !String.IsNullOrWhiteSpace(x)).ToList();
+        }
     }
 }

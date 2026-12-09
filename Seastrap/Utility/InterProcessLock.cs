@@ -34,35 +34,54 @@ namespace Seastrap.Utility
         {
             _ownerThread = new Thread(() =>
             {
-                using var mutex = new Mutex(false, "Seastrap-" + name);
-
-                bool acquired;
+                bool acquired = false;
 
                 try
                 {
-                    acquired = mutex.WaitOne(timeout);
-                }
-                catch (AbandonedMutexException)
-                {
-                    acquired = true;
-                }
+                    using var mutex = new Mutex(false, "Seastrap-" + name);
 
-                IsAcquired = acquired;
-                _acquireDone.Set();
+                    try
+                    {
+                        acquired = mutex.WaitOne(timeout);
+                    }
+                    catch (AbandonedMutexException)
+                    {
+                        acquired = true;
+                    }
 
-                if (!acquired)
-                    return;
+                    IsAcquired = acquired;
+                    _acquireDone.Set();
 
-                _releaseRequested.Wait();
+                    if (!acquired)
+                        return;
 
-                try
-                {
-                    mutex.ReleaseMutex();
+                    _releaseRequested.Wait();
+
+                    try
+                    {
+                        mutex.ReleaseMutex();
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine("InterProcessLock", $"Failed to release the '{name}' lock");
+                        App.Logger.WriteException("InterProcessLock", ex);
+                    }
                 }
                 catch (Exception ex)
                 {
-                    App.Logger.WriteLine("InterProcessLock", $"Failed to release the '{name}' lock");
+                    // creating/opening the named mutex itself can
+                    // throw (a name another session owns with a
+                    // different ACL, a handle limit, ...). Without
+                    // this, _acquireDone was never set and the
+                    // constructor waited forever, wedging whatever
+                    // launch or settings operation asked for the lock
+                    App.Logger.WriteLine("InterProcessLock", $"Failed to acquire the '{name}' lock");
                     App.Logger.WriteException("InterProcessLock", ex);
+                    IsAcquired = false;
+                }
+                finally
+                {
+                    _acquireDone.Set();
                 }
             })
             {
@@ -79,6 +98,8 @@ namespace Seastrap.Utility
             if (Interlocked.Exchange(ref _disposed, 1) != 0)
                 return;
 
+            bool ownerFinished = _ownerThread is null || !_ownerThread.IsAlive;
+
             if (IsAcquired)
             {
                 _releaseRequested.Set();
@@ -87,11 +108,22 @@ namespace Seastrap.Utility
                 // wait for the owner thread to actually release the mutex
                 // so a following acquisition in this process (or another
                 // one) does not race the release
-                _ownerThread?.Join(TimeSpan.FromSeconds(5));
+                ownerFinished = _ownerThread?.Join(TimeSpan.FromSeconds(5)) ?? true;
             }
 
-            _acquireDone.Dispose();
-            _releaseRequested.Dispose();
+            if (ownerFinished)
+            {
+                _acquireDone.Dispose();
+                _releaseRequested.Dispose();
+            }
+            else
+            {
+                // the owner thread is still parked on
+                // _releaseRequested.Wait(); disposing the event
+                // under it would throw on that thread. Leak the
+                // two events instead and say so
+                App.Logger.WriteLine("InterProcessLock", "The lock owner thread did not finish in time; leaving its events undisposed");
+            }
 
             GC.SuppressFinalize(this);
         }

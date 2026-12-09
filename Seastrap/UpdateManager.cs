@@ -1,4 +1,4 @@
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Security.Cryptography;
 using System.Windows;
 
@@ -178,23 +178,50 @@ namespace Seastrap
             }
         }
 
+        private static readonly object _initializeLock = new();
+
         public static void Initialize()
         {
-            if (App.LaunchSettings.BypassUpdateCheck || App.LaunchSettings.UpgradeFlag.Active)
-                return;
-
-            if (!IsActive)
+            lock (_initializeLock)
             {
-                App.Logger.WriteLine(LOG_IDENT, "Automatic updates are not active, skipping update checks");
-                return;
+                if (App.LaunchSettings.BypassUpdateCheck || App.LaunchSettings.UpgradeFlag.Active)
+                    return;
+
+                if (!IsActive)
+                {
+                    // Also stop a timer started earlier in this
+                    // process: disabling automatic updates (or
+                    // clearing the password) and re-initialising
+                    // must not leave a 6-hourly wake-up behind.
+                    _timer?.Dispose();
+                    _timer = null;
+                    _initialized = false;
+                    App.Logger.WriteLine(LOG_IDENT, "Automatic updates are not active, skipping update checks");
+                    return;
+                }
+
+                if (_initialized)
+                    return;
+
+                _initialized = true;
+
+                _timer = new Timer(async _ =>
+                {
+                    try
+                    {
+                        await CheckForUpdatesAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        // CheckForUpdatesAsync handles its own
+                        // failures; this guards the async-void timer
+                        // callback itself (e.g. a failure while
+                        // reporting a failure during shutdown).
+                        App.Logger.WriteLine(LOG_IDENT, "Periodic update check failed unexpectedly");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }, null, TimeSpan.FromSeconds(20), TimeSpan.FromHours(6));
             }
-
-            if (_initialized)
-                return;
-
-            _initialized = true;
-
-            _timer = new Timer(async _ => await CheckForUpdatesAsync(), null, TimeSpan.FromSeconds(20), TimeSpan.FromHours(6));
         }
 
         public static async Task CheckForUpdatesAsync()
@@ -207,6 +234,13 @@ namespace Seastrap
             // reported by the downloaded process after the hand-off)
             int currentPhase = 0;
 
+            // Take the single-check guard before anything that can
+            // prompt or count a failure: the timer and a manual
+            // -check-update racing used to both register failures
+            // (and could both reach the prompt path's bookkeeping).
+            if (Interlocked.CompareExchange(ref _checkInProgress, 1, 0) != 0)
+                return;
+
             try
             {
                 if (!IsActive)
@@ -218,9 +252,6 @@ namespace Seastrap
                     RegisterFailure();
                     return;
                 }
-
-                if (Interlocked.CompareExchange(ref _checkInProgress, 1, 0) != 0)
-                    return;
 
                 try
                 {
@@ -612,10 +643,6 @@ namespace Seastrap
 
                     App.Terminate();
                 }
-                finally
-                {
-                    Interlocked.Exchange(ref _checkInProgress, 0);
-                }
             }
             catch (Exception ex)
             {
@@ -636,6 +663,13 @@ namespace Seastrap
                 }
 
                 RegisterFailure();
+            }
+            finally
+            {
+                // Single release point for the guard taken above:
+                // every return/exception path passes through here,
+                // and it cannot release a later check's guard.
+                Interlocked.Exchange(ref _checkInProgress, 0);
             }
         }
 

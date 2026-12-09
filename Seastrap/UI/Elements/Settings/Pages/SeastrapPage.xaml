@@ -26,7 +26,7 @@
         <controls:OptionControl 
             Header="{x:Static resources:Strings.Menu_Behaviour_AutoUpdate_Title}"
             Description="{x:Static resources:Strings.Menu_Behaviour_AutoUpdate_Description}">
-            <ui:ToggleSwitch IsChecked="{Binding AutoUpdateEnabled, Mode=TwoWay}" />
+            <ui:ToggleSwitch IsChecked="{Binding AutoUpdateEnabled, Mode=TwoWay}" IsEnabled="{Binding AutoUpdateToggleEnabled, Mode=OneWay}" />
         </controls:OptionControl>
 
         <controls:OptionControl 

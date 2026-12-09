@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Threading;
 
 namespace Seastrap.UI
@@ -18,6 +18,8 @@ namespace Seastrap.UI
         private static System.Windows.Forms.NotifyIcon? _icon;
         private static DispatcherFrame? _frame;
         private static InterProcessLock? _lock;
+        private static Dispatcher? _dispatcher;
+        private static System.Drawing.Icon? _trayIcon;
 
         public static bool IsRunning => _icon is not null;
 
@@ -59,42 +61,56 @@ namespace Seastrap.UI
                 return;
             }
 
-            _icon = new System.Windows.Forms.NotifyIcon
-            {
-                Icon = BootstrapperIcon.IconBloxstrap.GetIcon(),
-                Text = App.ProjectName,
-                Visible = true
-            };
-
-            _icon.DoubleClick += (_, _) => SpawnSelf("-menu");
-            _icon.ContextMenuStrip = BuildMenu();
-            _icon.MouseClick += (_, e) =>
-            {
-                // rebuild so unread count / plugin actions stay fresh
-                if (e.Button == System.Windows.Forms.MouseButtons.Right && _icon is not null)
-                {
-                    var old = _icon.ContextMenuStrip;
-                    _icon.ContextMenuStrip = BuildMenu();
-                    old?.Dispose();
-                }
-            };
-
-            NotificationCenter.Changed += UpdateTooltip;
-            UpdateTooltip();
-
-            App.Logger.WriteLine(LOG_IDENT, "Tray resident started");
+            _dispatcher = Dispatcher.CurrentDispatcher;
+            _trayIcon = BootstrapperIcon.IconBloxstrap.GetIcon();
 
             try
             {
+                _icon = new System.Windows.Forms.NotifyIcon
+                {
+                    Icon = _trayIcon,
+                    Text = App.ProjectName,
+                    Visible = true
+                };
+
+                _icon.DoubleClick += (_, _) => SpawnSelf("-menu");
+                _icon.ContextMenuStrip = BuildMenu();
+                _icon.MouseClick += (_, e) =>
+                {
+                    // rebuild so unread count / plugin actions stay fresh
+                    if (e.Button == System.Windows.Forms.MouseButtons.Right && _icon is not null)
+                    {
+                        var old = _icon.ContextMenuStrip;
+                        _icon.ContextMenuStrip = BuildMenu();
+                        old?.Dispose();
+                    }
+                };
+
+                NotificationCenter.Changed += UpdateTooltip;
+                UpdateTooltip();
+
+                App.Logger.WriteLine(LOG_IDENT, "Tray resident started");
+
                 _frame = new DispatcherFrame();
                 Dispatcher.PushFrame(_frame);
             }
             finally
             {
                 NotificationCenter.Changed -= UpdateTooltip;
-                _icon.Visible = false;
-                _icon.Dispose();
-                _icon = null;
+
+                if (_icon is not null)
+                {
+                    _icon.Visible = false;
+                    _icon.ContextMenuStrip?.Dispose();
+                    _icon.ContextMenuStrip = null;
+                    _icon.Dispose();
+                    _icon = null;
+                }
+
+                _trayIcon?.Dispose();
+                _trayIcon = null;
+                _dispatcher = null;
+                _frame = null;
                 _lock.Dispose();
                 _lock = null;
             }
@@ -102,13 +118,28 @@ namespace Seastrap.UI
 
         private static void UpdateTooltip()
         {
+            // NotificationCenter.Changed can be raised from a
+            // background poller; the NotifyIcon is thread-affine.
+            var dispatcher = _dispatcher;
+            if (dispatcher is not null && !dispatcher.CheckAccess())
+            {
+                if (!dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
+                    dispatcher.BeginInvoke(new Action(UpdateTooltip));
+                return;
+            }
+
             if (_icon is null)
                 return;
 
             int unread = NotificationCenter.UnreadCount;
-            _icon.Text = unread > 0
+            string text = unread > 0
                 ? $"{App.ProjectName} ({unread})"
                 : App.ProjectName;
+
+            // NotifyIcon.Text throws past 63 characters on some
+            // Windows versions; the count is capped by the store,
+            // but never let a tooltip update take the tray down.
+            _icon.Text = text.Length <= 63 ? text : text[..63];
         }
 
         private static System.Windows.Forms.ContextMenuStrip BuildMenu()

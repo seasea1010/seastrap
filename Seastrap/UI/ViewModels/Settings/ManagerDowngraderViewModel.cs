@@ -88,7 +88,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _badgeText;
             set
             {
-                _badgeText = value;
+                _badgeText = value ?? String.Empty;
                 OnPropertyChanged(nameof(BadgeText));
                 OnPropertyChanged(nameof(BadgeVisibility));
             }
@@ -204,6 +204,12 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public ManagerDowngraderViewModel(Action onStateChanged)
         {
+            _gateChangedHandler = () =>
+            {
+                OnPropertyChanged(nameof(IsBusy));
+                OnPropertyChanged(nameof(CanAct));
+            };
+            ManagerOperationGate.Subscribe(_gateChangedHandler);
             _onStateChanged = onStateChanged;
             LaunchExtras = new ManagerInstanceLaunchViewModel(
                 status => StatusText = status,
@@ -254,12 +260,32 @@ namespace Seastrap.UI.ViewModels.Settings
             _ = CheckSelfIntegrityAsync();
         }
 
+        private readonly Action _gateChangedHandler;
+
+        // busy also while another Manager section holds the shared
+        // operation gate, so deploys/cleanups cannot overlap
         public bool IsBusy
         {
-            get => _isBusy;
+            get => _isBusy || ManagerOperationGate.IsHeldByOther(this);
             private set
             {
-                _isBusy = value;
+                if (value)
+                {
+                    if (!ManagerOperationGate.TryEnter(this))
+                    {
+                        OnPropertyChanged(nameof(IsBusy));
+                        OnPropertyChanged(nameof(CanAct));
+                        return;
+                    }
+
+                    _isBusy = true;
+                }
+                else
+                {
+                    _isBusy = false;
+                    ManagerOperationGate.Exit(this);
+                }
+
                 OnPropertyChanged(nameof(IsBusy));
                 OnPropertyChanged(nameof(CanAct));
             }
@@ -267,12 +293,25 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public bool CanAct => !IsBusy;
 
+        /// <summary>Claim busy + the shared Manager gate; false
+        /// when another section is already operating (checked
+        /// again here because confirmation dialogs pump messages
+        /// and another operation can start behind them).</summary>
+        private bool TryAcquireBusy()
+        {
+            if (IsBusy)
+                return false;
+
+            IsBusy = true;
+            return _isBusy;
+        }
+
         public string StatusText
         {
             get => _statusText;
             private set
             {
-                _statusText = value;
+                _statusText = value ?? String.Empty;
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(StatusVisibility));
             }
@@ -296,7 +335,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _integritySummaryText;
             private set
             {
-                _integritySummaryText = value;
+                _integritySummaryText = value ?? String.Empty;
                 OnPropertyChanged(nameof(IntegritySummaryText));
                 OnPropertyChanged(nameof(IntegritySummaryVisibility));
             }
@@ -314,7 +353,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _reverificationWarningText;
             private set
             {
-                _reverificationWarningText = value;
+                _reverificationWarningText = value ?? String.Empty;
                 OnPropertyChanged(nameof(ReverificationWarningText));
                 OnPropertyChanged(nameof(ReverificationWarningVisibility));
             }
@@ -328,7 +367,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _virusTotalKeyStateText;
             private set
             {
-                _virusTotalKeyStateText = value;
+                _virusTotalKeyStateText = value ?? String.Empty;
                 OnPropertyChanged(nameof(VirusTotalKeyStateText));
                 OnPropertyChanged(nameof(VirusTotalClearVisibility));
             }
@@ -345,7 +384,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _selfIntegrityWarningText;
             private set
             {
-                _selfIntegrityWarningText = value;
+                _selfIntegrityWarningText = value ?? String.Empty;
                 OnPropertyChanged(nameof(SelfIntegrityWarningText));
                 OnPropertyChanged(nameof(SelfIntegrityWarningVisibility));
             }
@@ -383,7 +422,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _newInstanceName;
             set
             {
-                _newInstanceName = value;
+                _newInstanceName = value ?? String.Empty;
                 OnPropertyChanged(nameof(NewInstanceName));
             }
         }
@@ -393,7 +432,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _renameText;
             set
             {
-                _renameText = value;
+                _renameText = value ?? String.Empty;
                 OnPropertyChanged(nameof(RenameText));
             }
         }
@@ -403,7 +442,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _manualGuidText;
             set
             {
-                _manualGuidText = value;
+                _manualGuidText = value ?? String.Empty;
                 OnPropertyChanged(nameof(ManualGuidText));
             }
         }
@@ -943,7 +982,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
             // copying Mods can take a while and the store lock can
             // wait on another process: neither may freeze the page
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_Instance_Working;
 
             try
@@ -993,7 +1033,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_Instance_Working;
 
             try
@@ -1041,7 +1082,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 name = candidate;
             }
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_Instance_Working;
 
             try
@@ -1090,7 +1132,8 @@ namespace Seastrap.UI.ViewModels.Settings
             if (Frontend.ShowMessageBox(message, MessageBoxImage.Warning, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_Instance_Working;
 
             try
@@ -1227,7 +1270,8 @@ namespace Seastrap.UI.ViewModels.Settings
             _currentVersionGuid = App.PlayerState.Prop.VersionGuid ?? String.Empty;
             VersionExtrasService.AutoArchiveBeforeSwitch(_currentVersionGuid);
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             SetLastIntegrityReport(null, null);
 
             try
@@ -1694,7 +1738,8 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
             StatusText = Strings.Menu_Manager_Downgrader_IntegrityReport_Rechecking;
 
             try
@@ -1868,7 +1913,8 @@ namespace Seastrap.UI.ViewModels.Settings
             _currentVersionGuid = App.PlayerState.Prop.VersionGuid ?? String.Empty;
             VersionExtrasService.AutoArchiveBeforeSwitch(_currentVersionGuid);
 
-            IsBusy = true;
+            if (!TryAcquireBusy())
+                return;
 
             try
             {

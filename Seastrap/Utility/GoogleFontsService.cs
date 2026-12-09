@@ -64,7 +64,18 @@ namespace Seastrap.Utility
             AutomaticDecompression = DecompressionMethods.All,
             AllowAutoRedirect = false,
             UseCookies = false
-        });
+        })
+        {
+            // per-request CTS deadlines are set at the call sites;
+            // this is only a backstop against a stalled connection
+            Timeout = TimeSpan.FromSeconds(90)
+        };
+
+        // one download at a time: two overlapping downloads of the
+        // same family staged into the same folder and raced the
+        // index update, and different families gain nothing from
+        // running in parallel here
+        private static readonly SemaphoreSlim DownloadGate = new(1, 1);
 
         private static GoogleFontsIndex? _index;
 
@@ -148,10 +159,12 @@ namespace Seastrap.Utility
             return Path.GetFullPath(fullPath).StartsWith(root, StringComparison.OrdinalIgnoreCase);
         }
 
-        private static bool IsFamilySafe(GoogleFontFamily family)
-            => IsSafePathName(family.Folder)
+        private static bool IsFamilySafe(GoogleFontFamily? family)
+            => family is not null
+            && IsSafePathName(family.Folder)
             && IsSafePathName(family.Name)
-            && family.Files.All(x => IsSafePathName(x.FileName));
+            && family.Files is not null
+            && family.Files.All(x => x is not null && IsSafePathName(x.FileName));
 
         public static string GetFamilyDirectory(GoogleFontFamily family)
         {
@@ -224,6 +237,20 @@ namespace Seastrap.Utility
         /// </summary>
         public static async Task<GoogleFontFamily> DownloadFamilyAsync(string familyName)
         {
+            await DownloadGate.WaitAsync();
+
+            try
+            {
+                return await DownloadFamilyCoreAsync(familyName);
+            }
+            finally
+            {
+                DownloadGate.Release();
+            }
+        }
+
+        private static async Task<GoogleFontFamily> DownloadFamilyCoreAsync(string familyName)
+        {
             const string LOG_IDENT = "GoogleFontsService::DownloadFamilyAsync";
 
             familyName = familyName.Trim();
@@ -240,11 +267,12 @@ namespace Seastrap.Utility
             {
                 css = await FetchCssAsync(familyName, "400;700");
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound)
             {
                 // families without a 700 weight make the css2 API fail
-                // the whole request; retry with the regular weight only
-                // before giving up
+                // the whole request with a 400; retry with the regular
+                // weight only. Other failures (429/5xx/network) would
+                // just repeat, so they go straight to the error below.
                 App.Logger.WriteLine(LOG_IDENT, $"Requesting '{familyName}' with weights 400;700 failed, retrying with 400 only");
                 App.Logger.WriteException(LOG_IDENT, ex);
 
@@ -276,6 +304,7 @@ namespace Seastrap.Utility
             // one file per weight; if the css splits a weight into subsets,
             // prefer the latin one (it covers basic latin and digits)
             var chosenFaces = faces
+                .Where(x => String.Equals(x.Family, canonicalName, StringComparison.OrdinalIgnoreCase))
                 .GroupBy(x => x.Weight)
                 .Select(g => g.FirstOrDefault(x => x.Subset == "latin") ?? g.First())
                 .ToList();
@@ -645,6 +674,18 @@ namespace Seastrap.Utility
                 if (index is null)
                     throw new JsonException("The Google Fonts index deserialized to null.");
 
+                // a hand-edited index can carry explicit nulls where
+                // the model promises lists; normalize instead of
+                // letting every later access throw
+                index.Families ??= new List<GoogleFontFamily>();
+                index.Families.RemoveAll(x => x is null);
+
+                foreach (var family in index.Families)
+                {
+                    family.Files ??= new List<GoogleFontFile>();
+                    family.Files.RemoveAll(x => x is null);
+                }
+
                 RejectUnsafeEntries(index);
 
                 _index = MergeInMemoryFamilies(index);
@@ -717,7 +758,8 @@ namespace Seastrap.Utility
                         string prefix = folderName + "-";
 
                         if (!fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                            || !Int32.TryParse(fileName.Substring(prefix.Length, fileName.Length - prefix.Length - ".ttf".Length), out int weight))
+                            || !Int32.TryParse(fileName.Substring(prefix.Length, fileName.Length - prefix.Length - ".ttf".Length), out int weight)
+                            || weight <= 0 || weight > 1000)
                             continue;
 
                         family.Files.Add(new GoogleFontFile

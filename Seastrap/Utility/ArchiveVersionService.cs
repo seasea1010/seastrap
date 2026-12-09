@@ -434,6 +434,27 @@ namespace Seastrap.Utility
             string targetDirectory = Path.Combine(Paths.Versions, versionGuid);
             bool existingFolderRejected = false;
 
+            // Hold the Player bootstrapper mutex for the whole
+            // chain, including the already-on-disk verification
+            // below: verifying/quarantining that folder while a
+            // bootstrapper concurrently cleans up or launches from
+            // it races both. (The deploy itself needs it for the
+            // same reason: cleanup deletes folders that are
+            // neither current nor pinned yet.)
+            await using var mutex = new AsyncMutex(false, "Seastrap-Bootstrapper-Player");
+
+            try
+            {
+                using var mutexTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                mutexTimeout.CancelAfter(TimeSpan.FromMinutes(10));
+                await mutex.AcquireAsync(mutexTimeout.Token);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Timed out waiting for the bootstrapper mutex; not deploying from the archive");
+                return new ArchiveResult { Success = false };
+            }
+
             if (IsCompletePlayerFolder(targetDirectory))
             {
                 // completeness is not authenticity: a folder that
@@ -491,26 +512,6 @@ namespace Seastrap.Utility
                 App.Logger.WriteLine(LOG_IDENT, $"{versionGuid} on disk failed verification and was quarantined; continuing with the archive chain");
             }
 
-            // Hold the Player bootstrapper mutex for the whole
-            // deploy: a bootstrapper starting meanwhile would run
-            // CleanupVersionsFolder, which deletes version folders
-            // that are neither current nor pinned yet - including
-            // this deploy's staging folder and, in the window
-            // before the UI records the pin, the finished folder.
-            await using var mutex = new AsyncMutex(false, "Seastrap-Bootstrapper-Player");
-
-            try
-            {
-                using var mutexTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                mutexTimeout.CancelAfter(TimeSpan.FromMinutes(10));
-                await mutex.AcquireAsync(mutexTimeout.Token);
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                App.Logger.WriteLine(LOG_IDENT, "Timed out waiting for the bootstrapper mutex; not deploying from the archive");
-                return new ArchiveResult { Success = false };
-            }
-
             // keep a rejection report/quarantine produced by the
             // already-on-disk check above; only stale state from
             // an earlier chain is cleared (that check nulls both
@@ -545,7 +546,13 @@ namespace Seastrap.Utility
                     if (outcome == DeployOutcome.SignatureRejected)
                         signatureRejected = true;
 
-                    if (IsCompletePlayerFolder(targetDirectory))
+                    // success requires this candidate to have
+                    // deployed (and verified) the folder itself: a
+                    // complete folder that merely exists after a
+                    // failed/rejected attempt was not verified by
+                    // this chain and must not be blessed as its
+                    // result
+                    if (outcome == DeployOutcome.Deployed && IsCompletePlayerFolder(targetDirectory))
                     {
                         App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' provided {versionGuid} (deploy reported {outcome})");
                         return new ArchiveResult
@@ -555,6 +562,9 @@ namespace Seastrap.Utility
                             IntegrityReport = LastIntegrityReport
                         };
                     }
+
+                    if (outcome != DeployOutcome.Deployed && IsCompletePlayerFolder(targetDirectory))
+                        App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' reported {outcome} but a complete folder exists for {versionGuid}; not treating an unverified folder as a successful deploy");
 
                     App.Logger.WriteLine(LOG_IDENT, $"Source '{candidate.SourceName}' failed for {versionGuid}; trying the next source");
                 }
@@ -863,7 +873,12 @@ namespace Seastrap.Utility
                     RestoreDateTimeOnExtract = false,
                     RestoreAttributesOnExtract = false
                 };
-                await Task.Run(() => fastZip.ExtractZip(zipPath, stagingDirectory, null), cancellationToken);
+                // no cancellation token on the extraction itself:
+                // cancelling the Task.Run would abandon a still-
+                // running extraction while the finally below
+                // deletes the staging folder underneath it
+                await Task.Run(() => fastZip.ExtractZip(zipPath, stagingDirectory, null));
+                cancellationToken.ThrowIfCancellationRequested();
 
                 string extractedRoot = stagingDirectory;
 
@@ -983,8 +998,16 @@ namespace Seastrap.Utility
 
         private static bool MoveIntoPlace(string extractedRoot, string targetDirectory, string stamp)
         {
+            // a complete folder already sitting at the target was
+            // not verified by this deploy (the chain verifies or
+            // quarantines such a folder before trying sources, so
+            // one appearing here arrived concurrently): never
+            // report it as this deploy's success
             if (IsCompletePlayerFolder(targetDirectory))
-                return true;
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Refusing to move into {targetDirectory}: a complete folder is already there and was not verified by this deploy");
+                return false;
+            }
 
             string? displaced = null;
 
@@ -1116,6 +1139,9 @@ namespace Seastrap.Utility
 
                 foreach (var file in metadata?.Files ?? new List<MetadataFile>())
                 {
+                    if (file is null)
+                        continue;
+
                     // fixed items hold one <guid>.zip per build;
                     // GUID-unit items name their zip after the build
                     // in varying ways, so there any zip whose name
@@ -1212,7 +1238,11 @@ namespace Seastrap.Utility
 
                 using var timeout = ProbeTimeout(cancellationToken);
                 using var response = await GetWithAllowedRedirectsAsync(api, ArchiveOrgHosts, timeout.Token);
-                response.EnsureSuccessStatusCode();
+
+                // a failed lookup for one era prefix must not abort
+                // probing the remaining prefixes
+                if (!response.IsSuccessStatusCode)
+                    return null;
 
                 string json = await ReadBoundedStringAsync(response, MaxMetadataBytes, timeout.Token);
                 var data = JsonSerializer.Deserialize<AvailabilityResponse>(json);
@@ -1313,7 +1343,7 @@ namespace Seastrap.Utility
         {
             var manifest = new PackageManifest(manifestData);
 
-            if (manifest.Count == 0 || !manifest.Exists(x => x.Name == "RobloxApp.zip"))
+            if (manifest.Count == 0 || manifest.Count > 64 || !manifest.Exists(x => x.Name == "RobloxApp.zip"))
             {
                 App.Logger.WriteLine(LOG_IDENT, $"{label} manifest for {versionGuid} is not a Player manifest");
                 return DeployOutcome.Failed;
@@ -1423,7 +1453,8 @@ namespace Seastrap.Utility
                             RestoreDateTimeOnExtract = false,
                             RestoreAttributesOnExtract = false
                         };
-                        await Task.Run(() => fastZip.ExtractZip(partialPath, destination, null), cancellationToken);
+                        await Task.Run(() => fastZip.ExtractZip(partialPath, destination, null));
+                        cancellationToken.ThrowIfCancellationRequested();
                     }
                     finally
                     {
@@ -1539,11 +1570,23 @@ namespace Seastrap.Utility
 
                 var contents = new ItemContents { ItemId = itemId };
 
+                var seenPackageNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
                 foreach (var file in metadata?.Files ?? new List<MetadataFile>())
                 {
+                    if (file is null)
+                        continue;
+
+                    // per-file cap and duplicate refusal: sizes are
+                    // summed for the disk-space check, and an
+                    // overflowing sum (or a repeated package
+                    // overwriting an earlier one in staging) must
+                    // not slip past it
                     if (file.Name is null || file.Md5 is null
                         || !Regex.IsMatch(file.Md5, @"^[0-9a-fA-F]{32}$")
-                        || file.SizeValue <= 0)
+                        || file.SizeValue <= 0
+                        || file.SizeValue > MaxArchiveBytes
+                        || !seenPackageNames.Add(file.Name))
                         continue;
 
                     if (String.Equals(file.Name, manifestName, StringComparison.OrdinalIgnoreCase))
@@ -1555,8 +1598,12 @@ namespace Seastrap.Utility
 
                 // without the manifest there is no per-file
                 // verification, and without RobloxApp.zip it is not
-                // a Player build; either way this item does not count
+                // a Player build; either way this item does not count.
+                // The manifest is read whole into memory and every
+                // package is a separate download, so both are capped.
                 return contents.Manifest is not null
+                    && contents.Manifest.SizeValue <= 16 * 1024 * 1024
+                    && contents.Packages.Count <= 64
                     && contents.Packages.Exists(x =>
                         String.Equals(x.Name, $"{versionGuid}-RobloxApp.zip", StringComparison.OrdinalIgnoreCase))
                     ? contents
@@ -1707,7 +1754,8 @@ namespace Seastrap.Utility
                                 RestoreDateTimeOnExtract = false,
                                 RestoreAttributesOnExtract = false
                             };
-                            await Task.Run(() => fastZip.ExtractZip(partialPath, destination, null), cancellationToken);
+                            await Task.Run(() => fastZip.ExtractZip(partialPath, destination, null));
+                            cancellationToken.ThrowIfCancellationRequested();
                         }
                         finally
                         {
@@ -1722,17 +1770,34 @@ namespace Seastrap.Utility
                     // extracted verifies nothing)
                     int verifiedFiles = 0;
 
+                    string stagingFullPath = Path.GetFullPath(stagingDirectory)
+                        .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
                     foreach (var entry in manifestHashes)
                     {
                         string relative = entry.Key.TrimStart('/');
-                        string candidate = Path.Combine(stagingDirectory,
-                            relative.Replace('/', Path.DirectorySeparatorChar));
+                        string candidate = Path.GetFullPath(Path.Combine(stagingDirectory,
+                            relative.Replace('/', Path.DirectorySeparatorChar)));
+
+                        // manifest entries are archive-controlled:
+                        // a "../" entry must not make the verifier
+                        // hash (and thereby probe) files outside
+                        // the staging folder
+                        if (!candidate.StartsWith(stagingFullPath, StringComparison.OrdinalIgnoreCase))
+                            continue;
 
                         if (!File.Exists(candidate))
                         {
                             // era manifests may name files by bare
-                            // name; accept a unique basename match
+                            // name; accept a unique basename match.
+                            // The basename is a search pattern here,
+                            // so wildcard characters in it must not
+                            // widen the match
                             string baseName = Path.GetFileName(relative);
+
+                            if (baseName.IndexOfAny(new[] { '*', '?' }) >= 0)
+                                continue;
+
                             var matches = Directory.EnumerateFiles(
                                 stagingDirectory, baseName, SearchOption.AllDirectories).Take(2).ToList();
 

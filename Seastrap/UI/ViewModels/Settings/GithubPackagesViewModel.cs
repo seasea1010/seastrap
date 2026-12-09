@@ -14,14 +14,25 @@ namespace Seastrap.UI.ViewModels.Settings
     {
         private readonly GithubPackageEntry _entry;
 
+        private readonly Func<bool>? _canAct;
+
         public GithubPackageEntryViewModel(
             GithubPackageEntry entry,
             Func<GithubPackageEntry, Task> updateAsync,
-            Action<GithubPackageEntry> forget)
+            Action<GithubPackageEntry> forget,
+            Func<bool>? canAct = null)
         {
             _entry = entry;
-            UpdateCommand = new AsyncRelayCommand(() => updateAsync(_entry));
-            ForgetCommand = new RelayCommand(() => forget(_entry));
+            _canAct = canAct;
+            UpdateCommand = new AsyncRelayCommand(() => updateAsync(_entry), () => _canAct?.Invoke() ?? true);
+            // forgetting mid-install would orphan the install flow
+            ForgetCommand = new RelayCommand(() => forget(_entry), () => _canAct?.Invoke() ?? true);
+        }
+
+        public void RefreshCanAct()
+        {
+            UpdateCommand.NotifyCanExecuteChanged();
+            ForgetCommand.NotifyCanExecuteChanged();
         }
 
         public string Name => _entry.Name;
@@ -35,8 +46,8 @@ namespace Seastrap.UI.ViewModels.Settings
 
         public Visibility UpdateVisibility => UpdateAvailable ? Visibility.Visible : Visibility.Collapsed;
 
-        public ICommand UpdateCommand { get; }
-        public ICommand ForgetCommand { get; }
+        public AsyncRelayCommand UpdateCommand { get; }
+        public RelayCommand ForgetCommand { get; }
     }
 
     /// <summary>
@@ -88,7 +99,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _urlInput;
             set
             {
-                _urlInput = value;
+                _urlInput = value ?? String.Empty;
                 OnPropertyChanged(nameof(UrlInput));
                 InstallCommand.NotifyCanExecuteChanged();
             }
@@ -99,7 +110,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _statusText;
             private set
             {
-                _statusText = value;
+                _statusText = value ?? String.Empty;
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(StatusVisibility));
             }
@@ -116,6 +127,9 @@ namespace Seastrap.UI.ViewModels.Settings
                 OnPropertyChanged(nameof(IsBusy));
                 InstallCommand.NotifyCanExecuteChanged();
                 RefreshCommand.NotifyCanExecuteChanged();
+
+                foreach (var entry in Entries)
+                    entry.RefreshCanAct();
             }
         }
 
@@ -147,7 +161,7 @@ namespace Seastrap.UI.ViewModels.Settings
                          .Where(e => e.Kind == _kind)
                          .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
             {
-                Entries.Add(new GithubPackageEntryViewModel(entry, UpdateEntryAsync, ForgetEntry));
+                Entries.Add(new GithubPackageEntryViewModel(entry, UpdateEntryAsync, ForgetEntry, () => !IsBusy));
             }
 
             OnPropertyChanged(nameof(EntriesVisibility));
@@ -156,7 +170,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task InstallFromUrlAsync()
         {
-            string input = UrlInput.Trim();
+            string input = (UrlInput ?? String.Empty).Trim();
 
             if (input.Length == 0)
                 return;
@@ -182,6 +196,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task UpdateEntryAsync(GithubPackageEntry entry)
         {
+            if (IsBusy)
+                return;
+
             // one-click update: re-run the install flow against the
             // repository's latest release, replacing this entry
             var source = new GithubPackageSource { Owner = entry.Owner, Repo = entry.Repo };
@@ -322,6 +339,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void ForgetEntry(GithubPackageEntry entry)
         {
+            if (IsBusy)
+                return;
+
             var result = Frontend.ShowMessageBox(
                 String.Format(Strings.Menu_GithubPackages_Confirm_Forget, EscapeMarkdown(entry.Name)),
                 MessageBoxImage.Question, MessageBoxButton.YesNo, MessageBoxResult.No);

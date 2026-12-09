@@ -10,9 +10,11 @@ namespace Seastrap.Models.Entities
         // the cache list must not be mutated/enumerated unsynchronised
         private static readonly object _cacheLock = new();
 
-        public GetUserResponse Data { get; set; } = null!;
+        private GetUserResponse _data = new();
+        public GetUserResponse Data { get => _data; set => _data = value ?? new GetUserResponse(); }
 
-        public ThumbnailResponse Thumbnail { get; set; } = null!;
+        private ThumbnailResponse _thumbnail = new();
+        public ThumbnailResponse Thumbnail { get => _thumbnail; set => _thumbnail = value ?? new ThumbnailResponse(); }
 
         public static async Task<UserDetails> Fetch(long id)
         {

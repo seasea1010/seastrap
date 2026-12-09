@@ -27,6 +27,10 @@ namespace Seastrap.Utility
         private static readonly ConcurrentDictionary<string, Lazy<Task<ImageSource?>>> MemoryCache = new();
         private static readonly SemaphoreSlim DownloadGate = new(6, 6);
 
+        // a profile page can pull hundreds of icons; without a cap
+        // every decoded bitmap stayed in memory for the whole session
+        private const int MaxMemoryCacheEntries = 400;
+
         // thumbnail URL lookups are coalesced into batch requests: a
         // profile page can ask for hundreds of badge/group icons at
         // once, and one API call per picture would be slow and rude
@@ -66,6 +70,10 @@ namespace Seastrap.Utility
             if (targetId <= 0 || String.IsNullOrWhiteSpace(type))
                 return Task.FromResult<ImageSource?>(null);
 
+            // an absurd decode size from a caller must not turn into
+            // an absurd bitmap allocation
+            size = Math.Clamp(size, 16, 1024);
+
             string key = $"{type}:{targetId}:{size}";
 
             if (forceRefresh)
@@ -85,6 +93,8 @@ namespace Seastrap.Utility
         {
             if (String.IsNullOrWhiteSpace(url))
                 return Task.FromResult<ImageSource?>(null);
+
+            decodeWidth = Math.Clamp(decodeWidth, 16, 1024);
 
             string key = $"url:{HashText(url)}:{decodeWidth}";
 
@@ -107,6 +117,19 @@ namespace Seastrap.Utility
                 // page open or refresh should be able to retry
                 if (image is null)
                     MemoryCache.TryRemove(new KeyValuePair<string, Lazy<Task<ImageSource?>>>(key, lazy));
+                else if (MemoryCache.Count > MaxMemoryCacheEntries)
+                {
+                    // evict arbitrary completed entries (the disk cache
+                    // still has them); in-flight loads are left alone
+                    foreach (var pair in MemoryCache)
+                    {
+                        if (MemoryCache.Count <= MaxMemoryCacheEntries)
+                            break;
+
+                        if (pair.Key != key && pair.Value.IsValueCreated && pair.Value.Value.IsCompleted)
+                            MemoryCache.TryRemove(pair);
+                    }
+                }
 
                 return image;
             }
@@ -130,7 +153,8 @@ namespace Seastrap.Utility
 
             if (!forceRefresh)
             {
-                ImageSource? cached = TryLoadFromDisk(key, size);
+                // disk read + decode off the caller's (UI) thread
+                ImageSource? cached = await Task.Run(() => TryLoadFromDisk(key, size));
 
                 if (cached is not null)
                     return cached;
@@ -161,7 +185,7 @@ namespace Seastrap.Utility
         {
             if (!forceRefresh)
             {
-                ImageSource? cached = TryLoadFromDisk(key, decodeWidth);
+                ImageSource? cached = await Task.Run(() => TryLoadFromDisk(key, decodeWidth));
 
                 if (cached is not null)
                     return cached;
@@ -219,6 +243,8 @@ namespace Seastrap.Utility
 
         private static async Task FlushThumbnailQueueAfterDelayAsync(string queueKey, string type, int size)
         {
+            List<PendingThumbnail>? currentBatch = null;
+
             try
             {
                 // give a page full of picture cards a moment to enqueue
@@ -241,13 +267,23 @@ namespace Seastrap.Utility
                         queue.RemoveRange(0, batch.Count);
                     }
 
+                    currentBatch = batch;
                     await ResolveThumbnailBatchAsync(type, size, batch);
+                    currentBatch = null;
                 }
             }
             catch (Exception ex)
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Thumbnail queue flush failed for {type}");
                 App.Logger.WriteException(LOG_IDENT, ex);
+
+                // the batch already taken out of the queue must be
+                // completed too, or its callers wait forever
+                if (currentBatch is not null)
+                {
+                    foreach (var pending in currentBatch)
+                        pending.Completion.TrySetResult(null);
+                }
 
                 lock (ThumbnailQueueLock)
                 {
@@ -311,11 +347,16 @@ namespace Seastrap.Utility
 
                 foreach (var item in items)
                 {
-                    if (!Int32.TryParse(item.RequestId, out int index) || index < 0 || index >= remaining.Count)
+                    if (item is null
+                        || !Int32.TryParse(item.RequestId, out int index) || index < 0 || index >= remaining.Count)
                         continue;
 
                     var pending = remaining[index];
-                    answered.Add(pending);
+
+                    // a duplicated id would otherwise queue the same
+                    // pending twice for the next attempt
+                    if (!answered.Add(pending))
+                        continue;
 
                     if (item.State == "Completed" && !String.IsNullOrEmpty(item.ImageUrl))
                         pending.Completion.TrySetResult(item.ImageUrl);
@@ -357,7 +398,13 @@ namespace Seastrap.Utility
                 return null;
             }
 
-            await DownloadGate.WaitAsync();
+            // bounded wait: with hundreds of icons queued, an
+            // unbounded gate wait outlived the page that asked
+            if (!await DownloadGate.WaitAsync(TimeSpan.FromSeconds(30)))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Roblox image download queue was full; skipping");
+                return null;
+            }
 
             try
             {
@@ -416,7 +463,8 @@ namespace Seastrap.Utility
             if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
                 return false;
 
-            if (uri.Scheme != Uri.UriSchemeHttps)
+            if (uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort
+                || !String.IsNullOrEmpty(uri.UserInfo))
                 return false;
 
             string host = uri.Host;
@@ -495,14 +543,29 @@ namespace Seastrap.Utility
                     return null;
 
                 if (DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > DiskCacheLifetime)
+                {
+                    // expired entries were never removed, so the cache
+                    // folder grew without bound across sessions
+                    try { File.Delete(path); } catch { }
                     return null;
+                }
 
                 byte[] bytes = File.ReadAllBytes(path);
 
                 if (bytes.Length == 0 || bytes.Length > MaxImageBytes || !LooksLikeImage(bytes))
+                {
+                    try { File.Delete(path); } catch { }
                     return null;
+                }
 
-                return DecodeImage(bytes, decodeWidth);
+                ImageSource? decoded = DecodeImage(bytes, decodeWidth);
+
+                if (decoded is null)
+                {
+                    try { File.Delete(path); } catch { }
+                }
+
+                return decoded;
             }
             catch (Exception ex)
             {

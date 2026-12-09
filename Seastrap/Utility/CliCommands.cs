@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 
 namespace Seastrap.Utility
 {
@@ -29,7 +29,8 @@ namespace Seastrap.Utility
     {
         public static void ShowHelp()
         {
-            App.Logger.WriteLine("CliCommands", Strings.Cli_HelpText);
+            // ShowMessageBox already logs its message; logging it
+            // here too wrote the whole reference twice.
             Frontend.ShowMessageBox(Strings.Cli_HelpText, MessageBoxImage.Information);
         }
 

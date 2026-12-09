@@ -51,6 +51,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
     public class StatisticsViewModel : NotifyPropertyChangedViewModel
     {
+        private int _loadGeneration;
+        private bool _backupBusy;
+
         private List<ActivityHistoryEntry> _entries = new();
 
         private StatisticsData _statistics = new();
@@ -210,10 +213,11 @@ namespace Seastrap.UI.ViewModels.Settings
         private async Task LoadAsync()
         {
             const string LOG_IDENT = "StatisticsViewModel::LoadAsync";
+            int generation = ++_loadGeneration;
 
             try
             {
-                await LoadCoreAsync();
+                await LoadCoreAsync(generation);
             }
             catch (Exception ex)
             {
@@ -224,7 +228,7 @@ namespace Seastrap.UI.ViewModels.Settings
             }
         }
 
-        private async Task LoadCoreAsync()
+        private async Task LoadCoreAsync(int generation)
         {
             const string LOG_IDENT = "StatisticsViewModel::LoadAsync";
 
@@ -240,6 +244,9 @@ namespace Seastrap.UI.ViewModels.Settings
                 var statistics = StatisticsRecorder.GetSnapshot();
                 return (entries, statistics, cache);
             });
+
+            if (generation != _loadGeneration)
+                return;
 
             _entries = loaded.entries;
             _statistics = loaded.statistics;
@@ -266,6 +273,9 @@ namespace Seastrap.UI.ViewModels.Settings
                 try
                 {
                     await UniverseDetails.FetchBulk(String.Join(',', universeIds.Skip(i).Take(50)));
+
+                    if (generation != _loadGeneration)
+                        return;
                 }
                 catch (Exception ex)
                 {
@@ -608,14 +618,18 @@ namespace Seastrap.UI.ViewModels.Settings
                 // not crash the settings window
                 App.Logger.WriteLine(LOG_IDENT, "Failed to copy the Wrapped summary");
                 App.Logger.WriteException(LOG_IDENT, ex);
+                Frontend.ShowMessageBox(Strings.Menu_Statistics_WrappedCopyFailed, MessageBoxImage.Error);
             }
         }
 
         // ---- item 60: backup / restore ----
 
-        private void ExportBackup()
+        private async void ExportBackup()
         {
             const string LOG_IDENT = "StatisticsViewModel::ExportBackup";
+
+            if (_backupBusy)
+                return;
 
             var dialog = new SaveFileDialog
             {
@@ -627,18 +641,25 @@ namespace Seastrap.UI.ViewModels.Settings
             if (dialog.ShowDialog() != true)
                 return;
 
+            _backupBusy = true;
+
             try
             {
-                var backup = new StatisticsBackup
-                {
-                    Version = 1,
-                    ExportedAt = DateTime.Now,
-                    ActivityHistory = ActivityHistoryManager.GetEntries(),
-                    Statistics = StatisticsRecorder.GetSnapshot()
-                };
+                string path = dialog.FileName;
 
-                File.WriteAllText(dialog.FileName,
-                    JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true }));
+                await Task.Run(() =>
+                {
+                    var backup = new StatisticsBackup
+                    {
+                        Version = 1,
+                        ExportedAt = DateTime.Now,
+                        ActivityHistory = ActivityHistoryManager.GetEntries(),
+                        Statistics = StatisticsRecorder.GetSnapshot()
+                    };
+
+                    File.WriteAllText(path,
+                        JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true }));
+                });
             }
             catch (Exception ex)
             {
@@ -646,11 +667,18 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException(LOG_IDENT, ex);
                 Frontend.ShowMessageBox(Strings.Menu_Statistics_BackupExportFailed, MessageBoxImage.Error);
             }
+            finally
+            {
+                _backupBusy = false;
+            }
         }
 
-        private void RestoreBackup()
+        private async void RestoreBackup()
         {
             const string LOG_IDENT = "StatisticsViewModel::RestoreBackup";
+
+            if (_backupBusy)
+                return;
 
             var dialog = new OpenFileDialog
             {
@@ -661,50 +689,67 @@ namespace Seastrap.UI.ViewModels.Settings
             if (dialog.ShowDialog() != true)
                 return;
 
-            StatisticsBackup? backup;
+            _backupBusy = true;
 
             try
             {
-                // a real backup is well under this; anything bigger is not one
-                if (new FileInfo(dialog.FileName).Length > 16 * 1024 * 1024)
-                    throw new InvalidDataException("Backup file is too large");
+                StatisticsBackup? backup;
+                string path = dialog.FileName;
 
-                backup = JsonSerializer.Deserialize<StatisticsBackup>(File.ReadAllText(dialog.FileName));
+                try
+                {
+                    backup = await Task.Run(() =>
+                    {
+                        // a real backup is well under this; anything bigger is not one
+                        if (new FileInfo(path).Length > 16 * 1024 * 1024)
+                            throw new InvalidDataException("Backup file is too large");
+
+                        return JsonSerializer.Deserialize<StatisticsBackup>(File.ReadAllText(path));
+                    });
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Failed to read the statistics backup");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                    Frontend.ShowMessageBox(Strings.Menu_Statistics_BackupInvalid, MessageBoxImage.Error);
+                    return;
+                }
+
+                if (backup is null || backup.Version != 1 || backup.ActivityHistory.Count > 10000)
+                {
+                    Frontend.ShowMessageBox(Strings.Menu_Statistics_BackupInvalid, MessageBoxImage.Error);
+                    return;
+                }
+
+                var confirm = Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Statistics_BackupRestoreConfirm, backup.ActivityHistory.Count),
+                    MessageBoxImage.Warning, MessageBoxButton.YesNo, MessageBoxResult.No);
+
+                if (confirm != MessageBoxResult.Yes)
+                    return;
+
+                var (historyOk, statisticsOk) = await Task.Run(() =>
+                {
+                    bool history = ActivityHistoryManager.ReplaceEntries(backup.ActivityHistory);
+                    bool statistics = history && StatisticsRecorder.ReplaceAll(backup.Statistics);
+                    return (history, statistics);
+                });
+
+                if (!historyOk || !statisticsOk)
+                {
+                    App.Logger.WriteLine(LOG_IDENT,
+                        $"Statistics restore incomplete (history={historyOk}, counters={statisticsOk})");
+                    Frontend.ShowMessageBox(Strings.Menu_Statistics_BackupRestoreFailed, MessageBoxImage.Error);
+                    return;
+                }
+
+                Frontend.ShowMessageBox(Strings.Menu_Statistics_BackupRestoreDone, MessageBoxImage.Information);
+                _ = LoadAsync();
             }
-            catch (Exception ex)
+            finally
             {
-                App.Logger.WriteLine(LOG_IDENT, "Failed to read the statistics backup");
-                App.Logger.WriteException(LOG_IDENT, ex);
-                Frontend.ShowMessageBox(Strings.Menu_Statistics_BackupInvalid, MessageBoxImage.Error);
-                return;
+                _backupBusy = false;
             }
-
-            if (backup is null || backup.Version != 1 || backup.ActivityHistory.Count > 10000)
-            {
-                Frontend.ShowMessageBox(Strings.Menu_Statistics_BackupInvalid, MessageBoxImage.Error);
-                return;
-            }
-
-            var confirm = Frontend.ShowMessageBox(
-                String.Format(Strings.Menu_Statistics_BackupRestoreConfirm, backup.ActivityHistory.Count),
-                MessageBoxImage.Warning, MessageBoxButton.YesNo, MessageBoxResult.No);
-
-            if (confirm != MessageBoxResult.Yes)
-                return;
-
-            bool historyOk = ActivityHistoryManager.ReplaceEntries(backup.ActivityHistory);
-            bool statisticsOk = historyOk && StatisticsRecorder.ReplaceAll(backup.Statistics);
-
-            if (!historyOk || !statisticsOk)
-            {
-                App.Logger.WriteLine(LOG_IDENT,
-                    $"Statistics restore incomplete (history={historyOk}, counters={statisticsOk})");
-                Frontend.ShowMessageBox(Strings.Menu_Statistics_BackupRestoreFailed, MessageBoxImage.Error);
-                return;
-            }
-
-            Frontend.ShowMessageBox(Strings.Menu_Statistics_BackupRestoreDone, MessageBoxImage.Information);
-            _ = LoadAsync();
         }
     }
 }

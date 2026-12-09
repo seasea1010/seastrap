@@ -433,7 +433,7 @@ namespace Seastrap.Utility
             // absurd lengths are not a preset file name
             var files = (response.Files ?? new Dictionary<string, GistFile>())
                 .Select(x => x.Value)
-                .Where(x => !String.IsNullOrEmpty(x.Filename)
+                .Where(x => x is not null && !String.IsNullOrEmpty(x.Filename)
                     && x.Filename.Length <= 255
                     && !x.Filename.Any(Char.IsControl))
                 .ToList();
@@ -504,6 +504,14 @@ namespace Seastrap.Utility
             {
                 throw new FastFlagPresetException(FastFlagPresetErrorKind.FetchFailed,
                     "The gist file content was empty");
+            }
+
+            // Size is server-reported; enforce the cap on the bytes
+            // actually received as well
+            if (Encoding.UTF8.GetByteCount(file.Content) > MaxPresetBytes)
+            {
+                throw new FastFlagPresetException(FastFlagPresetErrorKind.TooLarge,
+                    "The preset file is too large");
             }
 
             string source = $"gist {target.GistId}: {file.Filename}";

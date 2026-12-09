@@ -156,7 +156,7 @@ namespace Seastrap.Utility
         {
             ".ROBLOSECURITY", "WARNING:-DO-NOT-SHARE",
             "AutoUpdatePassword", "GithubApiToken",
-            "VirusTotalApiKey", "IpGeolocationApiKey",
+            "VirusTotalApiKey", "IpGeolocationApiKey", "FluxerToken",
             "github_pat_", "ghp_", "gho_", "ghu_", "ghs_", "ghr_"
         };
 

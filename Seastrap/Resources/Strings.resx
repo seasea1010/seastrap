@@ -7031,4 +7031,166 @@ Yes: import including these integrations. No: import the other settings but keep
   <data name="Menu.Bloxstrap.SettingsTransfer.CustomIntegrationsClearedNote" xml:space="preserve">
     <value>(all current integrations will be removed)</value>
   </data>
+  <data name="Menu.Appearance.AppTheme.Title" xml:space="preserve">
+    <value>Tide theme</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.Description" xml:space="preserve">
+    <value>Colors for Tide itself. Changes apply immediately, no restart needed.</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.Presets" xml:space="preserve">
+    <value>Preset themes</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetOcean" xml:space="preserve">
+    <value>Ocean (default)</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetPurple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetGreen" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.PresetSunset" xml:space="preserve">
+    <value>Sunset</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.Accent" xml:space="preserve">
+    <value>Accent color (pick a color or enter a HEX value; empty follows Windows)</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.FollowSystemAccent" xml:space="preserve">
+    <value>Follow Windows</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.Backdrop" xml:space="preserve">
+    <value>Window backdrop</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackdropDescription" xml:space="preserve">
+    <value>Mica, Acrylic and Tabbed use the Windows backdrop material. Solid uses the background color below.</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundColor" xml:space="preserve">
+    <value>Background color (HEX, empty for the theme default)</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundImage" xml:space="preserve">
+    <value>Background image (local file)</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundImageDim" xml:space="preserve">
+    <value>Image dimming</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundImageBlur" xml:space="preserve">
+    <value>Blur</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.BackgroundImageFailed" xml:space="preserve">
+    <value>Could not load the background image: {0}</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.InvalidColor" xml:space="preserve">
+    <value>Enter a color as #RRGGBB.</value>
+  </data>
+  <data name="Menu.Appearance.AppTheme.ImageFiles" xml:space="preserve">
+    <value>Image files</value>
+  </data>
+  <data name="Enums.AppBackdrop.Mica" xml:space="preserve">
+    <value>Mica</value>
+  </data>
+  <data name="Enums.AppBackdrop.Acrylic" xml:space="preserve">
+    <value>Acrylic</value>
+  </data>
+  <data name="Enums.AppBackdrop.Tabbed" xml:space="preserve">
+    <value>Tabbed</value>
+  </data>
+  <data name="Enums.AppBackdrop.Solid" xml:space="preserve">
+    <value>Solid color</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionLabel" xml:space="preserve">
+    <value>Cookie storage method</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionTpm" xml:space="preserve">
+    <value>TPM (recommended)</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionTpmDescription" xml:space="preserve">
+    <value>The decryption key never leaves this PC's TPM, so a copied Accounts.json cannot be decrypted on another machine.</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionDpapi" xml:space="preserve">
+    <value>DPAPI</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionDpapiDescription" xml:space="preserve">
+    <value>Windows DPAPI with extra entropy kept in Credential Manager. Protects against theft of Accounts.json alone, but not against malware running under your Windows account.</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionTpmUnavailable" xml:space="preserve">
+    <value>TPM is not available on this PC, so only DPAPI can be selected.</value>
+  </data>
+  <data name="Dialog.AddAccount.ProtectionFailed" xml:space="preserve">
+    <value>The cookie could not be stored with the selected storage method, so the account was not added. It was not stored with a different method instead.</value>
+  </data>
+  <data name="Menu.Accounts.ProtectionBadge.Tpm" xml:space="preserve">
+    <value>TPM</value>
+  </data>
+  <data name="Menu.Accounts.ProtectionBadge.Dpapi" xml:space="preserve">
+    <value>DPAPI</value>
+  </data>
+  <data name="Menu.Accounts.ProtectionBadge.Legacy" xml:space="preserve">
+    <value>Legacy DPAPI</value>
+  </data>
+  <data name="Menu.Accounts.ChangeProtection" xml:space="preserve">
+    <value>Change storage method</value>
+  </data>
+  <data name="Menu.Accounts.ChangeProtectionConfirm" xml:space="preserve">
+    <value>Change this account's cookie storage method to {0}? The stored cookie will be re-encrypted with that method.</value>
+  </data>
+  <data name="Menu.Accounts.ChangeProtectionFailed" xml:space="preserve">
+    <value>The cookie storage method could not be changed. The previous stored cookie was kept unchanged.</value>
+  </data>
+  <data name="Menu.Games.Favorites.RemoveFailed" xml:space="preserve">
+    <value>Failed to remove the favorite. Please try again.</value>
+  </data>
+  <data name="Menu.Statistics.WrappedCopyFailed" xml:space="preserve">
+    <value>Failed to copy the Wrapped summary. The clipboard may be in use by another app.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.ConfirmDelete" xml:space="preserve">
+    <value>Delete the per-game FastFlag profile for {0}? This cannot be undone.</value>
+  </data>
+  <data name="Menu.PerGameFastFlags.ConfirmOverwrite" xml:space="preserve">
+    <value>A profile for {0} already exists. Overwrite it with the current editor contents?</value>
+  </data>
+  <data name="Menu.Manager.Launch.HistoryClearConfirm" xml:space="preserve">
+    <value>Clear the instance launch history? This cannot be undone.</value>
+  </data>
+  <data name="Platform.Notifications.ClearConfirm" xml:space="preserve">
+    <value>Clear all notifications? This cannot be undone.</value>
+  </data>
+  <data name="Platform.ActionFailed" xml:space="preserve">
+    <value>The action failed. Please try again.</value>
+  </data>
+  <data name="Menu.GameInsights.Memo.UnsavedConfirm" xml:space="preserve">
+    <value>The memo for {0} has unsaved changes. Discard them and switch games?</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Title" xml:space="preserve">
+    <value>Fluxer presence</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Description" xml:space="preserve">
+    <value>Fluxer does not support Rich Presence yet, so Tide shows the game you are playing in your Fluxer custom status instead. This needs your Fluxer user token.</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Enable.Title" xml:space="preserve">
+    <value>Show game activity on Fluxer</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Enable.Description" xml:space="preserve">
+    <value>While you are in a game, your Fluxer custom status shows the game name. It is cleared when you leave. This replaces your custom status while playing.</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Token.Description" xml:space="preserve">
+    <value>Paste your Fluxer user token (starts with flx_). You can find it in Fluxer under Developer Tools (Ctrl+Shift+I) &gt; Application &gt; Local storage &gt; https://web.fluxer.app &gt; token. The token gives full access to your account, so never share it. Tide stores it encrypted and only sends it to api.fluxer.app.</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.Token.Placeholder" xml:space="preserve">
+    <value>Fluxer user token (flx_...)</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.TokenSaved" xml:space="preserve">
+    <value>A Fluxer token is saved.</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.TokenMissing" xml:space="preserve">
+    <value>No Fluxer token is saved yet. Fluxer presence will not work until you save one.</value>
+  </data>
+  <data name="Menu.Integrations.Fluxer.TokenInvalid" xml:space="preserve">
+    <value>That does not look like a valid Fluxer token.</value>
+  </data>
 </root>

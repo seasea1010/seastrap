@@ -44,11 +44,13 @@ namespace Seastrap.UI.ViewModels.Settings
         public bool RefreshEnabled => !_isLoading;
         public bool CopyEnabled => !_isLoading && _hasContent;
 
-        public ICommand RefreshCommand => new AsyncRelayCommand(LoadAsync);
-        public ICommand CopyCommand => new RelayCommand(CopySpecs);
+        public ICommand RefreshCommand { get; }
+        public ICommand CopyCommand { get; }
 
         public PcSpecsViewModel()
         {
+            RefreshCommand = new AsyncRelayCommand(LoadAsync);
+            CopyCommand = new RelayCommand(CopySpecs);
             _ = LoadAsync();
         }
 

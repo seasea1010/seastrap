@@ -11,7 +11,12 @@ namespace Seastrap.Models.Persistable
     public class InstanceLaunchExtras
     {
         /// <summary>User id of the pinned account, or 0 for none.</summary>
-        public long PinnedAccountUserId { get; set; }
+        private long _pinnedAccountUserId;
+        public long PinnedAccountUserId
+        {
+            get => _pinnedAccountUserId;
+            set => _pinnedAccountUserId = Math.Max(0, value);
+        }
 
         private string _launchPresetId = String.Empty;
 
@@ -97,27 +102,38 @@ namespace Seastrap.Models.Persistable
         public Dictionary<string, InstanceLaunchExtras> Extras
         {
             get => _extras;
-            set => _extras = value ?? new Dictionary<string, InstanceLaunchExtras>();
+            set => _extras = value is null
+                ? new Dictionary<string, InstanceLaunchExtras>()
+                : value.Where(x => !String.IsNullOrEmpty(x.Key) && x.Value is not null)
+                    .ToDictionary(x => x.Key, x => x.Value);
         }
 
         public List<LaunchArgumentPreset> Presets
         {
             get => _presets;
-            set => _presets = value ?? new List<LaunchArgumentPreset>();
+            set => _presets = value is null
+                ? new List<LaunchArgumentPreset>()
+                : value.Where(x => x is not null).ToList();
         }
 
         /// <summary>Place id (invariant string) to instance id.</summary>
         public Dictionary<string, string> PlaceInstanceMap
         {
             get => _placeInstanceMap;
-            set => _placeInstanceMap = value ?? new Dictionary<string, string>();
+            set => _placeInstanceMap = value is null
+                ? new Dictionary<string, string>()
+                : value.Where(x => !String.IsNullOrEmpty(x.Key) && !String.IsNullOrEmpty(x.Value))
+                    .ToDictionary(x => x.Key, x => x.Value);
         }
 
         /// <summary>Optional display name per mapped place id, cosmetic only.</summary>
         public Dictionary<string, string> PlaceNames
         {
             get => _placeNames;
-            set => _placeNames = value ?? new Dictionary<string, string>();
+            set => _placeNames = value is null
+                ? new Dictionary<string, string>()
+                : value.Where(x => !String.IsNullOrEmpty(x.Key))
+                    .ToDictionary(x => x.Key, x => x.Value ?? string.Empty);
         }
 
         /// <summary>
@@ -165,13 +181,19 @@ namespace Seastrap.Models.Persistable
         }
 
         /// <summary>Place being joined, or 0 when the launch carried none.</summary>
-        public long PlaceId { get; set; }
+        private long _placeId;
+        public long PlaceId { get => _placeId; set => _placeId = Math.Max(0, value); }
 
         /// <summary>
         /// Milliseconds from launch start until the Player process
         /// appeared, or null when it never appeared in time.
         /// </summary>
-        public long? AppearanceMs { get; set; }
+        private long? _appearanceMs;
+        public long? AppearanceMs
+        {
+            get => _appearanceMs;
+            set => _appearanceMs = value is >= 0 ? value : null;
+        }
 
         /// <summary>Running / Exited / Crashed / ShortExit / Timeout.</summary>
         public string Outcome
@@ -182,7 +204,12 @@ namespace Seastrap.Models.Persistable
 
         public int? ExitCode { get; set; }
 
-        public long? RuntimeSeconds { get; set; }
+        private long? _runtimeSeconds;
+        public long? RuntimeSeconds
+        {
+            get => _runtimeSeconds;
+            set => _runtimeSeconds = value is >= 0 ? value : null;
+        }
 
         /// <summary>True when the monitor relaunched the client after this entry crashed.</summary>
         public bool Restarted { get; set; }
@@ -199,7 +226,9 @@ namespace Seastrap.Models.Persistable
         public List<LaunchHistoryEntry> Entries
         {
             get => _entries;
-            set => _entries = value ?? new List<LaunchHistoryEntry>();
+            set => _entries = value is null
+                ? new List<LaunchHistoryEntry>()
+                : value.Where(x => x is not null).ToList();
         }
 
         [JsonExtensionData]

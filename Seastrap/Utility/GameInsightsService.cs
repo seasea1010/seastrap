@@ -105,7 +105,7 @@
                     continue;
                 }
 
-                foreach (var detail in details!)
+                foreach (var detail in details ?? new List<PlaceDetailsResponse>())
                 {
                     if (detail is not null && detail.PlaceId > 0 && detail.UniverseId > 0)
                         universeByPlaceId[detail.PlaceId] = detail.UniverseId;
@@ -177,13 +177,23 @@
                 var snapshots = new List<(long, long)>();
                 var observations = new List<(long, string?, DateTimeOffset)>();
 
-                foreach (var detail in response!.Data)
+                var seenUniverseIds = new HashSet<long>();
+
+                foreach (var detail in response?.Data ?? Enumerable.Empty<GameDetailResponse>())
                 {
-                    if (detail is null || !placeByUniverseId.TryGetValue(detail.Id, out long placeId))
+                    if (detail is null || !seenUniverseIds.Add(detail.Id)
+                        || !placeByUniverseId.TryGetValue(detail.Id, out long placeId))
                         continue;
 
                     gamesChecked++;
                     snapshots.Add((placeId, Math.Max(0, detail.Playing)));
+
+                    // a missing/default "updated" must not be recorded
+                    // as a year-1 observation (it would poison the
+                    // change detection), nor a far-future one
+                    if (detail.Updated.Year < 2000
+                        || detail.Updated > DateTime.UtcNow.AddDays(1))
+                        continue;
 
                     // GameDetailResponse.Updated is parsed from an ISO
                     // UTC stamp; treat an unspecified kind as UTC

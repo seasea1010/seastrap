@@ -149,6 +149,9 @@ namespace Seastrap.Utility
 
             foreach (var group in response.SearchResults)
             {
+                if (games.Count >= 100)
+                    break;
+
                 if (group?.Contents is null)
                     continue;
 
@@ -168,11 +171,16 @@ namespace Seastrap.Utility
                     games.Add(new DiscoveredGame
                     {
                         PlaceId = content.RootPlaceId,
-                        UniverseId = content.UniverseId,
-                        Name = content.Name.Trim(),
-                        CreatorName = String.IsNullOrWhiteSpace(content.CreatorName) ? null : content.CreatorName.Trim(),
+                        UniverseId = Math.Max(0, content.UniverseId),
+                        Name = NotificationText.Truncate(content.Name, 200),
+                        CreatorName = String.IsNullOrWhiteSpace(content.CreatorName)
+                            ? null
+                            : NotificationText.Truncate(content.CreatorName, 100),
                         PlayerCount = content.PlayerCount is long count && count >= 0 ? count : null
                     });
+
+                    if (games.Count >= 100)
+                        break;
                 }
             }
 
@@ -181,7 +189,12 @@ namespace Seastrap.Utility
             return new GameSearchPage
             {
                 Games = games,
-                NextPageToken = String.IsNullOrEmpty(response.NextPageToken) ? null : response.NextPageToken
+                // a token identical to the one just used would page forever
+                NextPageToken = String.IsNullOrEmpty(response.NextPageToken)
+                    || response.NextPageToken.Length > 4096
+                    || String.Equals(response.NextPageToken, pageToken, StringComparison.Ordinal)
+                    ? null
+                    : response.NextPageToken
             };
         }
 
@@ -224,10 +237,18 @@ namespace Seastrap.Utility
                     continue;
                 }
 
-                if (server.Playing < 0)
-                    server.Playing = 0;
+                server.Playing = Math.Clamp(server.Playing, 0, server.MaxPlayers);
+
+                if (server.Ping is int ping)
+                    server.Ping = Math.Clamp(ping, 0, 10000);
+
+                if (Double.IsNaN(server.Fps) || Double.IsInfinity(server.Fps) || server.Fps < 0)
+                    server.Fps = 0;
 
                 servers.Add(server);
+
+                if (servers.Count >= 100)
+                    break;
             }
 
             App.Logger.WriteLine(LOG_IDENT, $"Server list for place {placeId} returned {servers.Count} servers (more pages: {!String.IsNullOrEmpty(response.NextPageCursor)})");
@@ -235,7 +256,11 @@ namespace Seastrap.Utility
             return new GameServerPage
             {
                 Servers = servers,
-                NextPageCursor = String.IsNullOrEmpty(response.NextPageCursor) ? null : response.NextPageCursor
+                NextPageCursor = String.IsNullOrEmpty(response.NextPageCursor)
+                    || response.NextPageCursor.Length > 4096
+                    || String.Equals(response.NextPageCursor, cursor, StringComparison.Ordinal)
+                    ? null
+                    : response.NextPageCursor
             };
         }
 
@@ -251,7 +276,7 @@ namespace Seastrap.Utility
 
             var result = new Dictionary<long, PlaceDetailsResponse>();
 
-            var ids = placeIds.Where(x => x > 0).Distinct().ToList();
+            var ids = (placeIds ?? Array.Empty<long>()).Where(x => x > 0).Distinct().Take(1000).ToList();
 
             // chunked so one request never carries an unbounded id list
             const int chunkSize = 50;
@@ -333,10 +358,25 @@ namespace Seastrap.Utility
                 if (response.Content.Headers.ContentLength is long length && length > MaxResponseBytes)
                     throw new GameDiscoveryException(GameDiscoveryErrorKind.InvalidResponse, "Roblox API response was unexpectedly large");
 
-                string json = await response.Content.ReadAsStringAsync(timeout.Token);
+                // capped streaming read: ReadAsStringAsync buffered a
+                // chunked body whole before the length check could run
+                string json;
+                await using (var stream = await response.Content.ReadAsStreamAsync(timeout.Token))
+                using (var buffer = new MemoryStream())
+                {
+                    byte[] chunk = new byte[81920];
+                    int read;
 
-                if (json.Length > MaxResponseBytes)
-                    throw new GameDiscoveryException(GameDiscoveryErrorKind.InvalidResponse, "Roblox API response was unexpectedly large");
+                    while ((read = await stream.ReadAsync(chunk, timeout.Token)) > 0)
+                    {
+                        if (buffer.Length + read > MaxResponseBytes)
+                            throw new GameDiscoveryException(GameDiscoveryErrorKind.InvalidResponse, "Roblox API response was unexpectedly large");
+
+                        buffer.Write(chunk, 0, read);
+                    }
+
+                    json = Encoding.UTF8.GetString(buffer.ToArray());
+                }
 
                 return JsonSerializer.Deserialize<T>(json)
                     ?? throw new GameDiscoveryException(GameDiscoveryErrorKind.InvalidResponse, "Roblox API returned empty data");
@@ -375,14 +415,16 @@ namespace Seastrap.Utility
         private static int? GetRetryAfterSeconds(HttpResponseMessage response)
         {
             if (response.Headers.RetryAfter?.Delta is TimeSpan delta && delta > TimeSpan.Zero)
-                return Math.Max(1, (int)Math.Ceiling(delta.TotalSeconds));
+                return Math.Clamp((int)Math.Ceiling(delta.TotalSeconds), 1, 3600);
 
             if (response.Headers.TryGetValues("x-ratelimit-reset", out var values))
             {
                 foreach (string value in values)
                 {
+                    // clamp: the header is sometimes an epoch, and a
+                    // bogus value must not become "wait 56 years"
                     if (Int32.TryParse(value.Trim(), out int seconds) && seconds > 0)
-                        return seconds;
+                        return Math.Min(seconds, 3600);
                 }
             }
 

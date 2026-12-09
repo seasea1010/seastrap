@@ -136,6 +136,13 @@ namespace Seastrap.UI.ViewModels.Settings
         #region Favorite picker, memo and tags (36)
 
         private GameInsightsGameEntryViewModel? _selectedGame;
+        private string _loadedMemoText = string.Empty;
+        private string _loadedTagsText = string.Empty;
+        private bool _revertingSelection;
+
+        private bool HasUnsavedMemo =>
+            _selectedGame is not null
+            && (_memoText != _loadedMemoText || _tagsText != _loadedTagsText);
 
         public GameInsightsGameEntryViewModel? SelectedGame
         {
@@ -145,10 +152,36 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (ReferenceEquals(_selectedGame, value))
                     return;
 
+                // never silently throw away an edited memo when the
+                // picker moves to another game
+                if (!_revertingSelection && HasUnsavedMemo && _selectedGame is not null
+                    && value?.PlaceId != _selectedGame.PlaceId)
+                {
+                    var answer = Frontend.ShowMessageBox(
+                        String.Format(Strings.Menu_GameInsights_Memo_UnsavedConfirm, _selectedGame.Name),
+                        MessageBoxImage.Warning, MessageBoxButton.YesNo, MessageBoxResult.No);
+
+                    if (answer != MessageBoxResult.Yes)
+                    {
+                        _revertingSelection = true;
+                        OnPropertyChanged(nameof(SelectedGame));
+                        _revertingSelection = false;
+                        return;
+                    }
+                }
+
+                bool keepUnsavedMemo = HasUnsavedMemo
+                    && value is not null
+                    && _selectedGame is not null
+                    && value.PlaceId == _selectedGame.PlaceId;
+
                 _selectedGame = value;
                 OnPropertyChanged(nameof(SelectedGame));
                 OnPropertyChanged(nameof(MemoEditorVisibility));
-                LoadMemoForSelection();
+
+                if (!keepUnsavedMemo)
+                    LoadMemoForSelection();
+
                 RebuildChart();
             }
         }
@@ -188,7 +221,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _memoStatusText;
             private set
             {
-                _memoStatusText = value;
+                _memoStatusText = value ?? string.Empty;
                 OnPropertyChanged(nameof(MemoStatusText));
             }
         }
@@ -233,12 +266,16 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 MemoText = string.Empty;
                 TagsText = string.Empty;
+                _loadedMemoText = string.Empty;
+                _loadedTagsText = string.Empty;
                 return;
             }
 
             var entry = GameInsightsStore.GetMemo(SelectedGame.PlaceId);
             MemoText = entry?.Memo ?? string.Empty;
             TagsText = entry is null ? string.Empty : String.Join(", ", entry.Tags);
+            _loadedMemoText = _memoText;
+            _loadedTagsText = _tagsText;
         }
 
         private void SaveMemo()
@@ -293,7 +330,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _eventsStatusText;
             private set
             {
-                _eventsStatusText = value;
+                _eventsStatusText = value ?? string.Empty;
                 OnPropertyChanged(nameof(EventsStatusText));
             }
         }
@@ -382,7 +419,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _statsStatusText;
             private set
             {
-                _statsStatusText = value;
+                _statsStatusText = value ?? string.Empty;
                 OnPropertyChanged(nameof(StatsStatusText));
             }
         }
@@ -470,7 +507,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _chartSummaryText;
             private set
             {
-                _chartSummaryText = value;
+                _chartSummaryText = value ?? String.Empty;
                 OnPropertyChanged(nameof(ChartSummaryText));
             }
         }

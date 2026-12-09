@@ -37,6 +37,19 @@ namespace Seastrap
     /// Plaintext cookies are never logged, included in exception messages,
     /// or written anywhere unencrypted.
     /// </summary>
+    /// <summary>
+    /// A cookie storage method the user can explicitly choose for an
+    /// account. Unlike the automatic best-available selection, an
+    /// explicit choice is strict: if the chosen method cannot be used,
+    /// protecting fails loudly instead of silently storing the cookie
+    /// with a different method than the one shown in the UI.
+    /// </summary>
+    public enum CookieProtectionMethod
+    {
+        Tpm,
+        Dpapi
+    }
+
     public static class CookieVault
     {
         private const string TpmPrefix = "TPM1:";
@@ -139,6 +152,107 @@ namespace Seastrap
             finally
             {
                 Array.Clear(plain, 0, plain.Length);
+            }
+        }
+
+        /// <summary>
+        /// Whether TPM-backed protection can be offered as a choice on
+        /// this machine. The add-account dialog uses this to disable
+        /// (not silently skip) the TPM option when no TPM is usable.
+        /// </summary>
+        public static bool IsTpmProtectionAvailable()
+        {
+            lock (_lock)
+            {
+                return IsTpmAvailable();
+            }
+        }
+
+        /// <summary>
+        /// Encrypt with an explicitly chosen method, strictly: TPM
+        /// chosen but unavailable/failing, or DPAPI chosen but its
+        /// Credential Manager entropy unavailable, throws instead of
+        /// falling back, so the stored value always matches the method
+        /// the user picked (and the badge the account list shows).
+        /// </summary>
+        public static string Protect(string cookie, CookieProtectionMethod method)
+        {
+            if (cookie is null)
+                throw new ArgumentNullException(nameof(cookie));
+
+            byte[] plain = Encoding.UTF8.GetBytes(cookie);
+
+            try
+            {
+                lock (_lock)
+                {
+                    string stored = ProtectBytes(plain, method);
+                    byte[] roundTrip = DecryptStoredValue(stored);
+
+                    try
+                    {
+                        if (!roundTrip.SequenceEqual(plain))
+                            throw new CryptographicException("The protected cookie value failed verification");
+                    }
+                    finally
+                    {
+                        Array.Clear(roundTrip, 0, roundTrip.Length);
+                    }
+
+                    return stored;
+                }
+            }
+            finally
+            {
+                Array.Clear(plain, 0, plain.Length);
+            }
+        }
+
+        /// <summary>
+        /// Re-encrypt an already-stored value with an explicitly chosen
+        /// method (account list "change storage method"). Decrypts
+        /// without the read-path migration, so changing an account to
+        /// DPAPI is not immediately undone by an opportunistic upgrade
+        /// back to TPM. Throws on failure; the caller keeps the old
+        /// stored value in that case. The plaintext never leaves this
+        /// method.
+        /// </summary>
+        public static string Reprotect(string storedValue, CookieProtectionMethod method)
+        {
+            if (storedValue is null)
+                throw new ArgumentNullException(nameof(storedValue));
+
+            if (storedValue.Length == 0 || storedValue.Length > 65536)
+                throw new InvalidDataException("The stored cookie value is invalid");
+
+            lock (_lock)
+            {
+                byte[] plain = DecryptStoredValue(storedValue);
+
+                try
+                {
+                    string stored = ProtectBytes(plain, method);
+                    byte[] roundTrip = DecryptStoredValue(stored);
+
+                    try
+                    {
+                        if (!roundTrip.SequenceEqual(plain))
+                            throw new CryptographicException("The protected cookie value failed verification");
+                    }
+                    finally
+                    {
+                        Array.Clear(roundTrip, 0, roundTrip.Length);
+                    }
+
+                    App.Logger.WriteLine("CookieVault::Reprotect",
+                        $"Re-protected a stored cookie from scheme {SchemeName(GetScheme(storedValue))} to scheme {SchemeName(GetScheme(stored))} at the user's request");
+
+                    return stored;
+                }
+                finally
+                {
+                    Array.Clear(plain, 0, plain.Length);
+                }
             }
         }
 
@@ -273,6 +387,44 @@ namespace Seastrap
 
             try
             {
+                // An account whose storage method the user explicitly
+                // chose (e.g. DPAPI on a TPM machine) must keep that
+                // method: the opportunistic upgrade below would
+                // otherwise silently move it back to TPM on the next
+                // read and the account list badge would lie. Only a
+                // value weaker than the chosen method (legacy) is
+                // brought up to the chosen one.
+                foreach (var account in App.Accounts.RegisteredAccounts.ToList())
+                {
+                    if (!String.Equals(account.EncryptedCookie, storedValue, StringComparison.Ordinal))
+                        continue;
+
+                    CookieProtectionMethod? chosen = account.ChosenProtectionMethod;
+
+                    if (chosen is null)
+                        break;
+
+                    Scheme chosenScheme = chosen == CookieProtectionMethod.Tpm ? Scheme.Tpm : Scheme.DpapiEntropy;
+
+                    if (GetScheme(storedValue) >= chosenScheme)
+                        return;
+
+                    try
+                    {
+                        account.EncryptedCookie = Protect(plaintextCookie, chosen.Value);
+                        App.Accounts.Save();
+                        App.Logger.WriteLine(LOG_IDENT,
+                            $"Migrated a stored cookie to its chosen scheme {SchemeName(chosenScheme)} (persisted: {App.Accounts.LastSaveSucceeded})");
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Could not migrate a stored cookie to its chosen scheme {SchemeName(chosenScheme)}");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+
+                    return;
+                }
+
                 string? migrated = TryMigrate(storedValue, plaintextCookie);
 
                 if (migrated is null)
@@ -433,9 +585,44 @@ namespace Seastrap
             return Scheme.Legacy;
         }
 
-        private static string ProtectBytes(byte[] plain)
+        private static string ProtectBytes(byte[] plain, CookieProtectionMethod? chosenMethod = null)
         {
             const string LOG_IDENT = "CookieVault::ProtectBytes";
+
+            if (chosenMethod == CookieProtectionMethod.Tpm)
+            {
+                if (!IsTpmAvailable())
+                    throw new InvalidOperationException("TPM cookie protection is not available on this PC");
+
+                for (int attempt = 1; attempt <= 2; attempt++)
+                {
+                    try
+                    {
+                        string tpmResult = TpmPrefix + Convert.ToBase64String(TpmEncrypt(plain));
+                        App.Logger.WriteLine(LOG_IDENT, $"Protected a cookie with chosen scheme {SchemeName(Scheme.Tpm)}");
+                        return tpmResult;
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Chosen TPM protection failed (attempt {attempt} of 2)");
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                    }
+                }
+
+                throw new CryptographicException("TPM cookie protection failed; the cookie was not stored with a different method");
+            }
+
+            if (chosenMethod == CookieProtectionMethod.Dpapi)
+            {
+                byte[]? chosenEntropy = GetEntropyForProtect();
+
+                if (chosenEntropy is null)
+                    throw new InvalidOperationException("DPAPI cookie protection is unavailable because its Credential Manager entropy could not be stored; the cookie was not stored with a different method");
+
+                byte[] chosenEncrypted = ProtectedData.Protect(plain, chosenEntropy, DataProtectionScope.CurrentUser);
+                App.Logger.WriteLine(LOG_IDENT, $"Protected a cookie with chosen scheme {SchemeName(Scheme.DpapiEntropy)}");
+                return DpapiPrefix + Convert.ToBase64String(chosenEncrypted);
+            }
 
             bool tpmAvailable = IsTpmAvailable();
 

@@ -52,6 +52,7 @@ namespace Seastrap
         }
 
         private static readonly List<HeldObject> _heldObjects = new();
+        private static readonly object _heldLock = new();
 
         /// <summary>
         /// Create (or open) the Roblox singleton objects and try to acquire
@@ -64,6 +65,15 @@ namespace Seastrap
         /// callers do not mistake that for a successful acquisition.
         /// </summary>
         public static bool HoldSingletonMutex()
+        {
+            // callers run on different threads (launch handler,
+            // watcher constructor/dispose); the held-object list
+            // must not be mutated concurrently
+            lock (_heldLock)
+                return HoldSingletonMutexCore();
+        }
+
+        private static bool HoldSingletonMutexCore()
         {
             const string LOG_IDENT = "MultiInstanceHandler::HoldSingletonMutex";
 
@@ -158,6 +168,12 @@ namespace Seastrap
         /// processes can simply exit and let the OS clean up.
         /// </summary>
         public static void ReleaseSingletonMutex()
+        {
+            lock (_heldLock)
+                ReleaseSingletonMutexCore();
+        }
+
+        private static void ReleaseSingletonMutexCore()
         {
             const string LOG_IDENT = "MultiInstanceHandler::ReleaseSingletonMutex";
 

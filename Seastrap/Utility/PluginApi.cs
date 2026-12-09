@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Windows;
 
 using Seastrap.UI.Elements.Dialogs;
@@ -30,7 +30,7 @@ namespace Seastrap.Utility
         public required string Folder { get; init; }
         public string? Error { get; init; }
         public bool Enabled => Error is null
-            && !App.Settings.Prop.DisabledPluginIds.Contains(Manifest.Id, StringComparer.OrdinalIgnoreCase);
+            && App.Settings.Prop.DisabledPluginIds?.Contains(Manifest.Id, StringComparer.OrdinalIgnoreCase) != true;
     }
 
     /// <summary>
@@ -384,7 +384,7 @@ namespace Seastrap.Utility
                 return;
             }
 
-            var disabled = App.Settings.Prop.DisabledPluginIds;
+            var disabled = App.Settings.Prop.DisabledPluginIds ??= new List<string>();
             disabled.RemoveAll(id => String.Equals(id, pluginId, StringComparison.OrdinalIgnoreCase));
             if (!enabled)
                 disabled.Add(pluginId);
@@ -514,7 +514,10 @@ namespace Seastrap.Utility
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Failed to spawn Tide with {flag}");
                 App.Logger.WriteException(LOG_IDENT, ex);
-                Frontend.ShowMessageBox(ex.Message, MessageBoxImage.Error);
+                // Escaped like every other plugin-adjacent dialog:
+                // the raw message can contain a local path, and
+                // Markdown in it would render as a link.
+                Frontend.ShowMessageBox(EscapeMarkdown(ex.Message), MessageBoxImage.Error);
             }
         }
     }

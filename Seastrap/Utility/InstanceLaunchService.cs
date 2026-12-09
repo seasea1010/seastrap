@@ -90,6 +90,13 @@ namespace Seastrap.Utility
 
         private static void Sanitize(InstanceLaunchStore store)
         {
+            // explicit JSON nulls override the property defaults:
+            // without this, one null collection made every load
+            // throw and every mutation fail for good
+            store.Extras ??= new Dictionary<string, InstanceLaunchExtras>();
+            store.Presets ??= new List<LaunchArgumentPreset>();
+            store.PlaceInstanceMap ??= new Dictionary<string, string>();
+            store.PlaceNames ??= new Dictionary<string, string>();
             // hand-edited/partial writes: drop entries that cannot
             // be real (unusable instance ids, duplicate preset ids,
             // non-numeric place ids) instead of acting on them
@@ -134,7 +141,7 @@ namespace Seastrap.Utility
             {
                 if (extras.PinnedAccountUserId < 0)
                     extras.PinnedAccountUserId = 0;
-                if (extras.LaunchPresetId.Length > 64)
+                if (extras.LaunchPresetId is null || extras.LaunchPresetId.Length > 64)
                     extras.LaunchPresetId = String.Empty;
             }
 
@@ -1024,6 +1031,10 @@ namespace Seastrap.Utility
             startInfo.ArgumentList.Add(instance.Id);
 
             using var launched = Process.Start(startInfo);
+
+            if (launched is null)
+                throw new InvalidOperationException($"The launch process for instance {instance.Id} did not start.");
+
             App.Logger.WriteLine(LOG_IDENT, $"Launched instance {instance.Id} ({instance.Name})");
         }
 
@@ -1129,6 +1140,8 @@ namespace Seastrap.Utility
                 if (HistoryStore.LoadFailed && !HistoryStore.RecoveredFromBackup)
                     return null;
 
+                HistoryStore.Prop.Entries ??= new List<LaunchHistoryEntry>();
+
                 HistoryStore.Prop.Entries.RemoveAll(e => e is null || String.IsNullOrEmpty(e.Id)
                     || e.Id.Length > 64 || e.PlaceId < 0);
 
@@ -1139,6 +1152,8 @@ namespace Seastrap.Utility
                 foreach (var entry in HistoryStore.Prop.Entries)
                 {
                     entry.InstanceName = InstanceManager.SanitizeName(entry.InstanceName);
+                    entry.InstanceId ??= String.Empty;
+                    entry.Outcome ??= String.Empty;
                     if (entry.Outcome.Length > 32)
                         entry.Outcome = entry.Outcome[..32];
                 }

@@ -6,7 +6,8 @@
     public class ThumbnailResponse
     {
         [JsonPropertyName("requestId")]
-        public string RequestId { get; set; } = null!;
+        private string _requestId = string.Empty;
+        public string RequestId { get => _requestId; set => _requestId = value ?? string.Empty; }
 
         [JsonPropertyName("errorCode")]
         public int ErrorCode { get; set; } = 0;
@@ -27,9 +28,10 @@
         /// - TemporarilyUnavailable
         /// </summary>
         [JsonPropertyName("state")]
-        public string State { get; set; } = null!;
+        private string _state = string.Empty;
+        public string State { get => _state; set => _state = value ?? string.Empty; }
 
         [JsonPropertyName("imageUrl")]
-        public string? ImageUrl { get; set; } = null!;
+        public string? ImageUrl { get; set; }
     }
 }

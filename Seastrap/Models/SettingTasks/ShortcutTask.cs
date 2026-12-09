@@ -8,8 +8,8 @@
 
         public ShortcutTask(string name, string lnkFolder, string lnkName, string exeFlags = "") : base("Shortcut", name)
         {
-            _shortcutPath = Path.Combine(lnkFolder, lnkName);
-            _exeFlags = exeFlags;
+            _shortcutPath = Path.Combine(lnkFolder ?? "", lnkName ?? "");
+            _exeFlags = exeFlags ?? "";
 
             OriginalState = File.Exists(_shortcutPath);
         }

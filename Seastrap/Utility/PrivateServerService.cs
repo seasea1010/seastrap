@@ -579,8 +579,11 @@ namespace Seastrap.Utility
             request.Headers.TryAddWithoutValidation("Referer", "https://www.roblox.com/");
 
             // no-redirect client: the cookie must never be forwarded to
-            // a redirect target; a 3xx is treated as failure below
-            using var response = await App.AuthenticatedHttpClient.SendAsync(request, timeout.Token);
+            // a redirect target; a 3xx is treated as failure below.
+            // ResponseHeadersRead so the body cap below is real: the
+            // default buffered the whole body first.
+            using var response = await App.AuthenticatedHttpClient.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -591,10 +594,31 @@ namespace Seastrap.Utility
                 throw new PrivateServerApiException(response.StatusCode);
             }
 
-            string json = await response.Content.ReadAsStringAsync(timeout.Token);
+            const int maxResponseBytes = 5 * 1024 * 1024;
+            string json;
 
-            return JsonSerializer.Deserialize<PrivateServerListResponse>(json)
+            await using (var stream = await response.Content.ReadAsStreamAsync(timeout.Token))
+            using (var buffer = new MemoryStream())
+            {
+                byte[] chunk = new byte[81920];
+                int read;
+
+                while ((read = await stream.ReadAsync(chunk, timeout.Token)) > 0)
+                {
+                    if (buffer.Length + read > maxResponseBytes)
+                        throw new InvalidHTTPResponseException("Roblox private-server API returned an unexpectedly large response");
+
+                    buffer.Write(chunk, 0, read);
+                }
+
+                json = Encoding.UTF8.GetString(buffer.ToArray());
+            }
+
+            var parsed = JsonSerializer.Deserialize<PrivateServerListResponse>(json)
                 ?? throw new InvalidHTTPResponseException("Roblox private-server API returned invalid data");
+
+            parsed.Data ??= new List<PrivateServerEntryResponse>();
+            return parsed;
         }
 
         #endregion
@@ -717,13 +741,14 @@ namespace Seastrap.Utility
             {
                 PlaceId = entry.PlaceId > 0 ? entry.PlaceId : placeIdHint,
                 UniverseId = entry.UniverseId > 0 ? entry.UniverseId : universeIdHint,
-                VipServerId = entry.VipServerId,
-                Name = entry.Name ?? string.Empty,
-                GameName = !String.IsNullOrEmpty(entry.GameName) ? entry.GameName : (gameNameHint ?? string.Empty),
-                OwnerId = entry.Owner?.Id ?? 0,
-                OwnerName = OwnerDisplayName(entry.Owner),
-                Playing = entry.Playing,
-                MaxPlayers = entry.MaxPlayers,
+                VipServerId = Math.Max(0, entry.VipServerId),
+                Name = NotificationText.Truncate(entry.Name, 200),
+                GameName = NotificationText.Truncate(
+                    !String.IsNullOrEmpty(entry.GameName) ? entry.GameName : gameNameHint, 200),
+                OwnerId = Math.Max(0, entry.Owner?.Id ?? 0),
+                OwnerName = NotificationText.Truncate(OwnerDisplayName(entry.Owner), 100),
+                Playing = entry.Playing is int playing ? Math.Max(0, playing) : null,
+                MaxPlayers = entry.MaxPlayers is int maxPlayers && maxPlayers > 0 ? maxPlayers : null,
                 ExpirationDate = entry.ExpirationDate,
                 AccessCode = entry.AccessCode ?? string.Empty,
                 LinkCode = entry.LinkCode ?? string.Empty,

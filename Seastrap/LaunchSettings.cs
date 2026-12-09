@@ -76,6 +76,12 @@ namespace Seastrap
         // spawned by LaunchHandler, never a user-facing flag
         public LaunchFlag LaunchMonitorFlag         { get; } = new("launchmonitor");
 
+        // companion process that runs the post-launch behaviour
+        // watch (see Utility/ProcessWatch.cs); the bootstrapper
+        // process exits seconds after launch, so the watch cannot
+        // live in it. Spawned by ProcessWatch, never user-facing
+        public LaunchFlag ProcessWatchFlag          { get; } = new("processwatch");
+
         // platform batch (items 93-97): portable data folder, tray
         // resident, notification center, help page and CLI commands.
         // See Utility/CliCommands.cs for the documented surface.
@@ -98,7 +104,7 @@ namespace Seastrap
 #if DEBUG
         public bool BypassUpdateCheck => true;
 #else
-        public bool BypassUpdateCheck => UninstallFlag.Active || WatcherFlag.Active || PerGameFastFlagWatcherFlag.Active || LaunchMonitorFlag.Active;
+        public bool BypassUpdateCheck => UninstallFlag.Active || WatcherFlag.Active || PerGameFastFlagWatcherFlag.Active || LaunchMonitorFlag.Active || ProcessWatchFlag.Active;
 #endif
 
         public LaunchMode RobloxLaunchMode { get; set; } = LaunchMode.None;
@@ -266,6 +272,7 @@ namespace Seastrap
                     (ClassicClearFlag, "classic-clear"),
                     (WatcherFlag, "watcher"),
                     (LaunchMonitorFlag, "launchmonitor"),
+                    (ProcessWatchFlag, "processwatch"),
                     (BackgroundUpdaterFlag, "backgroundupdater"),
                     (UpgradeFlag, "upgrade"),
                     // platform/CLI commands must not ride along on a

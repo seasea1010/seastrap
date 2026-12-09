@@ -39,6 +39,65 @@ namespace Seastrap
 
         public string InstallLocationError { get; set; } = "";
 
+        private static bool _pendingDeleteFolder;
+        private static string? _pendingDeleteBase;
+        private static string? _pendingDeleteApplication;
+
+        /// <summary>
+        /// Starts the delayed self-delete recorded by DoUninstall.
+        /// Called by the caller once its success dialog is done,
+        /// right before terminating, so the countdown covers this
+        /// process exiting instead of the user reading a dialog.
+        /// </summary>
+        public static void ScheduleDelayedUninstallDelete()
+        {
+            const string LOG_IDENT = "Installer::ScheduleDelayedUninstallDelete";
+
+            if (_pendingDeleteBase is null || _pendingDeleteApplication is null)
+                return;
+
+            string basePath = _pendingDeleteBase;
+            string applicationPath = _pendingDeleteApplication;
+            bool deleteFolder = _pendingDeleteFolder;
+            _pendingDeleteBase = null;
+            _pendingDeleteApplication = null;
+
+            try
+            {
+                // the paths travel in environment variables, never
+                // interpolated into the command line: an install
+                // folder whose name contains %VAR% would otherwise
+                // be expanded by cmd and the delete would land on
+                // whatever that variable points at
+                string deleteCommand = deleteFolder
+                    ? "del /Q \"%TIDE_UNINSTALL_BASE%\\*\" && rmdir \"%TIDE_UNINSTALL_BASE%\""
+                    : "del /Q \"%TIDE_UNINSTALL_APP%\"";
+
+                var deleteStartInfo = new ProcessStartInfo()
+                {
+                    // absolute path: a bare "cmd.exe" would be resolved
+                    // through the current directory / PATH, where a
+                    // planted cmd.exe could be picked up instead
+                    FileName = Path.Combine(
+                        String.IsNullOrEmpty(Paths.System) ? Environment.SystemDirectory : Paths.System,
+                        "cmd.exe"),
+                    Arguments = $"/c timeout 5 && {deleteCommand}",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                deleteStartInfo.Environment["TIDE_UNINSTALL_BASE"] = basePath;
+                deleteStartInfo.Environment["TIDE_UNINSTALL_APP"] = applicationPath;
+
+                using var deleteProcess = Process.Start(deleteStartInfo);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not schedule the delayed uninstall delete; the executable remains and can be deleted manually");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
         public void DoInstall()
         {
             const string LOG_IDENT = "Installer::DoInstall";
@@ -101,11 +160,18 @@ namespace Seastrap
                 Shortcut.Create(Paths.Application, "", StartMenuShortcut);
 
             // existing configuration persisting from an earlier install
+            bool hadExistingSettings = File.Exists(Path.Combine(InstallLocation, "Settings.json"));
+
             App.Settings.Load(false);
             App.State.Load(false);
             App.FastFlags.Load(false);
 
-            App.Settings.Prop.EnableAnalytics = EnableAnalytics;
+            // the installer's analytics checkbox defaults to on;
+            // applying it over an existing install (an implicit
+            // reinstall/migration, or reinstalling by hand) would
+            // silently re-enable analytics the user turned off
+            if (!hadExistingSettings)
+                App.Settings.Prop.EnableAnalytics = EnableAnalytics;
 
             App.Settings.Save();
 
@@ -234,10 +300,24 @@ namespace Seastrap
             }
             else
             {
-                if (!IsImplicitInstall 
+                bool locationHasEntries = false;
+
+                try
+                {
+                    locationHasEntries = Directory.Exists(InstallLocation)
+                        && Directory.EnumerateFileSystemEntries(InstallLocation).Any();
+                }
+                catch (Exception ex)
+                {
+                    // an unreadable folder is an install-location
+                    // error to show, not a crash of the installer
+                    InstallLocationError = ex.Message;
+                    return false;
+                }
+
+                if (!IsImplicitInstall
                     && !InstallLocation.EndsWith(App.ProjectName, StringComparison.InvariantCultureIgnoreCase)
-                    && Directory.Exists(InstallLocation)
-                    && Directory.EnumerateFileSystemEntries(InstallLocation).Any())
+                    && locationHasEntries)
                 {
                     string suggestedChange = Path.Combine(InstallLocation, App.ProjectName);
 
@@ -437,57 +517,47 @@ namespace Seastrap
 
             cleanupSequence.Add(() => Registry.CurrentUser.DeleteSubKey(App.UninstallKey));
 
-            foreach (var process in cleanupSequence)
+            for (int i = 0; i < cleanupSequence.Count; i++)
             {
                 try
                 {
-                    process();
+                    cleanupSequence[i]();
                 }
                 catch (Exception ex)
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"Encountered exception when running cleanup sequence (#{cleanupSequence.IndexOf(process)})");
+                    App.Logger.WriteLine(LOG_IDENT, $"Encountered exception when running cleanup sequence (#{i})");
                     App.Logger.WriteException(LOG_IDENT, ex);
                 }
             }
 
-            // decide only after cleanup has run, and only when nothing
-            // but a few top-level files remains: counting files before
-            // cleanup (and ignoring subdirectories) let the delayed
-            // "del Base\*" below wipe kept data such as Settings.json
-            // even when the user chose to keep their data
+            // decide only after cleanup has run, and only when the
+            // executable (and its .bak) are literally all that
+            // remains: a file-count heuristic still wiped kept data
+            // when e.g. only Settings.json + the exe were left and
+            // the user had chosen to keep their data
+            string[] remainingFiles = Directory.Exists(Paths.Base)
+                ? Directory.GetFiles(Paths.Base)
+                : Array.Empty<string>();
+
             bool deleteFolder = Directory.Exists(Paths.Base)
-                && Directory.GetFiles(Paths.Base).Length <= 3
-                && Directory.GetDirectories(Paths.Base).Length == 0;
+                && Directory.GetDirectories(Paths.Base).Length == 0
+                && remainingFiles.All(file =>
+                    String.Equals(file, Paths.Application, StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(file, Paths.Application + ".bak", StringComparison.OrdinalIgnoreCase));
 
             if (Directory.Exists(Paths.Base))
             {
-                // this is definitely one of the workaround hacks of all time
-
-                // the paths travel in environment variables, never
-                // interpolated into the command line: an install
-                // folder whose name contains %VAR% would otherwise
-                // be expanded by cmd and the delete would land on
-                // whatever that variable points at
-                string deleteCommand = deleteFolder
-                    ? "del /Q \"%TIDE_UNINSTALL_BASE%\\*\" && rmdir \"%TIDE_UNINSTALL_BASE%\""
-                    : "del /Q \"%TIDE_UNINSTALL_APP%\"";
-
-                var deleteStartInfo = new ProcessStartInfo()
-                {
-                    // absolute path: a bare "cmd.exe" would be resolved
-                    // through the current directory / PATH, where a
-                    // planted cmd.exe could be picked up instead
-                    FileName = Path.Combine(
-                        String.IsNullOrEmpty(Paths.System) ? Environment.SystemDirectory : Paths.System,
-                        "cmd.exe"),
-                    Arguments = $"/c timeout 5 && {deleteCommand}",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
-                };
-                deleteStartInfo.Environment["TIDE_UNINSTALL_BASE"] = Paths.Base;
-                deleteStartInfo.Environment["TIDE_UNINSTALL_APP"] = Paths.Application;
-                Process.Start(deleteStartInfo);
+                // this is definitely one of the workaround hacks of all time.
+                // Only record the delayed delete here: the caller
+                // still shows a success dialog, and starting the
+                // 5-second countdown before it meant the delete
+                // fired (and failed, exe still locked) while the
+                // user was still reading the dialog.
+                // ScheduleDelayedUninstallDelete starts it once the
+                // dialog is done and this process is about to exit.
+                _pendingDeleteFolder = deleteFolder;
+                _pendingDeleteBase = Paths.Base;
+                _pendingDeleteApplication = Paths.Application;
             }
 
             App.SendStat("installAction", "uninstall");
@@ -610,7 +680,10 @@ namespace Seastrap
 
             try
             {
-                Process.Start(startInfo);
+                using var installedCopy = Process.Start(startInfo);
+
+                if (installedCopy is null)
+                    App.Logger.WriteLine(LOG_IDENT, "The installed copy did not start automatically; it can be started manually");
             }
             catch (Exception ex)
             {
@@ -623,7 +696,8 @@ namespace Seastrap
         {
             const string LOG_IDENT = "Installer::HandleUpgrade";
 
-            if (!File.Exists(Paths.Application) || Paths.Process == Paths.Application)
+            if (!File.Exists(Paths.Application)
+                || String.Equals(Paths.Process, Paths.Application, StringComparison.OrdinalIgnoreCase))
                 return;
 
             // 2.0.0 downloads updates to <BaseFolder>/Updates so lol
@@ -1404,9 +1478,12 @@ namespace Seastrap
                 {
                     "Seastrap-Bootstrapper-Player",
                     "Seastrap-Bootstrapper-Studio",
+                    "Seastrap-Bootstrapper-StudioAuth",
                     "Seastrap-Bootstrapper-Unknown",
                     "Seastrap-BackgroundUpdater-Player",
-                    "Seastrap-BackgroundUpdater-Studio"
+                    "Seastrap-BackgroundUpdater-Studio",
+                    "Seastrap-BackgroundUpdater-StudioAuth",
+                    "Seastrap-BackgroundUpdater-Unknown"
                 };
 
                 var waitStarted = Stopwatch.StartNew();
@@ -1482,14 +1559,23 @@ namespace Seastrap
                 {
                     otherInstances.RemoveAll(process =>
                     {
+                        bool exited;
+
                         try
                         {
-                            return process.HasExited;
+                            exited = process.HasExited;
                         }
                         catch
                         {
-                            return true;
+                            exited = true;
                         }
+
+                        // removed entries are ours to dispose;
+                        // RemoveAll alone leaked their handles
+                        if (exited)
+                            process.Dispose();
+
+                        return exited;
                     });
 
                     progress.SetPhaseDetail(1, String.Format(
@@ -1515,6 +1601,9 @@ namespace Seastrap
 
                     if (result != MessageBoxResult.Yes)
                     {
+                        foreach (var process in otherInstances)
+                            process.Dispose();
+
                         progress.Show();
                         progress.CancelPhase(currentPhase);
                         await Task.Delay(450);
@@ -1803,7 +1892,7 @@ namespace Seastrap
                     try
                     {
                         if (Directory.Exists(path))
-                            Directory.Delete(path, true);
+                            SafeDirectoryDelete.DeleteRecursive(path);
                     }
                     catch (Exception ex)
                     {
@@ -1816,11 +1905,21 @@ namespace Seastrap
                     string injectorLocation = Path.Combine(Paths.Modifications, "dxgi.dll");
                     string configLocation = Path.Combine(Paths.Modifications, "ReShade.ini");
 
-                    if (File.Exists(injectorLocation))
-                        File.Delete(injectorLocation);
-
-                    if (File.Exists(configLocation))
-                        File.Delete(configLocation);
+                    // a locked leftover must not abort the whole
+                    // upgrade finish (registry/settings saves below)
+                    foreach (string legacyFile in new[] { injectorLocation, configLocation })
+                    {
+                        try
+                        {
+                            if (File.Exists(legacyFile))
+                                File.Delete(legacyFile);
+                        }
+                        catch (Exception ex)
+                        {
+                            App.Logger.WriteLine(LOG_IDENT, $"Could not delete the legacy file {legacyFile}");
+                            App.Logger.WriteException(LOG_IDENT, ex);
+                        }
+                    }
                 }
 
                 if (Utilities.CompareVersions(existingVer, "2.6.0") == VersionComparison.LessThan)
@@ -1869,7 +1968,7 @@ namespace Seastrap
                     {
                         try
                         {
-                            Directory.Delete(oldStartPath, true);
+                            SafeDirectoryDelete.DeleteRecursive(oldStartPath);
                         }
                         catch (Exception ex)
                         {
@@ -1892,7 +1991,7 @@ namespace Seastrap
                     {
                         try
                         {
-                            Directory.Delete(robloxDirectory, true);
+                            SafeDirectoryDelete.DeleteRecursive(robloxDirectory);
                         }
                         catch (Exception ex)
                         {

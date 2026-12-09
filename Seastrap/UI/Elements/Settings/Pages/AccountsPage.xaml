@@ -39,6 +39,7 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
 
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -47,13 +48,17 @@
                                                 <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="{Binding ActiveBadgeVisibility, Mode=OneWay}">
                                                     <TextBlock Text="{x:Static resources:Strings.Menu_Accounts_Active}" FontSize="11" Foreground="White" />
                                                 </Border>
+                                                <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                                    <TextBlock Text="{Binding ProtectionBadgeText, Mode=OneWay}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                </Border>
                                             </StackPanel>
                                             <TextBlock Text="{Binding Username}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                         </StackPanel>
 
                                         <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Icon="Play28" IconFilled="True" Content="{x:Static resources:Strings.Menu_Accounts_Launch}" Command="{Binding DataContext.LaunchAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                                         <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Accounts_SetActive}" Command="{Binding DataContext.SetActiveAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding SetActiveVisibility, Mode=OneWay}" />
-                                        <ui:Button Grid.Column="3" Margin="8,0,0,0" Icon="Delete28" Content="{x:Static resources:Strings.Menu_Accounts_Remove}" Command="{Binding DataContext.RemoveAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                        <ui:Button Grid.Column="3" Margin="8,0,0,0" Content="{x:Static resources:Strings.Menu_Accounts_ChangeProtection}" Command="{Binding DataContext.ChangeProtectionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding ChangeProtectionVisibility, Mode=OneWay}" />
+                                        <ui:Button Grid.Column="4" Margin="8,0,0,0" Icon="Delete28" Content="{x:Static resources:Strings.Menu_Accounts_Remove}" Command="{Binding DataContext.RemoveAccountCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                                     </Grid>
                                 </ui:Card>
                             </DataTemplate>

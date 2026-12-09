@@ -56,7 +56,11 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 if (value == TextureQuality.Default)
                 {
+                    // clear every key the non-default path sets,
+                    // plus the legacy single key
                     App.FastFlags.SetPreset("Rendering.TextureQuality", null);
+                    App.FastFlags.SetPreset("Rendering.TextureQuality.OverrideEnabled", null);
+                    App.FastFlags.SetPreset("Rendering.TextureQuality.Level", null);
                 }
                 else
                 {
@@ -298,20 +302,25 @@ namespace Seastrap.UI.ViewModels.Settings
         #region Catalog, share codes, history (items 41-43)
 
         private string _catalogFilter = String.Empty;
+        private List<string>? _catalogEntriesCache;
+        private List<string>? _historyEntriesCache;
 
         public string CatalogFilter
         {
             get => _catalogFilter;
             set
             {
-                _catalogFilter = value;
+                _catalogFilter = value ?? String.Empty;
+                _catalogEntriesCache = null;
                 OnPropertyChanged(nameof(CatalogFilter));
                 OnPropertyChanged(nameof(CatalogEntries));
                 OnPropertyChanged(nameof(CatalogEmptyVisibility));
             }
         }
 
-        public List<string> CatalogEntries => FastFlagCatalog
+        // cached: bindings re-read this getter on every layout
+        // pass, and DescribeCurrent walks the whole catalog
+        public List<string> CatalogEntries => _catalogEntriesCache ??= FastFlagCatalog
             .DescribeCurrent(App.FastFlags.Prop, _catalogFilter)
             .Select(row => $"{row.Entry.Name} = {row.Value}  [{row.Entry.DangerText}]\n{row.Entry.Description}")
             .ToList();
@@ -326,7 +335,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _shareCodeInput;
             set
             {
-                _shareCodeInput = value;
+                _shareCodeInput = value ?? String.Empty;
                 OnPropertyChanged(nameof(ShareCodeInput));
             }
         }
@@ -370,7 +379,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private List<FastFlagSnapshot> _historySnapshots = FastFlagHistory.Load();
 
-        public List<string> HistoryEntries => _historySnapshots
+        public List<string> HistoryEntries => _historyEntriesCache ??= _historySnapshots
             .Select(s => String.Format(
                 Strings.Menu_FastFlags_History_EntryLine,
                 s.SavedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture),
@@ -390,6 +399,8 @@ namespace Seastrap.UI.ViewModels.Settings
         private void RefreshHistory()
         {
             _historySnapshots = FastFlagHistory.Load();
+            _historyEntriesCache = null;
+            _catalogEntriesCache = null;
             SelectedHistoryIndex = _historySnapshots.Count > 0 ? 0 : -1;
             OnPropertyChanged(nameof(HistoryEntries));
             OnPropertyChanged(nameof(HistoryEmptyVisibility));
@@ -444,12 +455,23 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 if (value)
                 {
+                    if (_preResetFlags is not null)
+                        return;
+
                     _preResetFlags = new(App.FastFlags.Prop);
                     App.FastFlags.Prop.Clear();
                 }
                 else
                 {
-                    App.FastFlags.Prop = _preResetFlags!;
+                    // no snapshot: nothing to restore, and assigning
+                    // null would wipe the live flag store
+                    if (_preResetFlags is null)
+                    {
+                        OnPropertyChanged(nameof(ResetConfiguration));
+                        return;
+                    }
+
+                    App.FastFlags.Prop = _preResetFlags;
                     _preResetFlags = null;
                 }
 

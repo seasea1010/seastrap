@@ -10,7 +10,7 @@ namespace Wpf.Ui.Common;
 
 /// <summary>
 /// Class used to create identifiers of threads or tasks that can be performed multiple times within one instance.
-/// <see cref="Current"/> represents roughly the time in microseconds at which it was taken.
+/// <see cref="Current"/> is a strictly increasing counter value.
 /// </summary>
 internal class EventIdentifier
 {
@@ -18,6 +18,8 @@ internal class EventIdentifier
     /// Current identifier.
     /// </summary>
     public long Current { get; internal set; } = 0;
+
+    private long _counter;
 
     /// <summary>
     /// Creates and gets the next identifier.
@@ -35,7 +37,10 @@ internal class EventIdentifier
     public bool IsEqual(long storedId) => Current == storedId;
 
     /// <summary>
-    /// Creates and assigns a random value with an extra time code if possible.
+    /// Creates and assigns a strictly increasing value. A
+    /// microsecond timestamp could repeat for two calls in the
+    /// same tick, making a stale async continuation look current.
     /// </summary>
-    private void UpdateIdentifier() => Current = DateTime.Now.GetMicroTimestamp();
+    private void UpdateIdentifier() =>
+        Current = System.Threading.Interlocked.Increment(ref _counter);
 }

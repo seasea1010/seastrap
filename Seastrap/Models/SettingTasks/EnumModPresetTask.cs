@@ -11,13 +11,13 @@ namespace Seastrap.Models.SettingTasks
 
         public EnumModPresetTask(string name, Dictionary<T, Dictionary<string, string>> map) : base("ModPreset", name)
         {
-            _map = map;
+            _map = map ?? new Dictionary<T, Dictionary<string, string>>();
 
             foreach (var enumPair in _map)
             {
                 var dataMap = new Dictionary<string, ModPresetFileData>();
 
-                foreach (var resourcePair in enumPair.Value)
+                foreach (var resourcePair in enumPair.Value ?? new Dictionary<string, string>())
                 {
                     var data = new ModPresetFileData(resourcePair.Key, resourcePair.Value);
 
@@ -35,7 +35,12 @@ namespace Seastrap.Models.SettingTasks
         {
             if (!NewState.Equals(default(T)))
             {
-                var resourceMap = _fileDataMap[NewState];
+                // a state with no preset files (undefined value, or
+                // a map that does not cover every enum member) has
+                // nothing to apply; KeyNotFound here would crash the
+                // settings save
+                if (!_fileDataMap.TryGetValue(NewState, out var resourceMap))
+                    return;
 
                 foreach (var resourcePair in resourceMap)
                 {
@@ -54,7 +59,7 @@ namespace Seastrap.Models.SettingTasks
                     }
                 }
             }
-            else
+            else if (_fileDataMap.Count > 0)
             {
                 foreach (var dataPair in _fileDataMap.First().Value)
                 {

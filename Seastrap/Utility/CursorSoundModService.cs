@@ -55,9 +55,15 @@ namespace Seastrap.Utility
 
             try
             {
+                if (new FileInfo(ManifestPath).Length > 1024 * 1024)
+                    return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
                 var file = JsonSerializer.Deserialize<ManifestFile>(File.ReadAllText(ManifestPath));
                 return new Dictionary<string, string>(
-                    file?.Hashes ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+                    (file?.Hashes ?? new Dictionary<string, string>())
+                        .Where(x => x.Key is not null && x.Value is not null)
+                        .Take(64),
+                    StringComparer.OrdinalIgnoreCase);
             }
             catch (Exception ex)
             {
@@ -141,7 +147,18 @@ namespace Seastrap.Utility
 
             using (var stream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                if (stream.Read(header, 0, header.Length) != header.Length || !magicCheck(header))
+                // Read may return short counts; the magic check needs
+                // the whole header
+                try
+                {
+                    stream.ReadExactly(header, 0, header.Length);
+                }
+                catch (EndOfStreamException)
+                {
+                    throw new InvalidDataException("File content does not match the expected format.");
+                }
+
+                if (!magicCheck(header))
                     throw new InvalidDataException("File content does not match the expected format.");
             }
 
@@ -155,6 +172,12 @@ namespace Seastrap.Utility
             try
             {
                 File.Copy(sourcePath, tempPath);
+
+                // the source may have grown between the size check
+                // and the copy
+                if (new FileInfo(tempPath).Length > maxBytes)
+                    throw new InvalidDataException("File is missing, empty, or too large.");
+
                 Filesystem.AssertReadOnly(destination);
                 File.Move(tempPath, destination, overwrite: true);
             }

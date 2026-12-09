@@ -31,6 +31,13 @@
 
             <TextBlock Margin="0,16,0,8" Text="{x:Static resources:Strings.Dialog_AddAccount_CookieLabel}" />
             <PasswordBox x:Name="CookiePasswordBox" PasswordChanged="CookiePasswordBox_PasswordChanged" />
+
+            <TextBlock Margin="0,16,0,8" Text="{x:Static resources:Strings.Dialog_AddAccount_ProtectionLabel}" />
+            <RadioButton x:Name="TpmRadioButton" GroupName="CookieProtection" IsChecked="True" Content="{x:Static resources:Strings.Dialog_AddAccount_ProtectionTpm}" />
+            <TextBlock Margin="24,2,0,0" Text="{x:Static resources:Strings.Dialog_AddAccount_ProtectionTpmDescription}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            <TextBlock x:Name="TpmUnavailableText" Margin="24,2,0,0" Text="{x:Static resources:Strings.Dialog_AddAccount_ProtectionTpmUnavailable}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
+            <RadioButton x:Name="DpapiRadioButton" Margin="0,10,0,0" GroupName="CookieProtection" Content="{x:Static resources:Strings.Dialog_AddAccount_ProtectionDpapi}" />
+            <TextBlock Margin="24,2,0,0" Text="{x:Static resources:Strings.Dialog_AddAccount_ProtectionDpapiDescription}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
         </StackPanel>
 
         <Border Grid.Row="2" Margin="0,10,0,0" Padding="15" Background="{ui:ThemeResource SolidBackgroundFillColorSecondaryBrush}">

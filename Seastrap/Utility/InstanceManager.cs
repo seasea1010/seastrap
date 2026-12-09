@@ -173,9 +173,13 @@ namespace Seastrap.Utility
         }
 
         private static List<RobloxInstance> LoadAllCore(out bool loadFailed)
+            => LoadAllCore(out loadFailed, out _);
+
+        private static List<RobloxInstance> LoadAllCore(out bool loadFailed, out bool truncated)
         {
             var result = new List<RobloxInstance>();
             loadFailed = false;
+            truncated = false;
 
             if (!Paths.Initialized)
                 return result;
@@ -228,7 +232,15 @@ namespace Seastrap.Utility
                     result.Add(instance);
 
                     if (result.Count >= MaxInstances)
+                    {
+                        // more entries may exist beyond the cap:
+                        // readers may use the truncated list, but a
+                        // mutation must never save it back, or the
+                        // instances past the cap are deleted for good
+                        truncated = Store.Prop.Instances is not null
+                            && Store.Prop.Instances.Count > result.Count;
                         break;
+                    }
                 }
             }
             catch (Exception ex)
@@ -430,10 +442,11 @@ namespace Seastrap.Utility
 
             List<RobloxInstance> instances;
             bool loadFailed;
+            bool truncated;
 
             lock (Lock)
             {
-                instances = LoadAllCore(out loadFailed);
+                instances = LoadAllCore(out loadFailed, out truncated);
             }
 
             foreach (var instance in instances)
@@ -462,7 +475,9 @@ namespace Seastrap.Utility
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
 
-            return !loadFailed;
+            // a truncated list is missing pins past the cap, so
+            // cleanup must keep everything just like a load failure
+            return !loadFailed && !truncated;
         }
 
         /// <summary>
@@ -498,9 +513,9 @@ namespace Seastrap.Utility
                 if (ipl is null)
                     return null;
 
-                var instances = LoadAllCore(out bool loadFailed);
+                var instances = LoadAllCore(out bool loadFailed, out bool truncated);
 
-                if (loadFailed || instances.Count >= MaxInstances)
+                if (loadFailed || truncated || instances.Count >= MaxInstances)
                     return null;
 
                 string cleanName = SanitizeName(name);
@@ -571,10 +586,10 @@ namespace Seastrap.Utility
                 if (ipl is null)
                     return null;
 
-                var instances = LoadAllCore(out bool loadFailed);
+                var instances = LoadAllCore(out bool loadFailed, out bool truncated);
                 var source = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
 
-                if (loadFailed || source is null || instances.Count >= MaxInstances)
+                if (loadFailed || truncated || source is null || instances.Count >= MaxInstances)
                     return null;
 
                 string cleanName = SanitizeName(newName);
@@ -626,11 +641,11 @@ namespace Seastrap.Utility
                 if (ipl is null)
                     return false;
 
-                var instances = LoadAllCore(out bool loadFailed);
+                var instances = LoadAllCore(out bool loadFailed, out bool truncated);
                 var instance = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
                 string cleanName = SanitizeName(newName);
 
-                if (loadFailed || instance is null
+                if (loadFailed || truncated || instance is null
                     || !IsNameAvailable(instances, cleanName, exclude: instance))
                     return false;
 
@@ -647,10 +662,10 @@ namespace Seastrap.Utility
                 if (ipl is null)
                     return false;
 
-                var instances = LoadAllCore(out bool loadFailed);
+                var instances = LoadAllCore(out bool loadFailed, out bool truncated);
                 var instance = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
 
-                if (loadFailed || instance is null)
+                if (loadFailed || truncated || instance is null)
                     return false;
 
                 // an unusable non-empty GUID must fail visibly, not
@@ -680,10 +695,10 @@ namespace Seastrap.Utility
                 if (ipl is null)
                     return false;
 
-                var instances = LoadAllCore(out bool loadFailed);
+                var instances = LoadAllCore(out bool loadFailed, out bool truncated);
                 var instance = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
 
-                if (loadFailed || instance is null)
+                if (loadFailed || truncated || instance is null)
                     return false;
 
                 instances.Remove(instance);
@@ -762,10 +777,10 @@ namespace Seastrap.Utility
                 if (ipl is null)
                     return;
 
-                var instances = LoadAllCore(out bool loadFailed);
+                var instances = LoadAllCore(out bool loadFailed, out bool truncated);
                 var instance = instances.FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
 
-                if (loadFailed || instance is null)
+                if (loadFailed || truncated || instance is null)
                     return;
 
                 // this runs on every launch and rewrites the whole

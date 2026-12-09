@@ -23,6 +23,10 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             RefreshDownloadedGoogleFonts();
             RefreshToggleEntries();
+            RefreshConflicts();
+            RefreshCursorPreview();
+            RefreshCursorStatus();
+            RefreshSoundStatus();
         }
 
         /// <summary>Install-from-GitHub card (mods) shown on this page.</summary>
@@ -140,14 +144,28 @@ namespace Seastrap.UI.ViewModels.Settings
         /// Falls back to the file name when the family name cannot be
         /// read.
         /// </summary>
+        private string? _cachedFontFamilyPath;
+        private string? _cachedFontFamilyName;
+        private bool _fontFamilyNameCached;
+
         private string? GetCustomFontFamilyName()
         {
             const string LOG_IDENT = "ModsViewModel::GetCustomFontFamilyName";
 
             string? path = TextFontTask.NewState;
 
+            // getter-side callers re-read this on every layout pass;
+            // reading the font file each time is wasted I/O
+            if (_fontFamilyNameCached && _cachedFontFamilyPath == path)
+                return _cachedFontFamilyName;
+
             if (String.IsNullOrEmpty(path) || !File.Exists(path))
+            {
+                _cachedFontFamilyPath = path;
+                _cachedFontFamilyName = null;
+                _fontFamilyNameCached = true;
                 return null;
+            }
 
             try
             {
@@ -164,12 +182,22 @@ namespace Seastrap.UI.ViewModels.Settings
                 var glyphTypeface = new System.Windows.Media.GlyphTypeface(uriBuilder.Uri);
 
                 if (glyphTypeface.FamilyNames.TryGetValue(CultureInfo.GetCultureInfo("en-US"), out string? englishName) && !String.IsNullOrEmpty(englishName))
+                {
+                    _cachedFontFamilyPath = path;
+                    _cachedFontFamilyName = englishName;
+                    _fontFamilyNameCached = true;
                     return englishName;
+                }
 
                 string? anyName = glyphTypeface.FamilyNames.Values.FirstOrDefault();
 
                 if (!String.IsNullOrEmpty(anyName))
+                {
+                    _cachedFontFamilyPath = path;
+                    _cachedFontFamilyName = anyName;
+                    _fontFamilyNameCached = true;
                     return anyName;
+                }
             }
             catch (Exception ex)
             {
@@ -177,7 +205,10 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException(LOG_IDENT, ex);
             }
 
-            return Path.GetFileName(path);
+            _cachedFontFamilyPath = path;
+            _cachedFontFamilyName = Path.GetFileName(path);
+            _fontFamilyNameCached = true;
+            return _cachedFontFamilyName;
         }
 
         public ICommand OpenModsFolderCommand => new RelayCommand(OpenModsFolder);
@@ -197,7 +228,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _googleFontFamilyInput;
             set
             {
-                _googleFontFamilyInput = value;
+                _googleFontFamilyInput = value ?? String.Empty;
                 OnPropertyChanged(nameof(GoogleFontFamilyInput));
             }
         }
@@ -393,29 +424,46 @@ namespace Seastrap.UI.ViewModels.Settings
         #region Conflicts, toggle, previews, cursor/sound, auto-update (items 44, 45, 47-50)
 
         // ---- item 44: conflict detection ----
-        public List<string> ConflictEntries => ModManagementService.DetectConflicts()
-            .Select(c => String.Format(Strings.Menu_Mods_Conflicts_Line, c.RelativePath, String.Join(", ", c.Owners)))
-            .ToList();
+        // cached list: DetectConflicts scans the modifications
+        // folder, which must not happen inside a binding getter
+        private List<string> _conflictEntries = new();
+
+        public List<string> ConflictEntries => _conflictEntries;
 
         public Visibility ConflictsEmptyVisibility
-            => ConflictEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            => _conflictEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        private void RefreshConflicts()
+        {
+            try
+            {
+                _conflictEntries = ModManagementService.DetectConflicts()
+                    .Select(c => String.Format(Strings.Menu_Mods_Conflicts_Line, c.RelativePath, String.Join(", ", c.Owners)))
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ModsViewModel::RefreshConflicts", "Conflict detection failed");
+                App.Logger.WriteException("ModsViewModel::RefreshConflicts", ex);
+                _conflictEntries = new List<string>();
+            }
+
+            OnPropertyChanged(nameof(ConflictEntries));
+            OnPropertyChanged(nameof(ConflictsEmptyVisibility));
+        }
 
         public ICommand RefreshConflictsCommand => new RelayCommand(() =>
         {
-            OnPropertyChanged(nameof(ConflictEntries));
-            OnPropertyChanged(nameof(ConflictsEmptyVisibility));
+            RefreshConflicts();
             RefreshToggleEntries();
         });
 
         // ---- item 45: enable/disable GitHub mods ----
         private List<GithubPackageEntry> _toggleEntries = new();
 
-        public List<string> ToggleEntries => _toggleEntries
-            .Select(e => $"{e.Name} ({e.Source} @ {e.Tag}) - " +
-                         (ModManagementService.IsDisabled(e.Id)
-                             ? Strings.Menu_Mods_Toggle_DisabledState
-                             : Strings.Menu_Mods_Toggle_EnabledState))
-            .ToList();
+        private List<string> _toggleEntryLabels = new();
+
+        public List<string> ToggleEntries => _toggleEntryLabels;
 
         public Visibility ToggleEmptyVisibility
             => _toggleEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -429,6 +477,13 @@ namespace Seastrap.UI.ViewModels.Settings
             _toggleEntries = GithubPackageService.LoadEntries()
                 .Where(e => e.Kind == GithubPackageKind.Mod)
                 .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            _toggleEntryLabels = _toggleEntries
+                .Select(e => $"{e.Name} ({e.Source} @ {e.Tag}) - " +
+                             (ModManagementService.IsDisabled(e.Id)
+                                 ? Strings.Menu_Mods_Toggle_DisabledState
+                                 : Strings.Menu_Mods_Toggle_EnabledState))
                 .ToList();
 
             if (SelectedToggleIndex >= _toggleEntries.Count)
@@ -472,8 +527,7 @@ namespace Seastrap.UI.ViewModels.Settings
             }
 
             RefreshToggleEntries();
-            OnPropertyChanged(nameof(ConflictEntries));
-            OnPropertyChanged(nameof(ConflictsEmptyVisibility));
+            RefreshConflicts();
         }
 
         // ---- item 47: font preview with custom text ----
@@ -484,7 +538,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _fontPreviewCustomText;
             set
             {
-                _fontPreviewCustomText = value;
+                _fontPreviewCustomText = value ?? String.Empty;
                 OnPropertyChanged(nameof(FontPreviewCustomText));
                 OnPropertyChanged(nameof(FontPreviewEffectiveText));
             }
@@ -508,24 +562,49 @@ namespace Seastrap.UI.ViewModels.Settings
         }
 
         // ---- item 48: custom cursor management ----
-        public string CursorStatusText => String.Format(
-            Strings.Menu_Mods_Cursor_Status,
-            CursorSoundModService.IsCustom(CursorSoundModService.CursorTargets["ArrowCursor"])
-                ? Strings.Menu_Mods_Cursor_CustomState : Strings.Menu_Mods_Cursor_DefaultState,
-            CursorSoundModService.IsCustom(CursorSoundModService.CursorTargets["ArrowFarCursor"])
-                ? Strings.Menu_Mods_Cursor_CustomState : Strings.Menu_Mods_Cursor_DefaultState);
+        // status/preview are cached and refreshed explicitly: the
+        // getters used to hit the disk (and decode the PNG) on
+        // every binding read
+        private string _cursorStatusText = String.Empty;
+        private System.Windows.Media.ImageSource? _cursorPreviewImage;
 
-        public System.Windows.Media.ImageSource? CursorPreviewImage
+        public string CursorStatusText => _cursorStatusText;
+
+        public System.Windows.Media.ImageSource? CursorPreviewImage => _cursorPreviewImage;
+
+        public Visibility CursorPreviewVisibility
+            => _cursorPreviewImage is null ? Visibility.Collapsed : Visibility.Visible;
+
+        private void RefreshCursorStatus()
         {
-            get
+            try
+            {
+                _cursorStatusText = String.Format(
+                    Strings.Menu_Mods_Cursor_Status,
+                    CursorSoundModService.IsCustom(CursorSoundModService.CursorTargets["ArrowCursor"])
+                        ? Strings.Menu_Mods_Cursor_CustomState : Strings.Menu_Mods_Cursor_DefaultState,
+                    CursorSoundModService.IsCustom(CursorSoundModService.CursorTargets["ArrowFarCursor"])
+                        ? Strings.Menu_Mods_Cursor_CustomState : Strings.Menu_Mods_Cursor_DefaultState);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("ModsViewModel::RefreshCursorStatus", ex);
+                _cursorStatusText = String.Empty;
+            }
+
+            OnPropertyChanged(nameof(CursorStatusText));
+        }
+
+        private void RefreshCursorPreview()
+        {
+            _cursorPreviewImage = null;
+
+            try
             {
                 string? path = CursorSoundModService.CustomFilePath(
                     CursorSoundModService.CursorTargets["ArrowCursor"]);
 
-                if (path is null)
-                    return null;
-
-                try
+                if (path is not null)
                 {
                     var image = new System.Windows.Media.Imaging.BitmapImage();
                     image.BeginInit();
@@ -534,18 +613,18 @@ namespace Seastrap.UI.ViewModels.Settings
                     image.UriSource = new Uri(Path.GetFullPath(path));
                     image.EndInit();
                     image.Freeze();
-                    return image;
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.WriteException("ModsViewModel::CursorPreviewImage", ex);
-                    return null;
+                    _cursorPreviewImage = image;
                 }
             }
-        }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("ModsViewModel::RefreshCursorPreview", ex);
+                _cursorPreviewImage = null;
+            }
 
-        public Visibility CursorPreviewVisibility
-            => CursorPreviewImage is null ? Visibility.Collapsed : Visibility.Visible;
+            OnPropertyChanged(nameof(CursorPreviewImage));
+            OnPropertyChanged(nameof(CursorPreviewVisibility));
+        }
 
         public ICommand ChooseArrowCursorCommand => new RelayCommand(() => ChooseCursor("ArrowCursor"));
         public ICommand ChooseArrowFarCursorCommand => new RelayCommand(() => ChooseCursor("ArrowFarCursor"));
@@ -553,11 +632,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void RefreshCursor()
         {
-            OnPropertyChanged(nameof(CursorStatusText));
-            OnPropertyChanged(nameof(CursorPreviewImage));
-            OnPropertyChanged(nameof(CursorPreviewVisibility));
-            OnPropertyChanged(nameof(ConflictEntries));
-            OnPropertyChanged(nameof(ConflictsEmptyVisibility));
+            RefreshCursorStatus();
+            RefreshCursorPreview();
+            RefreshConflicts();
         }
 
         private void ChooseCursor(string slot)
@@ -596,14 +673,26 @@ namespace Seastrap.UI.ViewModels.Settings
             if (result != MessageBoxResult.Yes)
                 return;
 
-            foreach (string relative in CursorSoundModService.CursorTargets.Values)
-                CursorSoundModService.Remove(relative);
+            try
+            {
+                foreach (string relative in CursorSoundModService.CursorTargets.Values)
+                    CursorSoundModService.Remove(relative);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ModsViewModel::RemoveCustomCursor", "Failed to remove the custom cursor");
+                App.Logger.WriteException("ModsViewModel::RemoveCustomCursor", ex);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Mods_Cursor_Failed, ex.Message), MessageBoxImage.Error);
+            }
 
             RefreshCursor();
         }
 
         // ---- item 49: custom sound management ----
-        public List<string> SoundSlots => CursorSoundModService.SoundTargets.Keys.ToList();
+        private List<string>? _soundSlots;
+
+        public List<string> SoundSlots => _soundSlots ??= CursorSoundModService.SoundTargets.Keys.ToList();
 
         private string _selectedSoundSlot = "action_jump";
 
@@ -612,17 +701,42 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _selectedSoundSlot;
             set
             {
-                _selectedSoundSlot = value;
+                // null/unknown slots (stale binding, edited store)
+                // fall back to a known slot instead of throwing on
+                // the dictionary lookup below
+                _selectedSoundSlot = value is not null
+                    && CursorSoundModService.SoundTargets.ContainsKey(value)
+                        ? value
+                        : CursorSoundModService.SoundTargets.Keys.FirstOrDefault() ?? String.Empty;
                 OnPropertyChanged(nameof(SelectedSoundSlot));
-                OnPropertyChanged(nameof(SoundStatusText));
+                RefreshSoundStatus();
             }
         }
 
-        public string SoundStatusText => String.Format(
-            Strings.Menu_Mods_Sound_Status,
-            _selectedSoundSlot,
-            CursorSoundModService.IsCustom(CursorSoundModService.SoundTargets[_selectedSoundSlot])
-                ? Strings.Menu_Mods_Cursor_CustomState : Strings.Menu_Mods_Cursor_DefaultState);
+        private string _soundStatusText = String.Empty;
+
+        public string SoundStatusText => _soundStatusText;
+
+        private void RefreshSoundStatus()
+        {
+            try
+            {
+                _soundStatusText = CursorSoundModService.SoundTargets.TryGetValue(_selectedSoundSlot, out string? target)
+                    ? String.Format(
+                        Strings.Menu_Mods_Sound_Status,
+                        _selectedSoundSlot,
+                        CursorSoundModService.IsCustom(target)
+                            ? Strings.Menu_Mods_Cursor_CustomState : Strings.Menu_Mods_Cursor_DefaultState)
+                    : String.Empty;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("ModsViewModel::RefreshSoundStatus", ex);
+                _soundStatusText = String.Empty;
+            }
+
+            OnPropertyChanged(nameof(SoundStatusText));
+        }
 
         public ICommand ChooseSoundCommand => new RelayCommand(ChooseSound);
         public ICommand PlaySoundCommand => new RelayCommand(PlaySound);
@@ -632,13 +746,15 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void RefreshSound()
         {
-            OnPropertyChanged(nameof(SoundStatusText));
-            OnPropertyChanged(nameof(ConflictEntries));
-            OnPropertyChanged(nameof(ConflictsEmptyVisibility));
+            RefreshSoundStatus();
+            RefreshConflicts();
         }
 
         private void ChooseSound()
         {
+            if (!CursorSoundModService.SoundTargets.ContainsKey(_selectedSoundSlot))
+                return;
+
             var dialog = new OpenFileDialog { Filter = "MP3 (*.mp3)|*.mp3" };
 
             if (dialog.ShowDialog() != true)
@@ -666,8 +782,10 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private void PlaySound()
         {
-            string? path = CursorSoundModService.CustomFilePath(
-                CursorSoundModService.SoundTargets[_selectedSoundSlot]);
+            if (!CursorSoundModService.SoundTargets.TryGetValue(_selectedSoundSlot, out string? target))
+                return;
+
+            string? path = CursorSoundModService.CustomFilePath(target);
 
             if (path is null)
             {
@@ -698,7 +816,19 @@ namespace Seastrap.UI.ViewModels.Settings
             if (result != MessageBoxResult.Yes)
                 return;
 
-            CursorSoundModService.Remove(CursorSoundModService.SoundTargets[_selectedSoundSlot]);
+            try
+            {
+                if (CursorSoundModService.SoundTargets.TryGetValue(_selectedSoundSlot, out string? target))
+                    CursorSoundModService.Remove(target);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine("ModsViewModel::RemoveCustomSound", "Failed to remove the custom sound");
+                App.Logger.WriteException("ModsViewModel::RemoveCustomSound", ex);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Mods_Sound_Failed, ex.Message), MessageBoxImage.Error);
+            }
+
             RefreshSound();
         }
 
@@ -733,7 +863,7 @@ namespace Seastrap.UI.ViewModels.Settings
             get => _autoUpdateStatusText;
             private set
             {
-                _autoUpdateStatusText = value;
+                _autoUpdateStatusText = value ?? String.Empty;
                 OnPropertyChanged(nameof(AutoUpdateStatusText));
             }
         }

@@ -24,9 +24,6 @@ namespace Seastrap.UI.ViewModels.Settings
             });
 
             SelectedCustomIntegrationIndex = CustomIntegrations.Count - 1;
-
-            OnPropertyChanged(nameof(SelectedCustomIntegrationIndex));
-            OnPropertyChanged(nameof(IsCustomIntegrationSelected));
         }
 
         private void DeleteIntegration()
@@ -36,13 +33,9 @@ namespace Seastrap.UI.ViewModels.Settings
 
             CustomIntegrations.Remove(SelectedCustomIntegration);
 
-            if (CustomIntegrations.Count > 0)
-            {
-                SelectedCustomIntegrationIndex = CustomIntegrations.Count - 1;
-                OnPropertyChanged(nameof(SelectedCustomIntegrationIndex));
-            }
-
-            OnPropertyChanged(nameof(IsCustomIntegrationSelected));
+            // -1 when the list is now empty, so the editor/delete
+            // button disable instead of pointing at a stale row
+            SelectedCustomIntegrationIndex = CustomIntegrations.Count - 1;
         }
 
         private void BrowseIntegrationLocation()
@@ -58,7 +51,12 @@ namespace Seastrap.UI.ViewModels.Settings
             if (dialog.ShowDialog() != true)
                 return;
 
-            SelectedCustomIntegration.Name = dialog.SafeFileName;
+            // only replace the placeholder name; a name the user
+            // typed themselves must survive picking a location
+            if (String.IsNullOrWhiteSpace(SelectedCustomIntegration.Name)
+                || SelectedCustomIntegration.Name == Strings.Menu_Integrations_Custom_NewIntegration)
+                SelectedCustomIntegration.Name = dialog.SafeFileName;
+
             SelectedCustomIntegration.Location = dialog.FileName;
             OnPropertyChanged(nameof(SelectedCustomIntegration));
         }
@@ -169,6 +167,40 @@ namespace Seastrap.UI.ViewModels.Settings
             set => App.Settings.Prop.ShowAccountOnRichPresence = value;
         }
 
+        public bool FluxerPresenceEnabled
+        {
+            get => App.Settings.Prop.UseFluxerPresence;
+            set => App.Settings.Prop.UseFluxerPresence = value;
+        }
+
+        public bool HasFluxerToken => Seastrap.Integrations.FluxerPresence.HasToken;
+
+        public Visibility ClearFluxerTokenVisibility =>
+            HasFluxerToken ? Visibility.Visible : Visibility.Collapsed;
+
+        public string FluxerTokenStatusText => HasFluxerToken
+            ? Strings.Menu_Integrations_Fluxer_TokenSaved
+            : Strings.Menu_Integrations_Fluxer_TokenMissing;
+
+        public void SaveFluxerToken(string token)
+        {
+            Seastrap.Integrations.FluxerPresence.SaveToken(token);
+            NotifyFluxerTokenChanged();
+        }
+
+        public ICommand ClearFluxerTokenCommand => new RelayCommand(() =>
+        {
+            Seastrap.Integrations.FluxerPresence.ClearToken();
+            NotifyFluxerTokenChanged();
+        });
+
+        private void NotifyFluxerTokenChanged()
+        {
+            OnPropertyChanged(nameof(HasFluxerToken));
+            OnPropertyChanged(nameof(ClearFluxerTokenVisibility));
+            OnPropertyChanged(nameof(FluxerTokenStatusText));
+        }
+
         public bool DisableAppPatchEnabled
         {
             get => App.Settings.Prop.UseDisableAppPatch;
@@ -237,11 +269,40 @@ namespace Seastrap.UI.ViewModels.Settings
         public ObservableCollection<CustomIntegration> CustomIntegrations
         {
             get => App.Settings.Prop.CustomIntegrations;
-            set => App.Settings.Prop.CustomIntegrations = value;
+            set => App.Settings.Prop.CustomIntegrations = value ?? new ObservableCollection<CustomIntegration>();
         }
 
-        public CustomIntegration? SelectedCustomIntegration { get; set; }
-        public int SelectedCustomIntegrationIndex { get; set; }
+        private CustomIntegration? _selectedCustomIntegration;
+        private int _selectedCustomIntegrationIndex = -1;
+
+        public CustomIntegration? SelectedCustomIntegration
+        {
+            get => _selectedCustomIntegration;
+            set
+            {
+                _selectedCustomIntegration = value;
+                OnPropertyChanged(nameof(SelectedCustomIntegration));
+                OnPropertyChanged(nameof(IsCustomIntegrationSelected));
+            }
+        }
+
+        public int SelectedCustomIntegrationIndex
+        {
+            get => _selectedCustomIntegrationIndex;
+            set
+            {
+                _selectedCustomIntegrationIndex = value;
+                OnPropertyChanged(nameof(SelectedCustomIntegrationIndex));
+
+                // keep the selected item in step with the index so
+                // add/delete (which only move the index) also enable
+                // or disable the editor and delete button
+                SelectedCustomIntegration = value >= 0 && value < CustomIntegrations.Count
+                    ? CustomIntegrations[value]
+                    : null;
+            }
+        }
+
         public bool IsCustomIntegrationSelected => SelectedCustomIntegration is not null;
     }
 }

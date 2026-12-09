@@ -46,7 +46,12 @@ namespace Seastrap.Utility
                     AutomaticDecompression = DecompressionMethods.All,
                     AllowAutoRedirect = false,
                     UseCookies = false
-                }));
+                }))
+        {
+            // the default 100s left dialogs spinning long after a
+            // request was hopeless; every response here is small JSON
+            Timeout = TimeSpan.FromSeconds(30)
+        };
 
         private static bool IsApiUri(Uri uri)
             => String.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
@@ -167,10 +172,17 @@ namespace Seastrap.Utility
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    // rate-limit headers also ride along on ordinary
+                    // 401/404 answers once the quota is spent; only a
+                    // 403/429 refusal is actually caused by the limit,
+                    // and misreading a 404 as rate-limited would hide
+                    // the real error (and, in GistSync, block the
+                    // recreate-a-deleted-gist fallback)
                     bool rateLimited = response.StatusCode == System.Net.HttpStatusCode.TooManyRequests
-                        || (response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining)
-                            && remaining.Any(value => value.Trim() == "0"))
-                        || response.Headers.RetryAfter is not null;
+                        || (response.StatusCode == System.Net.HttpStatusCode.Forbidden
+                            && ((response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining)
+                                    && remaining.Any(value => value.Trim() == "0"))
+                                || response.Headers.RetryAfter is not null));
 
                     throw new GithubApiRequestException(response.StatusCode, rateLimited);
                 }

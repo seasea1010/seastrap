@@ -29,22 +29,30 @@ namespace Seastrap.Models.Entities
 
         public long PlaceId { get; set; } = 0;
 
-        public string JobId { get; set; } = string.Empty;
+        private string _jobId = string.Empty;
+        public string JobId { get => _jobId; set => _jobId = value ?? string.Empty; }
 
         /// <summary>
         /// This will be empty unless the server joined is a private server
         /// </summary>
-        public string AccessCode { get; set; } = string.Empty;
+        private string _accessCode = string.Empty;
+        public string AccessCode { get => _accessCode; set => _accessCode = value ?? string.Empty; }
         
         public long UserId { get; set; } = 0;
 
-        public string MachineAddress { get; set; } = string.Empty;
+        private string _machineAddress = string.Empty;
+        public string MachineAddress { get => _machineAddress; set => _machineAddress = value ?? string.Empty; }
 
         public bool MachineAddressValid => !string.IsNullOrEmpty(MachineAddress) && !MachineAddress.StartsWith("10.");
 
         public bool IsTeleport { get; set; } = false;
 
-        public ServerType ServerType { get; set; } = ServerType.Public;
+        private ServerType _serverType = ServerType.Public;
+        public ServerType ServerType
+        {
+            get => _serverType;
+            set => _serverType = Enum.IsDefined(value) ? value : ServerType.Public;
+        }
 
         public DateTime TimeJoined { get; set; }
 
@@ -55,7 +63,8 @@ namespace Seastrap.Models.Entities
         /// <summary>
         /// This is intended only for other people to use, i.e. context menu invite link, rich presence joining
         /// </summary>
-        public string RPCLaunchData { get; set; } = string.Empty;
+        private string _rPCLaunchData = string.Empty;
+        public string RPCLaunchData { get => _rPCLaunchData; set => _rPCLaunchData = value ?? string.Empty; }
 
         public UniverseDetails? UniverseDetails { get; set; }
 

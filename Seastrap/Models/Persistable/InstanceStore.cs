@@ -54,7 +54,9 @@ namespace Seastrap.Models.Persistable
         public List<RobloxInstance> Instances
         {
             get => _instances;
-            set => _instances = value ?? new List<RobloxInstance>();
+            set => _instances = value is null
+                ? new List<RobloxInstance>()
+                : value.Where(x => x is not null).ToList();
         }
 
         /// <summary>Fields from a newer Tide, preserved on save.</summary>
