@@ -253,8 +253,6 @@ namespace Seastrap
                     return;
                 }
 
-                try
-                {
                     using var ipl = new InterProcessLock("TideUpdateCheck", TimeSpan.Zero);
 
                     if (!ipl.IsAcquired)
@@ -641,7 +639,7 @@ namespace Seastrap
                     progress?.CloseFromAnyThread();
                     progress = null;
 
-                }
+                    App.Terminate();
             }
             catch (Exception ex)
             {
