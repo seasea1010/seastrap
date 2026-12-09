@@ -15,15 +15,17 @@
         /// <summary>
         /// The game creator name
         /// </summary>
-        [JsonPropertyName("name")]
         private string _name = string.Empty;
+
+        [JsonPropertyName("name")]
         public string Name { get => _name; set => _name = value ?? string.Empty; }
 
         /// <summary>
         /// The game creator type
         /// </summary>
-        [JsonPropertyName("type")]
         private string _type = string.Empty;
+
+        [JsonPropertyName("type")]
         public string Type { get => _type; set => _type = value ?? string.Empty; }
 
         /// <summary>

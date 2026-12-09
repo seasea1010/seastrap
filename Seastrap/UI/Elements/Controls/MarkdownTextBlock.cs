@@ -176,7 +176,7 @@ namespace Seastrap.UI.Elements.Controls
             }
         }
 
-        private bool AddBlock(Block block)
+        private bool AddBlock(Markdig.Syntax.Block block)
         {
             switch (block)
             {

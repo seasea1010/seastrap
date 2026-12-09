@@ -894,8 +894,8 @@ namespace Seastrap.Utility
                     // Tide only ships these locales; anything else would
                     // be stored but never applied. Case variants of a
                     // shipped locale canonicalise to its exact key.
-                    string? localeKey = Locale.SupportedLocales.Keys.FirstOrDefault(key =>
-                        String.Equals(key, text.Trim(), StringComparison.OrdinalIgnoreCase));
+                    string? localeKey = Locale.SupportedLocales.Keys.FirstOrDefault(candidateKey =>
+                        String.Equals(candidateKey, text.Trim(), StringComparison.OrdinalIgnoreCase));
 
                     if (localeKey is null)
                         return false;

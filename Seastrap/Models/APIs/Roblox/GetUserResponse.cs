@@ -8,8 +8,9 @@
         /// <summary>
         /// The user description.
         /// </summary>
-        [JsonPropertyName("description")]
         private string _description = string.Empty;
+
+        [JsonPropertyName("description")]
         public string Description { get => _description; set => _description = value ?? string.Empty; }
 
         /// <summary>
@@ -27,8 +28,9 @@
         /// <summary>
         /// Unused, legacy attribute… rely on its existence.
         /// </summary>
-        [JsonPropertyName("externalAppDisplayName")]
         private string _externalAppDisplayName = string.Empty;
+
+        [JsonPropertyName("externalAppDisplayName")]
         public string ExternalAppDisplayName { get => _externalAppDisplayName; set => _externalAppDisplayName = value ?? string.Empty; }
 
         /// <summary>
@@ -46,15 +48,17 @@
         /// <summary>
         /// The user name.
         /// </summary>
-        [JsonPropertyName("name")]
         private string _name = string.Empty;
+
+        [JsonPropertyName("name")]
         public string Name { get => _name; set => _name = value ?? string.Empty; }
 
         /// <summary>
         /// The user DisplayName.
         /// </summary>
-        [JsonPropertyName("displayName")]
         private string _displayName = string.Empty;
+
+        [JsonPropertyName("displayName")]
         public string DisplayName { get => _displayName; set => _displayName = value ?? string.Empty; }
     }
 }

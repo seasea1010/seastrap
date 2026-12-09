@@ -22,29 +22,33 @@
         /// <summary>
         /// The game name
         /// </summary>
-        [JsonPropertyName("name")]
         private string _name = string.Empty;
+
+        [JsonPropertyName("name")]
         public string Name { get => _name; set => _name = value ?? string.Empty; }
 
         /// <summary>
         /// The game description
         /// </summary>
-        [JsonPropertyName("description")]
         private string _description = string.Empty;
+
+        [JsonPropertyName("description")]
         public string Description { get => _description; set => _description = value ?? string.Empty; }
 
         /// <summary>
         /// The game name in the source language, if different from the returned name.
         /// </summary>
-        [JsonPropertyName("sourceName")]
         private string _sourceName = string.Empty;
+
+        [JsonPropertyName("sourceName")]
         public string SourceName { get => _sourceName; set => _sourceName = value ?? string.Empty; }
 
         /// <summary>
         /// The game description in the source language, if different from the returned description.
         /// </summary>
-        [JsonPropertyName("sourceDescription")]
         private string _sourceDescription = string.Empty;
+
+        [JsonPropertyName("sourceDescription")]
         public string SourceDescription { get => _sourceDescription; set => _sourceDescription = value ?? string.Empty; }
 
         private GameCreator _creator = new();
@@ -143,15 +147,17 @@
         /// <summary>
         /// Avatar type. Possible values are MorphToR6, MorphToR15, and PlayerChoice ['MorphToR6' = 1, 'PlayerChoice' = 2, 'MorphToR15' = 3]
         /// </summary>
-        [JsonPropertyName("universeAvatarType")]
         private string _universeAvatarType = string.Empty;
+
+        [JsonPropertyName("universeAvatarType")]
         public string UniverseAvatarType { get => _universeAvatarType; set => _universeAvatarType = value ?? string.Empty; }
 
         /// <summary>
         /// The game genre display name
         /// </summary>
-        [JsonPropertyName("genre")]
         private string _genre = string.Empty;
+
+        [JsonPropertyName("genre")]
         public string Genre { get => _genre; set => _genre = value ?? string.Empty; }
 
         /// <summary>

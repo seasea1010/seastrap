@@ -756,6 +756,42 @@ namespace Seastrap.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Mica.
+        /// </summary>
+        public static string Enums_AppBackdrop_Mica {
+            get {
+                return ResourceManager.GetString("Enums.AppBackdrop.Mica", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Acrylic.
+        /// </summary>
+        public static string Enums_AppBackdrop_Acrylic {
+            get {
+                return ResourceManager.GetString("Enums.AppBackdrop.Acrylic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tabbed.
+        /// </summary>
+        public static string Enums_AppBackdrop_Tabbed {
+            get {
+                return ResourceManager.GetString("Enums.AppBackdrop.Tabbed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Solid color.
+        /// </summary>
+        public static string Enums_AppBackdrop_Solid {
+            get {
+                return ResourceManager.GetString("Enums.AppBackdrop.Solid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Early 2015.
         /// </summary>
         public static string Enums_BootstrapperIcon_IconEarly2015 {
