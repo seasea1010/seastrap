@@ -641,7 +641,6 @@ namespace Seastrap
                     progress?.CloseFromAnyThread();
                     progress = null;
 
-                    App.Terminate();
                 }
             }
             catch (Exception ex)
