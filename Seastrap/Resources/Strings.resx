@@ -5497,7 +5497,7 @@ Open it?</value>
     <value>Why is part of the UI still in English?</value>
   </data>
   <data name="Help.A5" xml:space="preserve">
-    <value>Japanese is fully translated. Korean covers the main screens; anything not yet translated falls back to English automatically instead of showing blanks.</value>
+    <value>Japanese is fully translated. Anything not translated falls back to English automatically instead of showing blanks.</value>
   </data>
   <data name="Help.Q6" xml:space="preserve">
     <value>Something is wrong. What should I send?</value>
@@ -5512,7 +5512,7 @@ Open it?</value>
     <value>Next version</value>
   </data>
   <data name="Changelog.Next.Body" xml:space="preserve">
-    <value>Moved to .NET 8. Added delta (partial) automatic updates, portable mode, an expanded command line, declarative plugins, a notification center, tray resident with quick launch, Korean language support, built-in help/FAQ and this changelog.</value>
+    <value>Moved to .NET 8. Added delta (partial) automatic updates, portable mode, an expanded command line, declarative plugins, a notification center, tray resident with quick launch, built-in help/FAQ and this changelog.</value>
   </data>
   <data name="Changelog.V1518.Title" xml:space="preserve">
     <value>1.5.18</value>

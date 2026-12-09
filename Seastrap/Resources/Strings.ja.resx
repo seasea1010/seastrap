@@ -5458,7 +5458,7 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
     <value>UI の一部が英語のままなのはなぜですか？</value>
   </data>
   <data name="Help.A5" xml:space="preserve">
-    <value>日本語は全訳済みです。韓国語は主要画面をカバーし、未訳の部分は空白にならず自動で英語にフォールバックします。</value>
+    <value>日本語は全訳済みです。未訳の部分は空白にならず自動で英語にフォールバックします。</value>
   </data>
   <data name="Help.Q6" xml:space="preserve">
     <value>調子が悪いとき、何を送ればいいですか？</value>
@@ -5473,7 +5473,7 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
     <value>次のバージョン</value>
   </data>
   <data name="Changelog.Next.Body" xml:space="preserve">
-    <value>.NET 8 へ移行。差分（部分）自動更新、ポータブルモード、コマンドライン拡充、宣言型プラグイン、通知センター、クイック起動付きトレイ常駐、韓国語対応、内蔵ヘルプ／FAQ、この変更履歴を追加。</value>
+    <value>.NET 8 へ移行。差分（部分）自動更新、ポータブルモード、コマンドライン拡充、宣言型プラグイン、通知センター、クイック起動付きトレイ常駐、内蔵ヘルプ／FAQ、この変更履歴を追加。</value>
   </data>
   <data name="Changelog.V1518.Title" xml:space="preserve">
     <value>1.5.18</value>
