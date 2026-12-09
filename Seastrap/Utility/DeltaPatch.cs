@@ -45,6 +45,15 @@ namespace Seastrap.Utility
         /// </summary>
         public static byte[] Create(byte[] baseBytes, byte[] targetBytes)
         {
+            // the same ceiling TryApply enforces on the target: a
+            // patch this build would refuse to apply must not be
+            // produced, and unbounded inputs must not be scanned
+            // byte-by-byte into a memory/CPU sink
+            if (baseBytes.Length == 0 || baseBytes.LongLength > MaxTargetBytes)
+                throw new ArgumentException("Base file is empty or larger than the delta size limit", nameof(baseBytes));
+            if (targetBytes.Length == 0 || targetBytes.LongLength > MaxTargetBytes)
+                throw new ArgumentException("Target file is empty or larger than the delta size limit", nameof(targetBytes));
+
             var index = new Dictionary<long, List<int>>();
             for (int offset = 0; offset + BlockSize <= baseBytes.Length; offset += 256)
             {
@@ -86,6 +95,12 @@ namespace Seastrap.Utility
                     {
                         int length = 0;
                         int maxLength = Math.Min(targetBytes.Length - pos, baseBytes.Length - candidate);
+
+                        // cannot beat the match already found; skipping
+                        // keeps near-match inputs from turning the scan
+                        // quadratic
+                        if (maxLength <= bestLength)
+                            continue;
                         while (length < maxLength && targetBytes[pos + length] == baseBytes[candidate + length])
                             length++;
 
@@ -131,6 +146,18 @@ namespace Seastrap.Utility
                 using var input = new MemoryStream(patchBytes);
                 using var reader = new BinaryReader(input);
 
+                // a patch larger than the largest target it may
+                // reconstruct (plus header/op overhead already inside
+                // that bound in practice) is not a Tide delta; cap
+                // before allocating anything from its claims. The
+                // caller additionally caps the download to the
+                // advertised delta size.
+                if (patchBytes.LongLength > MaxTargetBytes + 1024 * 1024)
+                    return null;
+
+                if (patchBytes.Length < Magic.Length + 32 + 32 + 8 + 1)
+                    return null;
+
                 if (!reader.ReadBytes(Magic.Length).SequenceEqual(Magic))
                     return null;
 
@@ -139,6 +166,9 @@ namespace Seastrap.Utility
                 long targetLength = reader.ReadInt64();
 
                 if (baseHash.Length != 32 || targetHash.Length != 32)
+                    return null;
+
+                if (baseBytes.LongLength > MaxTargetBytes)
                     return null;
 
                 if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(baseBytes), baseHash))
@@ -165,9 +195,13 @@ namespace Seastrap.Utility
                         long offset = reader.ReadInt64();
                         long length = reader.ReadInt64();
 
-                        if (offset < 0 || length <= 0
-                            || offset + length > baseBytes.Length
-                            || output.Length + length > targetLength)
+                        // compare by subtraction, never by adding two
+                        // patch-controlled values: offset+length near
+                        // long.MaxValue would wrap negative and slip
+                        // past an addition-based bounds check
+                        if (length <= 0 || length > targetLength
+                            || offset < 0 || offset > baseBytes.LongLength - length
+                            || length > targetLength - output.Length)
                             return null;
 
                         output.Write(baseBytes, (int)offset, (int)length);
@@ -177,8 +211,8 @@ namespace Seastrap.Utility
                         long length = reader.ReadInt64();
 
                         if (length <= 0 || length > targetLength
-                            || output.Length + length > targetLength
-                            || input.Position + length > input.Length)
+                            || length > targetLength - output.Length
+                            || length > input.Length - input.Position)
                             return null;
 
                         byte[] literal = reader.ReadBytes((int)length);
@@ -192,6 +226,13 @@ namespace Seastrap.Utility
                         return null;
                     }
                 }
+
+                // nothing may follow the terminator: trailing bytes
+                // would be unauthenticated by the target hash check
+                // below (the feed delta hash covers the whole file,
+                // but the format itself must be exact)
+                if (input.Position != input.Length)
+                    return null;
 
                 byte[] result = output.ToArray();
 

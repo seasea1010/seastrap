@@ -33,6 +33,7 @@ namespace Seastrap.Utility
         private static readonly object Lock = new();
         private static HwndSource? _source;
         private static string _registeredSpec = string.Empty;
+        private static DateTime _lastSwitchUtc = DateTime.MinValue;
 
         /// <summary>True when the configured hotkey is currently registered.</summary>
         public static bool IsRegistered { get; private set; }
@@ -149,6 +150,15 @@ namespace Seastrap.Utility
 
         private static void CycleActiveAccount()
         {
+            // RegisterHotKey with MOD_NOREPEAT already stops a held
+            // key from repeating; this additionally bounds deliberate
+            // mashing, since every switch writes settings and shows
+            // a balloon
+            if (DateTime.UtcNow - _lastSwitchUtc < TimeSpan.FromMilliseconds(750))
+                return;
+
+            _lastSwitchUtc = DateTime.UtcNow;
+
             try
             {
                 var accounts = AccountExtrasManager.Shared.OrderAccounts(App.Accounts.RegisteredAccounts);
@@ -161,7 +171,16 @@ namespace Seastrap.Utility
 
                 App.Accounts.SetActiveAccount(next.UserId);
 
-                string name = !String.IsNullOrEmpty(next.DisplayName) ? next.DisplayName : next.Username;
+                string rawName = !String.IsNullOrEmpty(next.DisplayName) ? next.DisplayName : next.Username;
+                // account names are user-controlled text; strip
+                // control/bidi characters before they reach a
+                // balloon tip and the persistent notification center
+                string name = new string(rawName
+                    .Where(c => !Char.IsControl(c)
+                        && c is not ('\u200B' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF')
+                        && !(c is >= '\u202A' and <= '\u202E')
+                        && !(c is >= '\u2066' and <= '\u2069'))
+                    .Take(60).ToArray());
                 Frontend.ShowBalloonTip(
                     Strings.Menu_Accounts_Extras_HotkeySwitchedTitle,
                     String.Format(Strings.Menu_Accounts_Extras_HotkeySwitchedMessage, name),
@@ -177,9 +196,12 @@ namespace Seastrap.Utility
         }
 
         /// <summary>
-        /// Parse "Ctrl+Alt+A" style specs. At least one modifier is
-        /// required so a bare letter can never swallow normal typing
-        /// system-wide. Keys: A-Z, 0-9, F1-F12.
+        /// Parse "Ctrl+Alt+A" style specs. Ctrl or Alt is required:
+        /// a bare letter, Shift+letter (a capital letter) or a Win
+        /// combination must never swallow normal typing or OS
+        /// shortcuts system-wide. This matters beyond the settings
+        /// UI, because the spec also arrives via settings
+        /// import/backup/profile. Keys: A-Z, 0-9, F1-F12.
         /// </summary>
         public static bool TryParse(string spec, out uint modifiers, out uint virtualKey)
         {
@@ -216,7 +238,7 @@ namespace Seastrap.Utility
                 }
             }
 
-            if (modifiers == 0)
+            if ((modifiers & (ModControl | ModAlt)) == 0)
                 return false;
 
             string key = parts[^1].ToUpperInvariant();

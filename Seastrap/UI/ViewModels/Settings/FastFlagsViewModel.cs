@@ -228,7 +228,11 @@ namespace Seastrap.UI.ViewModels.Settings
                         _ => null
                     };
 
-                    if (value is null)
+                    // Same shareable-flag gate as share codes: credential,
+                    // endpoint and security/integrity flags from an imported
+                    // document are never applied.
+                    if (value is null || entries.Count >= 1024
+                        || !FastFlagShareCode.IsShareableFlag(property.Name, value))
                     {
                         skipped++;
                         continue;

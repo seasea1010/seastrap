@@ -145,6 +145,10 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 string cookie = dialog.Cookie;
 
+                // the dialog must not keep holding the credential in
+                // its password box after we have copied it out
+                dialog.ClearCookie();
+
                 if (String.IsNullOrWhiteSpace(cookie))
                     return;
 
@@ -165,6 +169,11 @@ namespace Seastrap.UI.ViewModels.Settings
 
         private async Task AddAccountWithCookie(string cookie)
         {
+            // drop any downgrade notice left over from an unrelated
+            // earlier Protect() (API key save etc.) so the notice
+            // below only ever describes this account add
+            CookieVault.ConsumeDowngradeNotice();
+
             try
             {
                 await App.Accounts.AddAccountAsync(cookie);
@@ -219,6 +228,46 @@ namespace Seastrap.UI.ViewModels.Settings
             }
 
             Refresh();
+
+            // the cookie was pasted from the clipboard, where it
+            // would otherwise linger (including clipboard-history
+            // sync to other devices); clear it if it is still there
+            TryClearCookieFromClipboard(cookie);
+
+            // a protection downgrade during the add (TPM present but
+            // failing, entropy unavailable) must be shown, not only
+            // logged: reuse the protection-status wording
+            string? downgradedTo = CookieVault.ConsumeDowngradeNotice();
+
+            if (downgradedTo is not null)
+            {
+                Frontend.ShowMessageBox(
+                    downgradedTo == "Legacy"
+                        ? Strings.Menu_Accounts_Protection_Legacy
+                        : Strings.Menu_Accounts_Protection_Dpapi,
+                    MessageBoxImage.Warning);
+            }
+        }
+
+        private static void TryClearCookieFromClipboard(string cookie)
+        {
+            try
+            {
+                if (Clipboard.ContainsText()
+                    && String.Equals(Clipboard.GetText().Trim(), cookie.Trim(), StringComparison.Ordinal))
+                {
+                    Clipboard.Clear();
+                    App.Logger.WriteLine("AccountsViewModel::AddAccountWithCookie", "Cleared the pasted cookie from the clipboard after adding the account");
+                }
+            }
+            catch (Exception ex)
+            {
+                // clipboard locked by another process etc.: the
+                // account is added either way; log so the lingering
+                // clipboard copy is at least diagnosable
+                App.Logger.WriteLine("AccountsViewModel::AddAccountWithCookie", "Could not check/clear the clipboard after adding the account");
+                App.Logger.WriteException("AccountsViewModel::AddAccountWithCookie", ex);
+            }
         }
 
         private void RemoveAccount(AccountEntryViewModel? entry)

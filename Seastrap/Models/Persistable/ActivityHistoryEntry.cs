@@ -28,14 +28,116 @@
         }
 
         /// <summary>
-        /// Only set if the server joined was a private server.
+        /// Only set if the server joined was a private server. A
+        /// private-server access code is a join credential (anyone
+        /// holding it can join that server), so it is stored
+        /// CookieVault-protected like the account cookie, never in
+        /// plaintext: the JSON field carries "VAULT1:" + the vault
+        /// blob, and this property is the plaintext view callers use.
+        /// A plaintext value read from an older history/backup file
+        /// is encrypted on the way in and persisted encrypted at the
+        /// next save. If protection fails the code is dropped (and
+        /// logged) rather than written out in plaintext; rejoining
+        /// that one session then simply has no code.
         /// </summary>
-        private string _accessCode = string.Empty;
+        private const string VaultPrefix = "VAULT1:";
 
+        private string _storedAccessCode = string.Empty;
+        private string? _accessCodePlaintext;
+        private bool _accessCodeDecryptFailed;
+
+        [JsonIgnore]
         public string AccessCode
         {
-            get => _accessCode;
-            set => _accessCode = value ?? string.Empty;
+            get
+            {
+                if (_accessCodePlaintext is not null)
+                    return _accessCodePlaintext;
+
+                if (_storedAccessCode.Length == 0 || _accessCodeDecryptFailed)
+                    return string.Empty;
+
+                try
+                {
+                    string inner = _storedAccessCode[VaultPrefix.Length..];
+                    _accessCodePlaintext = CookieVault.Unprotect(inner);
+
+                    // opportunistically upgrade a weaker-scheme blob;
+                    // Unprotect's own migration cannot persist into
+                    // this entry, so do it here
+                    string? migrated = CookieVault.TryMigrate(inner, _accessCodePlaintext);
+
+                    if (migrated is not null)
+                        _storedAccessCode = VaultPrefix + migrated;
+
+                    return _accessCodePlaintext;
+                }
+                catch (Exception ex)
+                {
+                    // e.g. a backup restored on another machine, where
+                    // the TPM/DPAPI-bound blob cannot be opened. Log
+                    // once per entry, never the code or the blob.
+                    _accessCodeDecryptFailed = true;
+                    App.Logger.WriteLine("ActivityHistoryEntry::AccessCode", "A stored private-server access code could not be decrypted; that session cannot be rejoined by code");
+                    App.Logger.WriteException("ActivityHistoryEntry::AccessCode", ex);
+                    return string.Empty;
+                }
+            }
+            set
+            {
+                string plaintext = value ?? string.Empty;
+                _accessCodePlaintext = plaintext;
+                _accessCodeDecryptFailed = false;
+
+                if (plaintext.Length == 0)
+                {
+                    _storedAccessCode = string.Empty;
+                    return;
+                }
+
+                try
+                {
+                    _storedAccessCode = VaultPrefix + CookieVault.Protect(plaintext);
+                }
+                catch (Exception ex)
+                {
+                    _storedAccessCode = string.Empty;
+                    App.Logger.WriteLine("ActivityHistoryEntry::AccessCode", "A private-server access code could not be protected and will not be stored");
+                    App.Logger.WriteException("ActivityHistoryEntry::AccessCode", ex);
+                }
+            }
+        }
+
+        /// <summary>The persisted form of <see cref="AccessCode"/>:
+        /// "VAULT1:" + CookieVault blob, or empty. A plaintext value
+        /// from an older file is routed through the plaintext setter
+        /// so it is encrypted before it can be written back out.</summary>
+        [JsonPropertyName("AccessCode")]
+        public string StoredAccessCode
+        {
+            get => _storedAccessCode;
+            set
+            {
+                string stored = value ?? string.Empty;
+
+                if (stored.Length == 0)
+                {
+                    _storedAccessCode = string.Empty;
+                    _accessCodePlaintext = string.Empty;
+                    _accessCodeDecryptFailed = false;
+                }
+                else if (stored.StartsWith(VaultPrefix, StringComparison.Ordinal))
+                {
+                    _storedAccessCode = stored;
+                    _accessCodePlaintext = null;
+                    _accessCodeDecryptFailed = false;
+                }
+                else
+                {
+                    // legacy plaintext from an older history/backup
+                    AccessCode = stored;
+                }
+            }
         }
 
         public ServerType ServerType { get; set; } = ServerType.Public;

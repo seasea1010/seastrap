@@ -40,6 +40,30 @@
 
         public static readonly string[] Domains = { "www.roblox.com", "roblox.com" };
 
+        /// <summary>
+        /// HTTP.sys URL prefixes the classic web server may bind in
+        /// its fallback mode, and the reservations the elevated
+        /// setup grants for them: exactly the two redirected host
+        /// names on port 80. The previous strong-wildcard prefix
+        /// (http://+:80/) accepted every Host header on every
+        /// network interface, exposing the revival server to the
+        /// whole LAN; explicit host names at least confine it to
+        /// requests addressed to the redirected domains. The
+        /// primary mode binds loopback only and needs no
+        /// reservation at all (see ClassicClients).
+        /// </summary>
+        public static readonly string[] UrlAclPrefixes =
+        {
+            "http://www.roblox.com:80/",
+            "http://roblox.com:80/"
+        };
+
+        /// <summary>The strong-wildcard reservation older builds
+        /// created. The elevated setup removes it (when it belongs
+        /// to the current user alone) so it does not linger as a
+        /// standing grant to bind port 80 for any host name.</summary>
+        public const string LegacyUrlAclPrefix = "http://+:80/";
+
         public static string HostsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
 
         /// <summary>
@@ -164,18 +188,41 @@
         {
             try
             {
-                if (!HasAnyMarker())
-                    return ClassicRedirectResult.Success();
-
                 if (IsClassicProcessRunning())
                     return ClassicRedirectResult.Success();
+
+                if (!HasAnyMarker())
+                {
+                    // The hosts lines are gone but a port-80 URL
+                    // reservation from an earlier session may still
+                    // be standing. Removing it needs administrator
+                    // rights, so surface the same warning/clear path
+                    // as a leftover redirect instead of leaving the
+                    // grant in place silently.
+                    if (ClassicSetupMode.HasAnyTideUrlAcl())
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "A classic port-80 URL reservation is left behind; it needs administrator rights to remove");
+                        return ClassicRedirectResult.ElevationRequired();
+                    }
+
+                    return ClassicRedirectResult.Success();
+                }
 
                 App.Logger.WriteLine(LOG_IDENT, "Clearing the classic host redirect left behind by an earlier session");
 
                 var result = Clear();
 
                 if (result.Kind != ClassicRedirectResultKind.Success)
+                {
                     App.Logger.WriteLine(LOG_IDENT, $"Stale redirect cleanup did not complete: {result.Kind} {result.Message}");
+                    return result;
+                }
+
+                if (ClassicSetupMode.HasAnyTideUrlAcl())
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Classic host redirect cleared, but a port-80 URL reservation remains; it needs administrator rights to remove");
+                    return ClassicRedirectResult.ElevationRequired();
+                }
 
                 return result;
             }
@@ -316,11 +363,13 @@
 
     /// <summary>
     /// The one-shot elevated setup run (Tide.exe -classic-setup). It applies
-    /// the classic host redirect and reserves the port 80 URL for the current
-    /// user, then reports the outcome in a small text file in the temp folder
-    /// because this process has no UI of its own. With -classic-clear it
-    /// instead removes the redirect (the stale-redirect cleanup that needs
-    /// administrator rights).
+    /// the classic host redirect, reserves the two explicit-host-name
+    /// port 80 URLs for the current user and removes the legacy
+    /// strong-wildcard reservation, then reports the outcome in a small
+    /// text file in the temp folder because this process has no UI of
+    /// its own. With -classic-clear it instead removes the redirect and
+    /// every URL reservation Tide created (the stale-redirect cleanup
+    /// that needs administrator rights).
     /// </summary>
     public static class ClassicSetupMode
     {
@@ -508,39 +557,180 @@
                 lines.Add($"hosts=FAIL {ex.Message}");
             }
 
-            if (!clearOnly)
+            // Both modes manage the URL reservations: setup grants
+            // the two explicit-host-name reservations (and removes
+            // the legacy strong-wildcard one), clear removes every
+            // reservation Tide created so none is left standing
+            // after the redirect is gone.
+            try
             {
-                try
-                {
-                    lines.Add(EnsureUrlAcl());
-                }
-                catch (Exception ex)
-                {
-                    lines.Add($"urlacl=FAIL {ex.Message}");
-                }
+                lines.AddRange(clearOnly ? DeleteUrlAcls() : EnsureUrlAcls());
+            }
+            catch (Exception ex)
+            {
+                lines.Add($"urlacl=FAIL {ex.Message}");
             }
 
             WriteResultFile(lines);
         }
 
-        private static string EnsureUrlAcl()
+        private static string CurrentUser => $"{Environment.UserDomainName}\\{Environment.UserName}";
+
+        /// <summary>
+        /// Whether any Tide port-80 URL reservation (explicit host
+        /// names or the legacy wildcard) currently grants the
+        /// current user listen rights. Works without elevation
+        /// when netsh allows it; when the query itself fails the
+        /// answer is "unknown", reported as false and logged, so
+        /// callers never prompt for elevation on a guess.
+        /// </summary>
+        public static bool HasAnyTideUrlAcl()
         {
-            string user = $"{Environment.UserDomainName}\\{Environment.UserName}";
+            try
+            {
+                var (exit, output) = RunNetsh("http show urlacl");
+
+                if (exit != 0)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Could not query URL reservations (netsh exit code {exit}); assuming none are left behind");
+                    return false;
+                }
+
+                string[] prefixes = ClassicHostRedirect.UrlAclPrefixes
+                    .Append(ClassicHostRedirect.LegacyUrlAclPrefix).ToArray();
+
+                return prefixes.Any(prefix => ReservationBlockGrantsCurrentUser(output, prefix));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not query URL reservations");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether the legacy strong-wildcard reservation is still
+        /// standing and granted to the current user alone, i.e. the
+        /// elevated setup can remove it. A shared legacy reservation
+        /// is not reported here: prompting for elevation on every
+        /// launch for a reservation Tide must not delete would only
+        /// train the user to click through the prompt.
+        /// </summary>
+        public static bool HasDeletableLegacyUrlAcl()
+        {
+            try
+            {
+                var (exit, output) = RunNetsh(
+                    $"http show urlacl url={ClassicHostRedirect.LegacyUrlAclPrefix}");
+
+                if (exit != 0
+                    || !output.Contains(ClassicHostRedirect.LegacyUrlAclPrefix, StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                bool mine = output.Contains(CurrentUser, StringComparison.OrdinalIgnoreCase)
+                    || output.Contains(Environment.UserName, StringComparison.OrdinalIgnoreCase);
+                int grantees = output.Split(new[] { "SDDL" }, StringSplitOptions.None).Length - 1;
+
+                return mine && grantees <= 1;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not query the legacy URL reservation");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
+            }
+        }
+
+        /// <summary>Whether both explicit-host-name reservations
+        /// the fallback web-server mode needs are already granted
+        /// to the current user.</summary>
+        public static bool HasHostnameUrlAcls()
+        {
+            try
+            {
+                var (exit, output) = RunNetsh("http show urlacl");
+
+                if (exit != 0)
+                    return false;
+
+                return ClassicHostRedirect.UrlAclPrefixes.All(prefix =>
+                    ReservationBlockGrantsCurrentUser(output, prefix));
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not query URL reservations");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether the reservation block for one prefix in
+        /// "netsh http show urlacl" output grants the current user.
+        /// Checked per blank-line-separated block so a prefix from
+        /// one reservation and the user name from another cannot
+        /// combine into a false positive.
+        /// </summary>
+        private static bool ReservationBlockGrantsCurrentUser(string showOutput, string prefix)
+        {
+            foreach (string block in showOutput.Split(
+                new[] { "\r\n\r\n", "\n\n" }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (block.Contains(prefix, StringComparison.OrdinalIgnoreCase)
+                    && (block.Contains(CurrentUser, StringComparison.OrdinalIgnoreCase)
+                        || block.Contains(Environment.UserName, StringComparison.OrdinalIgnoreCase)))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static List<string> EnsureUrlAcls()
+        {
+            var lines = new List<string>();
+
+            foreach (string prefix in ClassicHostRedirect.UrlAclPrefixes)
+                lines.Add(EnsureUrlAcl(prefix));
+
+            // the legacy strong-wildcard grant is removed on every
+            // setup run, not just on clear, so upgrading Tide is
+            // enough to retire it
+            lines.Add(DeleteUrlAcl(ClassicHostRedirect.LegacyUrlAclPrefix, legacy: true));
+
+            return lines;
+        }
+
+        private static List<string> DeleteUrlAcls()
+        {
+            var lines = new List<string>();
+
+            foreach (string prefix in ClassicHostRedirect.UrlAclPrefixes)
+                lines.Add(DeleteUrlAcl(prefix, legacy: false));
+
+            lines.Add(DeleteUrlAcl(ClassicHostRedirect.LegacyUrlAclPrefix, legacy: true));
+
+            return lines;
+        }
+
+        private static string EnsureUrlAcl(string prefix)
+        {
+            string user = CurrentUser;
 
             // netsh fails when the reservation already exists, which made
             // every setup run after the first report urlacl=FAIL even
             // though port 80 was correctly reserved. Check first.
-            var (showExit, showOutput) = RunNetsh("http show urlacl url=http://+:80/");
+            var (showExit, showOutput) = RunNetsh($"http show urlacl url={prefix}");
 
             if (showExit == 0
-                && showOutput.Contains("http://+:80/", StringComparison.OrdinalIgnoreCase)
+                && showOutput.Contains(prefix, StringComparison.OrdinalIgnoreCase)
                 && (showOutput.Contains(user, StringComparison.OrdinalIgnoreCase)
                     || showOutput.Contains(Environment.UserName, StringComparison.OrdinalIgnoreCase)))
             {
                 return "urlacl=OK";
             }
 
-            var (addExit, addOutput) = RunNetsh($"http add urlacl url=http://+:80/ user=\"{user}\"");
+            var (addExit, addOutput) = RunNetsh($"http add urlacl url={prefix} user=\"{user}\"");
 
             if (addExit == 0)
                 return "urlacl=OK";
@@ -550,7 +740,48 @@
             if (addOutput.Contains("183", StringComparison.Ordinal))
                 return "urlacl=OK";
 
-            return $"urlacl=FAIL exit code {addExit} {addOutput.Trim()}";
+            return $"urlacl=FAIL {prefix} exit code {addExit} {addOutput.Trim()}";
+        }
+
+        /// <summary>
+        /// Removes one URL reservation, but only when the current
+        /// user is its sole grantee: deleting a reservation removes
+        /// every user's grant on it, and a reservation shared with
+        /// (or owned by) someone else may be another program's.
+        /// A shared reservation is reported as KEPT (logged, not a
+        /// setup failure) rather than silently left or forcibly
+        /// taken away.
+        /// </summary>
+        private static string DeleteUrlAcl(string prefix, bool legacy)
+        {
+            string tag = legacy ? "urlacl-legacy" : "urlacl";
+            var (showExit, showOutput) = RunNetsh($"http show urlacl url={prefix}");
+
+            if (showExit != 0 || !showOutput.Contains(prefix, StringComparison.OrdinalIgnoreCase))
+                return $"{tag}=OK";
+
+            bool mine = showOutput.Contains(CurrentUser, StringComparison.OrdinalIgnoreCase)
+                || showOutput.Contains(Environment.UserName, StringComparison.OrdinalIgnoreCase);
+
+            // one SDDL block per grantee, in every netsh locale
+            int grantees = showOutput.Split(new[] { "SDDL" }, StringSplitOptions.None).Length - 1;
+
+            if (!mine || grantees > 1)
+            {
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Keeping URL reservation {prefix}: it is not granted to the current user alone ({grantees} grantee(s))");
+                return $"{tag}=KEPT {prefix} is shared with or owned by another user";
+            }
+
+            var (deleteExit, deleteOutput) = RunNetsh($"http delete urlacl url={prefix}");
+
+            if (deleteExit == 0)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Removed URL reservation {prefix}");
+                return $"{tag}=OK";
+            }
+
+            return $"{tag}=FAIL {prefix} exit code {deleteExit} {deleteOutput.Trim()}";
         }
 
         private static (int ExitCode, string Output) RunNetsh(string arguments)

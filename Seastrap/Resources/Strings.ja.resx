@@ -7022,4 +7022,12 @@ Roblox のファイルを使用している可能性のあるアプリを閉じ�
   <data name="Menu.Manager.VersionExtras.StudioPrefixUnsupported" xml:space="preserve">
     <value>Studio {0} は CDN プレフィックス「{1}」でしか配信されておらず、Studio のデプロイ経路では使えないため、Tide ではデプロイできません。完全なコピーがディスク上にあればそちらは使えます。</value>
   </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.CustomIntegrationsConfirmMessage" xml:space="preserve">
+    <value>このインポートでカスタム統合が変わります。次のプログラムが、Robloxを起動するたびに自動で起動します:{0}
+
+「はい」: 統合も含めてインポート。「いいえ」: 他の設定だけインポートし、現在の統合を維持。「キャンセル」: 何もインポートしない。</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.CustomIntegrationsClearedNote" xml:space="preserve">
+    <value>（現在の統合はすべて削除されます）</value>
+  </data>
 </root>

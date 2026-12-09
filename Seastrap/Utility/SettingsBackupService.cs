@@ -176,12 +176,39 @@ namespace Seastrap.Utility
             }
 
             // write-then-move so a crash mid-write never leaves a
-            // truncated file that looks like a usable generation
-            string tempPath = finalPath + ".tmp";
-            File.WriteAllText(tempPath,
-                node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(tempPath, finalPath, overwrite: false);
-            return finalPath;
+            // truncated file that looks like a usable generation.
+            // The temp name is unpredictable and created with
+            // CreateNew: in a synced/shared folder a pre-planted
+            // symlink at a predictable temp path would otherwise
+            // redirect the write onto an arbitrary file.
+            string tempPath = Path.Combine(directory,
+                ".tide-settings-" + Guid.NewGuid().ToString("N") + ".tmp");
+
+            try
+            {
+                using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write))
+                using (var writer = new StreamWriter(stream))
+                {
+                    writer.Write(node.ToJsonString(
+                        new JsonSerializerOptions { WriteIndented = true }));
+                }
+
+                File.Move(tempPath, finalPath, overwrite: false);
+                tempPath = String.Empty;
+                return finalPath;
+            }
+            finally
+            {
+                if (!String.IsNullOrEmpty(tempPath))
+                {
+                    try { File.Delete(tempPath); }
+                    catch (Exception deleteEx)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Could not delete the temporary backup file");
+                        App.Logger.WriteException(LOG_IDENT, deleteEx);
+                    }
+                }
+            }
         }
 
         public static IReadOnlyList<BackupEntry> ListBackups(string? directory = null)
@@ -199,6 +226,10 @@ namespace Seastrap.Utility
                     // the same folder must never be listed as a
                     // generation or pruned away
                     .Where(path => BackupFileNamePattern.IsMatch(Path.GetFileName(path)))
+                    // a symlink/junction planted in a synced folder
+                    // must not be listed, restored through, or
+                    // pruned: only real files this service wrote
+                    .Where(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0)
                     .Select(path => new BackupEntry(path))
                     .Where(entry => entry.SizeBytes is > 0 and <= MaxBackupFileBytes)
                     .OrderByDescending(entry => entry.LastWriteLocal)
@@ -244,7 +275,7 @@ namespace Seastrap.Utility
                     string root = Path.GetFullPath(BackupDirectory);
 
                     if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
-                        || !Path.GetFileName(full).StartsWith(FilePrefix, StringComparison.OrdinalIgnoreCase))
+                        || !BackupFileNamePattern.IsMatch(Path.GetFileName(full)))
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Refused to delete a file outside the settings backup directory");
                         return false;
@@ -290,7 +321,9 @@ namespace Seastrap.Utility
         /// compared through the export allowlist shape, so secret keys
         /// are absent; defensively, any key that still looks like a
         /// secret is masked, and CustomIntegrations are compared by
-        /// count only because launch arguments can carry secrets.
+        /// name and location only, because launch arguments can
+        /// carry secrets but the program being launched must be
+        /// visible before a restore is confirmed.
         /// </summary>
         public static IReadOnlyList<DiffEntry> DiffAgainst(JsonObject other)
         {
@@ -328,7 +361,10 @@ namespace Seastrap.Utility
             || key.Contains("Token", StringComparison.OrdinalIgnoreCase)
             || key.Contains("ApiKey", StringComparison.OrdinalIgnoreCase)
             || key.Contains("Cookie", StringComparison.OrdinalIgnoreCase)
-            || key.Contains("Secret", StringComparison.OrdinalIgnoreCase);
+            || key.Contains("Secret", StringComparison.OrdinalIgnoreCase)
+            || key.Contains("Credential", StringComparison.OrdinalIgnoreCase)
+            || key.Contains("Auth", StringComparison.OrdinalIgnoreCase)
+            || key.EndsWith("Key", StringComparison.OrdinalIgnoreCase);
 
         private static string DescribeValue(string key, JsonNode? node)
         {
@@ -339,7 +375,31 @@ namespace Seastrap.Utility
                 return "•••";
 
             if (key == nameof(Settings.CustomIntegrations) && node is JsonArray integrations)
-                return $"({integrations.Count} integrations)";
+            {
+                // Integrations are programs Tide launches, so the
+                // restore confirmation is only informed if the diff
+                // names them and where they point. Launch arguments
+                // stay hidden: they can carry secrets.
+                var parts = integrations.Take(8).Select(entry =>
+                {
+                    if (entry is not JsonObject obj)
+                        return "(invalid)";
+
+                    string name = obj[nameof(CustomIntegration.Name)] is JsonValue nameValue
+                        && nameValue.TryGetValue<string>(out string nameText) ? nameText : String.Empty;
+                    string location = obj[nameof(CustomIntegration.Location)] is JsonValue locationValue
+                        && locationValue.TryGetValue<string>(out string locationText) ? locationText : String.Empty;
+                    return String.IsNullOrEmpty(name) ? location : $"{name} -> {location}";
+                });
+
+                string summary = String.Join("; ", parts);
+
+                if (integrations.Count > 8)
+                    summary += $"; (+{integrations.Count - 8} more)";
+
+                string clean = SanitizeForDisplay(summary);
+                return clean.Length > 512 ? clean[..509] + "..." : clean;
+            }
 
             string text = node switch
             {
@@ -347,9 +407,28 @@ namespace Seastrap.Utility
                 _ => node.ToJsonString()
             };
 
-            text = text.Replace("\r", " ").Replace("\n", " ");
+            text = SanitizeForDisplay(text);
 
             return text.Length > 120 ? text[..117] + "..." : text;
+        }
+
+        /// <summary>
+        /// One-line, spoof-resistant rendering for the diff: control
+        /// characters and bidi/zero-width format characters from a
+        /// crafted backup must not be able to fake extra diff lines
+        /// or make one value look like another.
+        /// </summary>
+        private static string SanitizeForDisplay(string text)
+        {
+            var chars = text.Select(c =>
+                Char.IsControl(c)
+                || c is '\u200B' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF'
+                || c is >= '\u202A' and <= '\u202E'
+                || c is >= '\u2066' and <= '\u2069'
+                    ? ' '
+                    : c).ToArray();
+
+            return new string(chars).Trim();
         }
 
         /// <summary>
@@ -385,9 +464,31 @@ namespace Seastrap.Utility
             if (plan.ImportedKeys.Count == 0)
                 return false;
 
+            // This path cannot ask the user (backup/profile restore,
+            // scheduled profile switches), so a changed custom
+            // integration list is never applied here: PrepareImport
+            // held it back and the merged settings keep the current
+            // integrations. Counted as skipped and logged by count
+            // only, never silently dropped. Restoring integrations
+            // goes through the settings import, which shows every
+            // executable and its arguments for confirmation.
+            if (plan.HasPendingCustomIntegrations)
+            {
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Restore carries {plan.PendingCustomIntegrations.Count} custom integration(s) differing from the current list; not applied without the import confirmation dialog");
+                skippedCount++;
+            }
+
             // the state being replaced becomes the newest generation,
-            // so a restore is itself undoable
-            CreateBackup("pre-" + SanitizeReason(reason), force: true);
+            // so a restore is itself undoable. If that backup cannot
+            // be written, refuse the restore instead of applying it
+            // with no way back.
+            if (CreateBackup("pre-" + SanitizeReason(reason), force: true) is null)
+            {
+                App.Logger.WriteLine(LOG_IDENT,
+                    "Settings restore refused: the pre-restore backup could not be written");
+                return false;
+            }
 
             try
             {
@@ -431,6 +532,27 @@ namespace Seastrap.Utility
                     if (String.IsNullOrWhiteSpace(folder))
                         return null;
 
+                    // pruning deletes old generations from this
+                    // folder, so it must never be a drive root or a
+                    // Windows system folder (an imported settings
+                    // file can point the folder at any existing
+                    // directory; the user still has to press the
+                    // button, but the blast radius stays bounded)
+                    string fullFolder = Path.GetFullPath(folder)
+                        .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    string? folderRoot = Path.GetPathRoot(fullFolder);
+
+                    if (String.IsNullOrEmpty(fullFolder)
+                        || String.Equals(fullFolder, folderRoot?.TrimEnd(
+                            Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                            StringComparison.OrdinalIgnoreCase)
+                        || IsSystemFolder(fullFolder))
+                    {
+                        App.Logger.WriteLine(LOG_IDENT,
+                            "Refused to write settings backups into a drive root or system folder");
+                        return null;
+                    }
+
                     var node = SettingsTransfer.BuildExportObject(App.Settings.Prop);
                     string path = WriteBackupFile(folder, "folder", node);
                     Prune(folder, App.Settings.Prop.SettingsBackupKeepCount);
@@ -444,6 +566,28 @@ namespace Seastrap.Utility
                     return null;
                 }
             }
+        }
+
+        private static bool IsSystemFolder(string fullFolder)
+        {
+            foreach (var folder in new[]
+            {
+                Environment.SpecialFolder.Windows,
+                Environment.SpecialFolder.System,
+                Environment.SpecialFolder.ProgramFiles,
+                Environment.SpecialFolder.ProgramFilesX86
+            })
+            {
+                string path = Environment.GetFolderPath(folder);
+
+                if (!String.IsNullOrEmpty(path)
+                    && (String.Equals(fullFolder, path, StringComparison.OrdinalIgnoreCase)
+                        || fullFolder.StartsWith(path + Path.DirectorySeparatorChar,
+                            StringComparison.OrdinalIgnoreCase)))
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>

@@ -567,6 +567,9 @@ namespace Seastrap.Utility
                 throw new InvalidOperationException("Refusing to send the account cookie to a non-Roblox endpoint");
             }
 
+            if (!CookieVault.IsSendableCookie(cookie))
+                throw new InvalidOperationException("Refusing to send a malformed account cookie");
+
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(RequestTimeout);
 

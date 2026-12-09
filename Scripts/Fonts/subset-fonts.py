@@ -95,19 +95,26 @@ def main():
         ("SymbolFilled.cs", "FluentSystemIcons-Filled.ttf"),
     ):
         enum = parse_enum(enum_file)
-        # keep every size variant of each referenced base name, so
-        # IconFilled toggles and size swaps keep working
-        bases = {re.sub(r"\d+$", "", n) for n in names}
-        keep = {n for n in enum if re.sub(r"\d+$", "", n) in bases}
+        # keep exactly the referenced symbol names (both fonts get the
+        # same set, so IconFilled toggles keep working). Keeping every
+        # size variant of each base name cost ~66 KB for glyphs nothing
+        # references; verified 2026-12-09 that all references are static
+        # XAML/code names collected above plus LITERAL_CODEPOINTS.
+        keep = {n for n in names if n in enum}
         codepoints = {enum[n] for n in keep} | LITERAL_CODEPOINTS
         font_path = os.path.join(
             ROOT, "wpfui", "src", "Wpf.Ui", "Fonts", font_name)
         subset(font_path, codepoints)
 
     # Rubik: instantiate the Light (wght=300) instance Tide uses, then
-    # subset to Latin + punctuation/symbols (Japanese falls back anyway)
+    # subset to Latin + punctuation/symbols (Japanese falls back anyway).
+    # Skip when the tree copy is already the instanced subset (no fvar).
     rubik = os.path.join(
         ROOT, "Seastrap", "Resources", "Fonts", "Rubik-VariableFont_wght.ttf")
+    from fontTools.ttLib import TTFont
+    if "fvar" not in TTFont(rubik):
+        print("Rubik: already instanced subset, skipping")
+        return
     with tempfile.TemporaryDirectory() as tmp:
         instanced = os.path.join(tmp, "rubik-300.ttf")
         subprocess.run(

@@ -95,6 +95,6 @@ namespace Seastrap.UI.ViewModels.Installer
             OnPropertyChanged(nameof(InstallLocation));
         }
 
-        private void OpenFolder() => Process.Start("explorer.exe", Paths.Base);
+        private void OpenFolder() => Utilities.OpenInExplorer(Paths.Base);
     }
 }

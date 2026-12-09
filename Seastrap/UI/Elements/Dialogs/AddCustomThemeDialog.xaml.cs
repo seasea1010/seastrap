@@ -230,6 +230,30 @@ namespace Seastrap.UI.Elements.Dialogs
                 return;
             }
 
+            // a theme is only ever read as XML/images/fonts; an
+            // executable or script inside the archive has no business
+            // being dropped into the themes folder (same rule the
+            // GitHub theme install applies)
+            try
+            {
+                using var zipFile = ZipFile.OpenRead(_viewModel.FilePath);
+
+                if (zipFile.Entries.Any(entry =>
+                        GithubPackageService.ExecutableExtensions.Contains(Path.GetExtension(entry.FullName))))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing theme archive containing an executable/script file");
+                    _viewModel.FileError = Strings.CustomTheme_Add_Errors_ZipInvalidData;
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not read the theme archive");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                _viewModel.FileError = Strings.CustomTheme_Add_Errors_ZipInvalidData;
+                return;
+            }
+
             string fileName = Path.GetFileNameWithoutExtension(_viewModel.FilePath);
             string name = GetUniqueName(fileName);
 

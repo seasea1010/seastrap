@@ -30,6 +30,30 @@ namespace Seastrap.Utility
     {
         private const string LOG_IDENT = "GithubApi";
 
+        // Dedicated client, not the shared App.HttpClient: that one
+        // follows redirects automatically, and a redirect response is
+        // exactly where an Authorization header must never be carried
+        // to an unvalidated target (or downgraded to plain http).
+        // Redirects are followed manually below, only to
+        // https://api.github.com itself (renamed repositories answer
+        // 301 to their new api.github.com URL). UseCookies is off so
+        // no container cookie is stored or resent either. The logging
+        // handler only ever writes method + redacted URI.
+        private static readonly HttpClient Client = new(
+            new HttpClientLoggingHandler(
+                new HttpClientHandler
+                {
+                    AutomaticDecompression = DecompressionMethods.All,
+                    AllowAutoRedirect = false,
+                    UseCookies = false
+                }));
+
+        private static bool IsApiUri(Uri uri)
+            => String.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                && String.Equals(uri.Host, "api.github.com", StringComparison.OrdinalIgnoreCase)
+                && uri.IsDefaultPort
+                && String.IsNullOrEmpty(uri.UserInfo);
+
         public static bool HasToken => !String.IsNullOrEmpty(App.Settings.Prop.GithubApiToken);
 
         public static void SaveToken(string token)
@@ -85,63 +109,95 @@ namespace Seastrap.Utility
         {
             var uri = new Uri(url, UriKind.Absolute);
 
-            if (!String.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
-                || !String.Equals(uri.Host, "api.github.com", StringComparison.OrdinalIgnoreCase))
-            {
+            if (!IsApiUri(uri))
                 throw new InvalidOperationException("GitHub API requests must use https://api.github.com.");
-            }
 
-            using var request = new HttpRequestMessage(method, uri);
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-            request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
-
-            if (payload is not null)
-            {
-                string json = payload is System.Text.Json.Nodes.JsonNode node
+            string? payloadJson = payload is null
+                ? null
+                : payload is System.Text.Json.Nodes.JsonNode node
                     ? node.ToJsonString()
                     : JsonSerializer.Serialize(payload);
-                request.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
-            }
 
             string? token = TryGetToken();
 
-            if (token is not null)
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-            using var response = await App.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-
-            if (!response.IsSuccessStatusCode)
+            // follow at most a few redirects, manually, and only to
+            // https://api.github.com: the token is re-attached per hop
+            // after the target has been validated, never forwarded by
+            // the handler. Only GET (and 307/308, which preserve the
+            // method and body) may redirect; a 301/302/303 answer to a
+            // POST/PATCH would silently change what was sent.
+            for (int hop = 0; ; hop++)
             {
-                bool rateLimited = response.StatusCode == System.Net.HttpStatusCode.TooManyRequests
-                    || (response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining)
-                        && remaining.Any(value => value.Trim() == "0"))
-                    || response.Headers.RetryAfter is not null;
+                using var request = new HttpRequestMessage(method, uri);
+                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+                request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+                // GitHub rejects API requests without a User-Agent;
+                // the shared client's UA does not apply to this client
+                request.Headers.Add("User-Agent", $"{App.ProjectName}/{App.Version}");
 
-                throw new GithubApiRequestException(response.StatusCode, rateLimited);
-            }
+                if (payloadJson is not null)
+                    request.Content = new StringContent(payloadJson, System.Text.Encoding.UTF8, "application/json");
 
-            // the release response is small; cap the body so a broken or
-            // hostile response cannot exhaust memory
-            const long maxBodyBytes = 32L * 1024 * 1024;
+                if (token is not null)
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            if (response.Content.Headers.ContentLength is long contentLength && contentLength > maxBodyBytes)
-                throw new InvalidDataException("The GitHub API returned an unexpectedly large response.");
+                using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
 
-            await using var stream = await response.Content.ReadAsStreamAsync(ct);
-            using var buffer = new MemoryStream();
-            var chunk = new byte[81920];
-            int read;
+                int status = (int)response.StatusCode;
 
-            while ((read = await stream.ReadAsync(chunk, ct)) > 0)
-            {
-                if (buffer.Length + read > maxBodyBytes)
+                if (status is 301 or 302 or 303 or 307 or 308)
+                {
+                    Uri? location = response.Headers.Location;
+                    bool methodPreserved = method == HttpMethod.Get || status is 307 or 308;
+
+                    if (hop >= 3 || !methodPreserved || location is null)
+                        throw new GithubApiRequestException(response.StatusCode, false);
+
+                    Uri next = location.IsAbsoluteUri ? location : new Uri(uri, location);
+
+                    if (!IsApiUri(next))
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Refusing a GitHub API redirect to a non-api.github.com target");
+                        throw new GithubApiRequestException(response.StatusCode, false);
+                    }
+
+                    uri = next;
+                    continue;
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    bool rateLimited = response.StatusCode == System.Net.HttpStatusCode.TooManyRequests
+                        || (response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining)
+                            && remaining.Any(value => value.Trim() == "0"))
+                        || response.Headers.RetryAfter is not null;
+
+                    throw new GithubApiRequestException(response.StatusCode, rateLimited);
+                }
+
+                // the release response is small; cap the body so a broken or
+                // hostile response cannot exhaust memory
+                const long maxBodyBytes = 32L * 1024 * 1024;
+
+                if (response.Content.Headers.ContentLength is long contentLength && contentLength > maxBodyBytes)
                     throw new InvalidDataException("The GitHub API returned an unexpectedly large response.");
 
-                buffer.Write(chunk, 0, read);
-            }
+                await using var stream = await response.Content.ReadAsStreamAsync(ct);
+                using var buffer = new MemoryStream();
+                var chunk = new byte[81920];
+                int read;
 
-            return JsonSerializer.Deserialize<T>(buffer.ToArray())
-                ?? throw new InvalidDataException("The GitHub API returned an empty response.");
+                while ((read = await stream.ReadAsync(chunk, ct)) > 0)
+                {
+                    if (buffer.Length + read > maxBodyBytes)
+                        throw new InvalidDataException("The GitHub API returned an unexpectedly large response.");
+
+                    buffer.Write(chunk, 0, read);
+                }
+
+                return JsonSerializer.Deserialize<T>(buffer.ToArray())
+                    ?? throw new InvalidDataException("The GitHub API returned an empty response.");
+            }
         }
     }
 }

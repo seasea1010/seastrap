@@ -99,12 +99,14 @@ namespace Seastrap.UI.Elements.Dialogs
         private void AddException(Exception exception, bool inner = false)
         {
             if (!inner)
-                ErrorRichTextBox.Selection.Text = $"{exception.GetType()}: {exception.Message}";
+                // redacted: the dialog may be screenshotted for support and
+                // exception messages can embed URLs or paths
+                ErrorRichTextBox.Selection.Text = RedactForSharing($"{exception.GetType()}: {exception.Message}");
 
             if (exception.InnerException is null)
                 return;
 
-            ErrorRichTextBox.Selection.Text += $"\n\n[Inner Exception]\n{exception.InnerException.GetType()}: {exception.InnerException.Message}";
+            ErrorRichTextBox.Selection.Text += RedactForSharing($"\n\n[Inner Exception]\n{exception.InnerException.GetType()}: {exception.InnerException.Message}");
 
             AddException(exception.InnerException, true);
         }

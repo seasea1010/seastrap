@@ -238,7 +238,16 @@ namespace Seastrap.Utility
             if (String.IsNullOrEmpty(text))
                 return string.Empty;
 
-            string trimmed = text.Trim();
+            // balloon text carries other people's names and
+            // game/group text: strip control and bidi/zero-width
+            // characters so it cannot fake lines or impersonate
+            // a system notice
+            string trimmed = new string(text
+                .Where(c => !Char.IsControl(c)
+                    && c is not ('\u200B' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF')
+                    && !(c is >= '\u202A' and <= '\u202E')
+                    && !(c is >= '\u2066' and <= '\u2069'))
+                .ToArray()).Trim();
 
             if (trimmed.Length <= maxLength)
                 return trimmed;
@@ -272,12 +281,20 @@ namespace Seastrap.Utility
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(RequestTimeout);
 
+            // defence in depth: this helper is only for public
+            // Roblox endpoints, whatever a future caller passes
+            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
+                || uri.Scheme != Uri.UriSchemeHttps
+                || !(uri.Host.EndsWith(".roblox.com", StringComparison.OrdinalIgnoreCase)
+                    || uri.Host.Equals("roblox.com", StringComparison.OrdinalIgnoreCase)))
+                return (false, default, 0, null);
+
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.TryAddWithoutValidation("Referer", "https://www.roblox.com/");
 
-                using var response = await App.HttpClient.SendAsync(request, timeout.Token);
+                using var response = await App.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
 
                 TimeSpan? retryAfter = null;
 
@@ -295,7 +312,23 @@ namespace Seastrap.Utility
                 if (!response.IsSuccessStatusCode)
                     return (false, default, response.StatusCode, retryAfter);
 
-                string json = await response.Content.ReadAsStringAsync(timeout.Token);
+                // bounded read: a huge body must not be buffered
+                // whole before anyone can reject it
+                string json;
+                using (var stream = await response.Content.ReadAsStreamAsync(timeout.Token))
+                using (var memory = new MemoryStream())
+                {
+                    byte[] buffer = new byte[81920];
+                    int read;
+                    while ((read = await stream.ReadAsync(buffer, timeout.Token)) > 0)
+                    {
+                        if (memory.Length + read > 2 * 1024 * 1024)
+                            return (false, default, response.StatusCode, retryAfter);
+                        memory.Write(buffer, 0, read);
+                    }
+                    json = Encoding.UTF8.GetString(memory.ToArray());
+                }
+
                 var value = JsonSerializer.Deserialize<T>(json);
 
                 return value is null

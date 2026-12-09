@@ -1613,6 +1613,16 @@ namespace Seastrap.UI.ViewModels.Settings
             if (Frontend.ShowMessageBox(message, MessageBoxImage.Warning, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;
 
+            // re-validate after the confirmation: the web server
+            // may have been started while the dialog was open
+            if (Seastrap.ClassicClients.IsWebServerRunning())
+            {
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Manager_RunningWarning, entry.Name),
+                    MessageBoxImage.Warning);
+                return;
+            }
+
             entry.IsBusy = true;
             _classicBusyCodes.Add(entry.Code);
 
@@ -2255,7 +2265,7 @@ namespace Seastrap.UI.ViewModels.Settings
             try
             {
                 Directory.CreateDirectory(Paths.Versions);
-                Process.Start("explorer.exe", $"\"{Paths.Versions}\"");
+                Utilities.OpenInExplorer(Paths.Versions);
             }
             catch (Exception ex)
             {
@@ -2279,7 +2289,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 if (!Directory.Exists(path))
                     throw new DirectoryNotFoundException(path);
 
-                Process.Start("explorer.exe", $"\"{path}\"");
+                Utilities.OpenInExplorer(path);
             }
             catch (Exception ex)
             {
@@ -2441,6 +2451,7 @@ namespace Seastrap.UI.ViewModels.Settings
             string rootFullPath = Path.GetFullPath(versionsRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
 
             if (!fullPath.StartsWith(rootFullPath, StringComparison.OrdinalIgnoreCase)
+                || !String.Equals(Path.GetDirectoryName(fullPath), rootFullPath.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase)
                 || !Regex.IsMatch(Path.GetFileName(fullPath), @"^version-[0-9a-zA-Z-]+$"))
             {
                 Frontend.ShowMessageBox(
@@ -2466,12 +2477,20 @@ namespace Seastrap.UI.ViewModels.Settings
             if (Frontend.ShowMessageBox(message, MessageBoxImage.Warning, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;
 
+            // re-validate after the confirmation: the product may
+            // have been launched while the dialog was open
+            if (IsProductRunning(entry))
+            {
+                Frontend.ShowMessageBox(String.Format(Strings.Menu_Manager_RunningWarning, entry.ProductName), MessageBoxImage.Warning);
+                return;
+            }
+
             entry.IsBusy = true;
             OnPropertyChanged(nameof(CanUseSelectedPrimaryAction));
             OnPropertyChanged(nameof(CanDeleteSelected));
             OnPropertyChanged(nameof(CanCleanupOldVersions));
 
-            string path = entry.DirectoryPath;
+            string path = fullPath;
             string folderName = Path.GetFileName(path);
             Exception? lastError = null;
             bool deleted = false;
@@ -2489,7 +2508,7 @@ namespace Seastrap.UI.ViewModels.Settings
                         // clearing read-only attributes is best effort
                     }
 
-                    await Task.Run(() => Directory.Delete(path, true));
+                    await Task.Run(() => SafeDirectoryDelete.DeleteRecursive(path));
                     deleted = true;
                 }
                 catch (Exception ex)

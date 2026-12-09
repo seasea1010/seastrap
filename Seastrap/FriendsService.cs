@@ -291,6 +291,9 @@ namespace Seastrap
 
         private static async Task<T> SendAuthenticatedAsync<T>(HttpMethod method, string url, string cookie, object? body, CancellationToken cancellationToken)
         {
+            if (!CookieVault.IsSendableCookie(cookie))
+                throw new InvalidOperationException("Refusing to send a malformed account cookie");
+
             using var request = new HttpRequestMessage(method, url);
 
             // the cookie must only ever go to Roblox's own endpoints, in a

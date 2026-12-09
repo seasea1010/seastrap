@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 
@@ -650,7 +650,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 }
 
                 _setStatus(String.Format(Strings.Menu_Manager_Launch_Exported, instance.Name, written));
-                Process.Start("explorer.exe", $"/select,\"{dialog.FileName}\"");
+                Utilities.OpenInExplorer(dialog.FileName, select: true);
             }
             finally
             {

@@ -1138,7 +1138,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
                 string mods = InstanceManager.ModificationsDirectory(instance);
                 Directory.CreateDirectory(mods);
-                Process.Start("explorer.exe", $"\"{mods}\"");
+                Utilities.OpenInExplorer(mods);
             }
             catch (Exception ex)
             {

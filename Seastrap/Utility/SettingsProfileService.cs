@@ -87,6 +87,10 @@ namespace Seastrap.Utility
         public const int MaxSchedules = 20;
         public const int MaxNameLength = 40;
 
+        // a profile is a settings export (a few KB); anything far
+        // larger in the store is corruption or a hand-edited plant
+        private const int MaxSettingsJsonLength = 1024 * 1024;
+
         private static readonly object IoLock = new();
         private static JsonManager<SettingsProfileStore>? _manager;
 
@@ -126,12 +130,33 @@ namespace Seastrap.Utility
 
             foreach (var profile in store.Profiles)
                 profile.SettingsJson ??= "{}";
+
+            // caps and de-duplication on load too, not just on
+            // creation: a hand-edited or synced store must not be
+            // able to bloat memory or shadow a profile with a
+            // second entry of the same name
+            var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            store.Profiles = store.Profiles
+                .Where(p => p.SettingsJson.Length <= MaxSettingsJsonLength
+                    && seenNames.Add(p.Name.Trim()))
+                .Take(MaxProfiles)
+                .ToList();
+            store.Schedules = store.Schedules.Take(MaxSchedules).ToList();
+
+            if (store.ActiveProfileName.Length > MaxNameLength)
+                store.ActiveProfileName = String.Empty;
+
+            if (store.LastAppliedScheduleKey.Length > 128)
+                store.LastAppliedScheduleKey = String.Empty;
         }
 
         public static bool IsValidName(string? name) =>
             !String.IsNullOrWhiteSpace(name)
             && name.Trim().Length <= MaxNameLength
-            && !name.Any(Char.IsControl);
+            && !name.Any(c => Char.IsControl(c)
+                || c is '\u200B' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF'
+                || c is >= '\u202A' and <= '\u202E'
+                || c is >= '\u2066' and <= '\u2069');
 
         private static bool Save()
         {
@@ -194,8 +219,11 @@ namespace Seastrap.Utility
                 }
 
                 store.ActiveProfileName = name;
-                App.Logger.WriteLine(LOG_IDENT, $"Saved settings profile '{name}'");
-                return Save();
+                bool saved = Save();
+                App.Logger.WriteLine(LOG_IDENT, saved
+                    ? $"Saved settings profile '{name}'"
+                    : $"Failed to save settings profile '{name}'");
+                return saved;
             }
         }
 
@@ -234,6 +262,12 @@ namespace Seastrap.Utility
                 if (profile is null)
                     return false;
 
+                if (profile.SettingsJson.Length > MaxSettingsJsonLength)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Settings profile '{name}' is oversized and will not be applied");
+                    return false;
+                }
+
                 try
                 {
                     node = JsonNode.Parse(profile.SettingsJson) as JsonObject;
@@ -268,7 +302,13 @@ namespace Seastrap.Utility
             lock (IoLock)
             {
                 Manager.Prop.ActiveProfileName = name;
-                Save();
+
+                // the profile itself is applied; failing to record
+                // which one is active must at least be visible in
+                // the log instead of silently diverging
+                if (!Save())
+                    App.Logger.WriteLine(LOG_IDENT,
+                        "Profile applied, but recording the active profile failed");
             }
 
             App.Logger.WriteLine(LOG_IDENT, $"Applied settings profile '{name}'");

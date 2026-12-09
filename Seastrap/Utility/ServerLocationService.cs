@@ -17,6 +17,22 @@ namespace Seastrap.Utility
     {
         private const string LOG_IDENT = "ServerLocationService";
 
+        // The ipgeolocation key travels in the query string (that is
+        // the provider's API), so this request must not use the
+        // shared redirect-following client: a redirect would carry
+        // the key-bearing URL to an unvalidated target. No logging
+        // handler either, so the key-bearing URL is never written
+        // out at all instead of relying on query redaction.
+        private static readonly HttpClient KeyedClient = new(new HttpClientHandler
+        {
+            AutomaticDecompression = DecompressionMethods.All,
+            AllowAutoRedirect = false,
+            UseCookies = false
+        })
+        {
+            Timeout = TimeSpan.FromSeconds(30)
+        };
+
         public static ServerLocationProvider Provider => App.Settings.Prop.ServerLocationProvider;
 
         public static bool HasIpGeolocationKey => !String.IsNullOrEmpty(App.Settings.Prop.IpGeolocationApiKey);
@@ -111,7 +127,13 @@ namespace Seastrap.Utility
 
             try
             {
-                response = await Http.GetJson<IpGeolocationResponse>(url);
+                using var keyedResponse = await KeyedClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+
+                keyedResponse.EnsureSuccessStatusCode();
+
+                response = await HttpClientEx.DeserializeCappedAsync<IpGeolocationResponse>(
+                        keyedResponse.Content, HttpClientEx.DefaultMaxResponseBytes, CancellationToken.None)
+                    ?? throw new InvalidHTTPResponseException("ipgeolocation.io returned invalid data");
             }
             catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized
                 or System.Net.HttpStatusCode.Forbidden)

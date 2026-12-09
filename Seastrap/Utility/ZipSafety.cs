@@ -73,7 +73,7 @@ namespace Seastrap.Utility
 
                     if (isRooted)
                     {
-                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' is a rooted/absolute path");
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{SanitizeForLog(entryName)}' is a rooted/absolute path");
                         return false;
                     }
 
@@ -81,7 +81,7 @@ namespace Seastrap.Utility
 
                     if (segments.Any(segment => segment == ".."))
                     {
-                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' contains a '..' path segment");
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{SanitizeForLog(entryName)}' contains a '..' path segment");
                         return false;
                     }
 
@@ -91,7 +91,7 @@ namespace Seastrap.Utility
                     // entry name, and extraction must never create one
                     if (segments.Any(segment => segment.Contains(':')))
                     {
-                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' contains a ':' in a path segment");
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{SanitizeForLog(entryName)}' contains a ':' in a path segment");
                         return false;
                     }
 
@@ -107,7 +107,7 @@ namespace Seastrap.Utility
                             && (segment.EndsWith('.') || segment.EndsWith(' ')
                                 || segment.Any(c => c < 0x20 || c is '<' or '>' or '"' or '|' or '?' or '*'))))
                     {
-                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' contains a segment Windows would normalize or reject");
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{SanitizeForLog(entryName)}' contains a segment Windows would normalize or reject");
                         return false;
                     }
 
@@ -119,7 +119,39 @@ namespace Seastrap.Utility
                     if (entry.HostSystem == 3
                         && ((entry.ExternalFileAttributes >> 16) & 0xF000) == 0xA000)
                     {
-                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{entryName}' is a symbolic link");
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{SanitizeForLog(entryName)}' is a symbolic link");
+                        return false;
+                    }
+
+                    // an unknown uncompressed size (-1, e.g. a data
+                    // descriptor the central directory does not
+                    // resolve) must not slip past the total cap:
+                    // extraction would write however much the entry
+                    // actually expands to
+                    if (entry.Size < 0)
+                    {
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{SanitizeForLog(entryName)}' has an unknown uncompressed size");
+                        return false;
+                    }
+
+                    // reserved DOS device names (CON, PRN, AUX, NUL,
+                    // COM1-9, LPT1-9, with any extension) are not
+                    // real files on Windows; extraction onto one
+                    // fails or talks to a device instead
+                    if (segments.Any(segment =>
+                    {
+                        string stem = segment.Split('.')[0];
+                        return stem.Equals("CON", StringComparison.OrdinalIgnoreCase)
+                            || stem.Equals("PRN", StringComparison.OrdinalIgnoreCase)
+                            || stem.Equals("AUX", StringComparison.OrdinalIgnoreCase)
+                            || stem.Equals("NUL", StringComparison.OrdinalIgnoreCase)
+                            || (stem.Length == 4
+                                && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase)
+                                    || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase))
+                                && stem[3] >= '1' && stem[3] <= '9');
+                    }))
+                    {
+                        App.Logger.WriteLine(logIdent, $"Archive '{zipPath}' rejected: entry '{SanitizeForLog(entryName)}' uses a reserved device name");
                         return false;
                     }
 
@@ -146,6 +178,16 @@ namespace Seastrap.Utility
                 App.Logger.WriteException(logIdent, ex);
                 return false;
             }
+        }
+
+        /// <summary>Entry names are archive-controlled; never let one
+        /// forge extra log lines or flood the log.</summary>
+        private static string SanitizeForLog(string entryName)
+        {
+            string cleaned = new string(entryName
+                .Select(c => Char.IsControl(c) ? '?' : c)
+                .ToArray());
+            return cleaned.Length <= 200 ? cleaned : cleaned[..200] + "…";
         }
     }
 }

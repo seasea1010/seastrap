@@ -74,12 +74,17 @@ namespace Seastrap
         // any endpoint set. Redirects stay on here because several
         // public endpoints legitimately redirect.
         public static readonly HttpClient HttpClient = new(
-            new HttpClientLoggingHandler(
-                new HttpClientHandler
-                {
-                    AutomaticDecompression = DecompressionMethods.All,
-                    UseCookies = false
-                }
+            new RobloxCookieGuardHandler(
+                new HttpClientLoggingHandler(
+                    new HttpClientHandler
+                    {
+                        AutomaticDecompression = DecompressionMethods.All,
+                        UseCookies = false
+                    }
+                ),
+                // this client follows redirects, so no Cookie header
+                // may ever ride it (see RobloxCookieGuardHandler)
+                forbidAnyCookie: true
             )
         );
 
@@ -91,13 +96,15 @@ namespace Seastrap
         // container cookie is merged in or stored alongside the
         // explicitly-set header.
         public static readonly HttpClient AuthenticatedHttpClient = new(
-            new HttpClientLoggingHandler(
-                new HttpClientHandler
-                {
-                    AutomaticDecompression = DecompressionMethods.All,
-                    AllowAutoRedirect = false,
-                    UseCookies = false
-                }
+            new RobloxCookieGuardHandler(
+                new HttpClientLoggingHandler(
+                    new HttpClientHandler
+                    {
+                        AutomaticDecompression = DecompressionMethods.All,
+                        AllowAutoRedirect = false,
+                        UseCookies = false
+                    }
+                )
             )
         );
 

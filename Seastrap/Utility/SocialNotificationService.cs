@@ -214,18 +214,38 @@ namespace Seastrap.Utility
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 timeout.CancelAfter(TimeSpan.FromSeconds(15));
+                if (String.IsNullOrEmpty(cookie) || cookie.Length > 8192
+                    || cookie.Any(c => Char.IsControl(c) || Char.IsWhiteSpace(c) || c == ';'))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing to send a malformed account cookie");
+                    return new CheckResult(true, false, null);
+                }
+
                 using var request = new HttpRequestMessage(HttpMethod.Get,
                     $"https://friends.roblox.com/v1/users/{account.UserId}/friends");
                 request.Headers.TryAddWithoutValidation("Cookie", $".ROBLOSECURITY={cookie}");
                 request.Headers.TryAddWithoutValidation("Referer", "https://www.roblox.com/");
 
-                using var response = await App.AuthenticatedHttpClient.SendAsync(request, timeout.Token);
+                using var response = await App.AuthenticatedHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
                 if (response.StatusCode == HttpStatusCode.TooManyRequests)
                     return new CheckResult(true, true, RetryAfterOf(response));
                 if (!response.IsSuccessStatusCode)
                     return new CheckResult(true, false, null);
 
-                string json = await response.Content.ReadAsStringAsync(timeout.Token);
+                string json;
+                using (var stream = await response.Content.ReadAsStreamAsync(timeout.Token))
+                using (var memory = new MemoryStream())
+                {
+                    byte[] buffer = new byte[81920];
+                    int read;
+                    while ((read = await stream.ReadAsync(buffer, timeout.Token)) > 0)
+                    {
+                        if (memory.Length + read > 2 * 1024 * 1024)
+                            return new CheckResult(true, false, null);
+                        memory.Write(buffer, 0, read);
+                    }
+                    json = Encoding.UTF8.GetString(memory.ToArray());
+                }
                 using var document = JsonDocument.Parse(json);
                 if (!document.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
                     return new CheckResult(true, false, null);
@@ -239,8 +259,8 @@ namespace Seastrap.Utility
                         continue;
                     current[id.ToString(CultureInfo.InvariantCulture)] = new FriendSeen
                     {
-                        Name = GetString(entry, "name"),
-                        DisplayName = GetString(entry, "displayName")
+                        Name = NotificationText.Truncate(GetString(entry, "name"), 50),
+                        DisplayName = NotificationText.Truncate(GetString(entry, "displayName"), 50)
                     };
                 }
 
@@ -351,7 +371,11 @@ namespace Seastrap.Utility
                             NotificationText.Truncate(shoutBody, 120))));
                 }
 
-                state.Groups[key] = new GroupSeen { Name = name, ShoutHash = hash };
+                state.Groups[key] = new GroupSeen
+                {
+                    Name = NotificationText.Truncate(name, 100),
+                    ShoutHash = hash
+                };
                 await Task.Delay(GroupRequestGap, cancellationToken);
             }
 

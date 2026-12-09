@@ -715,6 +715,9 @@ namespace Seastrap
                         || uri.Host.Equals("roblox.com", StringComparison.OrdinalIgnoreCase)))
                     throw new InvalidOperationException("Refusing to send the account cookie to a non-Roblox host");
 
+                if (!CookieVault.IsSendableCookie(cookie))
+                    throw new InvalidOperationException("Refusing to send a malformed account cookie");
+
                 request.Headers.TryAddWithoutValidation("Cookie", $".ROBLOSECURITY={cookie}");
             }
 

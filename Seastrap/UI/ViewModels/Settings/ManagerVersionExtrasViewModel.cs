@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 
@@ -549,10 +549,7 @@ namespace Seastrap.UI.ViewModels.Settings
         {
             try
             {
-                Process.Start(new ProcessStartInfo("https://setup.rbxcdn.com/DeployHistory.txt")
-                {
-                    UseShellExecute = true
-                });
+                Utilities.ShellExecute("https://setup.rbxcdn.com/DeployHistory.txt");
             }
             catch (Exception ex)
             {

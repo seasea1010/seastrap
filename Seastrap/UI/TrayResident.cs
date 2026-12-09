@@ -84,14 +84,20 @@ namespace Seastrap.UI
 
             App.Logger.WriteLine(LOG_IDENT, "Tray resident started");
 
-            _frame = new DispatcherFrame();
-            Dispatcher.PushFrame(_frame);
-
-            NotificationCenter.Changed -= UpdateTooltip;
-            _icon.Visible = false;
-            _icon.Dispose();
-            _icon = null;
-            _lock.Dispose();
+            try
+            {
+                _frame = new DispatcherFrame();
+                Dispatcher.PushFrame(_frame);
+            }
+            finally
+            {
+                NotificationCenter.Changed -= UpdateTooltip;
+                _icon.Visible = false;
+                _icon.Dispose();
+                _icon = null;
+                _lock.Dispose();
+                _lock = null;
+            }
         }
 
         private static void UpdateTooltip()
@@ -122,18 +128,36 @@ namespace Seastrap.UI
             menu.Items.Add(Strings.Tray_Help, null, (_, _) => SpawnSelf("-help-page"));
 
             // enabled plugins' manual actions (declarative only, see
-            // PluginApi — these can never run arbitrary code)
+            // PluginApi — these can never run arbitrary code). The
+            // count is capped so a Plugins folder full of manifests
+            // cannot build an unusable thousand-item menu, and "&"
+            // is escaped: in a WinForms menu it marks a mnemonic, so
+            // a plugin label could otherwise steal another item's
+            // access key or hide characters from its own label.
+            const int maxPluginMenuItems = 30;
+            int pluginMenuItems = 0;
+
             foreach (var plugin in PluginApi.LoadAll().Where(p => p.Enabled))
             {
                 foreach (var action in plugin.Manifest.Actions.Where(a =>
                     a.Hook.Equals("manual", StringComparison.OrdinalIgnoreCase)))
                 {
+                    if (pluginMenuItems >= maxPluginMenuItems)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Tray menu plugin actions capped at {maxPluginMenuItems}; remaining actions are available on the Platform page");
+                        goto PluginMenuDone;
+                    }
+
+                    pluginMenuItems++;
                     var capturedPlugin = plugin;
                     var capturedAction = action;
-                    menu.Items.Add($"{plugin.Manifest.Name}: {action.Label}", null,
+                    string label = $"{plugin.Manifest.Name}: {action.Label}".Replace("&", "&&");
+                    menu.Items.Add(label, null,
                         (_, _) => PluginApi.Execute(capturedPlugin, capturedAction));
                 }
             }
+
+        PluginMenuDone:
 
             menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
             menu.Items.Add(Strings.Tray_Exit, null, (_, _) =>
@@ -159,6 +183,7 @@ namespace Seastrap.UI
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Failed to spawn Tide with {flag}");
                 App.Logger.WriteException(LOG_IDENT, ex);
+                Frontend.ShowMessageBox(PluginApi.EscapeMarkdown(ex.Message), MessageBoxImage.Error);
             }
         }
     }

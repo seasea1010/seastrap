@@ -137,7 +137,8 @@ namespace Seastrap.Utility
         private static readonly HttpClient Client = new(new HttpClientHandler
         {
             AutomaticDecompression = DecompressionMethods.All,
-            AllowAutoRedirect = false
+            AllowAutoRedirect = false,
+            UseCookies = false
         })
         {
             Timeout = Timeout.InfiniteTimeSpan
@@ -239,6 +240,14 @@ namespace Seastrap.Utility
                 if (!Paths.Initialized || !File.Exists(KeysPath))
                     return new KeysFile();
 
+                // vault-protected keys must not be read through a
+                // link into a synced/shared folder
+                if (SecretFileGuard.IsReparsePoint(KeysPath))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Extra reputation keys file is a link (reparse point); refusing to read it");
+                    return new KeysFile();
+                }
+
                 if (new FileInfo(KeysPath).Length > 64 * 1024)
                 {
                     App.Logger.WriteLine(LOG_IDENT, "Extra reputation keys file is unexpectedly large; ignoring it");
@@ -270,13 +279,18 @@ namespace Seastrap.Utility
 
             Directory.CreateDirectory(Paths.Base);
 
+            if (SecretFileGuard.IsReparsePoint(KeysPath))
+                throw new IOException("The extra reputation keys file is a link (reparse point) and will not be written through");
+
             string tempPath = KeysPath + ".tmp-" + Guid.NewGuid().ToString("N");
 
             try
             {
                 File.WriteAllText(tempPath,
                     JsonSerializer.Serialize(keys, new JsonSerializerOptions { WriteIndented = true }));
+                SecretFileGuard.TryRestrictToCurrentUser(tempPath, LOG_IDENT);
                 File.Move(tempPath, KeysPath, true);
+                SecretFileGuard.TryRestrictToCurrentUser(KeysPath, LOG_IDENT);
             }
             finally
             {
@@ -285,7 +299,7 @@ namespace Seastrap.Utility
             }
         }
 
-        private static string? TryUnprotectKey(string stored, string serviceName, out bool storedUnreadable)
+        private static string? TryUnprotectKey(string stored, string serviceName, bool isHybridAnalysis, out bool storedUnreadable)
         {
             storedUnreadable = false;
 
@@ -295,7 +309,49 @@ namespace Seastrap.Utility
             try
             {
                 string key = CookieVault.Unprotect(stored).Trim();
-                return String.IsNullOrEmpty(key) ? null : key;
+
+                if (String.IsNullOrEmpty(key))
+                    return null;
+
+                // Unprotect's migration cannot persist into this
+                // service's own keys file, so a weaker-scheme key
+                // would stay weak forever; upgrade it here, under
+                // the same lock and only if the stored value is
+                // still the one just read
+                string? migrated = CookieVault.TryMigrate(stored, key);
+
+                if (migrated is not null)
+                {
+                    try
+                    {
+                        lock (KeysLock)
+                        {
+                            KeysFile current = LoadKeys();
+                            string currentStored = isHybridAnalysis
+                                ? current.HybridAnalysisKeyProtected
+                                : current.MetaDefenderKeyProtected;
+
+                            if (String.Equals(currentStored, stored, StringComparison.Ordinal))
+                            {
+                                if (isHybridAnalysis)
+                                    current.HybridAnalysisKeyProtected = migrated;
+                                else
+                                    current.MetaDefenderKeyProtected = migrated;
+
+                                SaveKeys(current);
+                                App.Logger.WriteLine(LOG_IDENT, $"Migrated the stored {serviceName} API key to a stronger protection scheme");
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // the key itself is usable; only the upgrade
+                        // failed, and the weaker stored value remains
+                        App.Logger.WriteLine(LOG_IDENT, $"Could not persist the migrated {serviceName} API key ({ex.GetType().Name})");
+                    }
+                }
+
+                return key;
             }
             catch (Exception ex)
             {
@@ -339,8 +395,8 @@ namespace Seastrap.Utility
             var sources = new List<SourceConfig>();
             bool anyUnreadable = false;
 
-            string? haKey = TryUnprotectKey(stored.HybridAnalysisKeyProtected, "Hybrid Analysis", out bool haUnreadable);
-            string? mdKey = TryUnprotectKey(stored.MetaDefenderKeyProtected, "MetaDefender", out bool mdUnreadable);
+            string? haKey = TryUnprotectKey(stored.HybridAnalysisKeyProtected, "Hybrid Analysis", isHybridAnalysis: true, out bool haUnreadable);
+            string? mdKey = TryUnprotectKey(stored.MetaDefenderKeyProtected, "MetaDefender", isHybridAnalysis: false, out bool mdUnreadable);
             anyUnreadable = haUnreadable || mdUnreadable;
 
             if (haKey is not null)

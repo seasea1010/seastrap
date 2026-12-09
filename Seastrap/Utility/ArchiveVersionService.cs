@@ -84,7 +84,8 @@ namespace Seastrap.Utility
         private static readonly HttpClient Http = new(new HttpClientHandler
         {
             AllowAutoRedirect = false,
-            AutomaticDecompression = DecompressionMethods.All
+            AutomaticDecompression = DecompressionMethods.All,
+            UseCookies = false
         })
         {
             Timeout = TimeSpan.FromMinutes(30)
@@ -431,11 +432,63 @@ namespace Seastrap.Utility
 
             versionGuid = normalized;
             string targetDirectory = Path.Combine(Paths.Versions, versionGuid);
+            bool existingFolderRejected = false;
 
             if (IsCompletePlayerFolder(targetDirectory))
             {
-                App.Logger.WriteLine(LOG_IDENT, $"{versionGuid} is already complete on disk; no archive download needed");
-                return new ArchiveResult { Success = true, SourceName = candidates[0].SourceName };
+                // completeness is not authenticity: a folder that
+                // was planted or tampered with must not be pinned
+                // and launched just because it looks complete. A
+                // matching hash pin from a previous full
+                // verification (plus the player signature) is
+                // enough; otherwise the full gate runs, and a
+                // failure quarantines the folder so the chain
+                // below can deploy a genuine copy in its place.
+                bool pinMatches = VerifiedBuildPins.HasPin(versionGuid)
+                    && VerifiedBuildPins.Check(versionGuid, targetDirectory).Count == 0
+                    && SignatureVerifier.VerifyPublisherSignature(
+                        Path.Combine(targetDirectory, "RobloxPlayerBeta.exe"),
+                        "ROBLOX CORPORATION");
+
+                if (pinMatches)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"{versionGuid} is already complete on disk and matches its verified hash pin; no archive download needed");
+                    return new ArchiveResult { Success = true, SourceName = candidates[0].SourceName };
+                }
+
+                App.Logger.WriteLine(LOG_IDENT, $"{versionGuid} is complete on disk but not pin-verified; running the full integrity gate before trusting it");
+                _currentSourceName = "already-on-disk";
+                LastIntegrityReport = null;
+                LastQuarantinePath = null;
+
+                if (await VerifyStagedBuildAsync(targetDirectory, versionGuid, cancellationToken))
+                {
+                    return new ArchiveResult
+                    {
+                        Success = true,
+                        SourceName = candidates[0].SourceName,
+                        IntegrityReport = LastIntegrityReport
+                    };
+                }
+
+                if (IsCompletePlayerFolder(targetDirectory))
+                {
+                    // rejected but could not be quarantined away:
+                    // deploying over it would end with
+                    // MoveIntoPlace accepting the same folder, so
+                    // stop here instead of blessing it
+                    App.Logger.WriteLine(LOG_IDENT, $"{versionGuid} on disk failed verification and could not be moved aside; not deploying over it");
+                    return new ArchiveResult
+                    {
+                        Success = false,
+                        SignatureRejected = true,
+                        IntegrityReport = LastIntegrityReport,
+                        QuarantinePath = LastQuarantinePath
+                    };
+                }
+
+                existingFolderRejected = true;
+                App.Logger.WriteLine(LOG_IDENT, $"{versionGuid} on disk failed verification and was quarantined; continuing with the archive chain");
             }
 
             // Hold the Player bootstrapper mutex for the whole
@@ -458,9 +511,16 @@ namespace Seastrap.Utility
                 return new ArchiveResult { Success = false };
             }
 
-            bool signatureRejected = false;
-            LastIntegrityReport = null;
-            LastQuarantinePath = null;
+            // keep a rejection report/quarantine produced by the
+            // already-on-disk check above; only stale state from
+            // an earlier chain is cleared (that check nulls both
+            // before it runs)
+            bool signatureRejected = existingFolderRejected;
+            if (!existingFolderRejected)
+            {
+                LastIntegrityReport = null;
+                LastQuarantinePath = null;
+            }
 
             foreach (var candidate in candidates)
             {
@@ -986,7 +1046,7 @@ namespace Seastrap.Utility
             try
             {
                 if (Directory.Exists(path))
-                    Directory.Delete(path, true);
+                    SafeDirectoryDelete.DeleteRecursive(path);
             }
             catch (Exception ex)
             {

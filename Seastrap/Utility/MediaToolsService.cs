@@ -23,6 +23,14 @@ namespace Seastrap.Utility
         private const int MaxNameResolutionsPerPass = 20;
         private const int MaxConvertWidth = 1920;
 
+        // a screenshot is a few MB and a few megapixels; anything
+        // far beyond that is not a Roblox capture and decoding it
+        // whole would be a memory-exhaustion vector
+        private const long MaxImageFileBytes = 64L * 1024 * 1024;
+        private const int MaxImageDimension = 16384;
+        private const long MaxImagePixels = 64L * 1024 * 1024;
+        private const long MaxTagFileBytes = 2L * 1024 * 1024;
+
         private static string TagFilePath => Path.Combine(Paths.Base, "media-tags.json");
         private static readonly object TagLock = new();
 
@@ -30,13 +38,31 @@ namespace Seastrap.Utility
         {
             try
             {
-                if (!Paths.Initialized || !File.Exists(TagFilePath))
+                if (!Paths.Initialized || !File.Exists(TagFilePath)
+                    || new FileInfo(TagFilePath).Length > MaxTagFileBytes)
                     return new Dictionary<string, MediaTag>(StringComparer.OrdinalIgnoreCase);
 
                 var tags = JsonSerializer.Deserialize<Dictionary<string, MediaTag>>(File.ReadAllText(TagFilePath));
-                return tags is null
-                    ? new Dictionary<string, MediaTag>(StringComparer.OrdinalIgnoreCase)
-                    : new Dictionary<string, MediaTag>(tags, StringComparer.OrdinalIgnoreCase);
+
+                if (tags is null)
+                    return new Dictionary<string, MediaTag>(StringComparer.OrdinalIgnoreCase);
+
+                var clean = new Dictionary<string, MediaTag>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var pair in tags)
+                {
+                    if (clean.Count >= MaxTags || pair.Value is null
+                        || pair.Key.Length > 1024)
+                        continue;
+
+                    pair.Value.GameName = TruncateTagText(pair.Value.GameName, 200);
+                    pair.Value.Date = TruncateTagText(pair.Value.Date, 32);
+                    if (pair.Value.PlaceId < 0)
+                        pair.Value.PlaceId = 0;
+                    clean[pair.Key] = pair.Value;
+                }
+
+                return clean;
             }
             catch (Exception ex)
             {
@@ -44,6 +70,13 @@ namespace Seastrap.Utility
                 App.Logger.WriteException(LOG_IDENT, ex);
                 return new Dictionary<string, MediaTag>(StringComparer.OrdinalIgnoreCase);
             }
+        }
+
+        private static string TruncateTagText(string? value, int max)
+        {
+            string clean = new string((value ?? String.Empty)
+                .Where(c => !Char.IsControl(c)).ToArray()).Trim();
+            return clean.Length <= max ? clean : clean[..max];
         }
 
         private static void SaveTags(Dictionary<string, MediaTag> tags)
@@ -131,7 +164,7 @@ namespace Seastrap.Utility
                     if (!String.IsNullOrEmpty(info.Name))
                     {
                         foreach (var tag in tags.Values.Where(t => t.PlaceId == placeId))
-                            tag.GameName = info.Name;
+                            tag.GameName = TruncateTagText(info.Name, 200);
                     }
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
@@ -188,7 +221,7 @@ namespace Seastrap.Utility
 
                         string extension = format == ConvertFormat.Jpeg ? ".jpg" : ".png";
                         string outputPath = UniquePath(outputDirectory,
-                            Path.GetFileNameWithoutExtension(item.FileName) + "_converted", extension);
+                            SafeBaseName(item.FileName) + "_converted", extension);
 
                         tags.TryGetValue(item.FullPath, out var tag);
                         WriteEncoded(source, format, outputPath, tag);
@@ -208,10 +241,32 @@ namespace Seastrap.Utility
 
         private static BitmapSource DecodeFull(string path)
         {
+            if (new FileInfo(path).Length > MaxImageFileBytes)
+                throw new InvalidOperationException("Image file is too large to convert.");
+
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete);
             using var memory = new MemoryStream();
             stream.CopyTo(memory);
+            memory.Position = 0;
+
+            // read the dimensions from the header before decoding
+            // any pixels, so a decompression-bomb image is refused
+            // instead of allocated
+            var decoder = BitmapDecoder.Create(memory,
+                BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+
+            if (decoder.Frames.Count == 0)
+                throw new InvalidOperationException("Image has no frames.");
+
+            var frame = decoder.Frames[0];
+
+            if (frame.PixelWidth <= 0 || frame.PixelHeight <= 0
+                || frame.PixelWidth > MaxImageDimension
+                || frame.PixelHeight > MaxImageDimension
+                || (long)frame.PixelWidth * frame.PixelHeight > MaxImagePixels)
+                throw new InvalidOperationException("Image dimensions are too large to convert.");
+
             memory.Position = 0;
             var image = new BitmapImage();
             image.BeginInit();
@@ -251,9 +306,11 @@ namespace Seastrap.Utility
                 {
                     metadata = new BitmapMetadata(format == ConvertFormat.Jpeg ? "jpg" : "png")
                     {
-                        Title = String.IsNullOrEmpty(tag.GameName) ? tag.Date : $"{tag.GameName} ({tag.Date})",
+                        Title = TruncateTagText(
+                            String.IsNullOrEmpty(tag.GameName) ? tag.Date : $"{tag.GameName} ({tag.Date})", 200),
                         Keywords = new System.Collections.ObjectModel.ReadOnlyCollection<string>(
-                            new[] { tag.GameName, tag.Date }.Where(x => !String.IsNullOrEmpty(x)).ToList())
+                            new[] { TruncateTagText(tag.GameName, 200), TruncateTagText(tag.Date, 32) }
+                                .Where(x => !String.IsNullOrEmpty(x)).ToList())
                     };
                 }
                 catch { metadata = null; }
@@ -283,6 +340,21 @@ namespace Seastrap.Utility
             }
         }
 
+        /// <summary>File-name-only, length-capped base for a
+        /// converted copy; the source name comes from a folder
+        /// listing and must never contribute path segments.</summary>
+        private static string SafeBaseName(string fileName)
+        {
+            string name = Path.GetFileNameWithoutExtension(Path.GetFileName(fileName ?? String.Empty));
+            name = String.Join(" ", name.Split(Path.GetInvalidFileNameChars(),
+                StringSplitOptions.RemoveEmptyEntries)).Trim().TrimEnd('.', ' ');
+
+            if (name.Length > 100)
+                name = name[..100].TrimEnd('.', ' ');
+
+            return String.IsNullOrWhiteSpace(name) ? "media" : name;
+        }
+
         private static string UniquePath(string directory, string baseName, string extension)
         {
             string candidate = Path.Combine(directory, baseName + extension);
@@ -298,9 +370,19 @@ namespace Seastrap.Utility
             var candidates = new List<string>();
             string? pathEnv = Environment.GetEnvironmentVariable("PATH");
             if (!String.IsNullOrEmpty(pathEnv))
+            {
+                // only absolute, local PATH entries: a relative or
+                // empty entry would resolve ffmpeg.exe against
+                // whatever folder Tide happens to run from, and a
+                // UNC entry would run a binary off the network
                 candidates.AddRange(pathEnv.Split(Path.PathSeparator)
-                    .Where(x => !String.IsNullOrWhiteSpace(x))
-                    .Select(x => Path.Combine(x.Trim().Trim('"'), "ffmpeg.exe")));
+                    .Select(x => x.Trim().Trim('"'))
+                    .Where(x => x.Length >= 3
+                        && x[1] == ':'
+                        && (x[2] == Path.DirectorySeparatorChar
+                            || x[2] == Path.AltDirectorySeparatorChar))
+                    .Select(x => Path.Combine(x, "ffmpeg.exe")));
+            }
 
             string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
             if (!String.IsNullOrEmpty(programFiles))
@@ -365,13 +447,22 @@ namespace Seastrap.Utility
             if (ffmpeg is null)
                 return (null, null); // caller shows the install guidance
 
+            if (start < TimeSpan.Zero || duration <= TimeSpan.Zero
+                || start > TimeSpan.FromHours(24) || duration > TimeSpan.FromHours(24))
+                return (null, "Invalid trim range.");
+
             if (!MediaGalleryService.IsUnderRoots(item.FullPath, MediaGalleryService.DiscoverRoots()))
                 return (null, "Source is no longer under a Roblox media folder.");
 
+            string extension = Path.GetExtension(item.FileName).ToLowerInvariant();
+
+            if (extension is not (".mp4" or ".mov" or ".mkv" or ".webm" or ".avi" or ".wmv" or ".m4v"))
+                return (null, "Unsupported video type for trimming.");
+
             string directory = Path.GetDirectoryName(item.FullPath) ?? string.Empty;
             string outputPath = UniquePath(directory,
-                Path.GetFileNameWithoutExtension(item.FileName) + "_trim",
-                Path.GetExtension(item.FileName));
+                SafeBaseName(item.FileName) + "_trim",
+                extension);
 
             var startInfo = new ProcessStartInfo(ffmpeg)
             {
@@ -382,7 +473,10 @@ namespace Seastrap.Utility
             };
             foreach (string arg in new[]
             {
-                "-hide_banner", "-loglevel", "error", "-nostdin",
+                "-hide_banner", "-loglevel", "error", "-nostdin", "-n",
+                // a crafted "video" must not make ffmpeg open
+                // network or other protocol inputs
+                "-protocol_whitelist", "file",
                 "-ss", start.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture),
                 "-i", item.FullPath,
                 "-t", duration.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture),
@@ -395,10 +489,30 @@ namespace Seastrap.Utility
             {
                 using var process = Process.Start(startInfo)
                     ?? throw new InvalidOperationException("ffmpeg could not be started.");
-                var stderrTask = process.StandardError.ReadToEndAsync();
-                var stdoutTask = process.StandardOutput.ReadToEndAsync();
+                var stderrTask = ReadCappedAsync(process.StandardError, 8192);
+                var stdoutTask = ReadCappedAsync(process.StandardOutput, 8192);
                 using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-                await process.WaitForExitAsync(timeout.Token);
+
+                try
+                {
+                    await process.WaitForExitAsync(timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    // cancelling the wait does not stop ffmpeg;
+                    // kill the tree so it cannot keep writing the
+                    // output (or anything else) after we report
+                    // the timeout
+                    try { process.Kill(entireProcessTree: true); }
+                    catch (Exception killEx)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, "Could not stop ffmpeg after the trim timeout");
+                        App.Logger.WriteException(LOG_IDENT, killEx);
+                    }
+
+                    throw;
+                }
+
                 string stderr = await stderrTask;
                 _ = await stdoutTask;
 
@@ -423,6 +537,25 @@ namespace Seastrap.Utility
                 try { File.Delete(outputPath); } catch { }
                 return (null, ex.Message);
             }
+        }
+
+        /// <summary>Drain a process stream keeping only the first
+        /// <paramref name="maxChars"/> characters, so a chatty or
+        /// hostile ffmpeg cannot exhaust memory with its output
+        /// while still never blocking on a full pipe.</summary>
+        private static async Task<string> ReadCappedAsync(StreamReader reader, int maxChars)
+        {
+            var builder = new StringBuilder();
+            char[] buffer = new char[4096];
+            int read;
+
+            while ((read = await reader.ReadAsync(buffer, 0, buffer.Length)) > 0)
+            {
+                if (builder.Length < maxChars)
+                    builder.Append(buffer, 0, Math.Min(read, maxChars - builder.Length));
+            }
+
+            return builder.ToString();
         }
 
         #endregion

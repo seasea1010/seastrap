@@ -379,7 +379,12 @@ namespace Seastrap.UI.ViewModels.Settings
                     var files = Directory.GetFiles(Paths.Logs, $"{App.ProjectName}_*.log")
                         .Where(x => !x.Equals(App.Logger.FileLocation, StringComparison.OrdinalIgnoreCase));
 
-                    AddFilesToZipStream(zipStream, files, "Logs/");
+                    // logs in a support zip get the same redaction as
+                    // the diagnostics gist: an export is made to be
+                    // handed to someone else, so raw logs (which a
+                    // careless caller or an older build may have put
+                    // a secret into) must not travel in it
+                    AddRedactedLogFilesToZipStream(zipStream, files);
                 }
 
                 zipStream.CloseEntry();
@@ -396,6 +401,9 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 App.Logger.WriteLine("SeastrapViewModel::ExportData", "Failed to export data");
                 App.Logger.WriteException("SeastrapViewModel::ExportData", ex);
+                Frontend.ShowMessageBox(
+                    String.Format(Strings.Menu_Bloxstrap_SettingsTransfer_ExportFailed, ex.Message),
+                    MessageBoxImage.Error);
                 return;
             }
             finally
@@ -406,7 +414,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 }
             }
 
-            Process.Start("explorer.exe", $"/select,\"{dialog.FileName}\"");
+            Utilities.OpenInExplorer(dialog.FileName, select: true);
         }
 
         #region Settings transfer (export / import)
@@ -563,6 +571,58 @@ namespace Seastrap.UI.ViewModels.Settings
             if (confirmation != MessageBoxResult.Yes)
                 return;
 
+            // Custom integrations are programs that will launch with
+            // every Roblox launch, so a changed list needs its own
+            // confirmation showing every executable and its exact
+            // arguments (PrepareImport held the list back; the
+            // merged settings still carry the current integrations).
+            // Default is No: import everything else, keep the
+            // current integrations. Cancel aborts the whole import.
+            // The dialog body is shown as plain text and never
+            // logged, because arguments can carry secrets and
+            // Markdown rendering could disguise what would run.
+            if (plan.HasPendingCustomIntegrations)
+            {
+                var listing = new System.Text.StringBuilder();
+
+                if (plan.PendingCustomIntegrations.Count == 0)
+                {
+                    listing.Append("\n\n- ");
+                    listing.Append(Strings.Menu_Bloxstrap_SettingsTransfer_CustomIntegrationsClearedNote);
+                }
+                else
+                {
+                    foreach (var integration in plan.PendingCustomIntegrations)
+                    {
+                        listing.Append("\n\n- ");
+                        listing.Append(SanitizeForConfirmation(integration.Location));
+
+                        if (!String.IsNullOrEmpty(integration.LaunchArgs))
+                        {
+                            listing.Append("\n  ");
+                            listing.Append(SanitizeForConfirmation(integration.LaunchArgs));
+                        }
+                    }
+                }
+
+                var integrationConfirmation = Frontend.ShowPlainMessageBoxWithoutLogging(
+                    string.Format(
+                        Strings.Menu_Bloxstrap_SettingsTransfer_CustomIntegrationsConfirmMessage,
+                        listing.ToString()),
+                    MessageBoxImage.Warning,
+                    MessageBoxButton.YesNoCancel,
+                    MessageBoxResult.No);
+
+                if (integrationConfirmation == MessageBoxResult.Cancel)
+                    return;
+
+                if (integrationConfirmation == MessageBoxResult.Yes)
+                    plan.AcceptCustomIntegrations();
+                else
+                    App.Logger.WriteLine("SeastrapViewModel::ImportSettingsFromObject",
+                        $"User declined the {plan.PendingCustomIntegrations.Count} imported custom integration(s); keeping the current integrations");
+            }
+
             bool saved;
 
             try
@@ -608,6 +668,35 @@ namespace Seastrap.UI.ViewModels.Settings
                     plan.SkippedKeys.Count) + fastFlagNote
                     + "\n\n" + Strings.Menu_Bloxstrap_SettingsTransfer_RestartNote,
                 MessageBoxImage.Information);
+        }
+
+        /// <summary>
+        /// Make an untrusted path/argument string safe to show in
+        /// the integration confirmation: control characters and
+        /// Unicode bidi/format characters (which can visually
+        /// reorder or hide text, e.g. making "evil.exe" read as a
+        /// harmless name) are replaced with a visible marker, so
+        /// what the user approves is what would actually run.
+        /// </summary>
+        private static string SanitizeForConfirmation(string? text)
+        {
+            if (String.IsNullOrEmpty(text))
+                return String.Empty;
+
+            var builder = new System.Text.StringBuilder(text.Length);
+
+            foreach (char c in text)
+            {
+                bool disguising = Char.IsControl(c)
+                    || c is '\u200B' or '\u200C' or '\u200D' or '\u200E' or '\u200F'
+                        or '\u202A' or '\u202B' or '\u202C' or '\u202D' or '\u202E'
+                        or '\u2066' or '\u2067' or '\u2068' or '\u2069'
+                        or '\uFEFF';
+
+                builder.Append(disguising ? '\uFFFD' : c);
+            }
+
+            return builder.ToString();
         }
 
         private void RefreshAfterImport()
@@ -1025,6 +1114,41 @@ namespace Seastrap.UI.ViewModels.Settings
                 App.Logger.WriteException(LOG_IDENT, ex);
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Add log files to the export zip with secrets redacted
+        /// (GistSync.Redact, the diagnostics-gist scrubbing). A log
+        /// that cannot be read or redacted is left out and the user
+        /// is told, rather than the raw file being included.
+        /// </summary>
+        private void AddRedactedLogFilesToZipStream(ZipOutputStream zipStream, IEnumerable<string> files)
+        {
+            const string LOG_IDENT = "SeastrapViewModel::AddRedactedLogFilesToZipStream";
+            int omitted = 0;
+
+            foreach (string file in files)
+            {
+                try
+                {
+                    string redacted = GistSync.Redact(File.ReadAllText(file));
+                    byte[] bytes = Encoding.UTF8.GetBytes(redacted);
+
+                    var entry = new ZipEntry("Logs/" + Path.GetFileName(file));
+                    entry.DateTime = DateTime.Now;
+                    zipStream.PutNextEntry(entry);
+                    zipStream.Write(bytes, 0, bytes.Length);
+                }
+                catch (Exception ex)
+                {
+                    omitted++;
+                    App.Logger.WriteLine(LOG_IDENT, "A log file could not be redacted and was left out of the export");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+            }
+
+            if (omitted > 0)
+                Frontend.ShowMessageBox(Strings.Menu_Bloxstrap_DiagnosticsGist_RedactionFailed, MessageBoxImage.Warning);
         }
 
         private void AddFilesToZipStream(ZipOutputStream zipStream, IEnumerable<string> files, string directory)

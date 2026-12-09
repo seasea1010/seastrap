@@ -12,10 +12,30 @@ namespace Seastrap.Utility
     /// </summary>
     internal static class ProfileCardRenderer
     {
+        /// <summary>Profile text is other people's input: cap it
+        /// and strip control/bidi characters before it is laid
+        /// out, so a crafted description cannot hang the renderer
+        /// or spoof the card.</summary>
+        private static string CleanText(string? value, int maxLength)
+        {
+            string clean = new string((value ?? String.Empty)
+                .Where(c => !Char.IsControl(c)
+                    && c is not ('\u200B' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF')
+                    && !(c is >= '\u202A' and <= '\u202E')
+                    && !(c is >= '\u2066' and <= '\u2069'))
+                .ToArray()).Trim();
+            return clean.Length <= maxLength ? clean : clean[..maxLength];
+        }
+
         public static void SaveTransparentPng(ImageSource image, string outputPath)
         {
             if (image is not BitmapSource bitmap)
                 throw new InvalidOperationException("Avatar image is not a bitmap.");
+
+            if (bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0
+                || bitmap.PixelWidth > 8192 || bitmap.PixelHeight > 8192
+                || (long)bitmap.PixelWidth * bitmap.PixelHeight > 32L * 1024 * 1024)
+                throw new InvalidOperationException("Avatar image dimensions are not usable.");
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using var stream = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None);
@@ -55,7 +75,10 @@ namespace Seastrap.Utility
                 // avatar panel on the right
                 var avatarRect = new Rect(width - 470, 65, 400, 500);
                 context.DrawRoundedRectangle(panel, null, avatarRect, 16, 16);
-                if (avatarImage is not null)
+                if (avatarImage is not null
+                    && avatarImage.Width > 0 && avatarImage.Height > 0
+                    && !Double.IsNaN(avatarImage.Width) && !Double.IsNaN(avatarImage.Height)
+                    && !Double.IsInfinity(avatarImage.Width) && !Double.IsInfinity(avatarImage.Height))
                 {
                     double scale = Math.Min(avatarRect.Width / avatarImage.Width,
                         avatarRect.Height / avatarImage.Height);
@@ -70,19 +93,20 @@ namespace Seastrap.Utility
                 double textWidth = width - 470 - x - 50;
                 double y = 80;
 
-                string displayName = String.IsNullOrWhiteSpace(profile.DisplayName)
-                    ? profile.Username : profile.DisplayName;
+                string displayName = CleanText(
+                    String.IsNullOrWhiteSpace(profile.DisplayName)
+                        ? profile.Username : profile.DisplayName, 100);
                 var nameText = Text(displayName, 56, primary, true, textWidth);
                 context.DrawText(nameText, new Point(x, y));
                 y += nameText.Height + 6;
 
-                var usernameText = Text("@" + profile.Username, 30, secondary, false, textWidth);
+                var usernameText = Text("@" + CleanText(profile.Username, 100), 30, secondary, false, textWidth);
                 context.DrawText(usernameText, new Point(x, y));
                 y += usernameText.Height + 28;
 
                 if (!String.IsNullOrWhiteSpace(profile.Description))
                 {
-                    var description = new FormattedText(profile.Description.Trim(),
+                    var description = new FormattedText(CleanText(profile.Description, 500),
                         CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                         typeface, 24, secondary, 1.0)
                     {

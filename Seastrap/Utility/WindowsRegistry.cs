@@ -30,9 +30,26 @@ namespace Seastrap.Utility
         }
 
         /// <summary>
-        /// Registers Roblox Player protocols for Seastrap
+        /// Registers Roblox Player protocols for Seastrap. The
+        /// dedicated -protocol-* flags (not -player/-studio) are what
+        /// let LaunchSettings recognise an externally supplied URI --
+        /// whose embedded quotes could otherwise append extra flags --
+        /// and ignore everything else on the command line.
         /// </summary>
-        public static void RegisterPlayer() => RegisterPlayer(Paths.Application, "-player \"%1\"");
+        public static void RegisterPlayer()
+        {
+            // a portable copy must not steal the protocol handlers
+            // from the installed copy: Paths.Application points into
+            // TideData in portable mode, where no exe exists, and
+            // the registered command would not carry -portable
+            if (PortableMode.IsActive)
+            {
+                App.Logger.WriteLine("Protocol::RegisterPlayer", "Skipping protocol registration in portable mode");
+                return;
+            }
+
+            RegisterPlayer(Paths.Application, "-protocol-player \"%1\"");
+        }
 
         public static void RegisterPlayer(string handler, string handlerParam)
         {
@@ -45,7 +62,13 @@ namespace Seastrap.Utility
         /// </summary>
         public static void RegisterStudio()
         {
-            RegisterStudioProtocol(Paths.Application, "-studio \"%1\"");
+            if (PortableMode.IsActive)
+            {
+                App.Logger.WriteLine("Protocol::RegisterStudio", "Skipping protocol registration in portable mode");
+                return;
+            }
+
+            RegisterStudioProtocol(Paths.Application, "-protocol-studio \"%1\"");
             RegisterStudioFileClass(Paths.Application, "-studio \"%1\"");
             RegisterStudioFileTypes();
         }

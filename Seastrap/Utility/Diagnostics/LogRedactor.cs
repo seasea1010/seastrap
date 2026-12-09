@@ -24,17 +24,29 @@ namespace Seastrap.Utility.Diagnostics
                 Mask),
             (new Regex(@"(\.ROBLOSECURITY\s*[:=]\s*)[^""'\s,;]+", RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1)),
                 "$1" + Mask),
-            // Cookie / Authorization headers (whole value).
-            (new Regex(@"((?:Cookie|Set-Cookie|Authorization)\s*:\s*)[^\r\n]+", RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1)),
+            // CookieVault blobs: machine-bound, but still credential
+            // material; keep only the scheme prefix as diagnostics.
+            (new Regex(@"(?<prefix>\b(?:TPM1|DPAPI1):)[A-Za-z0-9+/=_\-]{4,}", RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1)),
+                "${prefix}" + Mask),
+            // roblox-player launch URI ticket (gameinfo:<ticket>+...)
+            (new Regex(@"(?<prefix>\bgameinfo:)[^\s+&;,\""'<>\]\)}]+", RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1)),
+                "${prefix}" + Mask),
+            // Cookie / Authorization / API-key / CSRF / update-password
+            // headers (whole value).
+            (new Regex(@"((?:Cookie|Set-Cookie|Authorization|X-CSRF-TOKEN|x-apikey|api-key|apikey|X-Tide-Update-Password)\s*:\s*)[^\r\n]+", RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1)),
                 "$1" + Mask),
+            // GitHub tokens in their issued shapes (too short for the
+            // generic long-blob rules below).
+            (new Regex(@"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b", RegexOptions.Compiled, TimeSpan.FromSeconds(1)),
+                Mask),
             (new Regex(@"\bBearer\s+[A-Za-z0-9\-_\.=]+", RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1)),
                 "Bearer " + Mask),
             // key=value / key: value / "key":"value" for known secret names.
-            (new Regex(@"(?i)\b(password|passwd|pwd|token|auth[_-]?ticket|ticket|api[_-]?key|apikey|secret|access[_-]?key|private[_-]?key|session[_-]?id|cookie)\b(\s*[""']?\s*[:=]\s*[""']?)[^""'\s,;}\]]+",
+            (new Regex(@"(?i)\b(password|passwd|pwd|token|auth[_-]?ticket|ticket|api[_-]?key|apikey|secret|access[_-]?key|private[_-]?key|session[_-]?id|cookie|access[_-]?code|link[_-]?code|share[_-]?code|private[_-]?server[_-]?link[_-]?code|csrf[_-]?token|gameinfo|launch[_-]?data)\b(\s*[""']?\s*[:=]\s*[""']?)[^""'\s,;}\]]+",
                 RegexOptions.Compiled, TimeSpan.FromSeconds(1)),
                 "$1$2" + Mask),
             // URL query secrets: ?ticket=...&token=... etc.
-            (new Regex(@"(?i)([?&](?:ticket|token|auth|key|password|secret|signature|sig)=)[^&\s""']+",
+            (new Regex(@"(?i)([?&](?:ticket|token|auth|key|api[_-]?key|password|secret|signature|sig|code|access[_-]?code|link[_-]?code|share[_-]?code|private[_-]?server[_-]?link[_-]?code|gameinfo|launch[_-]?data)=)[^&\s""']+",
                 RegexOptions.Compiled, TimeSpan.FromSeconds(1)),
                 "$1" + Mask),
             // Roblox auth ticket shape (hex with dashes is common in

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -985,7 +985,7 @@ namespace Seastrap.UI.ViewModels.Settings
 
             try
             {
-                Process.Start(new ProcessStartInfo(_driverVendorUrl) { UseShellExecute = true });
+                Utilities.ShellExecute(_driverVendorUrl);
             }
             catch (Exception ex)
             {
@@ -1003,7 +1003,7 @@ namespace Seastrap.UI.ViewModels.Settings
             try
             {
                 Directory.CreateDirectory(folder);
-                Process.Start("explorer.exe", $"\"{folder}\"");
+                Utilities.OpenInExplorer(folder);
             }
             catch (Exception ex)
             {

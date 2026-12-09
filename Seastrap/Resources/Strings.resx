@@ -7023,4 +7023,12 @@ Open it?</value>
   <data name="Menu.Manager.VersionExtras.StudioPrefixUnsupported" xml:space="preserve">
     <value>Studio {0} is only served under the CDN prefix "{1}", which the Studio deployment path cannot use, so Tide cannot deploy it. A complete copy already on disk would still work.</value>
   </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.CustomIntegrationsConfirmMessage" xml:space="preserve">
+    <value>This import changes the custom integrations. These programs will launch automatically every time Roblox launches:{0}
+
+Yes: import including these integrations. No: import the other settings but keep your current integrations. Cancel: do not import anything.</value>
+  </data>
+  <data name="Menu.Bloxstrap.SettingsTransfer.CustomIntegrationsClearedNote" xml:space="preserve">
+    <value>(all current integrations will be removed)</value>
+  </data>
 </root>

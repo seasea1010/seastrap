@@ -36,12 +36,27 @@ namespace Seastrap.Utility
     /// - CustomIntegrations are programs Tide launches on every
     ///   Roblox launch, so an imported integration is only accepted
     ///   when its Location is an absolute local .exe path (see
-    ///   IsValidCustomIntegrationLocation); relative, UNC, device
-    ///   and non-.exe locations are dropped and counted as skipped
-    ///   instead of becoming a launch-time code execution vector
-    ///   planted by a settings file. The launch site re-validates
-    ///   with the same check, so a hand-edited Settings.json cannot
-    ///   bypass this either.
+    ///   IsValidCustomIntegrationLocation), is not a known script
+    ///   interpreter / LOLBin that executes whatever its arguments
+    ///   say, and its launch arguments carry no URL, UNC path,
+    ///   environment-variable expansion or shell metacharacters
+    ///   (see IsValidCustomIntegrationLaunchArgs). Anything else is
+    ///   dropped and counted as skipped instead of becoming a
+    ///   launch-time code execution vector planted by a settings
+    ///   file. The launch site re-validates location and arguments
+    ///   with the same checks, so a hand-edited Settings.json cannot
+    ///   bypass this either (the interpreter list is import-only:
+    ///   adding one by hand in the settings UI is the user's own
+    ///   explicit choice).
+    /// - Even a fully valid imported integration list is not applied
+    ///   by PrepareImport: when it differs from the current list it
+    ///   is held back as ImportPlan.PendingCustomIntegrations and
+    ///   the merged settings keep the current integrations until the
+    ///   caller shows the user every executable and its arguments
+    ///   and explicitly accepts them
+    ///   (ImportPlan.AcceptCustomIntegrations). Callers that cannot
+    ///   ask (backup/profile restore, scheduled profile switches)
+    ///   therefore never gain new launch-time programs silently.
     /// </summary>
     internal static class SettingsTransfer
     {
@@ -71,9 +86,18 @@ namespace Seastrap.Utility
         private const string WrapperFormatVersionKey = "FormatVersion";
 
         /// <summary>
-        /// Keys that must never be exported or imported. All but the
-        /// last are vault-protected secrets; AutoUpdateEnabled is bound to the
-        /// stored update password (see class summary).
+        /// Keys that must never be exported or imported. The first
+        /// four are vault-protected secrets; AutoUpdateEnabled is bound
+        /// to the stored update password (see class summary). The rest
+        /// are settings an import confirmation (which shows counts,
+        /// not values) must not be able to change silently:
+        /// DisabledPluginIds (clearing it would re-enable plugins the
+        /// user deliberately disabled -- code execution),
+        /// DeveloperMode/WebEnvironment (redirect Tide's service
+        /// endpoints to dev environments), SettingsBackupFolder
+        /// (automatic backups would start writing to a folder the
+        /// file chose, e.g. a synced/shared one) and
+        /// RestrictedLaunchEnabled (turning a security feature off).
         /// </summary>
         private static readonly HashSet<string> PreservedKeys = new(StringComparer.Ordinal)
         {
@@ -81,7 +105,12 @@ namespace Seastrap.Utility
             nameof(Settings.GithubApiToken),
             nameof(Settings.IpGeolocationApiKey),
             nameof(Settings.VirusTotalApiKey),
-            nameof(Settings.AutoUpdateEnabled)
+            nameof(Settings.AutoUpdateEnabled),
+            nameof(Settings.DisabledPluginIds),
+            nameof(Settings.DeveloperMode),
+            nameof(Settings.WebEnvironment),
+            nameof(Settings.SettingsBackupFolder),
+            nameof(Settings.RestrictedLaunchEnabled)
         };
 
         /// <summary>
@@ -124,6 +153,27 @@ namespace Seastrap.Utility
             /// <summary>True when the source had a "FastFlags" section at all.</summary>
             public bool HasFastFlagsSection { get; }
 
+            private List<CustomIntegration>? _pendingCustomIntegrations;
+
+            /// <summary>
+            /// Validated custom integrations from the source that
+            /// differ from the current list. They are NOT in
+            /// <see cref="Merged"/> (which keeps the current
+            /// integrations) until the caller has shown them to the
+            /// user and called <see cref="AcceptCustomIntegrations"/>.
+            /// Empty when the source did not change the integrations,
+            /// and also when it clears them -- use
+            /// <see cref="HasPendingCustomIntegrations"/> to tell
+            /// "no change" from "clear the list".
+            /// </summary>
+            public IReadOnlyList<CustomIntegration> PendingCustomIntegrations
+                => _pendingCustomIntegrations ?? (IReadOnlyList<CustomIntegration>)Array.Empty<CustomIntegration>();
+
+            /// <summary>True when the source changes the integration
+            /// list (including clearing it) and that change is held
+            /// back pending user confirmation.</summary>
+            public bool HasPendingCustomIntegrations => _pendingCustomIntegrations is not null;
+
             public ImportPlan(Settings merged, List<string> importedKeys, List<string> skippedKeys,
                 Dictionary<string, string>? fastFlags = null, List<string>? skippedFastFlagKeys = null,
                 bool hasFastFlagsSection = false)
@@ -135,6 +185,32 @@ namespace Seastrap.Utility
                 SkippedFastFlagKeys = skippedFastFlagKeys ?? new List<string>();
                 HasFastFlagsSection = hasFastFlagsSection;
             }
+
+            internal void HoldBackCustomIntegrations(List<CustomIntegration> pending)
+                => _pendingCustomIntegrations = pending;
+
+            /// <summary>
+            /// Apply the held-back integrations to the merged
+            /// settings. Call only after the user has seen every
+            /// executable path and its launch arguments and agreed.
+            /// </summary>
+            public void AcceptCustomIntegrations()
+            {
+                if (_pendingCustomIntegrations is null)
+                    return;
+
+                Merged.CustomIntegrations = new ObservableCollection<CustomIntegration>(
+                    _pendingCustomIntegrations.Select(CloneIntegration));
+                _pendingCustomIntegrations = null;
+            }
+
+            internal static CustomIntegration CloneIntegration(CustomIntegration integration) => new()
+            {
+                Name = integration.Name ?? "",
+                Location = integration.Location ?? "",
+                LaunchArgs = integration.LaunchArgs ?? "",
+                AutoClose = integration.AutoClose
+            };
         }
 
         /// <summary>
@@ -202,12 +278,9 @@ namespace Seastrap.Utility
                     node.Remove(key);
             }
 
-            // DeveloperMode is omitted from Settings.json when false
-            // (JsonIgnore WhenWritingDefault); write it explicitly so an
-            // export faithfully round-trips instead of leaving the
-            // importing machine's value in place
-            if (node[nameof(Settings.DeveloperMode)] is null)
-                node[nameof(Settings.DeveloperMode)] = current.DeveloperMode;
+            // DeveloperMode is a preserved key (see PreservedKeys):
+            // it is neither exported nor imported, so there is no
+            // round-trip to preserve for it here.
 
             node[ExportMarkerKey] = ExportFormatVersion;
             node[ExportedAtKey] = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
@@ -227,7 +300,28 @@ namespace Seastrap.Utility
             if (info.Length > MaxImportFileBytes)
                 throw new InvalidDataException($"Settings file is too large ({info.Length} bytes)");
 
-            string contents = File.ReadAllText(path).TrimStart('\uFEFF');
+            // read through a capped stream, not ReadAllText: the size
+            // check above and the read are not atomic, and a file that
+            // grows (or is swapped) between them must not be read
+            // unbounded into memory
+            string contents;
+
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var buffer = new MemoryStream())
+            {
+                var chunk = new byte[81920];
+                int read;
+
+                while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+                {
+                    if (buffer.Length + read > MaxImportFileBytes)
+                        throw new InvalidDataException("Settings file is too large");
+
+                    buffer.Write(chunk, 0, read);
+                }
+
+                contents = Encoding.UTF8.GetString(buffer.ToArray()).TrimStart('\uFEFF');
+            }
 
             if (JsonNode.Parse(contents) is not JsonObject node)
                 throw new InvalidDataException("Settings file does not contain a JSON object");
@@ -366,16 +460,77 @@ namespace Seastrap.Utility
             merged.IpGeolocationApiKey = current.IpGeolocationApiKey;
             merged.VirusTotalApiKey = current.VirusTotalApiKey;
             merged.AutoUpdateEnabled = current.AutoUpdateEnabled;
+            merged.DisabledPluginIds = new List<string>(current.DisabledPluginIds);
+            merged.DeveloperMode = current.DeveloperMode;
+            merged.WebEnvironment = current.WebEnvironment;
+            merged.SettingsBackupFolder = current.SettingsBackupFolder;
+            merged.RestrictedLaunchEnabled = current.RestrictedLaunchEnabled;
 
             ApplyImportFallbacks(merged, importedKeys);
 
-            App.Logger.WriteLine(LOG_IDENT, $"Prepared settings import: {importedKeys.Count} imported, {skippedKeys.Count} skipped, {fastFlags.Count} FastFlags, {skippedFastFlagKeys.Count} FastFlags skipped");
-            if (skippedKeys.Count > 0)
-                App.Logger.WriteLine(LOG_IDENT, $"Skipped keys: {String.Join(", ", skippedKeys)}");
-            if (skippedFastFlagKeys.Count > 0)
-                App.Logger.WriteLine(LOG_IDENT, $"Skipped FastFlags: {String.Join(", ", skippedFastFlagKeys)}");
+            // Custom integrations launch programs on every Roblox
+            // launch, so a changed list from an import is never
+            // applied here: it is held back on the plan and the
+            // merged settings keep the current integrations until
+            // the caller confirms with the user (see class summary).
+            // Only counts are logged; locations and launch args of
+            // an unconfirmed import stay out of the log.
+            List<CustomIntegration>? pendingIntegrations = null;
 
-            return new ImportPlan(merged, importedKeys, skippedKeys, fastFlags, skippedFastFlagKeys, hasFastFlagsSection);
+            if (importedKeys.Contains(nameof(Settings.CustomIntegrations))
+                && !CustomIntegrationsEqual(merged.CustomIntegrations, current.CustomIntegrations))
+            {
+                pendingIntegrations = merged.CustomIntegrations
+                    .Select(ImportPlan.CloneIntegration).ToList();
+                merged.CustomIntegrations = new ObservableCollection<CustomIntegration>(
+                    current.CustomIntegrations.Select(ImportPlan.CloneIntegration));
+
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Import carries {pendingIntegrations.Count} custom integration(s) differing from the current {current.CustomIntegrations.Count}; held back pending explicit user confirmation");
+            }
+
+            App.Logger.WriteLine(LOG_IDENT, $"Prepared settings import: {importedKeys.Count} imported, {skippedKeys.Count} skipped, {fastFlags.Count} FastFlags, {skippedFastFlagKeys.Count} FastFlags skipped");
+            // key names are attacker-controlled text from the import
+            // file: cap and flatten them before logging so a crafted
+            // file cannot forge log lines or flood the log
+            if (skippedKeys.Count > 0)
+                App.Logger.WriteLine(LOG_IDENT, $"Skipped keys: {String.Join(", ", skippedKeys.Take(32).Select(SanitizeKeyForLog))}{(skippedKeys.Count > 32 ? ", ..." : "")}");
+            if (skippedFastFlagKeys.Count > 0)
+                App.Logger.WriteLine(LOG_IDENT, $"Skipped FastFlags: {String.Join(", ", skippedFastFlagKeys.Take(32).Select(SanitizeKeyForLog))}{(skippedFastFlagKeys.Count > 32 ? ", ..." : "")}");
+
+            var plan = new ImportPlan(merged, importedKeys, skippedKeys, fastFlags, skippedFastFlagKeys, hasFastFlagsSection);
+
+            if (pendingIntegrations is not null)
+                plan.HoldBackCustomIntegrations(pendingIntegrations);
+
+            return plan;
+        }
+
+        private static string SanitizeKeyForLog(string key)
+        {
+            string flattened = new(key.Take(64).Select(c => Char.IsControl(c) ? '?' : c).ToArray());
+            return key.Length > 64 ? flattened + "..." : flattened;
+        }
+
+        private static bool CustomIntegrationsEqual(
+            IEnumerable<CustomIntegration> left, IEnumerable<CustomIntegration> right)
+        {
+            var leftList = left.ToList();
+            var rightList = right.ToList();
+
+            if (leftList.Count != rightList.Count)
+                return false;
+
+            for (int i = 0; i < leftList.Count; i++)
+            {
+                if (!String.Equals(leftList[i].Name ?? "", rightList[i].Name ?? "", StringComparison.Ordinal)
+                    || !String.Equals(leftList[i].Location ?? "", rightList[i].Location ?? "", StringComparison.OrdinalIgnoreCase)
+                    || !String.Equals(leftList[i].LaunchArgs ?? "", rightList[i].LaunchArgs ?? "", StringComparison.Ordinal)
+                    || leftList[i].AutoClose != rightList[i].AutoClose)
+                    return false;
+            }
+
+            return true;
         }
 
         // same name prefixes the FastFlag editor accepts
@@ -502,7 +657,12 @@ namespace Seastrap.Utility
                     GithubApiToken = current.GithubApiToken,
                     IpGeolocationApiKey = current.IpGeolocationApiKey,
                     VirusTotalApiKey = current.VirusTotalApiKey,
-                    AutoUpdateEnabled = current.AutoUpdateEnabled
+                    AutoUpdateEnabled = current.AutoUpdateEnabled,
+                    DisabledPluginIds = new List<string>(current.DisabledPluginIds),
+                    DeveloperMode = current.DeveloperMode,
+                    WebEnvironment = current.WebEnvironment,
+                    SettingsBackupFolder = current.SettingsBackupFolder,
+                    RestrictedLaunchEnabled = current.RestrictedLaunchEnabled
                 };
             }
 
@@ -681,8 +841,15 @@ namespace Seastrap.Utility
 
                 case nameof(Settings.BootstrapperIconCustomLocation):
                     // a path from another launcher/machine is only useful
-                    // if the file actually exists here
-                    if (!String.IsNullOrEmpty(text) && !File.Exists(text))
+                    // if the file actually exists here. It must be an
+                    // absolute local .ico path: merely probing a UNC
+                    // path with File.Exists would make Windows
+                    // authenticate to that server (credential leak),
+                    // and the value is later handed to the icon loader.
+                    if (!String.IsNullOrEmpty(text)
+                        && (!IsAbsoluteLocalPath(text)
+                            || !String.Equals(Path.GetExtension(text), ".ico", StringComparison.OrdinalIgnoreCase)
+                            || !File.Exists(text)))
                         return false;
                     break;
 
@@ -695,7 +862,8 @@ namespace Seastrap.Utility
                     // a backup folder from another machine is only
                     // meaningful when it exists here; otherwise the
                     // extra destination would silently write nowhere
-                    if (!String.IsNullOrEmpty(text) && !Directory.Exists(text))
+                    if (!String.IsNullOrEmpty(text)
+                        && (!IsAbsoluteLocalPath(text) || !Directory.Exists(text)))
                         return false;
                     break;
 
@@ -719,6 +887,16 @@ namespace Seastrap.Utility
             converted = text;
             return true;
         }
+
+        // "C:\..." only: excludes relative, drive-relative,
+        // root-relative, UNC and device paths
+        private static bool IsAbsoluteLocalPath(string path)
+            => path.Length >= 3
+                && path[0] is >= 'a' and <= 'z' or >= 'A' and <= 'Z'
+                && path[1] == ':'
+                && (path[2] == Path.DirectorySeparatorChar || path[2] == Path.AltDirectorySeparatorChar)
+                && path.IndexOf(':', 2) < 0
+                && !path.Any(c => c == '"' || c == '%' || Char.IsControl(c));
 
         private static bool IsExistingCustomTheme(string name)
         {
@@ -862,7 +1040,9 @@ namespace Seastrap.Utility
                     || name.Length > MaxTitleLength
                     || location.Length > MaxStringLength
                     || launchArgs.Length > MaxStringLength
-                    || !IsValidCustomIntegrationLocation(location))
+                    || !IsValidCustomIntegrationLocation(location)
+                    || IsInterpreterLocation(location)
+                    || !IsValidCustomIntegrationLaunchArgs(launchArgs))
                 {
                     skippedKeys.Add(skippedKey);
                     continue;
@@ -907,8 +1087,11 @@ namespace Seastrap.Utility
             // no surrounding whitespace, quotes or control characters:
             // the location is handed to Process.Start as a single
             // file name and must mean exactly what it says
+            // '%' is rejected too: the launch site uses
+            // UseShellExecute, which expands %NAME% in the file name,
+            // so the path that runs must be the path that was checked
             if (location.Trim() != location
-                || location.Any(c => c == '"' || Char.IsControl(c)))
+                || location.Any(c => c == '"' || c == '%' || Char.IsControl(c)))
                 return false;
 
             // absolute local path means a drive letter, a colon and a
@@ -942,6 +1125,85 @@ namespace Seastrap.Utility
 
             if (String.IsNullOrEmpty(Path.GetFileNameWithoutExtension(location)))
                 return false;
+
+            return true;
+        }
+
+        // Programs whose whole job is executing whatever their
+        // arguments name: an imported integration pointing at one of
+        // these is a script delivery mechanism, not an overlay or a
+        // companion app, whatever the arguments look like. Import
+        // only -- the settings UI can still add one by hand.
+        private static readonly HashSet<string> InterpreterFileNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "cmd.exe", "powershell.exe", "pwsh.exe", "wscript.exe",
+            "cscript.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe",
+            "msiexec.exe", "conhost.exe", "wmic.exe", "msbuild.exe",
+            "installutil.exe", "regasm.exe", "regsvcs.exe",
+            "forfiles.exe", "pcalua.exe", "mofcomp.exe", "bash.exe",
+            "wsl.exe", "python.exe", "pythonw.exe", "node.exe",
+            "java.exe", "javaw.exe", "perl.exe", "ruby.exe", "php.exe"
+        };
+
+        private static bool IsInterpreterLocation(string location)
+            => InterpreterFileNames.Contains(Path.GetFileName(location));
+
+        /// <summary>
+        /// Whether custom integration launch arguments may be used:
+        /// plain flags and local paths only. Rejected: control
+        /// characters (including CR/LF, which the launch site would
+        /// otherwise have to flatten), shell metacharacters
+        /// (&amp; | ; ` $ &lt; &gt; ^), environment-variable expansion
+        /// (%NAME%), URLs (anything with "://", plus bare
+        /// www.-style hosts), UNC paths (\\server\share), and
+        /// interpreter switches that turn the target into a command
+        /// runner (/c, /k, -command, -encodedcommand and friends)
+        /// even when the target itself is not on the interpreter
+        /// list. Used on settings import and again at the launch
+        /// site in Bootstrapper, matching the location check.
+        /// Arguments are never logged by either caller, so a
+        /// rejection cannot leak a secret an argument carried.
+        /// </summary>
+        internal static bool IsValidCustomIntegrationLaunchArgs(string? launchArgs)
+        {
+            if (launchArgs is null)
+                return true;
+
+            if (launchArgs.Length > MaxStringLength)
+                return false;
+
+            if (launchArgs.Any(Char.IsControl))
+                return false;
+
+            if (launchArgs.IndexOfAny(new[] { '&', '|', ';', '`', '$', '<', '>', '^' }) >= 0)
+                return false;
+
+            // %NAME% expansion: a pair of percent signs with a name
+            // between them. A lone % (e.g. "50%") stays allowed.
+            int firstPercent = launchArgs.IndexOf('%');
+
+            if (firstPercent >= 0 && launchArgs.IndexOf('%', firstPercent + 1) > firstPercent + 1)
+                return false;
+
+            if (launchArgs.Contains("://", StringComparison.Ordinal)
+                || launchArgs.Contains("\\\\", StringComparison.Ordinal))
+                return false;
+
+            foreach (string token in launchArgs.Split(
+                new[] { ' ', '\t', '"' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string trimmed = token.TrimStart('-', '/');
+
+                if (token.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(token, "/c", StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(token, "/k", StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(trimmed, "command", StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(trimmed, "encodedcommand", StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(trimmed, "enc", StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(trimmed, "e", StringComparison.OrdinalIgnoreCase)
+                        && token.StartsWith("-", StringComparison.Ordinal))
+                    return false;
+            }
 
             return true;
         }

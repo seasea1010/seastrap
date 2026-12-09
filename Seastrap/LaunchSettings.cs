@@ -33,6 +33,18 @@ namespace Seastrap
         public LaunchFlag UpgradeFlag               { get; } = new("upgrade");
         
         public LaunchFlag PlayerFlag                { get; } = new("player");
+
+        // protocol-handler entry points, registered in WindowsRegistry
+        // instead of -player/-studio: a browser-supplied URI is placed
+        // inside quotes in the handler command line, but a URI that
+        // itself contains a quote can break out of that quoting and
+        // append further Tide flags (e.g. -uninstall -quiet, -instance,
+        // -version, -portable). These dedicated flags let the parser
+        // tell an externally supplied launch apart from an internal
+        // one and ignore every other flag that rode along.
+        public LaunchFlag ProtocolPlayerFlag        { get; } = new("protocol-player");
+
+        public LaunchFlag ProtocolStudioFlag        { get; } = new("protocol-studio");
         
         public LaunchFlag StudioFlag                { get; } = new("studio");
 
@@ -125,6 +137,7 @@ namespace Seastrap
             }
 
             int startIdx = 0;
+            string? firstProtocolFlag = null;
 
             // infer roblox launch uris
             if (Args.Length >= 1)
@@ -163,7 +176,9 @@ namespace Seastrap
 
                 if (!flagMap.TryGetValue(identifier, out LaunchFlag? flag) || flag is null)
                 {
-                    App.Logger.WriteLine(LOG_IDENT, $"Unknown argument: {identifier}");
+                    // never log the identifier itself: an externally
+                    // supplied argument can carry a ticket or token
+                    App.Logger.WriteLine(LOG_IDENT, "Unknown argument (redacted)");
                     continue;
                 }
 
@@ -175,6 +190,10 @@ namespace Seastrap
 
                 flag.Active = true;
 
+                if (firstProtocolFlag is null
+                    && (identifier == "protocol-player" || identifier == "protocol-studio"))
+                    firstProtocolFlag = identifier;
+
                 if (i < Args.Length - 1 && Args[i+1] is string nextArg && !nextArg.StartsWith('-'))
                 {
                     flag.Data = nextArg;
@@ -185,6 +204,46 @@ namespace Seastrap
                 {
                     App.Logger.WriteLine(LOG_IDENT, $"Identifier '{identifier}' is active");
                 }
+            }
+
+            // A protocol launch is externally supplied (any website can
+            // trigger it, and a quote inside the URI can append flags),
+            // so it must be exactly a player/studio launch with that
+            // URI and nothing else: every other flag -- including
+            // -portable, -instance, -version, -channel and -menu -- is
+            // switched off, whichever side of the URI it appeared on.
+            // When an injected second protocol flag is present, the
+            // first one (the one the registry handler wrote) wins.
+            if (firstProtocolFlag is not null)
+            {
+                string? protocolData = firstProtocolFlag == "protocol-player"
+                    ? ProtocolPlayerFlag.Data
+                    : ProtocolStudioFlag.Data;
+
+                foreach (var prop in this.GetType().GetProperties())
+                {
+                    if (prop.PropertyType != typeof(LaunchFlag))
+                        continue;
+
+                    if (prop.GetValue(this) is LaunchFlag otherFlag)
+                    {
+                        otherFlag.Active = false;
+                        otherFlag.Data = null;
+                    }
+                }
+
+                if (firstProtocolFlag == "protocol-player")
+                {
+                    PlayerFlag.Active = true;
+                    PlayerFlag.Data = protocolData;
+                }
+                else
+                {
+                    StudioFlag.Active = true;
+                    StudioFlag.Data = protocolData;
+                }
+
+                App.Logger.WriteLine(LOG_IDENT, $"Protocol launch via -{firstProtocolFlag}; ignoring any other launch flags");
             }
 
             // A player/studio launch is the externally reachable entry
@@ -210,16 +269,20 @@ namespace Seastrap
                     (BackgroundUpdaterFlag, "backgroundupdater"),
                     (UpgradeFlag, "upgrade"),
                     // platform/CLI commands must not ride along on a
-                    // protocol launch either; -portable is exempt
-                    // because it only selects the data folder and a
-                    // protocol invocation cannot add flags
+                    // player/studio launch either. -portable is exempt
+                    // here because internal launches may carry it;
+                    // protocol launches already had it stripped above
                     (TrayFlag, "tray"),
                     (HelpFlag, "help"),
                     (HelpPageFlag, "help-page"),
                     (NotificationsFlag, "notifications"),
                     (DiagnosticsFlag, "diagnostics"),
                     (CheckUpdateFlag, "check-update"),
-                    (MakeDeltaFlag, "make-delta")
+                    (MakeDeltaFlag, "make-delta"),
+                    // settings/watcher entry points must not win over
+                    // the launch in ProcessLaunchArgs either
+                    (MenuFlag, "menu"),
+                    (PerGameFastFlagWatcherFlag, "pergamefastflagwatcher")
                 })
                 {
                     if (!flag.Active)
@@ -291,6 +354,15 @@ namespace Seastrap
                 App.Logger.WriteLine(LOG_IDENT, "Got Roblox Studio Auth launch arguments");
                 RobloxLaunchMode = LaunchMode.StudioAuth;
                 RobloxLaunchArgs = data;
+            }
+            else if (data.Any(c => c == '"' || Char.IsControl(c)))
+            {
+                // the path is embedded in a quoted argument string for
+                // Studio; a quote/control character in it could break
+                // out and append arbitrary Studio task arguments. A
+                // real Windows file name cannot contain either.
+                App.Logger.WriteLine(LOG_IDENT, "Ignoring Studio local place file path with quote/control characters");
+                RobloxLaunchArgs = "";
             }
             else
             {

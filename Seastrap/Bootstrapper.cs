@@ -33,7 +33,12 @@ namespace Seastrap
 
         // Package downloads can exceed the shared client's 30s timeout on
         // slow connections; cancellation still applies.
-        private static readonly HttpClient DownloadHttpClient = new()
+        private static readonly HttpClient DownloadHttpClient = new(new HttpClientHandler
+        {
+            // no cookie container: package downloads carry no
+            // credentials and must not store/resend CDN cookies
+            UseCookies = false
+        })
         {
             Timeout = Timeout.InfiniteTimeSpan
         };
@@ -319,6 +324,73 @@ namespace Seastrap
                 VersionHistoryService.Record(_latestVersionGuid, _latestVersion?.ToString());
         }
 
+        /// <summary>
+        /// A pinned / explicitly versioned build that is already
+        /// complete on disk must not become current (and launch)
+        /// without ever having been verified: the folder could
+        /// have been planted or tampered with after deployment,
+        /// and the deploy-time integrity gate never ran for it.
+        /// When a hash pin from a previous full verification
+        /// exists, the pin check plus the player signature are
+        /// enough (the folder may legitimately carry mod files
+        /// from earlier launches, which a full re-verification
+        /// would misjudge); on first sight the full gate runs.
+        /// Failure refuses the switch and leaves the folder and
+        /// the previous current version untouched.
+        /// </summary>
+        private async Task EnsurePinnedTargetVerifiedAsync()
+        {
+            const string LOG_IDENT = "Bootstrapper::EnsurePinnedTargetVerified";
+
+            if (IsStudioLaunch || UseVng
+                || !(InstanceManager.IsUsableVersionGuid(_pinnedVersionGuid)
+                    || App.LaunchSettings.VersionFlag.Active)
+                || !IsVersionComplete(_latestVersionDirectory))
+                return;
+
+            if (VerifiedBuildPins.HasPin(_latestVersionGuid))
+            {
+                var findings = VerifiedBuildPins.Check(_latestVersionGuid, _latestVersionDirectory);
+                bool playerSigned = SignatureVerifier.VerifyPublisherSignature(
+                    Path.Combine(_latestVersionDirectory, AppData.ExecutableName),
+                    "ROBLOX CORPORATION");
+
+                if (findings.Count == 0 && playerSigned)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Pinned build {_latestVersionGuid} matches its verified hash pin");
+                    return;
+                }
+
+                App.Logger.WriteLine(LOG_IDENT,
+                    $"Pinned build {_latestVersionGuid} no longer matches its verified hash pin ({findings.Count} finding(s), player signature {(playerSigned ? "ok" : "rejected")}); refusing to switch to it");
+                throw new InvalidOperationException(
+                    $"Pinned build {_latestVersionGuid} failed integrity verification; the previous version was kept.");
+            }
+
+            App.Logger.WriteLine(LOG_IDENT, $"Pinned build {_latestVersionGuid} is complete on disk but was never verified; running the full integrity gate before switching to it");
+            ArchiveVersionService.LastIntegrityReport = null;
+
+            IntegrityReport report = await BuildIntegrityVerifier.VerifyAsync(
+                _latestVersionDirectory,
+                _latestVersionGuid,
+                new Progress<IntegrityLayer>(layer =>
+                    SetStatus(ArchiveVersionService.IntegrityProgressText(layer))),
+                _cancelTokenSource.Token,
+                sourceDescription: "pinned-complete-folder",
+                allowCache: true);
+
+            ArchiveVersionService.LastIntegrityReport = report;
+
+            if (!report.Passed)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Pinned build {_latestVersionGuid} failed integrity verification ({report.Findings.Count} finding(s)); refusing to switch to it");
+                throw new InvalidOperationException(
+                    $"Pinned build {_latestVersionGuid} failed integrity verification; the previous version was kept.");
+            }
+
+            App.Logger.WriteLine(LOG_IDENT, $"Pinned build {_latestVersionGuid} passed integrity verification");
+        }
+
         private bool _noConnection = false;
 
         private AsyncMutex? _mutex;
@@ -556,6 +628,7 @@ namespace Seastrap
                 && !String.Equals(AppData.DistributionState.VersionGuid, _latestVersionGuid, StringComparison.OrdinalIgnoreCase)
                 && IsVersionComplete(_latestVersionDirectory))
             {
+                await EnsurePinnedTargetVerifiedAsync();
                 App.Logger.WriteLine(LOG_IDENT, $"Switching to {_latestVersionGuid} from the complete folder on disk (CDN manifest unavailable)");
                 AppData.DistributionState.VersionGuid = _latestVersionGuid;
                 SaveDistributionStatePreservingPin();
@@ -582,6 +655,7 @@ namespace Seastrap
                     && !String.Equals(AppData.DistributionState.VersionGuid, _latestVersionGuid, StringComparison.OrdinalIgnoreCase)
                     && IsTargetCompleteForSwitch())
                 {
+                    await EnsurePinnedTargetVerifiedAsync();
                     SwitchToCompleteTarget();
                 }
 
@@ -796,6 +870,19 @@ namespace Seastrap
 
             string? channel = GetCurrentChannelFromArgs();
 
+            // the channel comes from launch arguments, a launch URI
+            // or the registry and is written back to the registry
+            // and into deployment URLs: only the plain channel-name
+            // shape may pass, anything else (separators, controls,
+            // overlong values) falls back to production instead of
+            // being persisted or logged verbatim
+            if (!String.IsNullOrEmpty(channel)
+                && !Regex.IsMatch(channel, @"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Ignoring an unusable channel value from arguments/registry");
+                channel = null;
+            }
+
             if (!String.IsNullOrEmpty(channel))
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Got channel as {channel}");
@@ -965,7 +1052,20 @@ namespace Seastrap
 
                 try
                 {
-                    var pkgManifestData = await App.HttpClient.GetStringAsync(pkgManifestUrl);
+                    // capped streaming read: a manifest is a few KB,
+                    // and GetStringAsync would buffer however much a
+                    // broken/hostile endpoint sends into memory
+                    using var manifestResponse = await App.HttpClient.GetAsync(
+                        pkgManifestUrl, HttpCompletionOption.ResponseHeadersRead);
+                    manifestResponse.EnsureSuccessStatusCode();
+
+                    if (manifestResponse.RequestMessage?.RequestUri is Uri manifestFinalUri
+                        && manifestFinalUri.Scheme != Uri.UriSchemeHttps)
+                        throw new InvalidDataException("Package manifest was redirected away from HTTPS");
+
+                    using var manifestBuffer = await HttpClientEx.ReadContentCappedAsync(
+                        manifestResponse.Content, 1024 * 1024, CancellationToken.None);
+                    string pkgManifestData = Encoding.UTF8.GetString(manifestBuffer.ToArray());
 
                     _versionPackageManifest = new(pkgManifestData);
                 }
@@ -982,11 +1082,35 @@ namespace Seastrap
 
                 // package names go into download URLs and signatures become
                 // file names under the downloads folder; neither may carry
-                // path separators or traversal from a malformed manifest
+                // path separators or traversal from a malformed manifest.
+                // The whole manifest is validated before anything is
+                // downloaded: duplicates would extract over each other,
+                // non-positive or absurd sizes break the disk-space and
+                // progress accounting, and a signature that is not an
+                // MD5 hex digest can never match a real package.
+                if (_versionPackageManifest.Count > 256)
+                    throw new InvalidDataException("Package manifest contains too many entries");
+
+                var seenPackages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                long totalPackedSize = 0;
+                long totalUnpackedSize = 0;
+
                 foreach (var package in _versionPackageManifest)
                 {
-                    if (!IsUsablePackageName(package.Name) || !IsUsablePackageName(package.Signature))
+                    if (!IsUsablePackageName(package.Name)
+                        || package.Signature.Length != 32
+                        || package.Signature.Any(c => !Uri.IsHexDigit(c))
+                        || package.PackedSize <= 0
+                        || package.Size <= 0
+                        || !seenPackages.Add(package.Name))
                         throw new InvalidDataException($"Package manifest contains an unusable package entry '{package.Name}' / '{package.Signature}'");
+
+                    totalPackedSize += package.PackedSize;
+                    totalUnpackedSize += package.Size;
+
+                    if (totalPackedSize > 16L * 1024 * 1024 * 1024
+                        || totalUnpackedSize > 32L * 1024 * 1024 * 1024)
+                        throw new InvalidDataException("Package manifest declares implausibly large packages");
                 }
             }
 
@@ -1411,6 +1535,16 @@ namespace Seastrap
                     continue;
                 }
 
+                // same for the arguments: no URLs, UNC paths,
+                // environment expansion or shell metacharacters,
+                // however they got into the settings. The arguments
+                // themselves are never logged.
+                if (!SettingsTransfer.IsValidCustomIntegrationLaunchArgs(integration.LaunchArgs))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Skipping custom integration '{logName}' ({integrationLogFileName}): launch arguments contain a URL, UNC path, environment expansion or shell metacharacters");
+                    continue;
+                }
+
                 App.Logger.WriteLine(LOG_IDENT, $"Launching custom integration '{logName}' ({integrationLogFileName} - autoclose is {integration.AutoClose})");
 
                 int pid = 0;
@@ -1457,16 +1591,26 @@ namespace Seastrap
 
                 string watcherDataArg = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(watcherData)));
 
-                string args = $"-watcher \"{watcherDataArg}\"";
+                // ArgumentList, not a hand-quoted string: the data is
+                // base64 today, but no value should ever have to be
+                // trusted to stay quote-free
+                var watcherStartInfo = new ProcessStartInfo
+                {
+                    FileName = Paths.Process,
+                    UseShellExecute = false
+                };
+
+                watcherStartInfo.ArgumentList.Add("-watcher");
+                watcherStartInfo.ArgumentList.Add(watcherDataArg);
 
                 if (App.LaunchSettings.TestModeFlag.Active)
-                    args += " -testmode";
+                    watcherStartInfo.ArgumentList.Add("-testmode");
 
                 if (ipl.IsAcquired)
                 {
                     try
                     {
-                        using var watcherProcess = Process.Start(Paths.Process, args);
+                        using var watcherProcess = Process.Start(watcherStartInfo);
                     }
                     catch (Exception ex)
                     {
@@ -1578,7 +1722,7 @@ namespace Seastrap
                     if (!isLiveDirectory && !isPinnedDirectory
                         && Directory.Exists(_latestVersionDirectory)
                         && !IsVersionComplete(_latestVersionDirectory))
-                        Directory.Delete(_latestVersionDirectory, true);
+                        SafeDirectoryDelete.DeleteRecursive(_latestVersionDirectory);
                 }
                 catch (Exception ex)
                 {
@@ -1793,7 +1937,7 @@ namespace Seastrap
 
                     try
                     {
-                        Directory.Delete(dir, true);
+                        SafeDirectoryDelete.DeleteRecursive(dir);
                     }
                     catch (Exception ex)
                     {
@@ -1978,7 +2122,7 @@ namespace Seastrap
                 {
                     try
                     {
-                        Directory.Delete(_latestVersionDirectory, true);
+                        SafeDirectoryDelete.DeleteRecursive(_latestVersionDirectory);
                     }
                     catch (Exception ex)
                     {
@@ -2149,7 +2293,7 @@ namespace Seastrap
                         // never the version directory itself
                         if (!String.Equals(baseDirectory, _latestVersionDirectory, StringComparison.OrdinalIgnoreCase)
                             && Directory.Exists(baseDirectory))
-                            Directory.Delete(baseDirectory, true);
+                            SafeDirectoryDelete.DeleteRecursive(baseDirectory);
                         }
                         }
                     }
@@ -2319,11 +2463,22 @@ namespace Seastrap
             // resolves the saved selection afresh, so without this a
             // pinned selected instance would make it redeploy the pin
             // and apply that instance's mods instead of updating
-            string instanceArg = _launchMode == LaunchMode.Player
-                ? $" -instance {_activeInstance?.Id ?? "default"}"
-                : String.Empty;
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = Paths.Process,
+                UseShellExecute = false
+            };
 
-            Process.Start(Paths.Process, $"-backgroundupdater {_launchMode}{instanceArg}");
+            startInfo.ArgumentList.Add("-backgroundupdater");
+            startInfo.ArgumentList.Add(_launchMode.ToString());
+
+            if (_launchMode == LaunchMode.Player)
+            {
+                startInfo.ArgumentList.Add("-instance");
+                startInfo.ArgumentList.Add(_activeInstance?.Id ?? "default");
+            }
+
+            Process.Start(startInfo);
         }
 
         /// <summary>
@@ -2571,7 +2726,7 @@ namespace Seastrap
             else
             {
                 if (Directory.Exists(modFontFamiliesFolder))
-                    Directory.Delete(modFontFamiliesFolder, true);
+                    SafeDirectoryDelete.DeleteRecursive(modFontFamiliesFolder);
 
                 // no regular font is applied, so any applied-font file
                 // still lying around (e.g. a lone bold leftover) is stray
@@ -2662,7 +2817,9 @@ namespace Seastrap
                 // into; a rooted or traversing entry must never reach
                 // outside the version folder
                 if (Path.IsPathRooted(fileLocation)
-                    || fileLocation.Split(new char[] { '/', '\\' }).Any(segment => segment == ".."))
+                    || fileLocation.Split(new char[] { '/', '\\' }).Any(segment =>
+                        segment == ".." || segment.Contains(':')
+                        || segment.EndsWith('.') || segment.EndsWith(' ')))
                 {
                     App.Logger.WriteLine(LOG_IDENT, $"Ignoring unusable mod manifest entry '{fileLocation}'");
                     continue;
@@ -2843,7 +3000,7 @@ namespace Seastrap
                 if (_cancelTokenSource.IsCancellationRequested)
                     return;
 
-                int totalBytesRead = 0;
+                long totalBytesRead = 0;
 
                 try
                 {
@@ -2853,6 +3010,17 @@ namespace Seastrap
                     // then reported as a fatal checksum failure instead
                     // of a retryable HTTP error
                     response.EnsureSuccessStatusCode();
+
+                    // redirects are followed by the default handler;
+                    // a downgrade to plain HTTP must never be accepted
+                    // for package bytes
+                    if (response.RequestMessage?.RequestUri is Uri finalUri
+                        && finalUri.Scheme != Uri.UriSchemeHttps)
+                        throw new HttpRequestException("Package download was redirected away from HTTPS");
+
+                    if (response.Content.Headers.ContentLength is long declaredLength
+                        && declaredLength > package.PackedSize)
+                        throw new HttpRequestException("Package download is larger than the manifest declares");
                     await using var stream = await response.Content.ReadAsStreamAsync(_cancelTokenSource.Token);
                     await using var fileStream = new FileStream(package.DownloadPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Delete);
 
@@ -2871,6 +3039,12 @@ namespace Seastrap
                             break;
 
                         totalBytesRead += bytesRead;
+
+                        // enforce the manifest's packed size while
+                        // streaming: the MD5 check afterwards cannot
+                        // un-fill a disk an endless body filled
+                        if (totalBytesRead > package.PackedSize)
+                            throw new HttpRequestException("Package download is larger than the manifest declares");
 
                         await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), _cancelTokenSource.Token);
 

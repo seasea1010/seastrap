@@ -68,6 +68,243 @@ namespace Seastrap.Utility
     ///  - the signer certificate is the exact same certificate that signed the
     ///    executable we are already running / have installed.
     /// </summary>
+    /// <summary>
+    /// Hardcoded pin for Tide's own signing certificate.
+    ///
+    /// Tide is signed with a self-signed certificate (subject name
+    /// "seasea1019"), so there is no chain of trust to validate: the
+    /// same-signer comparison in <see cref="SignatureVerifier"/> only
+    /// proves an update was signed by whoever signed the running copy,
+    /// which is worthless if the running copy itself was replaced by a
+    /// build signed with an attacker's self-signed certificate. The
+    /// pin anchors that comparison to the one certificate Tide is
+    /// actually released with.
+    ///
+    /// FILLING THE PIN (one-time, before the next release):
+    /// <see cref="PinnedThumbprints"/> is intentionally empty in this
+    /// change because the real thumbprint was not available in the
+    /// source tree and must never be guessed. Take it from a trusted
+    /// source -- the "Verify signature" step of the release workflow
+    /// already prints "Signature OK: signer &lt;thumbprint&gt; matches
+    /// the signing PFX", or run Get-AuthenticodeSignature on a known
+    /// good Tide.exe -- and paste the 40 hex characters into the array
+    /// below. Until that is done, only the subject-name check is
+    /// enforced (anyone can mint a self-signed certificate claiming
+    /// the name, so this is a tripwire, not a pin) and every check
+    /// logs that the thumbprint pin is not filled in yet.
+    ///
+    /// ROTATION PROCEDURE (when the signing certificate changes):
+    /// 1. Add the NEW certificate's thumbprint to
+    ///    <see cref="PinnedThumbprints"/> next to the old one.
+    /// 2. Ship a release containing both pins, signed with the OLD
+    ///    certificate. This order matters: the updater only accepts
+    ///    a download signed by the same signer as the running copy,
+    ///    so the build that teaches installed copies to trust the new
+    ///    certificate must itself arrive under the old one.
+    /// 3. Switch the signing secret to the new certificate and ship
+    ///    the next release signed with it. Installed copies that took
+    ///    step 2 accept it; copies that skipped step 2 reject the
+    ///    auto-update (same-signer check) and need a manual update,
+    ///    where the signer-mismatch warning is shown instead.
+    /// 4. Once the old certificate is no longer needed for updates,
+    ///    remove its thumbprint in a release signed with the new
+    ///    certificate. SelfIntegrity's on-disk pin file re-pins
+    ///    itself when the running signer matches this hardcoded pin,
+    ///    so a legitimate rotation does not leave a permanent
+    ///    mismatch warning behind.
+    /// </summary>
+    /// <summary>
+    /// Exact signer-name matching. A substring test on the whole
+    /// subject DN is not a publisher check: an attacker-controlled
+    /// OU/emailAddress value (or a CN that merely contains the
+    /// expected name, e.g. "ROBLOX CORPORATION EVIL") would pass
+    /// it. The expected name must be the complete value of the
+    /// CN or O RDN.
+    /// </summary>
+    internal static class CertificateSubjectName
+    {
+        public static bool Matches(X509Certificate2 cert, string expectedName)
+        {
+            if (String.Equals(cert.GetNameInfo(X509NameType.SimpleName, false),
+                    expectedName, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return SubjectNamesPublisher(cert.Subject, expectedName);
+        }
+
+        public static bool SubjectNamesPublisher(string subject, string expectedName)
+        {
+            foreach ((string key, string value) in ParseSubject(subject))
+            {
+                if ((key.Equals("CN", StringComparison.OrdinalIgnoreCase)
+                        || key.Equals("O", StringComparison.OrdinalIgnoreCase))
+                    && String.Equals(value.Trim(), expectedName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        // Splits a DN into RDN key/value pairs, honouring quoted
+        // values and backslash escapes so a comma inside a value
+        // cannot forge a following RDN.
+        private static IEnumerable<(string Key, string Value)> ParseSubject(string subject)
+        {
+            var parts = new List<string>();
+            var current = new System.Text.StringBuilder();
+            bool inQuotes = false;
+
+            for (int i = 0; i < subject.Length; i++)
+            {
+                char c = subject[i];
+
+                if (c == '\\' && i + 1 < subject.Length)
+                {
+                    current.Append(c);
+                    current.Append(subject[++i]);
+                    continue;
+                }
+
+                if (c == '"')
+                    inQuotes = !inQuotes;
+
+                if (c == ',' && !inQuotes)
+                {
+                    parts.Add(current.ToString());
+                    current.Clear();
+                    continue;
+                }
+
+                current.Append(c);
+            }
+
+            if (current.Length > 0)
+                parts.Add(current.ToString());
+
+            foreach (string part in parts)
+            {
+                int equals = part.IndexOf('=');
+
+                if (equals <= 0)
+                    continue;
+
+                string key = part[..equals].Trim();
+                string rawValue = part[(equals + 1)..].Trim();
+
+                if (rawValue.Length >= 2 && rawValue[0] == '"' && rawValue[^1] == '"')
+                    rawValue = rawValue[1..^1];
+
+                var value = new System.Text.StringBuilder();
+
+                for (int i = 0; i < rawValue.Length; i++)
+                {
+                    if (rawValue[i] == '\\' && i + 1 < rawValue.Length)
+                        value.Append(rawValue[++i]);
+                    else
+                        value.Append(rawValue[i]);
+                }
+
+                yield return (key, value.ToString());
+            }
+        }
+    }
+
+    public static class TideSignerPin
+    {
+        private const string LOG_IDENT = "TideSignerPin";
+
+        /// <summary>
+        /// Fragment the signer certificate subject must contain
+        /// (case-insensitive). Enforced even while the thumbprint
+        /// pin below is unfilled.
+        /// </summary>
+        public const string ExpectedSubjectFragment = "seasea1019";
+
+        /// <summary>
+        /// SHA-1 thumbprints (40 hex characters each, spaces/colons
+        /// tolerated) of the certificate(s) Tide releases are signed
+        /// with. Empty = pin not filled in yet (see class summary);
+        /// subject-name check only. During a rotation this holds
+        /// both the old and the new thumbprint.
+        /// </summary>
+        private static readonly string[] PinnedThumbprints =
+        {
+            // TODO(owner): paste the current signing certificate's
+            // thumbprint here, e.g. "0123456789ABCDEF0123456789ABCDEF01234567".
+            // Source: the release workflow's "Verify signature" log
+            // line, or Get-AuthenticodeSignature on a known-good
+            // Tide.exe. Never copy it from an untrusted download.
+        };
+
+        /// <summary>True once at least one thumbprint pin is filled in.</summary>
+        public static bool IsThumbprintPinFilled => ValidPins().Count > 0;
+
+        /// <summary>
+        /// Whether a signer certificate is Tide's pinned signer:
+        /// subject names the expected signer and, once filled in,
+        /// the thumbprint is one of the pinned ones. A pin array
+        /// that contains entries but none of them parse as a
+        /// thumbprint fails closed instead of silently disabling
+        /// the pin through a typo.
+        /// </summary>
+        public static bool IsPinnedSigner(X509Certificate2? cert)
+        {
+            if (cert is null)
+                return false;
+
+            if (!CertificateSubjectName.Matches(cert, ExpectedSubjectFragment))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Signer subject '{cert.Subject}' does not name the expected Tide signer; rejecting");
+                return false;
+            }
+
+            List<string> pins = ValidPins();
+
+            if (pins.Count == 0)
+            {
+                if (PinnedThumbprints.Length > 0)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "The hardcoded signer thumbprint pin contains no valid thumbprint; failing closed");
+                    return false;
+                }
+
+                App.Logger.WriteLine(LOG_IDENT, $"Signer thumbprint pin is not filled in yet; accepting signer {cert.Thumbprint} on subject name only");
+                return true;
+            }
+
+            string thumbprint = NormalizeThumbprint(cert.Thumbprint);
+
+            if (!pins.Contains(thumbprint))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Signer thumbprint {thumbprint} is not one of the pinned Tide signer thumbprints; rejecting");
+                return false;
+            }
+
+            return true;
+        }
+
+        private static List<string> ValidPins()
+        {
+            var pins = new List<string>();
+
+            foreach (string entry in PinnedThumbprints)
+            {
+                string normalized = NormalizeThumbprint(entry);
+
+                if (normalized.Length == 40 && normalized.All(c => c is >= '0' and <= '9' or >= 'A' and <= 'F'))
+                    pins.Add(normalized);
+                else
+                    App.Logger.WriteLine(LOG_IDENT, "Ignoring a malformed entry in the hardcoded signer thumbprint pin");
+            }
+
+            return pins;
+        }
+
+        private static string NormalizeThumbprint(string? thumbprint)
+            => new((thumbprint ?? "").Where(c => c != ' ' && c != ':' && c != '-')
+                .Select(Char.ToUpperInvariant).ToArray());
+    }
+
     public static class SignatureVerifier
     {
         private const string LOG_IDENT = "SignatureVerifier";
@@ -216,7 +453,7 @@ namespace Seastrap.Utility
 
             if (expectedSubjectFragments.Length > 0
                 && !expectedSubjectFragments.Any(fragment =>
-                    signerSubject.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
+                    CertificateSubjectName.Matches(cert, fragment)))
             {
                 App.Logger.WriteLine(LOG_IDENT, $"'{filePath}' is signed by '{subject}', not an expected publisher; rejecting");
                 return PublisherCheck.WrongPublisher;
@@ -326,8 +563,13 @@ namespace Seastrap.Utility
 
         /// <summary>
         /// Returns true only if both files carry an Authenticode signature from
-        /// the same signer certificate (thumbprints equal) and the candidate
-        /// file's signature integrity verifies.
+        /// the same signer certificate (thumbprints equal), that signer is
+        /// Tide's pinned signer (<see cref="TideSignerPin"/>), and the
+        /// candidate file's signature integrity verifies. The pin matters
+        /// because same-signer alone proves nothing when the reference
+        /// (running/installed) copy itself was replaced by a foreign-signed
+        /// build: both files would then agree with each other and still not
+        /// be Tide. Only ever call this for Tide's own executable.
         /// </summary>
         public static bool IsSignedBySameSignerAs(string candidatePath, string referencePath)
         {
@@ -340,6 +582,12 @@ namespace Seastrap.Utility
                 return false;
             }
 
+            if (!TideSignerPin.IsPinnedSigner(candidateCert))
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"'{candidatePath}' is not signed by the pinned Tide signer; rejecting");
+                return false;
+            }
+
             if (referenceCert is null)
             {
                 App.Logger.WriteLine(LOG_IDENT, $"'{referencePath}' has no readable signer certificate");
@@ -348,8 +596,24 @@ namespace Seastrap.Utility
 
             if (!String.Equals(candidateCert.Thumbprint, referenceCert.Thumbprint, StringComparison.OrdinalIgnoreCase))
             {
-                App.Logger.WriteLine(LOG_IDENT, $"Signer mismatch: '{candidatePath}' is signed by {candidateCert.Thumbprint}, '{referencePath}' is signed by {referenceCert.Thumbprint}");
-                return false;
+                // Certificate rotation: a candidate signed with the new
+                // certificate is accepted over a reference signed with
+                // the old one only when BOTH thumbprints are in the
+                // hardcoded pin (the transition build shipped under the
+                // old certificate taught installed copies both). While
+                // the pin is unfilled this exception never applies:
+                // subject-name matching alone must not waive the
+                // same-signer requirement.
+                bool rotation = TideSignerPin.IsThumbprintPinFilled
+                    && TideSignerPin.IsPinnedSigner(referenceCert);
+
+                if (!rotation)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Signer mismatch: '{candidatePath}' is signed by {candidateCert.Thumbprint}, '{referencePath}' is signed by {referenceCert.Thumbprint}");
+                    return false;
+                }
+
+                App.Logger.WriteLine(LOG_IDENT, $"Signer rotation accepted: '{candidatePath}' is signed by pinned signer {candidateCert.Thumbprint}, '{referencePath}' by pinned signer {referenceCert.Thumbprint}");
             }
 
             return VerifySignatureIntegrity(candidatePath);

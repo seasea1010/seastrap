@@ -78,7 +78,7 @@ namespace Seastrap.UI.ViewModels.Editor
 
         private void OpenThemeFolder()
         {
-            Process.Start("explorer.exe", Directory);
+            Utilities.OpenInExplorer(Directory);
         }
     }
 }

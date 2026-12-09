@@ -15,6 +15,9 @@ namespace Seastrap.UI.Elements.Dialogs
         /// </summary>
         public string Cookie => CookiePasswordBox.Password;
 
+        /// <summary>Drop the entered cookie from the password box.</summary>
+        public void ClearCookie() => CookiePasswordBox.Clear();
+
         public AddAccountDialog()
         {
             InitializeComponent();
@@ -29,6 +32,21 @@ namespace Seastrap.UI.Elements.Dialogs
         {
             Result = MessageBoxResult.OK;
             Close();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            // never leave the credential sitting in the (closed)
+            // dialog's password box for the rest of the process
+            // lifetime; the caller copies it out before this runs
+            // only on the OK path via the Cookie property read that
+            // happens after ShowDialog returns... which is after
+            // OnClosed, so only clear on cancel here and let the
+            // caller clear after reading on OK.
+            if (Result != MessageBoxResult.OK)
+                ClearCookie();
+
+            base.OnClosed(e);
         }
     }
 }

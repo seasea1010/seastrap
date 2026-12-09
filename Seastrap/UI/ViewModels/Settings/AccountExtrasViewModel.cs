@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 
@@ -851,7 +851,7 @@ namespace Seastrap.UI.ViewModels.Settings
             {
                 // fixed roblox.com settings URLs only; no cookie or account
                 // data ever goes into a launched URL
-                Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+                Utilities.ShellExecute(url);
             }
             catch (Exception ex)
             {

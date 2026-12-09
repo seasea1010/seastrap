@@ -94,8 +94,9 @@ namespace Seastrap.Utility
                     if (GetBool(method, "enabled") == true)
                     {
                         anyEnabled = true;
-                        string? mediaType = GetString(method, "mediaType");
-                        if (!String.IsNullOrEmpty(mediaType) && mediaType.Length <= 40)
+                        string mediaType = SanitizeDisplay(GetString(method, "mediaType"), 40);
+                        if (mediaType.Length > 0 && status.TwoStepMethods.Count < 8
+                            && !status.TwoStepMethods.Contains(mediaType))
                             status.TwoStepMethods.Add(mediaType);
                     }
                 }
@@ -106,8 +107,9 @@ namespace Seastrap.Utility
                     && !String.Equals(primary, "None", StringComparison.OrdinalIgnoreCase))
                 {
                     anyEnabled = true;
-                    if (primary.Length <= 40)
-                        status.TwoStepMethods.Add(primary);
+                    string cleanPrimary = SanitizeDisplay(primary, 40);
+                    if (cleanPrimary.Length > 0)
+                        status.TwoStepMethods.Add(cleanPrimary);
                 }
 
                 status.TwoStepEnabled = anyEnabled ? AccountFactState.Yes : AccountFactState.No;
@@ -179,9 +181,9 @@ namespace Seastrap.Utility
                 var parts = new List<string>();
                 foreach (string field in new[] { "deviceType", "deviceName", "platform", "os", "browser", "location", "city", "region", "country" })
                 {
-                    string? value = GetString(entry, field);
-                    if (!String.IsNullOrWhiteSpace(value) && value.Length <= 80 && !parts.Contains(value.Trim()))
-                        parts.Add(value.Trim());
+                    string value = SanitizeDisplay(GetString(entry, field), 80);
+                    if (value.Length > 0 && !parts.Contains(value))
+                        parts.Add(value);
                 }
 
                 DateTimeOffset? lastActive = GetDate(entry, "lastActive")
@@ -272,10 +274,13 @@ namespace Seastrap.Utility
                 requests.Add(new FriendRequestInfo
                 {
                     SenderId = senderId,
-                    Username = GetString(entry, "name") ?? string.Empty,
-                    DisplayName = GetString(entry, "displayName") ?? string.Empty,
+                    Username = SanitizeDisplay(GetString(entry, "name"), 50),
+                    DisplayName = SanitizeDisplay(GetString(entry, "displayName"), 50),
                     SentAt = sentAt
                 });
+
+                if (requests.Count >= 100)
+                    break;
             }
 
             return requests;
@@ -319,8 +324,11 @@ namespace Seastrap.Utility
                 blocked.Add(new BlockedUserInfo
                 {
                     UserId = id,
-                    Username = GetString(entry, "Name") ?? GetString(entry, "name") ?? string.Empty
+                    Username = SanitizeDisplay(GetString(entry, "Name") ?? GetString(entry, "name"), 50)
                 });
+
+                if (blocked.Count >= 1000)
+                    break;
             }
 
             foreach (JsonElement entry in GetArray(model, "BlockedUserIds") ?? Enumerable.Empty<JsonElement>())
@@ -328,6 +336,9 @@ namespace Seastrap.Utility
                 if (entry.ValueKind == JsonValueKind.Number && entry.TryGetInt64(out long id)
                     && id > 0 && seen.Add(id))
                     blocked.Add(new BlockedUserInfo { UserId = id });
+
+                if (blocked.Count >= 1000)
+                    break;
             }
 
             return blocked;
@@ -359,7 +370,7 @@ namespace Seastrap.Utility
             using var response = await App.HttpClient.SendAsync(request, timeout.Token);
             response.EnsureSuccessStatusCode();
 
-            string json = await response.Content.ReadAsStringAsync(timeout.Token);
+            string json = await ReadBoundedAsync(response, timeout.Token);
             using var document = JsonDocument.Parse(json);
 
             foreach (JsonElement entry in GetArray(document.RootElement, "data") ?? Enumerable.Empty<JsonElement>())
@@ -387,7 +398,7 @@ namespace Seastrap.Utility
             using var response = await App.HttpClient.SendAsync(request, timeout.Token);
             response.EnsureSuccessStatusCode();
 
-            string json = await response.Content.ReadAsStringAsync(timeout.Token);
+            string json = await ReadBoundedAsync(response, timeout.Token);
             if (json.Length > MaxResponseBytes)
                 throw new InvalidHTTPResponseException("Roblox avatar response was larger than expected");
 
@@ -417,7 +428,8 @@ namespace Seastrap.Utility
             {
                 foreach (JsonProperty color in bodyColors.EnumerateObject())
                 {
-                    if (color.Value.ValueKind == JsonValueKind.Number && color.Value.TryGetInt64(out long colorId))
+                    if (preset.BodyColorIds.Count < 16 && color.Name.Length <= 40
+                        && color.Value.ValueKind == JsonValueKind.Number && color.Value.TryGetInt64(out long colorId))
                         preset.BodyColorIds[color.Name] = colorId;
                 }
             }
@@ -428,7 +440,9 @@ namespace Seastrap.Utility
             {
                 foreach (JsonProperty scale in scales.EnumerateObject())
                 {
-                    if (scale.Value.ValueKind == JsonValueKind.Number && scale.Value.TryGetDouble(out double value))
+                    if (preset.Scales.Count < 16 && scale.Name.Length <= 40
+                        && scale.Value.ValueKind == JsonValueKind.Number && scale.Value.TryGetDouble(out double value)
+                        && !Double.IsNaN(value) && !Double.IsInfinity(value) && value is >= 0 and <= 10)
                         preset.Scales[scale.Name] = value;
                 }
             }
@@ -443,14 +457,22 @@ namespace Seastrap.Utility
                 if (asset.ValueKind == JsonValueKind.Object
                     && asset.TryGetProperty("meta", out JsonElement meta)
                     && meta.ValueKind == JsonValueKind.Object)
-                    metaJson = meta.GetRawText();
+                    // meta is stored and sent back verbatim later;
+                    // cap it so a crafted payload cannot bloat the
+                    // preset store or the apply request
+                    string rawMeta = meta.GetRawText();
+                    if (rawMeta.Length <= 4096)
+                        metaJson = rawMeta;
 
                 preset.Assets.Add(new OutfitPresetAsset
                 {
                     Id = id,
-                    Name = GetString(asset, "name") ?? string.Empty,
+                    Name = SanitizeDisplay(GetString(asset, "name"), 100),
                     MetaJson = metaJson
                 });
+
+                if (preset.Assets.Count >= 64)
+                    break;
             }
 
             return preset;
@@ -490,13 +512,21 @@ namespace Seastrap.Utility
             // back verbatim instead of round-tripping through a model that
             // would drop fields Roblox adds later
             var body = new StringBuilder("{\"assets\":[");
-            for (int i = 0; i < preset.Assets.Count; i++)
+            // a preset loaded from disk is not trusted to respect
+            // the capture-side caps; re-apply them here, and only
+            // send meta that is a bounded JSON object (it is
+            // embedded verbatim, so anything else could break out
+            // of the asset entry)
+            var assets = preset.Assets.Where(a => a is not null && a.Id > 0).Take(64).ToList();
+            for (int i = 0; i < assets.Count; i++)
             {
                 if (i > 0)
                     body.Append(',');
-                body.Append("{\"id\":").Append(preset.Assets[i].Id);
-                if (!String.IsNullOrWhiteSpace(preset.Assets[i].MetaJson))
-                    body.Append(",\"meta\":").Append(preset.Assets[i].MetaJson);
+                body.Append("{\"id\":").Append(assets[i].Id);
+                if (!String.IsNullOrWhiteSpace(assets[i].MetaJson)
+                    && assets[i].MetaJson.Length <= 4096
+                    && IsJsonObject(assets[i].MetaJson))
+                    body.Append(",\"meta\":").Append(assets[i].MetaJson);
                 body.Append('}');
             }
             body.Append("]}");
@@ -552,7 +582,7 @@ namespace Seastrap.Utility
                 if (!response.IsSuccessStatusCode)
                     return null;
 
-                string json = await response.Content.ReadAsStringAsync(timeout.Token);
+                string json = await ReadBoundedAsync(response, timeout.Token);
                 using var document = JsonDocument.Parse(json);
                 return GetDate(document.RootElement, "created");
             }
@@ -562,6 +592,56 @@ namespace Seastrap.Utility
                 App.Logger.WriteException(LOG_IDENT, ex);
                 return null;
             }
+        }
+
+
+        private static bool IsJsonObject(string text)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(text);
+                return document.RootElement.ValueKind == JsonValueKind.Object;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Read a response body with a hard cap on bytes
+        /// actually read; buffering the whole body first would let a
+        /// huge response exhaust memory before any check runs.</summary>
+        private static async Task<string> ReadBoundedAsync(
+            HttpResponseMessage response, CancellationToken cancellationToken)
+        {
+            using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var memory = new MemoryStream();
+            byte[] buffer = new byte[81920];
+            int read;
+            while ((read = await stream.ReadAsync(buffer, cancellationToken)) > 0)
+            {
+                if (memory.Length + read > MaxResponseBytes)
+                    throw new InvalidHTTPResponseException("Roblox response was larger than expected");
+                memory.Write(buffer, 0, read);
+            }
+            return Encoding.UTF8.GetString(memory.ToArray());
+        }
+
+        /// <summary>Display-safe text from a Roblox payload:
+        /// length-capped, control and bidi/zero-width characters
+        /// removed so a crafted name cannot fake extra lines or
+        /// impersonate another entry.</summary>
+        private static string SanitizeDisplay(string? value, int maxLength)
+        {
+            if (String.IsNullOrWhiteSpace(value))
+                return string.Empty;
+            var chars = value.Trim()
+                .Where(c => !Char.IsControl(c)
+                    && c is not ('\u200B' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF')
+                    && !(c is >= '\u202A' and <= '\u202E')
+                    && !(c is >= '\u2066' and <= '\u2069'))
+                .Take(maxLength).ToArray();
+            return new string(chars);
         }
 
         // ---- HTTP plumbing ---------------------------------------------------
@@ -614,6 +694,13 @@ namespace Seastrap.Utility
                     || uri.Host.Equals("roblox.com", StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("Refusing to send the account cookie to a non-Roblox host");
 
+            // the cookie goes into a header verbatim; a value with
+            // whitespace/control characters (corrupt or crafted
+            // account store) must never become header injection
+            if (String.IsNullOrEmpty(cookie) || cookie.Length > 8192
+                || cookie.Any(c => Char.IsControl(c) || Char.IsWhiteSpace(c) || c == ';'))
+                throw new InvalidOperationException("Refusing to send a malformed account cookie");
+
             string? csrfToken = null;
 
             for (int attempt = 0; attempt < 2; attempt++)
@@ -641,7 +728,8 @@ namespace Seastrap.Utility
                     && method != HttpMethod.Get
                     && response.Headers.TryGetValues("x-csrf-token", out var tokens)
                     && tokens.FirstOrDefault() is string token
-                    && !String.IsNullOrEmpty(token))
+                    && !String.IsNullOrEmpty(token) && token.Length <= 512
+                    && !token.Any(c => Char.IsControl(c) || Char.IsWhiteSpace(c)))
                 {
                     csrfToken = token;
                     continue;

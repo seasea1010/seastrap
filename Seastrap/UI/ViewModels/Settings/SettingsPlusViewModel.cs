@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
@@ -271,7 +271,7 @@ namespace Seastrap.UI.ViewModels.Settings
             try
             {
                 Directory.CreateDirectory(SettingsBackupService.BackupDirectory);
-                Process.Start("explorer.exe", $"\"{SettingsBackupService.BackupDirectory}\"");
+                Utilities.OpenInExplorer(SettingsBackupService.BackupDirectory);
             }
             catch (Exception ex)
             {

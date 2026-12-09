@@ -128,7 +128,10 @@ namespace Seastrap.Utility
         private static readonly HttpClient Client = new(new HttpClientHandler
         {
             AutomaticDecompression = DecompressionMethods.All,
-            AllowAutoRedirect = false
+            AllowAutoRedirect = false,
+            // no cookie container: nothing here may store or resend
+            // cookies a response sets, alongside the API-key header
+            UseCookies = false
         })
         {
             Timeout = Timeout.InfiniteTimeSpan

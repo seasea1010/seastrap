@@ -35,6 +35,20 @@ namespace Seastrap.Utility
         /// this version -- nothing to compare against) or when
         /// everything matches.
         /// </summary>
+        /// <summary>Whether a pin was recorded for this GUID (i.e. a
+        /// copy of it passed full verification before).</summary>
+        public static bool HasPin(string versionGuid)
+        {
+            if (String.IsNullOrEmpty(versionGuid))
+                return false;
+
+            lock (StoreLock)
+            {
+                var store = LoadStore();
+                return store.TryGetValue(versionGuid, out var pin) && pin.Count > 0;
+            }
+        }
+
         public static List<IntegrityFinding> Check(string versionGuid, string root)
         {
             var findings = new List<IntegrityFinding>();
@@ -227,10 +241,32 @@ namespace Seastrap.Utility
                 // file names must not miss on casing alone.
                 foreach (var (guid, files) in parsed)
                 {
-                    if (files is null)
+                    if (files is null || !InstanceManager.IsUsableVersionGuid(guid))
                         continue;
 
-                    store[guid] = new Dictionary<string, string>(files, StringComparer.OrdinalIgnoreCase);
+                    // pin entries become paths under the build root
+                    // and expected hashes: only plain root binary
+                    // names with a well-formed SHA-256 may survive
+                    // loading, so a tampered store cannot point the
+                    // check at files outside the build folder
+                    var clean = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var (name, hash) in files)
+                    {
+                        if (String.IsNullOrEmpty(name)
+                            || !String.Equals(Path.GetFileName(name), name, StringComparison.Ordinal)
+                            || name.IndexOfAny(new[] { '/', '\\', ':' }) >= 0
+                            || !(name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                                || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                            || hash is null || hash.Length != 64
+                            || hash.Any(c => !Uri.IsHexDigit(c)))
+                            continue;
+
+                        clean[name] = hash.ToLowerInvariant();
+                    }
+
+                    if (clean.Count > 0)
+                        store[guid] = clean;
                 }
             }
             catch (Exception ex)

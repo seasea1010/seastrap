@@ -173,6 +173,14 @@ namespace Seastrap
 
         private void WriteLineLocked(string identifier, string message)
         {
+            // redact at write time, not only when sharing: the log
+            // file, the in-memory history, the debug output and every
+            // later export/gist/clipboard path all inherit this, so a
+            // single careless caller logging a cookie/ticket/key
+            // cannot put the raw secret on disk. Callers must still
+            // never log secrets on purpose; this is the safety net.
+            message = Utility.Diagnostics.LogRedactor.Redact(message);
+
             string timestamp = DateTime.UtcNow.ToString("s") + "Z";
             string outcon = $"{timestamp} [{identifier}] {message}";
             string outlog = outcon.Replace(Paths.UserProfile, "%UserProfile%", StringComparison.InvariantCultureIgnoreCase);

@@ -17,6 +17,31 @@ namespace Seastrap.UI
             return ShowFluentMessageBox(message, icon, buttons, defaultResult);
         }
 
+        /// <summary>
+        /// Message box for text that must be shown exactly as-is and
+        /// must not reach the log: untrusted content such as the
+        /// executable paths and launch arguments of imported custom
+        /// integrations. Unlike <see cref="ShowMessageBox"/> the body
+        /// is not logged (arguments can carry secrets) and is not
+        /// rendered as Markdown (a crafted name or argument could
+        /// otherwise hide or restyle part of what the user is being
+        /// asked to approve, or turn into a clickable link). In
+        /// quiet mode the default result is returned, so callers
+        /// must pass the safe choice as the default.
+        /// </summary>
+        public static MessageBoxResult ShowPlainMessageBoxWithoutLogging(string message, MessageBoxImage icon, MessageBoxButton buttons, MessageBoxResult defaultResult)
+        {
+            if (App.LaunchSettings.QuietFlag.Active)
+                return defaultResult;
+
+            return Application.Current.Dispatcher.Invoke(new Func<MessageBoxResult>(() =>
+            {
+                var messagebox = new FluentMessageBox(message, icon, buttons, defaultResult, plainText: true);
+                messagebox.ShowDialog();
+                return messagebox.Result;
+            }));
+        }
+
         public static void ShowPlayerErrorDialog(bool crash = false)
         {
             if (App.LaunchSettings.QuietFlag.Active)

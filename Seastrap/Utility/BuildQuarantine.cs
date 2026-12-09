@@ -114,7 +114,7 @@ namespace Seastrap.Utility
                 try
                 {
                     if (Directory.Exists(destination))
-                        Directory.Delete(destination, recursive: true);
+                        SafeDirectoryDelete.DeleteRecursive(destination);
                 }
                 catch (Exception cleanupEx)
                 {
@@ -131,7 +131,7 @@ namespace Seastrap.Utility
             // the whole quarantine.
             try
             {
-                Directory.Delete(stagedRoot, recursive: true);
+                SafeDirectoryDelete.DeleteRecursive(stagedRoot);
             }
             catch (Exception ex)
             {
@@ -148,10 +148,29 @@ namespace Seastrap.Utility
             Directory.CreateDirectory(destination);
 
             foreach (string file in Directory.EnumerateFiles(source))
+            {
+                // never copy through a link: the evidence copy
+                // must contain the suspect tree, not whatever a
+                // planted link points at outside it
+                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Skipping linked file in quarantine copy: {file}");
+                    continue;
+                }
+
                 File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: false);
+            }
 
             foreach (string dir in Directory.EnumerateDirectories(source))
+            {
+                if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, $"Skipping linked folder in quarantine copy: {dir}");
+                    continue;
+                }
+
                 CopyDirectory(dir, Path.Combine(destination, Path.GetFileName(dir)));
+            }
         }
 
         private static void WriteReports(string quarantineFolder, string versionGuid, IntegrityReport report, string? leftInPlaceAt)

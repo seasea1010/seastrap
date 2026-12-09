@@ -20,7 +20,7 @@ namespace Seastrap.UI.Elements.Dialogs
     {
         public MessageBoxResult Result = MessageBoxResult.None;
 
-        public FluentMessageBox(string message, MessageBoxImage image, MessageBoxButton buttons, MessageBoxResult defaultResult = MessageBoxResult.None)
+        public FluentMessageBox(string message, MessageBoxImage image, MessageBoxButton buttons, MessageBoxResult defaultResult = MessageBoxResult.None, bool plainText = false)
         {
             InitializeComponent();
 
@@ -60,7 +60,13 @@ namespace Seastrap.UI.Elements.Dialogs
 
             Title = App.ProjectName;
             MessageTextBlock.Text = message;
-            MessageTextBlock.MarkdownText = message;
+
+            // plain text for untrusted content (imported integration
+            // paths/arguments): Markdown rendering could hide or
+            // restyle part of the text or turn it into a link, so
+            // the user would approve something other than what runs
+            if (!plainText)
+                MessageTextBlock.MarkdownText = message;
             ButtonOne.Visibility = Visibility.Collapsed;
             ButtonTwo.Visibility = Visibility.Collapsed;
             ButtonThree.Visibility = Visibility.Collapsed;

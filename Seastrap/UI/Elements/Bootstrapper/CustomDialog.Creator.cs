@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace Seastrap.UI.Elements.Bootstrapper
@@ -121,16 +122,42 @@ namespace Seastrap.UI.Elements.Bootstrapper
         }
 
         #region Public APIs
+        // a theme dialog is at most MaxElements elements; anything
+        // remotely near this size is not a theme, and parsing it
+        // whole would only exhaust memory on every launch
+        private const int MaxThemeXmlChars = 2 * 1024 * 1024;
+
         public void ApplyCustomTheme(string name, string contents)
         {
+            // the name becomes a folder under Paths.CustomThemes and
+            // every theme-local reference is resolved against it, so
+            // it must be a plain folder name, never a path
+            if (PathValidator.IsFileNameValid(name) != PathValidator.ValidationResult.Ok)
+                throw new CustomThemeException("CustomTheme.Errors.XMLParseFailed", "invalid theme name");
+
             ThemeDir = System.IO.Path.Combine(Paths.CustomThemes, name);
+
+            if (contents.Length > MaxThemeXmlChars)
+                throw new CustomThemeException("CustomTheme.Errors.XMLParseFailed", "theme file is too large");
 
             XElement xml;
 
             try
             {
+                // theme XML is untrusted (themes are shared and can be
+                // installed from GitHub): no DTD at all, so no entity
+                // expansion or external entity resolution, and a hard
+                // document-size cap behind the length check above
+                var settings = new XmlReaderSettings
+                {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    XmlResolver = null,
+                    MaxCharactersInDocument = MaxThemeXmlChars
+                };
+
                 using (MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(contents)))
-                    xml = XElement.Load(ms);
+                using (XmlReader reader = XmlReader.Create(ms, settings))
+                    xml = XElement.Load(reader);
             }
             catch (Exception ex)
             {
@@ -143,6 +170,10 @@ namespace Seastrap.UI.Elements.Bootstrapper
         public void ApplyCustomTheme(string name)
         {
             string path = System.IO.Path.Combine(Paths.CustomThemes, name, "Theme.xml");
+
+            // check the size before reading the whole file into memory
+            if (new FileInfo(path).Length > MaxThemeXmlChars * 2L)
+                throw new CustomThemeException("CustomTheme.Errors.XMLParseFailed", "theme file is too large");
 
             ApplyCustomTheme(name, File.ReadAllText(path));
         }

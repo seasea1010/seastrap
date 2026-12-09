@@ -1029,7 +1029,7 @@ namespace Seastrap.Utility
                     try
                     {
                         ClearReadOnlyAttributes(fullPath);
-                        Directory.Delete(fullPath, recursive: true);
+                        SafeDirectoryDelete.DeleteRecursive(fullPath);
                         gone = !Directory.Exists(fullPath);
                     }
                     catch (Exception ex)

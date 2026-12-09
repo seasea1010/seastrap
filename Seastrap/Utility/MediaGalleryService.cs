@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows.Media.Imaging;
 
 namespace Seastrap.Utility
@@ -232,7 +232,15 @@ namespace Seastrap.Utility
                 if (info.LinkTarget is not null)
                     return false;
 
-                return true;
+                // TryOpen hands the file to the shell, so re-check
+                // the extension here as well as at scan time: only
+                // the image/video types the gallery lists may be
+                // opened, never an executable that appeared in (or
+                // was swapped into) a media folder
+                string extension = Path.GetExtension(path);
+
+                return ImageExtensions.Contains(extension)
+                    || VideoExtensions.Contains(extension);
             }
             catch
             {
@@ -450,7 +458,7 @@ namespace Seastrap.Utility
 
             try
             {
-                Process.Start("explorer.exe", $"/select,\"{item.FullPath}\"");
+                Utilities.OpenInExplorer(item.FullPath, select: true);
                 return true;
             }
             catch (Exception ex)

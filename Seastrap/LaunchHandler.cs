@@ -101,6 +101,20 @@ namespace Seastrap
             }
             else if (App.LaunchSettings.UninstallFlag.Active)
             {
+                if (PortableMode.IsActive)
+                {
+                    // a portable copy must not uninstall the installed
+                    // copy: the uninstaller deletes the registry
+                    // uninstall key, unregisters the protocol handlers
+                    // and cleans the data folder, all of which belong
+                    // to the installed Tide, not to this portable one.
+                    // Removing a portable copy is deleting its folder.
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing -uninstall in portable mode");
+                    Frontend.ShowMessageBox("Uninstall is not available in portable mode. To remove this portable copy, delete its folder; the installed copy is untouched.", System.Windows.MessageBoxImage.Information);
+                    App.Terminate();
+                    return;
+                }
+
                 App.Logger.WriteLine(LOG_IDENT, "Opening uninstaller");
                 LaunchUninstaller();
             }

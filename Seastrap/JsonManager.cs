@@ -124,6 +124,15 @@
             {
                 if (File.Exists(FileLocation))
                 {
+                    // a secret-bearing file reached through a symlink/
+                    // junction could be redirecting credential blobs
+                    // into a synced or shared folder; refuse to follow
+                    // it (the failure path below alerts the user and
+                    // leaves the link untouched) instead of silently
+                    // reading/writing wherever it points
+                    if (IsSecretBearingFile && SecretFileGuard.IsReparsePoint(FileLocation))
+                        throw new InvalidDataException("The file is a link (reparse point) and will not be followed for a secret-bearing store");
+
                     byte[] bytes = ReadFileBoundedWithRetry(FileLocation);
 
                     // tolerate a BOM from a hand-edited file; hash the raw
@@ -143,6 +152,11 @@
                     LoadFailed = false;
                     RecoveredFromBackup = false;
                     LastFileHash = MD5Hash.FromBytes(bytes);
+
+                    // tighten a pre-existing permissive ACL now, not
+                    // only on the next save
+                    if (IsSecretBearingFile)
+                        SecretFileGuard.TryRestrictToCurrentUser(FileLocation, LOG_IDENT);
 
                     App.Logger.WriteLine(LOG_IDENT, "Loaded successfully!");
 
@@ -245,6 +259,12 @@
                 if (!File.Exists(backupLocation))
                     return false;
 
+                if (IsSecretBearingFile && SecretFileGuard.IsReparsePoint(backupLocation))
+                {
+                    App.Logger.WriteLine(logIdent, "Refusing to recover a secret-bearing store through a linked .bak file");
+                    return false;
+                }
+
                 byte[] bytes = ReadFileBoundedWithRetry(backupLocation);
                 string contents = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
 
@@ -314,6 +334,14 @@
 
             try
             {
+                // never write credential blobs through a link: the
+                // replace below would either follow it into whatever
+                // folder it points at (possibly synced/shared) or
+                // destroy the link target. Fail the save loudly
+                // (message box via the IOException handler) instead.
+                if (IsSecretBearingFile && SecretFileGuard.IsReparsePoint(FileLocation))
+                    throw new IOException("The secret-bearing store file is a link (reparse point) and will not be written through");
+
                 Directory.CreateDirectory(directory);
 
                 if (_prop is null)
@@ -329,11 +357,23 @@
 
                 using (var stream = new FileStream(tempFileLocation, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
+                    // restrict the temp file BEFORE the credential
+                    // blobs land in it, so there is no window where
+                    // they sit in a folder-inherited, possibly
+                    // other-user-readable file
+                    if (IsSecretBearingFile)
+                        SecretFileGuard.TryRestrictToCurrentUser(tempFileLocation, LOG_IDENT);
+
                     stream.Write(bytes, 0, bytes.Length);
                     stream.Flush(flushToDisk: true);
                 }
 
                 ReplaceTempFile(tempFileLocation);
+
+                // File.Replace can preserve the replaced file's ACL,
+                // so re-apply the restriction to the final path
+                if (IsSecretBearingFile)
+                    SecretFileGuard.TryRestrictToCurrentUser(FileLocation, LOG_IDENT);
 
                 LastFileHash = MD5Hash.FromBytes(bytes);
                 LastSaveSucceeded = true;
@@ -518,6 +558,14 @@
                 if (!File.Exists(FileLocation))
                     return;
 
+                // do not copy through a link either: the .bak would
+                // pull credential blobs out of wherever it points
+                if (IsSecretBearingFile && SecretFileGuard.IsReparsePoint(FileLocation))
+                {
+                    App.Logger.WriteLine(logIdent, "Skipping .bak backup of a linked secret-bearing file");
+                    return;
+                }
+
                 // duplicating an absurdly large unreadable file only
                 // makes a disk-full situation worse
                 if (new FileInfo(FileLocation).Length > MaxFileBytes)
@@ -548,6 +596,9 @@
                 }
 
                 File.Copy(FileLocation, backupLocation, true);
+
+                if (IsSecretBearingFile)
+                    SecretFileGuard.TryRestrictToCurrentUser(backupLocation, logIdent);
             }
             catch (Exception copyEx)
             {

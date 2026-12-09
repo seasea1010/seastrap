@@ -43,12 +43,20 @@ namespace Seastrap
         // them so a hostile feed cannot flood the UI.
         private const int MaxNotesLength = 2000;
 
+        // the feed document itself is tiny; cap it so a hostile or
+        // broken feed cannot stream an unbounded body into memory
+        private const int MaxFeedBytes = 64 * 1024;
+
+        // a version string is a few dotted numbers; anything longer
+        // is not a version and must not reach dialogs or logs raw
+        private const int MaxVersionLength = 32;
+
         // dedicated client with a long timeout: the shared App.HttpClient has
         // a 30 second total timeout, which is far too short for exe downloads
         // AllowAutoRedirect stays off: the password header must only ever
         // go to the update server itself, and a redirect target is never
         // re-validated, so redirects are treated as failures instead
-        private static readonly HttpClient _http = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(15) };
+        private static readonly HttpClient _http = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All, AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromMinutes(15) };
 
         private static Timer? _timer;
         private static bool _initialized = false;
@@ -140,7 +148,7 @@ namespace Seastrap
                 using var request = new HttpRequestMessage(HttpMethod.Get, $"{FeedBaseUrl}/latest.json");
                 request.Headers.Add(PasswordHeaderName, password);
 
-                using var response = await _http.SendAsync(request, cts.Token);
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
 
                 if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
                     return PasswordVerificationResult.WrongPassword;
@@ -151,10 +159,10 @@ namespace Seastrap
                     return PasswordVerificationResult.Unreachable;
                 }
 
-                string json = await response.Content.ReadAsStringAsync(cts.Token);
-                var feed = JsonSerializer.Deserialize<UpdateFeedInfo>(json);
+                string? json = await ReadFeedJsonAsync(response, cts.Token);
+                var feed = json is null ? null : JsonSerializer.Deserialize<UpdateFeedInfo>(json);
 
-                if (feed is null || String.IsNullOrEmpty(feed.Version))
+                if (feed is null || !IsPlausibleVersion(feed.Version))
                 {
                     App.Logger.WriteLine(LOG_IDENT, "Password verification got an invalid feed response");
                     return PasswordVerificationResult.Unreachable;
@@ -230,7 +238,7 @@ namespace Seastrap
                         using var request = new HttpRequestMessage(HttpMethod.Get, $"{FeedBaseUrl}/latest.json");
                         request.Headers.Add(PasswordHeaderName, password);
 
-                        using var response = await _http.SendAsync(request, cts.Token);
+                        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
 
                         if (response.StatusCode != HttpStatusCode.OK)
                         {
@@ -243,8 +251,8 @@ namespace Seastrap
                             return;
                         }
 
-                        string json = await response.Content.ReadAsStringAsync(cts.Token);
-                        feed = JsonSerializer.Deserialize<UpdateFeedInfo>(json);
+                        string? json = await ReadFeedJsonAsync(response, cts.Token);
+                        feed = json is null ? null : JsonSerializer.Deserialize<UpdateFeedInfo>(json);
                     }
                     catch (Exception ex)
                     {
@@ -254,7 +262,7 @@ namespace Seastrap
                         return;
                     }
 
-                    if (feed is null || String.IsNullOrEmpty(feed.Version))
+                    if (feed is null || !IsPlausibleVersion(feed.Version))
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Update check got an invalid feed response");
                         RegisterFailure();
@@ -273,7 +281,7 @@ namespace Seastrap
 
                     if (!Utilities.TryCompareVersions(App.Version, feed.Version, out var versionComparison))
                     {
-                        App.Logger.WriteLine(LOG_IDENT, $"Could not parse version information (current={App.Version}, latest={feed.Version}), skipping update check");
+                        App.Logger.WriteLine(LOG_IDENT, "Could not parse version information from the feed, skipping update check");
                         return;
                     }
 
@@ -301,9 +309,7 @@ namespace Seastrap
                         return;
                     }
 
-                    if (!Uri.TryCreate(feed.Url, UriKind.Absolute, out var downloadUri)
-                        || downloadUri.Scheme != Uri.UriSchemeHttps
-                        || !String.Equals(downloadUri.Host, new Uri(FeedBaseUrl).Host, StringComparison.OrdinalIgnoreCase))
+                    if (!IsFeedDownloadUrl(feed.Url))
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Update feed contained an invalid download URL, aborting update");
                         RegisterFailure();
@@ -314,9 +320,21 @@ namespace Seastrap
                         ? feed.Notes[..MaxNotesLength] + "…"
                         : feed.Notes;
 
-                    string message = String.IsNullOrEmpty(notes)
+                    // feed text is shown in a Markdown-rendering
+                    // dialog and recorded in the notification
+                    // center: strip control/bidi characters and
+                    // escape Markdown so release notes cannot smuggle
+                    // a clickable link (or credential-shaped text)
+                    // past the update prompt
+                    notes = notes is null ? null : NotificationCenter.Sanitize(notes);
+
+                    string plainMessage = String.IsNullOrEmpty(notes)
                         ? String.Format(Strings.Dialog_UpdateAvailable_MessageNoNotes, feed.Version)
                         : String.Format(Strings.Dialog_UpdateAvailable_Message, feed.Version, notes);
+
+                    string message = String.IsNullOrEmpty(notes)
+                        ? String.Format(Strings.Dialog_UpdateAvailable_MessageNoNotes, PluginApi.EscapeMarkdown(feed.Version!))
+                        : String.Format(Strings.Dialog_UpdateAvailable_Message, PluginApi.EscapeMarkdown(feed.Version!), PluginApi.EscapeMarkdown(notes));
 
                     // do not re-prompt for the same version on every
                     // periodic check after the user already declined it
@@ -326,7 +344,7 @@ namespace Seastrap
                         return;
                     }
 
-                    NotificationCenter.Add("update", Strings.Platform_Notifications_Title, message);
+                    NotificationCenter.Add("update", Strings.Platform_Notifications_Title, plainMessage);
 
                     var result = Frontend.ShowMessageBox(message, MessageBoxImage.Question, MessageBoxButton.YesNo);
 
@@ -650,9 +668,7 @@ namespace Seastrap
                     return false;
                 }
 
-                if (!Uri.TryCreate(feed.DeltaUrl, UriKind.Absolute, out var deltaUri)
-                    || deltaUri.Scheme != Uri.UriSchemeHttps
-                    || !String.Equals(deltaUri.Host, new Uri(FeedBaseUrl).Host, StringComparison.OrdinalIgnoreCase))
+                if (!IsFeedDownloadUrl(feed.DeltaUrl))
                     return false;
 
                 byte[] expectedDeltaHash = Convert.FromHexString(feed.DeltaSha256);
@@ -703,7 +719,10 @@ namespace Seastrap
                     || !CryptographicOperations.FixedTimeEquals(SHA256.HashData(reconstructed), expectedTargetHash))
                     throw new InvalidDataException("Delta reconstruction does not match the feed");
 
-                await File.WriteAllBytesAsync(downloadLocation, reconstructed);
+                // CreateNew, like the full download: never truncate
+                // through a pre-existing file/link at this path
+                await using (var fileStream = new FileStream(downloadLocation, FileMode.CreateNew, FileAccess.Write))
+                    await fileStream.WriteAsync(reconstructed, cts.Token);
                 App.Logger.WriteLine(LOG_IDENT, $"Delta update applied ({feed.DeltaSize} bytes instead of {feed.Size})");
                 return true;
             }
@@ -786,7 +805,14 @@ namespace Seastrap
             if (sepIdx != -1)
                 flag = flag[..sepIdx];
 
-            return flag.Equals("tray", StringComparison.OrdinalIgnoreCase)
+            return flag.Equals("player", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("studio", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("menu", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("settings", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("preferences", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("pergamefastflagwatcher", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("launchmonitor", StringComparison.OrdinalIgnoreCase)
+                || flag.Equals("tray", StringComparison.OrdinalIgnoreCase)
                 || flag.Equals("help", StringComparison.OrdinalIgnoreCase)
                 || flag.Equals("help-page", StringComparison.OrdinalIgnoreCase)
                 || flag.Equals("notifications", StringComparison.OrdinalIgnoreCase)
@@ -801,6 +827,53 @@ namespace Seastrap
                 || flag.Equals("watcher", StringComparison.OrdinalIgnoreCase)
                 || flag.Equals("backgroundupdater", StringComparison.OrdinalIgnoreCase);
         }
+
+        /// <summary>Read the feed body with a hard size cap.</summary>
+        private static async Task<string?> ReadFeedJsonAsync(HttpResponseMessage response, CancellationToken token)
+        {
+            await using var stream = await response.Content.ReadAsStreamAsync(token);
+            using var buffer = new MemoryStream();
+            byte[] chunk = new byte[8192];
+            int read;
+
+            while ((read = await stream.ReadAsync(chunk, token)) > 0)
+            {
+                if (buffer.Length + read > MaxFeedBytes)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Update feed response is oversized, ignoring it");
+                    return null;
+                }
+                buffer.Write(chunk, 0, read);
+            }
+
+            return Encoding.UTF8.GetString(buffer.ToArray());
+        }
+
+        /// <summary>
+        /// A feed version must look like a version before it is
+        /// logged, shown, or compared: bounded length, digits and
+        /// dots with an optional leading v / suffix. Anything else
+        /// (newlines for log forging, Markdown, dialog-flooding
+        /// length) is rejected as an invalid feed.
+        /// </summary>
+        private static bool IsPlausibleVersion(string? version)
+            => !String.IsNullOrEmpty(version)
+                && version.Length <= MaxVersionLength
+                && Regex.IsMatch(version, "^v?[0-9]+(\\.[0-9]+){1,3}([\\-+][A-Za-z0-9.]+)?$");
+
+        /// <summary>
+        /// Download URLs from the feed must stay on the update
+        /// server itself: https, same host, default port, no
+        /// userinfo. The password header rides on these requests,
+        /// so a feed pointing elsewhere (or at another port/service
+        /// on the same host) must never receive it.
+        /// </summary>
+        private static bool IsFeedDownloadUrl(string? url)
+            => Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                && uri.Scheme == Uri.UriSchemeHttps
+                && uri.IsDefaultPort
+                && String.IsNullOrEmpty(uri.UserInfo)
+                && String.Equals(uri.Host, new Uri(FeedBaseUrl).Host, StringComparison.OrdinalIgnoreCase);
 
         private static void RegisterFailure()
         {

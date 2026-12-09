@@ -137,7 +137,12 @@ namespace Seastrap
 
         // Large classic/runtime downloads must not inherit the shared
         // client's 30-second timeout; cancellation still applies.
-        private static readonly HttpClient DownloadClient = new()
+        private static readonly HttpClient DownloadClient = new(new HttpClientHandler
+        {
+            // no cookie container: downloads carry no credentials and
+            // must not store/resend cookies a CDN response sets
+            UseCookies = false
+        })
         {
             Timeout = Timeout.InfiniteTimeSpan
         };
@@ -145,6 +150,7 @@ namespace Seastrap
         private static readonly HttpClient ProbeClient = new(new HttpClientHandler
         {
             AllowAutoRedirect = false,
+            UseCookies = false,
             UseProxy = false
         })
         {
@@ -639,6 +645,10 @@ namespace Seastrap
             using var response = await DownloadClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             response.EnsureSuccessStatusCode();
 
+            if (response.RequestMessage?.RequestUri is Uri finalUri
+                && finalUri.Scheme != Uri.UriSchemeHttps)
+                throw new InvalidDataException("The download was redirected away from HTTPS and was discarded.");
+
             if (response.Content.Headers.ContentLength is long contentLength && contentLength > maxBytes)
                 throw new InvalidDataException("The downloaded file is larger than expected and was discarded.");
 
@@ -1052,6 +1062,10 @@ namespace Seastrap
                 {
                     response.EnsureSuccessStatusCode();
 
+                    if (response.RequestMessage?.RequestUri is Uri finalUri
+                        && finalUri.Scheme != Uri.UriSchemeHttps)
+                        throw new InvalidDataException(String.Format(Strings.Menu_Manager_Classic_HashMismatch, assetFileName));
+
                     // refuse a body larger than the asset size GitHub
                     // publishes, instead of filling the disk and only then
                     // failing the hash check (the catalog's own size fields
@@ -1144,9 +1158,14 @@ namespace Seastrap
             }
         }
 
+        // same ceiling ZipSafety validates the classic archives
+        // against, enforced again on the bytes actually written
+        private const long MaxExtractedBytes = 16L * 1024 * 1024 * 1024;
+
         private static void ExtractArchive(string zipPath, string destinationRoot)
         {
             string rootFullPath = Path.GetFullPath(destinationRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            long totalWritten = 0;
 
             using var zipFile = new ZipFile(zipPath);
 
@@ -1184,9 +1203,28 @@ namespace Seastrap
 
                 Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
 
+                // cap the bytes actually written, per entry and in
+                // total: ZipSafety summed the header sizes, and a
+                // header that understates the inflated size must
+                // not become a disk-filling extraction
                 using var input = zipFile.GetInputStream(entry);
                 using var output = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
-                input.CopyTo(output);
+                byte[] buffer = new byte[81920];
+                long entryWritten = 0;
+                int read;
+
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    entryWritten += read;
+                    totalWritten += read;
+
+                    if ((entry.Size >= 0 && entryWritten > entry.Size)
+                        || totalWritten > MaxExtractedBytes)
+                        throw new InvalidDataException(
+                            $"The archive entry '{entry.Name}' expands beyond its declared size.");
+
+                    output.Write(buffer, 0, read);
+                }
             }
         }
 
@@ -2028,7 +2066,7 @@ namespace Seastrap
                         string destination = Path.Combine(RuntimesDirectory, assembly);
 
                         if (Directory.Exists(destination))
-                            Directory.Delete(destination, true);
+                            SafeDirectoryDelete.DeleteRecursive(destination);
 
                         Directory.Move(staged, destination);
                     }
@@ -2377,7 +2415,7 @@ namespace Seastrap
             try
             {
                 if (Directory.Exists(path))
-                    Directory.Delete(path, true);
+                    SafeDirectoryDelete.DeleteRecursive(path);
             }
             catch (Exception ex)
             {
@@ -2419,7 +2457,7 @@ namespace Seastrap
                         // clearing read-only attributes is best effort
                     }
 
-                    Directory.Delete(path, true);
+                    SafeDirectoryDelete.DeleteRecursive(path);
                     deleted = true;
                 }
                 catch (Exception ex)
@@ -2580,10 +2618,12 @@ namespace Seastrap
         /// The classic engine reads its launch state from a
         /// UserSettings.json in its app data folders: which client, which
         /// map (as a path relative to the maps folder), and who the local
-        /// player is. Two copies exist because the components disagree
-        /// about the folder: the web server's shared library reads
-        /// VoidstrapClientData, while the helper DLL inside the old
-        /// client executable reads VoidstrapClient. The helper parses
+        /// player is. Two copies are written: the web server's shared
+        /// library and the helper DLL inside the old client executable
+        /// both read VoidstrapClientData (the helper only does so
+        /// after PatchHelperLibrary repairs its folder-name string;
+        /// see there), and the VoidstrapClient copy is kept identical
+        /// for any component that still looks there. The helper parses
         /// its copy with a strict JSON parser and exits the whole client
         /// process (after a "Failed to parse JSON file" dialog) when the
         /// file is unreadable or malformed, so both copies must end up
@@ -3112,6 +3152,12 @@ namespace Seastrap
 
             string domainValue = String.IsNullOrWhiteSpace(configDomain) ? "roblox.com" : configDomain.Trim();
 
+            // the domain is substituted into a command line: only
+            // a plain DNS host name may pass, so a config value
+            // with spaces/quotes cannot smuggle extra arguments
+            if (Uri.CheckHostName(domainValue) != UriHostNameType.Dns)
+                throw new InvalidDataException("The classic client configuration has an invalid domain.");
+
             return template.Replace("{domain}", domainValue).Replace("{0}", url);
         }
 
@@ -3141,12 +3187,154 @@ namespace Seastrap
 
         private static async Task EnsureWebServerRunningAsync(string code, string? domain, CancellationToken ct)
         {
+            // Retire the legacy strong-wildcard reservation on the
+            // next classic launch, through the existing elevated
+            // setup run, instead of leaving the grant standing
+            // indefinitely now that nothing binds that prefix.
+            if (ClassicSetupMode.HasDeletableLegacyUrlAcl())
+                throw new ClassicAdminRequiredException(
+                    "The classic web server's legacy port 80 reservation needs administrator rights to remove.");
+
             if (await IsWebServerAnsweringAsync(domain, ct))
             {
-                App.Logger.WriteLine(LOG_IDENT, "The local revival server is already answering");
-                return;
+                bool ours = _webServerProcess is not null && !_webServerProcess.HasExited;
+
+                if (ours || IsProcessRunning("Roblox"))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "The local revival server is already answering");
+                    return;
+                }
+
+                // A server this Tide process did not start, with no
+                // classic session running, may be a leftover from an
+                // older build bound to the strong-wildcard prefix
+                // (every interface, every Host header). Replace it
+                // with a narrowly bound one instead of reusing that
+                // exposure for the whole session.
+                App.Logger.WriteLine(LOG_IDENT, "Replacing the leftover local revival server with a narrowly bound one");
+                KillLeftoverWebServers();
+
+                var stopDeadline = DateTimeOffset.UtcNow.AddSeconds(5);
+
+                while (DateTimeOffset.UtcNow < stopDeadline
+                    && await IsWebServerAnsweringAsync(domain, ct))
+                {
+                    await Task.Delay(250, ct);
+                }
+
+                if (await IsWebServerAnsweringAsync(domain, ct))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "The leftover local revival server could not be stopped; reusing it for this launch");
+                    return;
+                }
             }
 
+            // Primary mode: loopback only. The hosts redirect points
+            // the classic domains at 127.0.0.1, so a server bound to
+            // loopback serves the classic clients and is unreachable
+            // from the LAN, and binding loopback needs no URL
+            // reservation. (An HTTP.sys IP-literal prefix is not
+            // used for this: HTTP.sys routes by Host header, so
+            // http://127.0.0.1:80/ does not reliably receive
+            // requests addressed to www.roblox.com.)
+            var (loopbackOk, loopbackFailure) = await TryStartWebServerAsync(
+                code, domain, ct, httpsys: false, prefixes: "http://127.0.0.1:80/", timeoutSeconds: 15);
+
+            if (loopbackOk)
+                return;
+
+            App.Logger.WriteLine(LOG_IDENT,
+                $"Loopback revival server did not start ({loopbackFailure}); falling back to explicit-host-name HTTP.sys prefixes");
+
+            // Fallback mode: HTTP.sys with exactly the two redirected
+            // host names. Still reachable from the LAN by a client
+            // that sends a matching Host header, but no longer
+            // answers every host name on every interface like the
+            // old strong-wildcard prefix did.
+            var (fallbackOk, fallbackFailure) = await TryStartWebServerAsync(
+                code, domain, ct, httpsys: true,
+                prefixes: String.Join(";", ClassicHostRedirect.UrlAclPrefixes),
+                timeoutSeconds: 20);
+
+            if (fallbackOk)
+                return;
+
+            // Last resort: a single explicit host name, in case the
+            // server build does not accept a prefix list. The
+            // classic clients address www.roblox.com (see
+            // ResolveHost), so this still serves the launch; only
+            // bare-domain requests would go unanswered.
+            var (singleOk, singleFailure) = await TryStartWebServerAsync(
+                code, domain, ct, httpsys: true,
+                prefixes: ClassicHostRedirect.UrlAclPrefixes[0],
+                timeoutSeconds: 20);
+
+            if (singleOk)
+                return;
+
+            fallbackFailure = singleFailure;
+
+            // The fallback needs the URL reservations the elevated
+            // setup grants. When they are missing (first launch, or
+            // after a clear removed them), ask for that setup run
+            // instead of failing with a bare bind error; the caller
+            // retries the launch after it.
+            if (!ClassicSetupMode.HasHostnameUrlAcls())
+                throw new ClassicAdminRequiredException(
+                    "The classic web server needs administrator rights to reserve its port 80 URLs.");
+
+            throw new InvalidOperationException(fallbackFailure);
+        }
+
+        private static bool IsProcessRunning(string name)
+        {
+            var processes = Process.GetProcessesByName(name);
+
+            try
+            {
+                return processes.Length > 0;
+            }
+            finally
+            {
+                foreach (var process in processes)
+                    process.Dispose();
+            }
+        }
+
+        private static void KillLeftoverWebServers()
+        {
+            var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(WebServerExeName));
+
+            foreach (var process in processes)
+            {
+                try
+                {
+                    if (!process.HasExited)
+                        process.Kill(true);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Could not stop a leftover local revival server");
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+            }
+        }
+
+        /// <summary>
+        /// One web-server start attempt. Returns whether the server
+        /// answered the probe, plus a failure description when it
+        /// did not. A failed attempt never leaves its process
+        /// holding port 80. Cancellation kills the process and
+        /// propagates.
+        /// </summary>
+        private static async Task<(bool Ok, string Failure)> TryStartWebServerAsync(
+            string code, string? domain, CancellationToken ct,
+            bool httpsys, string prefixes, int timeoutSeconds)
+        {
             var startInfo = new ProcessStartInfo
             {
                 FileName = WebServerPath,
@@ -3156,15 +3344,32 @@ namespace Seastrap
             };
 
             startInfo.ArgumentList.Add($"--client={code}");
-            startInfo.ArgumentList.Add("--httpsys");
-            startInfo.ArgumentList.Add("--prefixes=http://+:80/");
+
+            if (httpsys)
+                startInfo.ArgumentList.Add("--httpsys");
+
+            startInfo.ArgumentList.Add($"--prefixes={prefixes}");
             startInfo.ArgumentList.Add($"--pid={Environment.ProcessId}");
             startInfo.Environment["DOTNET_ROLL_FORWARD"] = "Major";
 
-            App.Logger.WriteLine(LOG_IDENT, $"Starting the local revival server for client {code}");
+            App.Logger.WriteLine(LOG_IDENT,
+                $"Starting the local revival server for client {code} ({(httpsys ? "HTTP.sys" : "loopback")}, prefixes {prefixes})");
 
-            var process = Process.Start(startInfo)
-                ?? throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_ServerStartFailed, -1));
+            Process? process;
+
+            try
+            {
+                process = Process.Start(startInfo);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not start the local revival server");
+                App.Logger.WriteException(LOG_IDENT, ex);
+                return (false, String.Format(Strings.Menu_Manager_Classic_ServerStartFailed, -1));
+            }
+
+            if (process is null)
+                return (false, String.Format(Strings.Menu_Manager_Classic_ServerStartFailed, -1));
 
             _webServerProcess?.Dispose();
             _webServerProcess = process;
@@ -3172,45 +3377,42 @@ namespace Seastrap
             try
             {
                 // overall deadline, not just a poll count: a probe can take
-                // up to its own 5-second timeout, so 40 polls alone could
-                // stretch the wait to minutes
-                var deadline = DateTimeOffset.UtcNow.AddSeconds(20);
+                // up to its own 5-second timeout, so a poll count alone
+                // could stretch the wait to minutes
+                var deadline = DateTimeOffset.UtcNow.AddSeconds(timeoutSeconds);
 
                 while (DateTimeOffset.UtcNow < deadline)
                 {
                     ct.ThrowIfCancellationRequested();
 
                     if (process.HasExited)
-                        throw new InvalidOperationException(String.Format(Strings.Menu_Manager_Classic_ServerStartFailed, process.ExitCode));
+                    {
+                        string failure = String.Format(
+                            Strings.Menu_Manager_Classic_ServerStartFailed, process.ExitCode);
+                        StopWebServerProcess(process);
+                        return (false, failure);
+                    }
 
                     if (await IsWebServerAnsweringAsync(domain, ct))
-                        return;
+                        return (true, String.Empty);
 
                     await Task.Delay(250, ct);
                 }
+
+                StopWebServerProcess(process);
+                return (false, Strings.Menu_Manager_Classic_ServerTimeout);
             }
             catch
             {
-                // do not leave a half-started server holding port 80: the
-                // next launch would either reuse a broken instance or fail
-                // to bind with no explanation
-                try
-                {
-                    if (!process.HasExited)
-                        process.Kill(true);
-                }
-                catch
-                {
-                    // already gone
-                }
-
-                if (ReferenceEquals(_webServerProcess, process))
-                    _webServerProcess = null;
-
-                process.Dispose();
+                // cancellation or an unexpected failure: do not leave
+                // a half-started server holding port 80
+                StopWebServerProcess(process);
                 throw;
             }
+        }
 
+        private static void StopWebServerProcess(Process process)
+        {
             try
             {
                 if (!process.HasExited)
@@ -3225,7 +3427,6 @@ namespace Seastrap
                 _webServerProcess = null;
 
             process.Dispose();
-            throw new TimeoutException(Strings.Menu_Manager_Classic_ServerTimeout);
         }
 
         private static bool IsUdpPortAvailable(int port)
@@ -3282,10 +3483,9 @@ namespace Seastrap
             string folder = Path.GetDirectoryName(executablePath)!;
             string helperPath = Path.Combine(folder, "VoidstrapClientHelper.dll");
 
-            // the helper's own dialogs are titled "Voidstrap"; rename
-            // that display string to Tide in place (see below) so the
-            // classic client does not present another launcher's name
-            RebrandHelperDialogs(folder);
+            // repair the helper's settings-folder name and rename its
+            // dialog title in place (see below)
+            PatchHelperLibrary(folder);
 
             if (File.Exists(helperPath))
                 return;
@@ -3313,25 +3513,55 @@ namespace Seastrap
         }
 
         /// <summary>
-        /// Renames the classic helper DLL's dialog title from "Voidstrap"
-        /// to "Tide" in the installed copy. Every MessageBox the helper
-        /// shows uses one shared title string, and in the March 2007
-        /// helper that string is a standalone NUL-terminated ASCII
-        /// literal in .rdata (the only standalone occurrence; the other
-        /// "Voidstrap" bytes belong to VoidstrapClient, the settings
-        /// folder, and VoidstrapClient.WebServer.exe /
-        /// VoidstrapClient.ServerAuthInterface.exe, the engine program
-        /// names, which must not change). Replacing the 9 characters
-        /// with "Tide" plus NUL padding keeps the file the same size
-        /// and every offset valid; the DLL carries no Authenticode
-        /// signature and a zero PE checksum, so nothing else needs
-        /// fixing up. A UTF-16LE form is handled the same way for
-        /// helper builds that use wide strings. This runs at launch so
-        /// existing installs are covered and a reinstall (which
-        /// restores the original DLL) is rebranded again on next
+        /// Patches the installed classic helper DLL in place, in one
+        /// read/write pass:
+        ///
+        /// 1. Settings folder repair (the March 2007 launch blocker).
+        ///    The helper builds its settings path as
+        ///    LocalAppData / &lt;folder&gt; / UserSettings.json, where the
+        ///    folder component is converted from a 19-character narrow
+        ///    range in .rdata. In the distributed DLL those 19 bytes
+        ///    are "VoidstrapClient" followed by four NUL bytes: the
+        ///    original name is VoidstrapClientData (19 characters, the
+        ///    same folder the web server reads), but its last four
+        ///    letters were zeroed out, presumably to rename the folder
+        ///    to VoidstrapClient. The length in the code was not
+        ///    adjusted, so the wide path string carries embedded NULs:
+        ///    LocalAppData\VoidstrapClient\0\0\0\0\UserSettings.json.
+        ///    Every Win32 call on that path (the existence check and
+        ///    the ifstream open) truncates at the first embedded NUL,
+        ///    so the helper checks and opens the VoidstrapClient
+        ///    *directory* itself. The directory exists (Tide creates
+        ///    it), opening it as a file fails, the JSON parser sees an
+        ///    empty stream, and the helper shows "Failed to parse JSON
+        ///    file" and kills the client — no matter how valid the
+        ///    UserSettings.json in either folder is. Restoring the
+        ///    four letters ("Data") makes the component exactly the
+        ///    19 characters the code expects, and the helper reads
+        ///    VoidstrapClientData\UserSettings.json, which Tide
+        ///    writes on every launch. The string has exactly one
+        ///    reference in the DLL (the folder component), so nothing
+        ///    else changes meaning.
+        ///
+        /// 2. Dialog title rebrand. Every MessageBox the helper shows
+        ///    uses one shared title string, a standalone
+        ///    NUL-terminated ASCII literal "Voidstrap" in .rdata (the
+        ///    other "Voidstrap" bytes belong to the settings folder
+        ///    and VoidstrapClient.WebServer.exe /
+        ///    VoidstrapClient.ServerAuthInterface.exe, the engine
+        ///    program names, which must not change). Replacing the 9
+        ///    characters with "Tide" plus NUL padding keeps the file
+        ///    the same size and every offset valid. A UTF-16LE form is
+        ///    handled the same way for helper builds that use wide
+        ///    strings.
+        ///
+        /// The DLL carries no Authenticode signature and a zero PE
+        /// checksum, so nothing else needs fixing up. This runs at
+        /// launch so existing installs are covered and a reinstall
+        /// (which restores the original DLL) is patched again on next
         /// launch; it is idempotent and never blocks the launch.
         /// </summary>
-        private static void RebrandHelperDialogs(string folder)
+        private static void PatchHelperLibrary(string folder)
         {
             foreach (string helperName in new[]
             {
@@ -3351,9 +3581,10 @@ namespace Seastrap
                     if (bytes.Length > 64 * 1024 * 1024)
                         continue;
 
-                    int patched = PatchHelperTitleString(bytes);
+                    int folderPatched = PatchHelperSettingsFolderName(bytes);
+                    int titlePatched = PatchHelperTitleString(bytes);
 
-                    if (patched == 0)
+                    if (folderPatched == 0 && titlePatched == 0)
                         continue;
 
                     string tempPath = helperPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -3370,17 +3601,51 @@ namespace Seastrap
                     }
 
                     App.Logger.WriteLine(LOG_IDENT,
-                        $"Renamed the classic helper dialog title to Tide in {helperName} ({patched} string(s))");
+                        $"Patched the classic helper {helperName}: settings folder name repaired x{folderPatched}, dialog title renamed to Tide x{titlePatched}");
                 }
                 catch (Exception ex)
                 {
-                    // branding must never block a launch; a locked DLL
-                    // (a classic session already running) keeps its old
-                    // title until the next launch
-                    App.Logger.WriteLine(LOG_IDENT, $"Could not rename the classic helper dialog title in {helperPath}");
+                    // patching must never block a launch outright; a
+                    // locked DLL (a classic session already running)
+                    // keeps its old bytes until the next launch
+                    App.Logger.WriteLine(LOG_IDENT, $"Could not patch the classic helper library {helperPath}");
                     App.Logger.WriteException(LOG_IDENT, ex);
                 }
             }
+        }
+
+        /// <summary>
+        /// Restores "VoidstrapClientData" where the distributed helper
+        /// carries "VoidstrapClient" plus four NUL bytes inside a
+        /// 19-character string range (see PatchHelperLibrary). Only
+        /// the exact five-NUL sequence is touched: four NULs become
+        /// "Data" and the fifth stays as the terminator, so the file
+        /// size and every offset are unchanged, and an already
+        /// repaired DLL no longer matches. Even for a hypothetical
+        /// helper build whose folder really is VoidstrapClient, this
+        /// is safe: Tide writes identical settings to both folders.
+        /// </summary>
+        private static int PatchHelperSettingsFolderName(byte[] bytes)
+        {
+            int patched = 0;
+            byte[] broken = Encoding.ASCII.GetBytes("VoidstrapClient\0\0\0\0\0");
+            byte[] repaired = Encoding.ASCII.GetBytes("VoidstrapClientData\0");
+
+            for (int i = 0; i + broken.Length <= bytes.Length; i++)
+            {
+                if (!MatchesAt(bytes, i, broken))
+                    continue;
+
+                // standalone only: not the tail of a longer identifier
+                if (i > 0 && IsIdentifierByte(bytes[i - 1]))
+                    continue;
+
+                Array.Copy(repaired, 0, bytes, i, broken.Length);
+                patched++;
+                i += broken.Length - 1;
+            }
+
+            return patched;
         }
 
         private static int PatchHelperTitleString(byte[] bytes)

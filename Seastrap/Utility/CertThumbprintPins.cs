@@ -265,8 +265,7 @@ namespace Seastrap.Utility
                     using var cert = SignatureVerifier.GetSignerCertificate(path);
                     if (cert is null)
                         continue;
-                    if (!cert.Subject.Contains("ROBLOX CORPORATION",
-                            StringComparison.OrdinalIgnoreCase))
+                    if (!CertificateSubjectName.Matches(cert, "ROBLOX CORPORATION"))
                         continue;
                     if (!seen.Add(cert.Thumbprint))
                         continue;

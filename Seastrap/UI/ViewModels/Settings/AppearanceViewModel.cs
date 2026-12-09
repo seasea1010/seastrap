@@ -370,7 +370,7 @@ namespace Seastrap.UI.ViewModels.Settings
                 return;
             }
 
-            Process.Start("explorer.exe", $"/select,\"{dialog.FileName}\"");
+            Utilities.OpenInExplorer(dialog.FileName, select: true);
         }
 
         #region Theme preview + auto-update (items 46, 50)

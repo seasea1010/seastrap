@@ -54,6 +54,18 @@ namespace Seastrap.Utility
 
         private static readonly object _indexLock = new();
 
+        // dedicated client: font URLs are validated to Google's hosts
+        // before fetching, and that validation must not be bypassable
+        // by a redirect to an arbitrary target, so redirects are off
+        // (fonts.googleapis.com / fonts.gstatic.com answer directly)
+        // and no cookies are stored or sent
+        private static readonly HttpClient Client = new(new HttpClientHandler
+        {
+            AutomaticDecompression = DecompressionMethods.All,
+            AllowAutoRedirect = false,
+            UseCookies = false
+        });
+
         private static GoogleFontsIndex? _index;
 
         // true only once the index has been loaded successfully from disk
@@ -399,11 +411,32 @@ namespace Seastrap.Utility
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.TryAddWithoutValidation("User-Agent", CssUserAgent);
 
-            using var response = await App.HttpClient.SendAsync(request);
+            using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
 
             response.EnsureSuccessStatusCode();
 
-            return await response.Content.ReadAsStringAsync();
+            // capped read: the css for two weights is a few KB, and an
+            // unbounded ReadAsStringAsync would trust the response
+            // size completely
+            const long maxCssBytes = 1024 * 1024;
+
+            if (response.Content.Headers.ContentLength is long contentLength && contentLength > maxCssBytes)
+                throw new InvalidDataException("Google Fonts returned an unexpectedly large response.");
+
+            await using var stream = await response.Content.ReadAsStreamAsync();
+            using var buffer = new MemoryStream();
+            var chunk = new byte[16384];
+            int read;
+
+            while ((read = await stream.ReadAsync(chunk, 0, chunk.Length)) > 0)
+            {
+                if (buffer.Length + read > maxCssBytes)
+                    throw new InvalidDataException("Google Fonts returned an unexpectedly large response.");
+
+                buffer.Write(chunk, 0, read);
+            }
+
+            return Encoding.UTF8.GetString(buffer.ToArray());
         }
 
         /// <summary>
@@ -413,7 +446,7 @@ namespace Seastrap.Utility
         /// </summary>
         private static async Task<byte[]> DownloadFontFileAsync(string url, string familyName, int weight)
         {
-            using var response = await App.HttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+            using var response = await Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
 
             response.EnsureSuccessStatusCode();
 

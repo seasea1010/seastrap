@@ -187,6 +187,21 @@ namespace Seastrap.Utility
                     thumbprint, subject, false);
             }
 
+            // The hardcoded pin is checked before trust-on-first-use:
+            // a first run must never pin a foreign signer just because
+            // no pin file exists yet. While the thumbprint pin is
+            // unfilled this is a subject-name check only (see
+            // TideSignerPin); once filled, an unpinned thumbprint is
+            // a mismatch even on first run.
+            bool pinnedSigner = TideSignerPin.IsPinnedSigner(cert);
+
+            if (!pinnedSigner)
+            {
+                return new SelfIntegrityResult(SelfIntegrityVerdict.Mismatch,
+                    $"Tide's executable ({exePath}) is signed by '{subject}' ({thumbprint}), which is not Tide's pinned signer. The executable was replaced or re-signed by someone else.",
+                    thumbprint, subject, true);
+            }
+
             if (pin is null)
             {
                 var newPin = new PinFile
@@ -218,6 +233,36 @@ namespace Seastrap.Utility
 
             if (!signerMatches)
             {
+                // Legitimate certificate rotation: the running signer
+                // differs from the on-disk pin but matches the
+                // hardcoded pin, so re-pin instead of warning forever.
+                // Only once the thumbprint pin is actually filled --
+                // a subject-name match alone must not rewrite the
+                // on-disk pin.
+                if (TideSignerPin.IsThumbprintPinFilled && pinnedSigner)
+                {
+                    var rotatedPin = new PinFile
+                    {
+                        Version = 1,
+                        Thumbprint = thumbprint,
+                        SignerSha256 = signerHash,
+                        Subject = subject,
+                        ExeName = Path.GetFileName(exePath),
+                        PinnedAtUtc = DateTimeOffset.UtcNow
+                    };
+
+                    if (!SavePin(rotatedPin))
+                    {
+                        return new SelfIntegrityResult(SelfIntegrityVerdict.Error,
+                            $"Tide's executable is signed by the pinned signer '{subject}' ({thumbprint}) after a certificate rotation, but the signer pin could not be updated; it will be retried next run.",
+                            thumbprint, subject, true);
+                    }
+
+                    return new SelfIntegrityResult(SelfIntegrityVerdict.Ok,
+                        $"Tide's executable is signed by '{subject}' ({thumbprint}), which matches the hardcoded signer pin; the on-disk pin was updated from the previous signer ({pin.Thumbprint}) for the certificate rotation.",
+                        thumbprint, subject, true);
+                }
+
                 return new SelfIntegrityResult(SelfIntegrityVerdict.Mismatch,
                     $"Tide's executable is signed by '{subject}' ({thumbprint}), but the pinned signer is '{pin.Subject}' ({pin.Thumbprint}, pinned {pin.PinnedAtUtc:yyyy-MM-dd}). The executable was replaced or re-signed by someone else.",
                     thumbprint, subject, true);

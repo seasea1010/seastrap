@@ -138,6 +138,12 @@
 
         private static HttpRequestMessage CreateAuthenticatedRequest(HttpMethod method, string url, string cookie)
         {
+            // TryAddWithoutValidation below bypasses header parsing, so
+            // a malformed (corrupt/crafted store) cookie must be
+            // refused here instead of becoming header injection
+            if (!CookieVault.IsSendableCookie(cookie))
+                throw new InvalidOperationException("Refusing to send a malformed account cookie");
+
             var request = new HttpRequestMessage(method, url);
 
             // the cookie must only ever go to Roblox's own endpoints, in a header
@@ -212,7 +218,17 @@
                 if (response.IsSuccessStatusCode)
                 {
                     if (response.Headers.TryGetValues("rbx-authentication-ticket", out var values) && values.FirstOrDefault() is string ticket && !String.IsNullOrEmpty(ticket))
+                    {
+                        // the ticket is embedded in a launch URI whose
+                        // fields are '+'-separated; anything outside a
+                        // plain token charset could smuggle extra launch
+                        // parameters into the new process
+                        if (ticket.Length > 4096
+                            || ticket.Any(c => !(Char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_' || c == '.')))
+                            throw new InvalidHTTPResponseException("Roblox authentication ticket had an unexpected format");
+
                         return ticket;
+                    }
 
                     throw new InvalidHTTPResponseException("Roblox authentication ticket response did not contain a ticket");
                 }
@@ -403,6 +419,9 @@
             }
 
             using var launchedProcess = Process.Start(startInfo);
+
+            if (launchedProcess is null)
+                throw new InvalidOperationException("Failed to start a new Tide process for the account launch");
 
             App.Logger.WriteLine(LOG_IDENT, $"Launched Roblox for account with user id {account.UserId}");
         }

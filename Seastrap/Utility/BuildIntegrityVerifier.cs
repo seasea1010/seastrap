@@ -358,20 +358,52 @@ namespace Seastrap.Utility
                     return false;
                 }
 
-                // AttributesToSkip must be 0: the default skips
-                // hidden/system files, which is exactly where a
-                // planted script would hide. Inaccessible
-                // subtrees are an error, not silently skipped:
-                // an unlistable corner of the tree is unverified.
-                var options = new EnumerationOptions
-                {
-                    RecurseSubdirectories = true,
-                    AttributesToSkip = 0,
-                    IgnoreInaccessible = false,
-                    ReturnSpecialDirectories = false
-                };
+                // Manual walk, never descending through a
+                // junction/symlink: a genuine build tree contains
+                // no links, and a planted one would let the
+                // verifier hash files outside the build (or miss
+                // the real payload behind the link) while the
+                // launcher later executes through it. Any link
+                // fails the enumeration closed. Hidden/system
+                // entries are included for the same reason.
+                var files = new List<string>();
+                var pending = new Stack<string>();
+                pending.Push(ctx.Root);
 
-                ctx.AllFiles = Directory.EnumerateFiles(ctx.Root, "*", options)
+                while (pending.Count > 0)
+                {
+                    string current = pending.Pop();
+
+                    foreach (string dir in Directory.EnumerateDirectories(current))
+                    {
+                        if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+                        {
+                            error = $"linked folder in build tree: {dir}";
+                            return false;
+                        }
+
+                        pending.Push(dir);
+                    }
+
+                    foreach (string file in Directory.EnumerateFiles(current))
+                    {
+                        if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                        {
+                            error = $"linked file in build tree: {file}";
+                            return false;
+                        }
+
+                        files.Add(file);
+
+                        if (files.Count > 100_000)
+                        {
+                            error = "build tree contains implausibly many files";
+                            return false;
+                        }
+                    }
+                }
+
+                ctx.AllFiles = files
                     .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
@@ -684,7 +716,7 @@ namespace Seastrap.Utility
                 {
                     publishers.Add(subject);
 
-                    if (subject.Contains("ROBLOX CORPORATION", StringComparison.OrdinalIgnoreCase))
+                    if (CertificateSubjectName.SubjectNamesPublisher(subject, "ROBLOX CORPORATION"))
                         ctx.RobloxSigned.Add(relative);
 
                     continue;

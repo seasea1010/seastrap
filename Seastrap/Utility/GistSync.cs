@@ -153,10 +153,28 @@ namespace Seastrap.Utility
         {
             GistBackupState prop = StateManager.Prop;
 
+            // the stored URL is shown in the page and copied to the
+            // clipboard on request, so only ever surface one that
+            // really points at gist.github.com; anything else in the
+            // state file is rebuilt from the validated id
+            string? url = null;
+
+            if (IsValidGistId(prop.GistId))
+            {
+                url = prop.GistUrl is not null
+                    && Uri.TryCreate(prop.GistUrl, UriKind.Absolute, out Uri? uri)
+                    && uri.Scheme == Uri.UriSchemeHttps
+                    && String.Equals(uri.Host, "gist.github.com", StringComparison.OrdinalIgnoreCase)
+                    && uri.IsDefaultPort
+                    && String.IsNullOrEmpty(uri.UserInfo)
+                        ? prop.GistUrl
+                        : "https://gist.github.com/" + prop.GistId;
+            }
+
             return new GistBackupState
             {
                 GistId = prop.GistId,
-                GistUrl = prop.GistUrl,
+                GistUrl = url,
                 LastBackupUtc = prop.LastBackupUtc
             };
         }
@@ -667,11 +685,23 @@ namespace Seastrap.Utility
         private static readonly TimeSpan RedactTimeout = TimeSpan.FromSeconds(2);
 
         private static readonly Regex RobloxSecurityPattern = new(
-            @"\.ROBLOSECURITY\s*[:=]\s*[^\s;""']+|_\|WARNING:-DO-NOT-SHARE-THIS[^\s""']*",
+            @"\.ROBLOSECURITY[""']?\s*[:=]\s*[""']?[^\s;""']+|_\|WARNING:-DO-NOT-SHARE-THIS[^\s""']*",
             RegexOptions.IgnoreCase | RegexOptions.Compiled, RedactTimeout);
 
+        // webhook URLs carry their credential in the path, where no
+        // assignment/query pattern can see it
+        private static readonly Regex WebhookUrlPattern = new(
+            @"(?<prefix>\b(?:https?://)?(?:discord(?:app)?\.com/api/webhooks/\d+/|hooks\.slack\.com/services/))[A-Za-z0-9_\-./]+",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled, RedactTimeout);
+
+        // standalone JWTs (auth tickets and session tokens in this
+        // shape appear without any secret-ish key in front of them)
+        private static readonly Regex JwtPattern = new(
+            @"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b",
+            RegexOptions.Compiled, RedactTimeout);
+
         private static readonly Regex BearerPattern = new(
-            @"\bBearer\s+[A-Za-z0-9._\-+/=]{8,}",
+            @"\b(?:Bearer|Basic)\s+[A-Za-z0-9._\-+/=]{8,}",
             RegexOptions.IgnoreCase | RegexOptions.Compiled, RedactTimeout);
 
         private static readonly Regex GithubTokenPattern = new(
@@ -708,6 +738,14 @@ namespace Seastrap.Utility
         // leaking a private-server code is not
         private const string SecretKeyFragment =
             @"[A-Za-z0-9_.\-]{0,64}?(?:password|passwd|token|cookie|secret|ticket|auth|key|code|gameinfo|launchdata)[A-Za-z0-9_.\-]{0,64}";
+
+        // URL-encoded forms: "gameinfo%3A<ticket>", "%22token%22%3A%22<value>%22",
+        // "accessCode%3D<value>" -- a launch URI or JSON blob that was
+        // percent-encoded as a whole hides its keys from the patterns
+        // above, so the encoded separators are matched directly
+        private static readonly Regex EncodedAssignmentPattern = new(
+            @"(?<prefix>(?:%22|%27)?[A-Za-z0-9_.\-]{0,64}?(?:password|passwd|token|cookie|secret|ticket|auth|key|code|gameinfo|launchdata)[A-Za-z0-9_.\-]{0,64}(?:%22|%27)?(?:%3A|%3D)(?:%22|%27)?)(?<value>[^\s&;,<>\[\](){}""']+)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled, RedactTimeout);
 
         private static readonly Regex QueryParamPattern = new(
             @"(?<prefix>[?&][A-Za-z0-9_.\-]{0,64}?(?:password|passwd|token|cookie|secret|ticket|auth|key|sig|signature|accesscode|linkcode|sharecode|gameinfo|launchdata|code)[A-Za-z0-9_.\-]{0,64}=)(?<value>(?!\[redacted\])[^&\s""'#]+)",
@@ -763,6 +801,8 @@ namespace Seastrap.Utility
                 // before the assignment patterns, so "Authorization:
                 // Bearer <token>" loses the token, not just "Bearer"
                 result = BearerPattern.Replace(result, "Bearer [redacted]");
+                result = WebhookUrlPattern.Replace(result, "${prefix}[redacted]");
+                result = JwtPattern.Replace(result, "[redacted]");
                 result = GithubTokenPattern.Replace(result, "[redacted]");
                 // standalone secret shapes the assignment patterns
                 // cannot see (no secret-ish key in front of them);
@@ -774,6 +814,7 @@ namespace Seastrap.Utility
                 result = GameInfoTicketPattern.Replace(result, "${prefix}[redacted]");
                 // before the assignment patterns, so a query value
                 // stops at '&' instead of swallowing the rest of the URL
+                result = EncodedAssignmentPattern.Replace(result, "${prefix}[redacted]");
                 result = QueryParamPattern.Replace(result, "${prefix}[redacted]");
                 result = QuotedAssignmentPattern.Replace(result, "${prefix}[redacted]\"");
                 result = UnquotedAssignmentPattern.Replace(result, "${prefix}[redacted]");

@@ -125,6 +125,45 @@ namespace Seastrap.Utility
                 store.PlaceInstanceMap.Remove(key);
                 store.PlaceNames.Remove(key);
             }
+
+            // caps on load, not just on mutation: a hand-edited or
+            // synced store must not bloat memory or carry an
+            // unbounded pin/preset/mapping set. Account pins are
+            // user ids only; a negative id is not a pin.
+            foreach (var extras in store.Extras.Values)
+            {
+                if (extras.PinnedAccountUserId < 0)
+                    extras.PinnedAccountUserId = 0;
+                if (extras.LaunchPresetId.Length > 64)
+                    extras.LaunchPresetId = String.Empty;
+            }
+
+            if (store.Presets.Count > MaxPresets)
+                store.Presets.RemoveRange(MaxPresets, store.Presets.Count - MaxPresets);
+
+            foreach (var preset in store.Presets)
+            {
+                if (preset.Id.Length > 64)
+                    preset.Id = preset.Id[..64];
+            }
+
+            if (store.PlaceInstanceMap.Count > MaxPlaceMappings)
+            {
+                foreach (string key in store.PlaceInstanceMap.Keys
+                    .Skip(MaxPlaceMappings).ToList())
+                {
+                    store.PlaceInstanceMap.Remove(key);
+                    store.PlaceNames.Remove(key);
+                }
+            }
+
+            foreach (string key in store.PlaceNames.Keys.ToList())
+            {
+                if (!store.PlaceInstanceMap.ContainsKey(key))
+                    store.PlaceNames.Remove(key);
+                else
+                    store.PlaceNames[key] = InstanceManager.SanitizeName(store.PlaceNames[key]);
+            }
         }
 
         private static bool SaveStoreCore(InstanceLaunchStore store)
@@ -220,6 +259,18 @@ namespace Seastrap.Utility
         {
             if (!InstanceManager.IsUsableInstanceId(instanceId) || userId < 0)
                 return false;
+
+            // a pin names a registered account (user id only, never
+            // a cookie); refuse ids Tide does not hold so a stale
+            // or crafted value cannot silently bind the instance
+            // to whatever account later registers with that id
+            if (userId > 0
+                && !App.Accounts.RegisteredAccounts.Any(x => x.UserId == userId))
+            {
+                App.Logger.WriteLine(LOG_IDENT,
+                    "Refused to pin an instance to an account that is not registered");
+                return false;
+            }
 
             return Mutate(store =>
             {
@@ -778,7 +829,7 @@ namespace Seastrap.Utility
 
             try
             {
-                if (!File.Exists(path))
+                if (!File.Exists(path) || new FileInfo(path).Length > 1024 * 1024)
                     return result;
 
                 using var document = JsonDocument.Parse(File.ReadAllText(path));
@@ -867,12 +918,24 @@ namespace Seastrap.Utility
 
             lines.Add(String.Empty);
             lines.Add(String.Format(Strings.Menu_Manager_Launch_DiffFlagsHeader, flagsA.Count, flagsB.Count));
+            // flag values are shown for comparison, except ones
+            // whose key looks like it carries a credential
+            string Shown(string key, string value) =>
+                key.Contains("cookie", StringComparison.OrdinalIgnoreCase)
+                || key.Contains("password", StringComparison.OrdinalIgnoreCase)
+                || key.Contains("secret", StringComparison.OrdinalIgnoreCase)
+                || key.Contains("token", StringComparison.OrdinalIgnoreCase)
+                || key.Contains("credential", StringComparison.OrdinalIgnoreCase)
+                || key.Contains("auth", StringComparison.OrdinalIgnoreCase)
+                    ? "•••"
+                    : value.Length > 120 ? value[..117] + "..." : value;
+
             AddCapped(lines, flagsOnlyA,
-                k => String.Format(Strings.Menu_Manager_Launch_DiffFlagOnlyIn, nameA, k, flagsA[k]), maxListed);
+                k => String.Format(Strings.Menu_Manager_Launch_DiffFlagOnlyIn, nameA, k, Shown(k, flagsA[k])), maxListed);
             AddCapped(lines, flagsOnlyB,
-                k => String.Format(Strings.Menu_Manager_Launch_DiffFlagOnlyIn, nameB, k, flagsB[k]), maxListed);
+                k => String.Format(Strings.Menu_Manager_Launch_DiffFlagOnlyIn, nameB, k, Shown(k, flagsB[k])), maxListed);
             AddCapped(lines, flagsChanged,
-                k => String.Format(Strings.Menu_Manager_Launch_DiffFlagChanged, k, flagsA[k], flagsB[k]), maxListed);
+                k => String.Format(Strings.Menu_Manager_Launch_DiffFlagChanged, k, Shown(k, flagsA[k]), Shown(k, flagsB[k])), maxListed);
 
             if (onlyA.Count == 0 && onlyB.Count == 0 && sizeDiffers.Count == 0
                 && flagsOnlyA.Count == 0 && flagsOnlyB.Count == 0 && flagsChanged.Count == 0
@@ -1007,6 +1070,11 @@ namespace Seastrap.Utility
         /// </summary>
         public static string CreateInstanceShortcut(RobloxInstance instance)
         {
+            // the id is baked into the shortcut argument string;
+            // only the plain id shape Tide creates may go there
+            if (!InstanceManager.IsUsableInstanceId(instance.Id))
+                throw new InvalidOperationException("Instance id is not usable in a shortcut.");
+
             string fileName = SanitizeShortcutFileName(instance.Name);
             string path = Path.Combine(Paths.Desktop, fileName + ".lnk");
 
@@ -1037,7 +1105,11 @@ namespace Seastrap.Utility
 
             string[] reserved = { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" };
 
-            if (String.IsNullOrWhiteSpace(cleaned) || reserved.Contains(cleaned, StringComparer.OrdinalIgnoreCase))
+            if (cleaned.Length > 100)
+                cleaned = cleaned[..100].TrimEnd('.', ' ');
+
+            if (String.IsNullOrWhiteSpace(cleaned) || reserved.Contains(cleaned, StringComparer.OrdinalIgnoreCase)
+                || reserved.Contains(Path.GetFileNameWithoutExtension(cleaned), StringComparer.OrdinalIgnoreCase))
                 cleaned = Strings.Menu_Manager_Instance_DefaultName_Entry;
 
             return String.Format(Strings.Menu_Manager_Launch_ShortcutFileName, cleaned);
@@ -1057,7 +1129,20 @@ namespace Seastrap.Utility
                 if (HistoryStore.LoadFailed && !HistoryStore.RecoveredFromBackup)
                     return null;
 
-                HistoryStore.Prop.Entries.RemoveAll(e => e is null || String.IsNullOrEmpty(e.Id));
+                HistoryStore.Prop.Entries.RemoveAll(e => e is null || String.IsNullOrEmpty(e.Id)
+                    || e.Id.Length > 64 || e.PlaceId < 0);
+
+                if (HistoryStore.Prop.Entries.Count > MaxHistoryEntries)
+                    HistoryStore.Prop.Entries.RemoveRange(0,
+                        HistoryStore.Prop.Entries.Count - MaxHistoryEntries);
+
+                foreach (var entry in HistoryStore.Prop.Entries)
+                {
+                    entry.InstanceName = InstanceManager.SanitizeName(entry.InstanceName);
+                    if (entry.Outcome.Length > 32)
+                        entry.Outcome = entry.Outcome[..32];
+                }
+
                 return HistoryStore.Prop;
             }
             catch (Exception ex)

@@ -34,7 +34,8 @@ namespace Seastrap.Utility
         // instead of the shared one.
         private static readonly HttpClient AvatarClient = new(new HttpClientHandler
         {
-            AllowAutoRedirect = false
+            AllowAutoRedirect = false,
+            UseCookies = false
         })
         {
             Timeout = TimeSpan.FromSeconds(15)

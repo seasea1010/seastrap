@@ -7603,6 +7603,24 @@ namespace Seastrap.Resources {
                 return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.ConfirmMessage", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This import changes the custom integrations. These programs will launch automatically every time Roblox launches:{0}Yes: import including these integrations. No: import the other settings but keep your current integrations. Cancel: do not import anything..
+        /// </summary>
+        public static string Menu_Bloxstrap_SettingsTransfer_CustomIntegrationsConfirmMessage {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.CustomIntegrationsConfirmMessage", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to (all current integrations will be removed).
+        /// </summary>
+        public static string Menu_Bloxstrap_SettingsTransfer_CustomIntegrationsClearedNote {
+            get {
+                return ResourceManager.GetString("Menu.Bloxstrap.SettingsTransfer.CustomIntegrationsClearedNote", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to Settings imported: {0} applied, {1} skipped..

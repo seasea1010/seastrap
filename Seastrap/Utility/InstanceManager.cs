@@ -554,7 +554,7 @@ namespace Seastrap.Utility
                 string directory = InstanceDirectory(instance);
 
                 if (IsUsableInstanceId(instance.Id) && Directory.Exists(directory))
-                    Directory.Delete(directory, true);
+                    SafeDirectoryDelete.DeleteRecursive(directory);
             }
             catch (Exception ex)
             {
@@ -713,7 +713,7 @@ namespace Seastrap.Utility
                         && fullPath.StartsWith(rootFullPath, StringComparison.OrdinalIgnoreCase)
                         && Directory.Exists(fullPath))
                     {
-                        Directory.Delete(fullPath, true);
+                        SafeDirectoryDelete.DeleteRecursive(fullPath);
                     }
                 }
                 catch (Exception ex)

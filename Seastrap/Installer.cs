@@ -394,9 +394,12 @@ namespace Seastrap
 
                 () => File.Delete(StartMenuShortcut),
 
-                () => Directory.Delete(Paths.Versions, true),
-                () => Directory.Delete(Paths.VersionsVng, true),
-                () => Directory.Delete(Paths.Downloads, true),
+                // contained + link-safe deletes, like every other
+                // folder below: a junction planted inside Versions
+                // must not turn uninstall into deleting its target
+                () => DeleteContainedDirectory(Paths.Versions),
+                () => DeleteContainedDirectory(Paths.VersionsVng),
+                () => DeleteContainedDirectory(Paths.Downloads),
 
                 () => File.Delete(App.State.FileLocation)
             };
@@ -430,7 +433,7 @@ namespace Seastrap
             }
 
             if (!playerStillInstalled && !studioStillInstalled && Directory.Exists(robloxFolder))
-                cleanupSequence.Add(() => Directory.Delete(robloxFolder, true));
+                cleanupSequence.Add(() => SafeDirectoryDelete.DeleteRecursive(robloxFolder));
 
             cleanupSequence.Add(() => Registry.CurrentUser.DeleteSubKey(App.UninstallKey));
 
@@ -460,14 +463,16 @@ namespace Seastrap
             {
                 // this is definitely one of the workaround hacks of all time
 
-                string deleteCommand;
+                // the paths travel in environment variables, never
+                // interpolated into the command line: an install
+                // folder whose name contains %VAR% would otherwise
+                // be expanded by cmd and the delete would land on
+                // whatever that variable points at
+                string deleteCommand = deleteFolder
+                    ? "del /Q \"%TIDE_UNINSTALL_BASE%\\*\" && rmdir \"%TIDE_UNINSTALL_BASE%\""
+                    : "del /Q \"%TIDE_UNINSTALL_APP%\"";
 
-                if (deleteFolder)
-                    deleteCommand = $"del /Q \"{Paths.Base}\\*\" && rmdir \"{Paths.Base}\"";
-                else
-                    deleteCommand = $"del /Q \"{Paths.Application}\"";
-
-                Process.Start(new ProcessStartInfo()
+                var deleteStartInfo = new ProcessStartInfo()
                 {
                     // absolute path: a bare "cmd.exe" would be resolved
                     // through the current directory / PATH, where a
@@ -476,9 +481,13 @@ namespace Seastrap
                         String.IsNullOrEmpty(Paths.System) ? Environment.SystemDirectory : Paths.System,
                         "cmd.exe"),
                     Arguments = $"/c timeout 5 && {deleteCommand}",
-                    UseShellExecute = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
                     WindowStyle = ProcessWindowStyle.Hidden
-                });
+                };
+                deleteStartInfo.Environment["TIDE_UNINSTALL_BASE"] = Paths.Base;
+                deleteStartInfo.Environment["TIDE_UNINSTALL_APP"] = Paths.Application;
+                Process.Start(deleteStartInfo);
             }
 
             App.SendStat("installAction", "uninstall");
@@ -520,43 +529,7 @@ namespace Seastrap
             if (!IsContainedInBase(path) || !Directory.Exists(path))
                 return;
 
-            // never recurse through a junction/symlink: removing the
-            // link itself is the whole job in that case, and recursing
-            // would delete the target's contents instead
-            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-            {
-                Directory.Delete(path, false);
-                return;
-            }
-
-            // Remove nested junctions/symlinks first, walking manually
-            // so the walk itself never descends through one (a plain
-            // AllDirectories enumeration would follow them outside the
-            // install folder).
-            var pending = new Stack<string>();
-            pending.Push(path);
-
-            while (pending.Count > 0)
-            {
-                string current = pending.Pop();
-
-                foreach (string sub in Directory.EnumerateDirectories(current).ToList())
-                {
-                    try
-                    {
-                        if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0)
-                            Directory.Delete(sub, false);
-                        else
-                            pending.Push(sub);
-                    }
-                    catch (Exception)
-                    {
-                        // the recursive delete below reports any real failure
-                    }
-                }
-            }
-
-            Directory.Delete(path, true);
+            SafeDirectoryDelete.DeleteRecursive(path);
         }
 
         /// <summary>
@@ -654,10 +627,19 @@ namespace Seastrap
                 return;
 
             // 2.0.0 downloads updates to <BaseFolder>/Updates so lol
+            // directory-boundary prefix checks: a sibling folder
+            // named e.g. "TempEvil" or "UpdatesEvil" must not count
+            // as the temp/updates folder for the silent swap
+            static bool IsUnderDirectory(string path, string directory)
+                => Path.GetFullPath(path).StartsWith(
+                    Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase);
+
             bool isAutoUpgrade = App.LaunchSettings.UpgradeFlag.Active
-                || Paths.Process.StartsWith(Path.Combine(Paths.Base, "Updates"))
-                || Paths.Process.StartsWith(Path.Combine(Paths.LocalAppData, "Temp"))
-                || Paths.Process.StartsWith(Paths.TempUpdates);
+                || IsUnderDirectory(Paths.Process, Path.Combine(Paths.Base, "Updates"))
+                || IsUnderDirectory(Paths.Process, Path.Combine(Paths.LocalAppData, "Temp"))
+                || IsUnderDirectory(Paths.Process, Paths.TempUpdates);
 
             var existingVer = FileVersionInfo.GetVersionInfo(Paths.Application).ProductVersion;
             var currentVer = FileVersionInfo.GetVersionInfo(Paths.Process).ProductVersion;
@@ -1045,8 +1027,18 @@ namespace Seastrap
             // treat it exactly like a different signer
             bool runningSignatureIntact = runningCert is null || SignatureVerifier.VerifySignatureIntegrity(Paths.Process);
 
+            // a running copy signed by anyone other than Tide's pinned
+            // signer is a mismatch even when it agrees with the
+            // installed copy (both could have been replaced); a
+            // rotation where both signers are pinned is not
+            bool runningPinned = runningCert is not null && TideSignerPin.IsPinnedSigner(runningCert);
+            bool installedPinned = installedCert is not null && TideSignerPin.IsPinnedSigner(installedCert);
+            bool rotation = TideSignerPin.IsThumbprintPinFilled && runningPinned && installedPinned;
+
             bool signerMismatch = (runningCert is null) != (installedCert is null)
+                || (runningCert is not null && !runningPinned)
                 || (runningCert is not null && installedCert is not null
+                    && !rotation
                     && !String.Equals(runningCert.Thumbprint, installedCert.Thumbprint, StringComparison.OrdinalIgnoreCase))
                 || !runningSignatureIntact;
 
@@ -1302,7 +1294,28 @@ namespace Seastrap
 
             foreach (string arg in App.LaunchSettings.Args)
             {
-                if (arg != "-upgrade")
+                // never forward a launch URI / auth ticket (the
+                // update handover must not replay credentials) or
+                // destructive/privileged modes into the relaunched
+                // copy; mirrors UpdateManager's filter
+                string trimmed = arg.Trim();
+                string flag = trimmed.TrimStart('-');
+                int sepIdx = flag.IndexOfAny(new[] { '=', ':' });
+                if (sepIdx != -1)
+                    flag = flag[..sepIdx];
+
+                bool dangerous =
+                    (trimmed.StartsWith("roblox", StringComparison.OrdinalIgnoreCase) && trimmed.Contains(':'))
+                    || trimmed.Contains("authTicket", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.Contains("ticket=", StringComparison.OrdinalIgnoreCase)
+                    || flag.Equals("upgrade", StringComparison.OrdinalIgnoreCase)
+                    || flag.Equals("uninstall", StringComparison.OrdinalIgnoreCase)
+                    || flag.Equals("quiet", StringComparison.OrdinalIgnoreCase)
+                    || flag.Equals("classic-setup", StringComparison.OrdinalIgnoreCase)
+                    || flag.Equals("classic-clear", StringComparison.OrdinalIgnoreCase)
+                    || flag.Equals("make-delta", StringComparison.OrdinalIgnoreCase);
+
+                if (!dangerous)
                     startInfo.ArgumentList.Add(arg);
             }
 

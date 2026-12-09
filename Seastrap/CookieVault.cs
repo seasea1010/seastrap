@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 namespace Seastrap
@@ -69,10 +69,35 @@ namespace Seastrap
 
         // availability probes are cached for the lifetime of the process
         private static bool? _tpmAvailable;
+        private static DateTime _tpmRetryAfter = DateTime.MinValue;
         private static byte[]? _entropy;
+
+        // scheme name of the most recent Protect() that had to fall
+        // back below the best scheme this machine appeared to support
+        // (TPM present but failing, or Credential Manager entropy
+        // unavailable). A downgrade must never be silent: the log line
+        // alone is not user-visible, so the accounts page consumes
+        // this after an add and shows it. Guarded by _lock.
+        private static string? _pendingDowngradeNotice;
         private static DateTime _entropyRetryAfter = DateTime.MinValue;
 
         #region Public API
+
+        /// <summary>
+        /// Whether a decrypted cookie may be put into a Cookie header.
+        /// Senders use TryAddWithoutValidation (the value contains
+        /// characters the header parser would reject), so a corrupt or
+        /// crafted account store must not be able to turn the cookie
+        /// into header injection: no whitespace, control characters,
+        /// ';' (a second cookie) or quotes, and a sane length cap.
+        /// Every cookie sender must check this before attaching the
+        /// header; the check lives here so they cannot drift apart.
+        /// </summary>
+        public static bool IsSendableCookie(string? cookie)
+            => !String.IsNullOrEmpty(cookie)
+                && cookie.Length <= 8192
+                && !cookie.Any(c => Char.IsControl(c) || Char.IsWhiteSpace(c)
+                    || c == ';' || c == '"' || c == '\'');
 
         /// <summary>
         /// Encrypt a plaintext cookie with the strongest scheme available on
@@ -123,6 +148,22 @@ namespace Seastrap
         /// so it is safe to show in the UI and in logs. Used by the accounts
         /// settings page to surface how stored cookies are protected.
         /// </summary>
+        /// <summary>
+        /// Returns (and clears) the scheme a recent Protect() was
+        /// forced to fall back to, or null when no downgrade happened
+        /// since the last call. For the UI to surface; see
+        /// _pendingDowngradeNotice.
+        /// </summary>
+        public static string? ConsumeDowngradeNotice()
+        {
+            lock (_lock)
+            {
+                string? notice = _pendingDowngradeNotice;
+                _pendingDowngradeNotice = null;
+                return notice;
+            }
+        }
+
         public static string GetProtectionScheme(string storedValue)
         {
             if (storedValue is null)
@@ -160,6 +201,12 @@ namespace Seastrap
             // error instead of a raw DPAPI CryptographicException
             if (storedValue.Length == 0)
                 throw new InvalidDataException("The stored cookie value is empty");
+
+            // a real stored value is well under a kilobyte; refuse
+            // absurd hand-edited blobs before base64-decoding them
+            // into a huge allocation
+            if (storedValue.Length > 65536)
+                throw new InvalidDataException("The stored cookie value is unexpectedly large");
 
             lock (_lock)
             {
@@ -254,6 +301,50 @@ namespace Seastrap
                         // memory (a later successful save persists it) and
                         // the weaker value on disk is still valid.
                         persisted = App.Accounts.LastSaveSucceeded;
+                    }
+                    else if (App.Settings.Loaded && !App.Settings.LoadFailed)
+                    {
+                        // The other vault-protected values live in
+                        // Settings.json (update password, GitHub /
+                        // ipgeolocation / VirusTotal keys). Without this
+                        // they would stay on the weaker scheme forever:
+                        // every read would re-encrypt, log "in memory
+                        // only" and discard the upgrade. Only touch the
+                        // settings when they were actually loaded this
+                        // session, so defaults are never saved over the
+                        // real file.
+                        var settings = App.Settings.Prop;
+                        bool settingsChanged = false;
+
+                        if (String.Equals(settings.AutoUpdatePassword, storedValue, StringComparison.Ordinal))
+                        {
+                            settings.AutoUpdatePassword = migrated;
+                            settingsChanged = true;
+                        }
+
+                        if (String.Equals(settings.GithubApiToken, storedValue, StringComparison.Ordinal))
+                        {
+                            settings.GithubApiToken = migrated;
+                            settingsChanged = true;
+                        }
+
+                        if (String.Equals(settings.IpGeolocationApiKey, storedValue, StringComparison.Ordinal))
+                        {
+                            settings.IpGeolocationApiKey = migrated;
+                            settingsChanged = true;
+                        }
+
+                        if (String.Equals(settings.VirusTotalApiKey, storedValue, StringComparison.Ordinal))
+                        {
+                            settings.VirusTotalApiKey = migrated;
+                            settingsChanged = true;
+                        }
+
+                        if (settingsChanged)
+                        {
+                            App.Settings.Save();
+                            persisted = App.Settings.LastSaveSucceeded;
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -377,17 +468,25 @@ namespace Seastrap
                 byte[] encrypted = ProtectedData.Protect(plain, entropy, DataProtectionScope.CurrentUser);
 
                 if (tpmAvailable)
+                {
+                    _pendingDowngradeNotice = SchemeName(Scheme.DpapiEntropy);
                     App.Logger.WriteLine(LOG_IDENT, $"WARNING: TPM protection failed after a retry; falling back to scheme {SchemeName(Scheme.DpapiEntropy)} (DPAPI with Credential Manager entropy) for this value");
+                }
                 else
                     App.Logger.WriteLine(LOG_IDENT, $"Protected a cookie with scheme {SchemeName(Scheme.DpapiEntropy)}");
 
                 return DpapiPrefix + Convert.ToBase64String(encrypted);
             }
 
+            // legacy is only ever reached when something stronger
+            // failed (TPM error and/or no Credential Manager entropy),
+            // so it always counts as a downgrade worth surfacing
+            _pendingDowngradeNotice = SchemeName(Scheme.Legacy);
+
             if (tpmAvailable)
                 App.Logger.WriteLine(LOG_IDENT, $"WARNING: TPM protection failed after a retry and the DPAPI entropy is unavailable; falling back to scheme {SchemeName(Scheme.Legacy)} (legacy plain DPAPI) for this value");
             else
-                App.Logger.WriteLine(LOG_IDENT, $"Protected a cookie with scheme {SchemeName(Scheme.Legacy)}");
+                App.Logger.WriteLine(LOG_IDENT, $"WARNING: DPAPI entropy is unavailable; falling back to scheme {SchemeName(Scheme.Legacy)} (legacy plain DPAPI) for this value");
 
             return Convert.ToBase64String(ProtectedData.Protect(plain, null, DataProtectionScope.CurrentUser));
         }
@@ -401,6 +500,11 @@ namespace Seastrap
         private const string RsaAlgorithm = "RSA"; // BCRYPT_RSA_ALGORITHM
         private const string Sha256Algorithm = "SHA256"; // BCRYPT_SHA256_ALGORITHM
         private const string LengthProperty = "Length"; // NCRYPT_LENGTH_PROPERTY
+        private const string ExportPolicyProperty = "Export Policy"; // NCRYPT_EXPORT_POLICY_PROPERTY
+        private const string KeyUsageProperty = "Key Usage"; // NCRYPT_KEY_USAGE_PROPERTY
+        // ncrypt.h: SIGNING is 0x1, DECRYPT is 0x2; using 0x1 here
+        // would create a signing-only key that cannot unwrap anything
+        private const uint NcryptAllowDecryptFlag = 0x00000002; // NCRYPT_ALLOW_DECRYPT_FLAG
 
         private const uint BcryptPadOaep = 0x00000004; // BCRYPT_PAD_OAEP
 
@@ -436,6 +540,9 @@ namespace Seastrap
         [DllImport("ncrypt.dll")]
         private static extern int NCryptDecrypt(IntPtr hKey, byte[]? pbInput, int cbInput, ref BCRYPT_OAEP_PADDING_INFO pPaddingInfo, byte[]? pbOutput, int cbOutput, out int pcbResult, uint dwFlags);
 
+        [DllImport("ncrypt.dll", CharSet = CharSet.Unicode)]
+        private static extern int NCryptGetProperty(IntPtr hObject, string pszProperty, byte[]? pbOutput, int cbOutput, out int pcbResult, uint dwFlags);
+
         [DllImport("ncrypt.dll")]
         private static extern int NCryptFreeObject(IntPtr hObject);
 
@@ -446,8 +553,15 @@ namespace Seastrap
         /// </summary>
         private static bool IsTpmAvailable()
         {
-            if (_tpmAvailable.HasValue)
-                return _tpmAvailable.Value;
+            // a positive probe is stable; a negative one is retried
+            // after a few minutes so enabling the TPM (or a transient
+            // provider failure at startup) does not pin the whole
+            // session to the weaker DPAPI schemes
+            if (_tpmAvailable == true)
+                return true;
+
+            if (_tpmAvailable == false && DateTime.UtcNow < _tpmRetryAfter)
+                return false;
 
             IntPtr provider = IntPtr.Zero;
 
@@ -458,6 +572,7 @@ namespace Seastrap
             catch (Exception ex)
             {
                 _tpmAvailable = false;
+                _tpmRetryAfter = DateTime.UtcNow.AddMinutes(5);
                 App.Logger.WriteLine("CookieVault::IsTpmAvailable", "The TPM provider probe threw; TPM cookie protection is treated as unavailable this session");
                 App.Logger.WriteException("CookieVault::IsTpmAvailable", ex);
             }
@@ -466,6 +581,9 @@ namespace Seastrap
                 if (provider != IntPtr.Zero)
                     NCryptFreeObject(provider);
             }
+
+            if (_tpmAvailable == false)
+                _tpmRetryAfter = DateTime.UtcNow.AddMinutes(5);
 
             return _tpmAvailable.Value;
         }
@@ -491,7 +609,10 @@ namespace Seastrap
                 status = NCryptOpenKey(provider, out key, TpmKeyName, 0, 0);
 
                 if (status == 0)
+                {
+                    VerifyTpmKey(key);
                     return;
+                }
 
                 if (status != NteBadKeyset)
                     throw new CryptographicException("The TPM account key could not be opened");
@@ -507,6 +628,7 @@ namespace Seastrap
                     if (status != 0)
                         throw new CryptographicException("The TPM account key could not be opened");
 
+                    VerifyTpmKey(key);
                     return;
                 }
 
@@ -519,10 +641,32 @@ namespace Seastrap
                 if (status != 0)
                     throw new CryptographicException("The TPM account key size could not be set");
 
+                // pin the policies explicitly instead of relying on
+                // provider defaults: private key never exportable
+                // (export policy 0), usable for decryption only (not
+                // as a signing oracle for same-user malware). The
+                // Platform Crypto Provider may reject setting a
+                // policy it already enforces by design, so a failed
+                // set is logged and the finalized key is then
+                // verified below: a key that actually reports itself
+                // weak/exportable is refused, an unsupported-but-safe
+                // one is not.
+                byte[] zeroBytes = BitConverter.GetBytes(0);
+
+                if (NCryptSetProperty(key, ExportPolicyProperty, zeroBytes, zeroBytes.Length, 0) != 0)
+                    App.Logger.WriteLine("CookieVault::OpenOrCreateTpmKey", "The TPM provider would not accept an explicit export policy; verifying the finalized key instead");
+
+                byte[] usageBytes = BitConverter.GetBytes(NcryptAllowDecryptFlag);
+
+                if (NCryptSetProperty(key, KeyUsageProperty, usageBytes, usageBytes.Length, 0) != 0)
+                    App.Logger.WriteLine("CookieVault::OpenOrCreateTpmKey", "The TPM provider would not restrict the key to decryption only");
+
                 status = NCryptFinalizeKey(key, 0);
 
                 if (status != 0)
                     throw new CryptographicException("The TPM account key could not be finalized");
+
+                VerifyTpmKey(key);
             }
             catch
             {
@@ -541,6 +685,48 @@ namespace Seastrap
                 throw;
             }
         }
+
+        /// <summary>
+        /// Refuse a pre-existing key that does not meet the policy a
+        /// freshly created one would have (RSA at least 2048 bits,
+        /// non-exportable). Without this, anything running as this
+        /// user could pre-plant a weak or exportable key under our
+        /// name and every cookie would silently be wrapped with it.
+        /// A property the provider will not report is logged and
+        /// tolerated (the Platform Crypto Provider is expected to
+        /// report both); a reported bad value fails closed.
+        /// </summary>
+        private static void VerifyTpmKey(IntPtr key)
+        {
+            if (TryGetKeyProperty(key, LengthProperty, out int length) && length < 2048)
+                throw new CryptographicException("The TPM account key is weaker than RSA-2048 and will not be used");
+
+            if (TryGetKeyProperty(key, ExportPolicyProperty, out int exportPolicy) && exportPolicy != 0)
+                throw new CryptographicException("The TPM account key is exportable and will not be used");
+        }
+
+        private static bool TryGetKeyProperty(IntPtr key, string property, out int value)
+        {
+            value = 0;
+            byte[] buffer = new byte[4];
+
+            int status = NCryptGetProperty(key, property, buffer, buffer.Length, out int resultSize, 0);
+
+            if (status != 0 || resultSize != 4)
+            {
+                App.Logger.WriteLine("CookieVault::VerifyTpmKey",
+                    $"The TPM provider did not report the key property '{property}'; continuing without that check");
+                return false;
+            }
+
+            value = BitConverter.ToInt32(buffer, 0);
+            return true;
+        }
+
+        // associated data binding each AES-GCM blob to this scheme, so
+        // a blob cannot be transplanted into another context that
+        // happens to share the TPM key
+        private static readonly byte[] TpmAssociatedData = Encoding.UTF8.GetBytes("Tide.CookieVault.TPM1");
 
         private static byte[] TpmEncrypt(byte[] plain)
         {
@@ -567,7 +753,7 @@ namespace Seastrap
 
                 using (var aes = new AesGcm(aesKey))
                 {
-                    aes.Encrypt(nonce, plain, ciphertext, tag);
+                    aes.Encrypt(nonce, plain, ciphertext, tag, TpmAssociatedData);
                 }
 
                 // layout: wrappedKeyLength (int32 LE) | wrappedKey | nonce | tag | ciphertext
@@ -636,7 +822,21 @@ namespace Seastrap
 
                 using (var aes = new AesGcm(aesKey))
                 {
-                    aes.Decrypt(nonce, ciphertext, tag, plain);
+                    try
+                    {
+                        aes.Decrypt(nonce, ciphertext, tag, plain, TpmAssociatedData);
+                    }
+                    catch (AuthenticationTagMismatchException)
+                    {
+                        // blobs written before associated data was
+                        // added have none; they stay readable (and are
+                        // rewritten with AAD the next time the value is
+                        // re-protected) instead of orphaning every
+                        // existing account. A blob that fails both
+                        // checks is corrupt/tampered and throws.
+                        Array.Clear(plain, 0, plain.Length);
+                        aes.Decrypt(nonce, ciphertext, tag, plain);
+                    }
                 }
 
                 return plain;
@@ -796,6 +996,11 @@ namespace Seastrap
 
                 byte[] entropy = new byte[EntropySize];
                 Marshal.Copy(credential.CredentialBlob, entropy, 0, EntropySize);
+
+                // do not leave a second copy of the entropy in the
+                // unmanaged credential buffer CredFree is about to
+                // release back to the heap
+                Marshal.Copy(new byte[EntropySize], 0, credential.CredentialBlob, EntropySize);
                 return entropy;
             }
             finally
@@ -900,6 +1105,9 @@ namespace Seastrap
             }
             finally
             {
+                // wipe the unmanaged copy of the entropy before the
+                // buffer goes back to the heap
+                Marshal.Copy(new byte[EntropySize], 0, blobPtr, EntropySize);
                 Marshal.FreeHGlobal(blobPtr);
             }
         }

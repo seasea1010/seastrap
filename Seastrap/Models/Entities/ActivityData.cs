@@ -191,7 +191,15 @@ namespace Seastrap.Models.Entities
             {
                 string playerPath = new RobloxPlayerData().ExecutablePath;
 
-                using var process = Process.Start(playerPath, GetInviteDeeplink(false));
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = playerPath,
+                    UseShellExecute = false
+                };
+
+                startInfo.ArgumentList.Add(GetInviteDeeplink(false));
+
+                using var process = Process.Start(startInfo);
 
                 return process is not null;
             }

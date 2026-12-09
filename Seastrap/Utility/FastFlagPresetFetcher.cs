@@ -428,9 +428,14 @@ namespace Seastrap.Utility
                 throw MapFetchError(ex);
             }
 
+            // file names come from the API response and end up in log
+            // lines and the preview dialog: control characters or
+            // absurd lengths are not a preset file name
             var files = (response.Files ?? new Dictionary<string, GistFile>())
                 .Select(x => x.Value)
-                .Where(x => !String.IsNullOrEmpty(x.Filename))
+                .Where(x => !String.IsNullOrEmpty(x.Filename)
+                    && x.Filename.Length <= 255
+                    && !x.Filename.Any(Char.IsControl))
                 .ToList();
 
             if (files.Count == 0)

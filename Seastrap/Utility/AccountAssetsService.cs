@@ -1,4 +1,4 @@
-namespace Seastrap.Utility
+﻿namespace Seastrap.Utility
 {
     /// <summary>
     /// Outcome of a balance or inventory request. Balance and inventory
@@ -155,11 +155,15 @@ namespace Seastrap.Utility
         // dedicated client: no logging handler (see class remarks) and
         // no redirects, so the cookie header can never be forwarded to
         // a redirect target that was not re-validated
-        private static readonly HttpClient Client = new(new HttpClientHandler
+        private static readonly HttpClient Client = new(new RobloxCookieGuardHandler(new HttpClientHandler
         {
             AutomaticDecompression = DecompressionMethods.All,
-            AllowAutoRedirect = false
-        })
+            AllowAutoRedirect = false,
+            // no cookie container: a Set-Cookie from any endpoint
+            // must not be stored and silently resent alongside (or
+            // instead of) the explicitly-set account cookie header
+            UseCookies = false
+        }))
         {
             Timeout = Timeout.InfiniteTimeSpan // per-request CTS below
         };

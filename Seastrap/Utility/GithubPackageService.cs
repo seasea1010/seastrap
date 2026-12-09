@@ -171,9 +171,14 @@ namespace Seastrap.Utility
         // the shared client's 30-second timeout; the caller's
         // cancellation token still applies. No Authorization header is
         // ever set on this client.
+        // redirects are followed manually in DownloadAsync so each
+        // hop can be validated; the handler must not follow a
+        // redirect to an arbitrary (e.g. intranet) target on its own
         private static readonly HttpClient DownloadClient = new(new HttpClientHandler
         {
-            AutomaticDecompression = DecompressionMethods.All
+            AutomaticDecompression = DecompressionMethods.All,
+            AllowAutoRedirect = false,
+            UseCookies = false
         })
         {
             Timeout = Timeout.InfiniteTimeSpan
@@ -348,10 +353,20 @@ namespace Seastrap.Utility
                 throw MapApiException(ex);
             }
 
-            if (release.Draft || String.IsNullOrEmpty(release.TagName))
+            // tag and asset names come from the API response and end
+            // up in log lines, the registry and confirmation dialogs:
+            // control characters (log/dialog injection) or absurd
+            // lengths mean the response is not one to act on
+            if (release.Draft || String.IsNullOrEmpty(release.TagName)
+                || release.TagName.Length > 255
+                || release.TagName.Any(Char.IsControl))
                 throw new GithubPackageException(Strings.Menu_GithubPackages_Error_NotFound);
 
             ReleaseAssetDto asset = SelectAsset(release, source, kind);
+
+            if (asset.Name.Length > 255 || asset.Name.Any(Char.IsControl)
+                || asset.Name.Contains('/') || asset.Name.Contains('\\'))
+                throw new GithubPackageException(Strings.Menu_GithubPackages_Error_InvalidArchive);
             long maxBytes = MaxDownloadBytes(kind);
 
             if (asset.Size <= 0)
@@ -469,6 +484,8 @@ namespace Seastrap.Utility
             if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
                 || !String.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
                 || !String.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase)
+                || !uri.IsDefaultPort
+                || !String.IsNullOrEmpty(uri.UserInfo)
                 || !uri.AbsolutePath.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 App.Logger.WriteLine(LOG_IDENT, $"Refusing unexpected download URL for {source.Owner}/{source.Repo}");
@@ -503,6 +520,49 @@ namespace Seastrap.Utility
                 Strings.Menu_GithubPackages_Error_Http, ex.Message));
         }
 
+        private static bool IsAllowedDownloadRedirect(Uri uri)
+            => String.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                && uri.IsDefaultPort
+                && String.IsNullOrEmpty(uri.UserInfo)
+                && (String.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase)
+                    || uri.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase));
+
+        private static async Task<HttpResponseMessage> SendDownloadRequestAsync(string url, CancellationToken ct)
+        {
+            var uri = new Uri(url, UriKind.Absolute);
+
+            for (int hop = 0; ; hop++)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                request.Headers.Add("User-Agent", App.ProjectName);
+
+                var response = await DownloadClient.SendAsync(
+                    request, HttpCompletionOption.ResponseHeadersRead, ct);
+
+                int status = (int)response.StatusCode;
+
+                if (status is not (301 or 302 or 303 or 307 or 308))
+                    return response;
+
+                Uri? location = response.Headers.Location;
+                response.Dispose();
+
+                if (hop >= 5 || location is null)
+                    throw new GithubPackageException(String.Format(
+                        Strings.Menu_GithubPackages_Error_Http, status));
+
+                Uri next = location.IsAbsoluteUri ? location : new Uri(uri, location);
+
+                if (!IsAllowedDownloadRedirect(next))
+                {
+                    App.Logger.WriteLine(LOG_IDENT, "Refusing a release-asset redirect to a non-GitHub target");
+                    throw new GithubPackageException(Strings.Menu_GithubPackages_Error_InvalidUrl);
+                }
+
+                uri = next;
+            }
+        }
+
         /// <summary>
         /// Downloads the candidate asset to a temp file, enforcing the
         /// size cap while streaming and verifying the API-published
@@ -519,11 +579,12 @@ namespace Seastrap.Utility
 
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, candidate.DownloadUrl);
-                request.Headers.Add("User-Agent", App.ProjectName);
-
-                using var response = await DownloadClient.SendAsync(
-                    request, HttpCompletionOption.ResponseHeadersRead, ct);
+                // release assets redirect from github.com to GitHub's
+                // download CDN; follow those hops manually and only to
+                // https github.com / *.githubusercontent.com, so a
+                // redirect can never turn this into a request to an
+                // intranet or otherwise arbitrary target
+                using var response = await SendDownloadRequestAsync(candidate.DownloadUrl, ct);
 
                 if (!response.IsSuccessStatusCode)
                 {
@@ -597,6 +658,26 @@ namespace Seastrap.Utility
         #endregion
 
         #region Archive inspection
+
+        // file types a downloaded mod/theme must never contain. A mod
+        // is overlaid onto the Roblox version folder, so an .exe/.dll
+        // at its root (or a script/shortcut anywhere) would be code
+        // execution on the next Roblox launch -- indistinguishable in
+        // the install confirmation, which shows a file count, from a
+        // texture pack. A theme is only ever read as XML/images/fonts,
+        // so it has no use for these either. Manually placed files in
+        // the Modifications folder are the user's own explicit choice
+        // and are not affected; this only gates remote packages.
+        internal static readonly HashSet<string> ExecutableExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".exe", ".dll", ".com", ".scr", ".cpl", ".ocx", ".sys", ".drv",
+            ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse",
+            ".wsf", ".wsh", ".hta", ".msi", ".msp", ".jar", ".lnk", ".url",
+            ".reg", ".pif", ".gadget", ".application", ".xbap", ".xaml",
+            ".sct", ".inf", ".scf", ".shb", ".ade", ".adp", ".chm", ".ins",
+            ".isp", ".lib", ".mde", ".msc", ".nsh", ".sfx", ".vb", ".vxd",
+            ".wsc", ".msh", ".msh1", ".msh2", ".ps1xml", ".psc1", ".psc2"
+        };
 
         // top-level folders of a Roblox version directory that a file
         // mod overlays; used to recognize (and unwrap) mod archives
@@ -706,6 +787,13 @@ namespace Seastrap.Utility
                 if (PathValidator.IsPathValid(relative) != PathValidator.ValidationResult.Ok)
                     throw new GithubPackageException(Strings.Menu_GithubPackages_Error_InvalidArchive);
 
+                if (ExecutableExtensions.Contains(Path.GetExtension(relative)))
+                {
+                    App.Logger.WriteLine(LOG_IDENT,
+                        $"Refusing package containing executable/script file '{Path.GetFileName(relative)}'");
+                    throw new GithubPackageException(Strings.Menu_GithubPackages_Error_InvalidArchive);
+                }
+
                 destFiles.Add(relative);
             }
 
@@ -732,7 +820,13 @@ namespace Seastrap.Utility
             }
             else
             {
-                suggestedName = existingEntry?.Name ?? MakeUniqueThemeName(candidate.Repo);
+                // the existing name comes from the on-disk registry;
+                // only reuse it when it is still a plain folder name,
+                // never a path the registry could point elsewhere
+                suggestedName = existingEntry is not null
+                    && PathValidator.IsFileNameValid(existingEntry.Name) == PathValidator.ValidationResult.Ok
+                        ? existingEntry.Name
+                        : MakeUniqueThemeName(candidate.Repo);
             }
 
             return new GithubPackagePlan
@@ -917,7 +1011,8 @@ namespace Seastrap.Utility
             string installName = plan.SuggestedInstallName ?? MakeUniqueThemeName(candidate.Repo);
             string destDir = Path.Combine(Paths.CustomThemes, installName);
 
-            if (!PathValidator.IsContainedUnder(Paths.CustomThemes, destDir))
+            if (PathValidator.IsFileNameValid(installName) != PathValidator.ValidationResult.Ok
+                || !PathValidator.IsContainedUnder(Paths.CustomThemes, destDir))
                 throw new GithubPackageException(Strings.Menu_GithubPackages_Error_InvalidArchive);
 
             if (!File.Exists(Path.Combine(stagingDir, "Theme.xml")))
@@ -1206,8 +1301,28 @@ namespace Seastrap.Utility
 
             try
             {
+                // cap the read: the registry is a handful of entries,
+                // and an unbounded read of a tampered file must not be
+                // able to exhaust memory at settings-open time
+                if (new FileInfo(RegistryPath).Length > 4 * 1024 * 1024)
+                    throw new InvalidDataException("GitHub package registry is unexpectedly large");
+
                 var registry = JsonSerializer.Deserialize<RegistryFile>(File.ReadAllText(RegistryPath));
-                return registry?.Packages ?? new List<GithubPackageEntry>();
+                var packages = registry?.Packages ?? new List<GithubPackageEntry>();
+
+                // entries drive update-check URLs, log lines and (on
+                // update) file deletions under Modifications, so an
+                // entry that could not have been written by an install
+                // -- bad owner/repo, control characters, traversing
+                // tracked files -- is dropped instead of trusted
+                int before = packages.Count;
+                packages = packages.Where(IsPlausibleEntry).Take(512).ToList();
+
+                if (packages.Count != before)
+                    App.Logger.WriteLine(LOG_IDENT,
+                        $"Dropped {before - packages.Count} implausible GitHub package registry entr{(before - packages.Count == 1 ? "y" : "ies")}");
+
+                return packages;
             }
             catch (Exception ex)
             {
@@ -1226,6 +1341,31 @@ namespace Seastrap.Utility
 
                 return new List<GithubPackageEntry>();
             }
+        }
+
+        private static bool IsPlausibleEntry(GithubPackageEntry? entry)
+        {
+            if (entry is null
+                || String.IsNullOrEmpty(entry.Id) || entry.Id.Length > 128
+                || entry.Id.Any(Char.IsControl)
+                || !OwnerRegex.IsMatch(entry.Owner ?? String.Empty)
+                || !RepoRegex.IsMatch(entry.Repo ?? String.Empty)
+                || entry.Repo is "." or ".."
+                || (entry.Name?.Length ?? 0) > 255
+                || (entry.Name?.Any(Char.IsControl) ?? false)
+                || (entry.Tag?.Length ?? 0) > 255
+                || (entry.Tag?.Any(Char.IsControl) ?? false)
+                || (entry.AssetName?.Length ?? 0) > 255
+                || (entry.AssetName?.Any(Char.IsControl) ?? false)
+                || (entry.LatestKnownTag?.Length ?? 0) > 255
+                || (entry.LatestKnownTag?.Any(Char.IsControl) ?? false)
+                || entry.Files is null || entry.Files.Count > ModMaxEntries)
+                return false;
+
+            return entry.Files.All(file =>
+                !String.IsNullOrEmpty(file)
+                && !Path.IsPathRooted(file)
+                && PathValidator.IsPathValid(file) == PathValidator.ValidationResult.Ok);
         }
 
         private static void SaveEntriesLocked(List<GithubPackageEntry> entries)

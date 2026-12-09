@@ -65,6 +65,44 @@ namespace Seastrap
         }
 
         /// <summary>
+        /// Opens a folder in Explorer, or reveals a file in its folder
+        /// when <paramref name="select"/> is set. Uses the absolute
+        /// %WINDIR%\explorer.exe path (a bare "explorer.exe" would be
+        /// resolved through the current directory / PATH, where a
+        /// planted copy could win) and quotes the target as a single
+        /// argument, so a path containing spaces or commas cannot
+        /// split into extra Explorer switches. Targets containing a
+        /// quote or control characters are refused and logged.
+        /// </summary>
+        public static void OpenInExplorer(string? path, bool select = false)
+        {
+            const string LOG_IDENT = "Utilities::OpenInExplorer";
+
+            if (String.IsNullOrWhiteSpace(path))
+                return;
+
+            string target = path.Trim();
+
+            if (target.Any(c => c == '"' || Char.IsControl(c)))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Refusing to open a path containing quote/control characters in Explorer");
+                return;
+            }
+
+            string windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+
+            if (String.IsNullOrEmpty(windowsDir))
+                windowsDir = Environment.SystemDirectory;
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = Path.Combine(windowsDir, "explorer.exe"),
+                Arguments = select ? $"/select,\"{target}\"" : $"\"{target}\"",
+                UseShellExecute = false
+            });
+        }
+
+        /// <summary>
         /// Returns the normalized target ShellExecute may open, or null
         /// (after logging why, without logging the target itself, which
         /// may carry tokens in a query string) if it must be refused.
