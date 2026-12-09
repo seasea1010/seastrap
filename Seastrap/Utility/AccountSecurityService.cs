@@ -457,12 +457,14 @@ namespace Seastrap.Utility
                 if (asset.ValueKind == JsonValueKind.Object
                     && asset.TryGetProperty("meta", out JsonElement meta)
                     && meta.ValueKind == JsonValueKind.Object)
+                {
                     // meta is stored and sent back verbatim later;
                     // cap it so a crafted payload cannot bloat the
                     // preset store or the apply request
                     string rawMeta = meta.GetRawText();
                     if (rawMeta.Length <= 4096)
                         metaJson = rawMeta;
+                }
 
                 preset.Assets.Add(new OutfitPresetAsset
                 {
