@@ -101,11 +101,15 @@ jobs:
     # unsigned binary under an explicitly unsigned name with a short
     # retention; the sign job below is the only place the secrets exist,
     # and it runs no repository code (no checkout).
+    - name: Build native launcher
+      shell: pwsh
+      run: .\Launcher\Build-Launcher.ps1 -Configuration Release
+
     - name: Upload unsigned artifact
       uses: actions/upload-artifact@v7
       with:
         name: Tide (Release, unsigned) (${{ github.sha }})
-        path: .\Seastrap\bin\Release\net11.0-windows\win-x64\publish\*
+        path: .\artifact-out\*
         retention-days: 1
 
 

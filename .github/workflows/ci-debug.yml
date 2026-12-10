@@ -31,8 +31,12 @@ jobs:
     - name: Publish
       run: dotnet publish -p:PublishSingleFile=true -p:CommitHash=${{ github.sha }} -p:CommitRef=${{ github.ref_type }}/${{ github.ref_name }} -r win-x64 -c Debug --self-contained false .\Seastrap\Seastrap.csproj
 
+    - name: Build native launcher
+      shell: pwsh
+      run: .\Launcher\Build-Launcher.ps1 -Configuration Debug
+
     - name: Upload Artifact
       uses: actions/upload-artifact@v7
       with:
         name: Tide (Debug) (${{ github.sha }})
-        path: .\Seastrap\bin\Debug\net11.0-windows\win-x64\publish\*
+        path: .\artifact-out\*
