@@ -11,7 +11,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <ApplicationIcon>App.ico</ApplicationIcon>
-    <Version>1.6.3</Version>
+    <Version>1.6.4</Version>
     <FileVersion>$(Version).0</FileVersion>
     <SatelliteResourceLanguages>ja;en-US</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>

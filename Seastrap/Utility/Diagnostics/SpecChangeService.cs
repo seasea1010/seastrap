@@ -127,6 +127,17 @@ namespace Seastrap.Utility.Diagnostics
                 if (gpu.DriverDate is null || String.IsNullOrWhiteSpace(gpu.Name))
                     continue;
 
+                // Microsoft inbox and virtual/remote display adapters
+                // (Remote Display Adapter, Basic Display Adapter,
+                // Hyper-V, indirect display drivers...) ship with a
+                // fixed 2006-06-21 driver date by design and have no
+                // vendor update to fetch, so they must never trigger
+                // an "old driver" notice. Only real GPUs from a known
+                // vendor (NVIDIA / AMD / Intel) are checked.
+                string? vendorUrl = VendorDriverUrl(gpu.Provider, gpu.Name);
+                if (vendorUrl is null)
+                    continue;
+
                 int ageDays = (today.Date - gpu.DriverDate.Value.Date).Days;
                 if (ageDays < DriverAgeNoticeDays)
                     continue;
@@ -137,7 +148,7 @@ namespace Seastrap.Utility.Diagnostics
                     DriverVersion = gpu.DriverVersion ?? String.Empty,
                     DriverDate = gpu.DriverDate,
                     AgeDays = ageDays,
-                    VendorUrl = VendorDriverUrl(gpu.Provider, gpu.Name)
+                    VendorUrl = vendorUrl
                 });
             }
 
