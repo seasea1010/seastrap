@@ -599,6 +599,30 @@ namespace Seastrap
                         return;
                     }
 
+                    // security check on top of the signature gate:
+                    // signature integrity, revocation, PE sanity,
+                    // version identity, Defender/ClamAV scans
+                    var securityCheck = await Seastrap.Utility.UpdateSecurityChecker.CheckAsync(
+                        downloadLocation, feed.Version);
+                    if (!securityCheck.Passed)
+                    {
+                        App.Logger.WriteLine(LOG_IDENT, $"Downloaded update failed the security check ({securityCheck.Detail}), deleting it and aborting the update");
+
+                        try { File.Delete(downloadLocation); }
+                        catch (Exception deleteEx) { App.Logger.WriteLine(LOG_IDENT, $"Could not delete the rejected update download {downloadLocation}: {deleteEx.Message}"); }
+                        downloadLocation = null;
+
+                        progress?.FailPhase(currentPhase);
+
+                        Frontend.ShowMessageBox(String.Format(Strings.Bootstrapper_AutoUpdateFailed, feed.Version), MessageBoxImage.Error);
+
+                        progress?.CloseFromAnyThread();
+                        progress = null;
+
+                        RegisterFailure();
+                        return;
+                    }
+
                     progress?.CompletePhase(2);
 
                     App.Logger.WriteLine(LOG_IDENT, $"Starting update to {feed.Version}...");

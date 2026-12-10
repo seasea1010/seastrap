@@ -845,6 +845,19 @@ namespace Seastrap
                 return AutoUpgradeOutcome.SignerMismatch;
             }
 
+            // security check before replacing the installed copy:
+            // signature integrity, revocation, PE sanity, version
+            // identity, Defender/ClamAV scans
+            var securityCheck = Seastrap.Utility.UpdateSecurityChecker
+                .CheckAsync(Paths.Process, currentVer)
+                .GetAwaiter().GetResult();
+            if (!securityCheck.Passed)
+            {
+                App.Logger.WriteLine(LOG_IDENT, $"Auto-upgrade aborted: security check failed ({securityCheck.Detail})");
+                progress.FailPhase(2);
+                return AutoUpgradeOutcome.SignerMismatch;
+            }
+
             progress.CompletePhase(2);
             progress.SetPhase(3);
 
@@ -1187,6 +1200,22 @@ namespace Seastrap
 
                 if (String.IsNullOrEmpty(signerName))
                     signerName = runningCert.Subject;
+            }
+
+            // security check before offering the replacement:
+            // signature integrity, revocation, PE sanity, version
+            // identity, Defender/ClamAV scans
+            var manualSecurityCheck = Seastrap.Utility.UpdateSecurityChecker
+                .CheckAsync(Paths.Process, runningVersion)
+                .GetAwaiter().GetResult();
+            if (!manualSecurityCheck.Passed)
+            {
+                Frontend.ShowMessageBox(
+                    string.Format(Strings.Bootstrapper_AutoUpdateFailed, runningVersion),
+                    MessageBoxImage.Error
+                );
+                CancelledExit();
+                return;
             }
 
             var dialog = new ManualUpdateDialog(new ManualUpdateDialogOptions
