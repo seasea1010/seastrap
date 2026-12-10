@@ -31,7 +31,7 @@
 //   cl /O2 /MT /EHsc /DUNICODE /D_UNICODE TideLauncher.cpp version.res
 //      /link /SUBSYSTEM:WINDOWS winhttp.lib wintrust.lib crypt32.lib
 //      bcrypt.lib comctl32.lib shell32.lib advapi32.lib user32.lib
-//      gdi32.lib kernel32.lib
+//      gdi32.lib dwmapi.lib kernel32.lib
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -44,6 +44,7 @@
 #include <commctrl.h>
 #include <shellapi.h>
 #include <shlobj.h>
+#include <dwmapi.h>
 
 #include <atomic>
 #include <cstdint>
@@ -59,6 +60,7 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "advapi32.lib")
+#pragma comment(lib, "dwmapi.lib")
 
 namespace {
 
@@ -512,7 +514,13 @@ bool VerifyMicrosoftSignature(const std::wstring& path) {
     LONG status = WinVerifyTrust(nullptr, &action, &trust);
     trust.dwStateAction = WTD_STATEACTION_CLOSE;
     WinVerifyTrust(nullptr, &action, &trust);
-    if (status != ERROR_SUCCESS) return false;
+    if (status != ERROR_SUCCESS) {
+        wchar_t debug[128] = {};
+        swprintf_s(debug, L"TideLauncher: WinVerifyTrust status 0x%08lX\n",
+                   static_cast<unsigned long>(status));
+        OutputDebugStringW(debug);
+        return false;
+    }
 
     // The signature is valid and chains to a trusted root; also
     // require the signer subject to name Microsoft so a validly
@@ -541,12 +549,24 @@ bool VerifyMicrosoftSignature(const std::wstring& path) {
                 store, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, 0,
                 CERT_FIND_SUBJECT_CERT, &certInfo, nullptr);
             if (cert) {
-                wchar_t subject[512] = {};
+                // Require the signer Organization to be Microsoft.
+                // CERT_NAME_SIMPLE_DISPLAY_TYPE returns the CN,
+                // which for the .NET installer is just ".NET"
+                // (subject: O=Microsoft Corporation, CN=.NET), so
+                // read the Organization attribute (OID 2.5.4.10)
+                // explicitly instead.
+                wchar_t organization[512] = {};
                 DWORD len = CertGetNameStringW(
-                    cert, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0, nullptr,
-                    subject, ARRAYSIZE(subject));
+                    cert, CERT_NAME_ATTR_TYPE, 0,
+                    const_cast<char*>(szOID_ORGANIZATION_NAME),
+                    organization, ARRAYSIZE(organization));
+                wchar_t debug[640] = {};
+                swprintf_s(debug,
+                           L"TideLauncher: signer organization \"%s\"\n",
+                           len > 1 ? organization : L"(none)");
+                OutputDebugStringW(debug);
                 if (len > 1 &&
-                    wcsstr(subject, L"Microsoft") != nullptr)
+                    wcscmp(organization, L"Microsoft Corporation") == 0)
                     microsoft = true;
                 CertFreeCertificateContext(cert);
             }
@@ -581,6 +601,29 @@ struct DialogState {
     HWND cancelButton = nullptr;
     HWND installButton = nullptr;
     HFONT font = nullptr;
+    // Fluent rendering state (drawing only; no behaviour).
+    HFONT titleFont = nullptr;
+    HBRUSH bgBrush = nullptr;
+    int dpi = 96;
+    bool darkTheme = false;
+    bool micaActive = false;
+    COLORREF accent = RGB(0, 103, 192);
+    COLORREF bgColor = RGB(243, 243, 243);
+    COLORREF textColor = RGB(27, 27, 27);
+    COLORREF subTextColor = RGB(93, 93, 93);
+    COLORREF buttonFace = RGB(251, 251, 251);
+    COLORREF buttonHover = RGB(245, 245, 245);
+    COLORREF buttonPressed = RGB(237, 237, 237);
+    COLORREF buttonBorder = RGB(209, 209, 209);
+    COLORREF trackColor = RGB(219, 219, 219);
+    COLORREF disabledFace = RGB(245, 245, 245);
+    COLORREF disabledText = RGB(155, 155, 155);
+    COLORREF disabledBorder = RGB(229, 229, 229);
+    HWND hoverButton = nullptr;
+    int progressPercent = 0;
+    bool progressMarquee = false;
+    int marqueePhase = 0;
+    bool marqueeTimer = false;
     std::atomic<bool> cancelRequested{false};
     std::atomic<bool> workerRunning{false};
     std::atomic<bool> installing{false};
@@ -804,17 +847,426 @@ void WorkerThread() {
     PostMessageW(g_dialog.hwnd, WM_APP_FINISHED, ok ? 1 : 0, 0);
 }
 
+// ------------------------------------------------------------------
+// Fluent rendering for the dialog (drawing only; the download /
+// cancel / install state machine above is untouched)
+// ------------------------------------------------------------------
+
+int DialogScale(int value) { return MulDiv(value, g_dialog.dpi, 96); }
+
+COLORREF BlendColor(COLORREF from, COLORREF to, int percentTo) {
+    auto channel = [percentTo](int a, int b) {
+        return a + (b - a) * percentTo / 100;
+    };
+    return RGB(channel(GetRValue(from), GetRValue(to)),
+               channel(GetGValue(from), GetGValue(to)),
+               channel(GetBValue(from), GetBValue(to)));
+}
+
+void InitDialogTheme() {
+    DWORD light = 1;
+    DWORD size = sizeof(light);
+    if (RegGetValueW(HKEY_CURRENT_USER,
+                     L"Software\\Microsoft\\Windows\\CurrentVersion\\"
+                     L"Themes\\Personalize",
+                     L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr,
+                     &light, &size) == ERROR_SUCCESS)
+        g_dialog.darkTheme = (light == 0);
+
+    // AccentColor is stored ABGR (0xAABBGGRR).
+    DWORD abgr = 0;
+    size = sizeof(abgr);
+    if (RegGetValueW(HKEY_CURRENT_USER,
+                     L"Software\\Microsoft\\Windows\\DWM",
+                     L"AccentColor", RRF_RT_REG_DWORD, nullptr, &abgr,
+                     &size) == ERROR_SUCCESS &&
+        (abgr & 0x00FFFFFF) != 0) {
+        g_dialog.accent = RGB(abgr & 0xFF, (abgr >> 8) & 0xFF,
+                              (abgr >> 16) & 0xFF);
+    }
+
+    if (g_dialog.darkTheme) {
+        g_dialog.bgColor = RGB(32, 32, 32);
+        g_dialog.textColor = RGB(255, 255, 255);
+        g_dialog.subTextColor = RGB(200, 200, 200);
+        g_dialog.buttonFace = RGB(45, 45, 45);
+        g_dialog.buttonHover = RGB(50, 50, 50);
+        g_dialog.buttonPressed = RGB(40, 40, 40);
+        g_dialog.buttonBorder = RGB(61, 61, 61);
+        g_dialog.trackColor = RGB(61, 61, 61);
+        g_dialog.disabledFace = RGB(42, 42, 42);
+        g_dialog.disabledText = RGB(118, 118, 118);
+        g_dialog.disabledBorder = RGB(53, 53, 53);
+    } else {
+        g_dialog.bgColor = RGB(243, 243, 243);
+        g_dialog.textColor = RGB(27, 27, 27);
+        g_dialog.subTextColor = RGB(93, 93, 93);
+        g_dialog.buttonFace = RGB(251, 251, 251);
+        g_dialog.buttonHover = RGB(245, 245, 245);
+        g_dialog.buttonPressed = RGB(237, 237, 237);
+        g_dialog.buttonBorder = RGB(209, 209, 209);
+        g_dialog.trackColor = RGB(219, 219, 219);
+        g_dialog.disabledFace = RGB(245, 245, 245);
+        g_dialog.disabledText = RGB(155, 155, 155);
+        g_dialog.disabledBorder = RGB(229, 229, 229);
+    }
+    g_dialog.bgBrush = CreateSolidBrush(g_dialog.bgColor);
+}
+
+// Segoe UI Variable Text (Windows 11) first, then Yu Gothic UI,
+// then Segoe UI. Existence is checked via the actual face name
+// after selection because the font mapper substitutes silently.
+// ANTIALIASED (grayscale) rather than ClearType so text stays
+// clean over the Mica backdrop.
+HFONT CreateFluentFont(int pixelHeight, int weight) {
+    const wchar_t* faces[] = {L"Segoe UI Variable Text",
+                              L"Yu Gothic UI", L"Segoe UI"};
+    for (const wchar_t* face : faces) {
+        LOGFONTW lf{};
+        lf.lfHeight = -pixelHeight;
+        lf.lfWeight = weight;
+        lf.lfCharSet = DEFAULT_CHARSET;
+        lf.lfQuality = ANTIALIASED_QUALITY;
+        wcscpy_s(lf.lfFaceName, face);
+        HFONT font = CreateFontIndirectW(&lf);
+        if (!font) continue;
+        HDC dc = GetDC(nullptr);
+        HGDIOBJ old = SelectObject(dc, font);
+        wchar_t actual[LF_FACESIZE] = {};
+        GetTextFaceW(dc, LF_FACESIZE, actual);
+        SelectObject(dc, old);
+        ReleaseDC(nullptr, dc);
+        if (lstrcmpiW(actual, face) == 0) return font;
+        DeleteObject(font);
+    }
+    LOGFONTW lf{};
+    lf.lfHeight = -pixelHeight;
+    lf.lfWeight = weight;
+    lf.lfCharSet = DEFAULT_CHARSET;
+    lf.lfQuality = ANTIALIASED_QUALITY;
+    wcscpy_s(lf.lfFaceName, L"Segoe UI");
+    return CreateFontIndirectW(&lf);
+}
+
+// With the frame extended into the client area, black is what
+// lets the Mica backdrop show through; otherwise paint the
+// theme background colour.
+void FillDialogBackground(HDC dc, const RECT& rect) {
+    HBRUSH brush = g_dialog.micaActive
+        ? static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH))
+        : g_dialog.bgBrush;
+    FillRect(dc, &rect, brush ? brush
+                               : reinterpret_cast<HBRUSH>(
+                                     GetStockObject(WHITE_BRUSH)));
+}
+
+void DrawRoundRect(HDC dc, const RECT& rect, int radius,
+                   COLORREF fill, COLORREF border, bool drawBorder) {
+    HBRUSH brush = CreateSolidBrush(fill);
+    HPEN pen = drawBorder ? CreatePen(PS_SOLID, 1, border)
+                          : CreatePen(PS_NULL, 0, 0);
+    HGDIOBJ oldBrush = SelectObject(dc, brush);
+    HGDIOBJ oldPen = SelectObject(dc, pen);
+    RoundRect(dc, rect.left, rect.top, rect.right, rect.bottom,
+              radius * 2, radius * 2);
+    SelectObject(dc, oldBrush);
+    SelectObject(dc, oldPen);
+    DeleteObject(brush);
+    DeleteObject(pen);
+}
+
+std::wstring ControlText(HWND hwnd) {
+    int length = GetWindowTextLengthW(hwnd);
+    if (length <= 0) return L"";
+    std::vector<wchar_t> buf(static_cast<size_t>(length) + 1);
+    int got = GetWindowTextW(hwnd, buf.data(), length + 1);
+    return std::wstring(buf.data(), got > 0 ? got : 0);
+}
+
+// Draws one owner-draw control double-buffered to avoid flicker
+// (hover changes, marquee animation).
+template <typename DrawFn>
+void DrawItemBuffered(DRAWITEMSTRUCT* dis, DrawFn draw) {
+    RECT rect = dis->rcItem;
+    int width = rect.right - rect.left;
+    int height = rect.bottom - rect.top;
+    if (width <= 0 || height <= 0) return;
+    HDC mem = CreateCompatibleDC(dis->hDC);
+    HBITMAP bitmap = CreateCompatibleBitmap(dis->hDC, width, height);
+    if (!mem || !bitmap) {
+        if (bitmap) DeleteObject(bitmap);
+        if (mem) DeleteDC(mem);
+        RECT local{0, 0, width, height};
+        draw(dis->hDC, local);
+        return;
+    }
+    HGDIOBJ old = SelectObject(mem, bitmap);
+    RECT local{0, 0, width, height};
+    draw(mem, local);
+    BitBlt(dis->hDC, rect.left, rect.top, width, height, mem, 0, 0,
+           SRCCOPY);
+    SelectObject(mem, old);
+    DeleteObject(bitmap);
+    DeleteDC(mem);
+}
+
+void DrawButtonItem(DRAWITEMSTRUCT* dis) {
+    const bool primary = dis->CtlID == IDC_INSTALL;
+    const bool disabled = (dis->itemState & ODS_DISABLED) != 0;
+    const bool pressed = (dis->itemState & ODS_SELECTED) != 0;
+    const bool hover = !disabled && g_dialog.hoverButton == dis->hwndItem;
+    const bool focused = (dis->itemState & ODS_FOCUS) != 0;
+    std::wstring text = ControlText(dis->hwndItem);
+
+    DrawItemBuffered(dis, [&](HDC dc, const RECT& rect) {
+        FillDialogBackground(dc, rect);
+        COLORREF face;
+        COLORREF border;
+        COLORREF textColor;
+        if (disabled) {
+            face = g_dialog.disabledFace;
+            border = g_dialog.disabledBorder;
+            textColor = g_dialog.disabledText;
+        } else if (primary) {
+            face = pressed
+                ? BlendColor(g_dialog.accent, RGB(0, 0, 0), 14)
+                : hover ? BlendColor(g_dialog.accent,
+                                     RGB(255, 255, 255), 12)
+                        : g_dialog.accent;
+            border = face;
+            int luminance = (299 * GetRValue(g_dialog.accent) +
+                             587 * GetGValue(g_dialog.accent) +
+                             114 * GetBValue(g_dialog.accent)) / 1000;
+            textColor = luminance > 160 ? RGB(0, 0, 0)
+                                        : RGB(255, 255, 255);
+        } else {
+            face = pressed ? g_dialog.buttonPressed
+                           : hover ? g_dialog.buttonHover
+                                   : g_dialog.buttonFace;
+            border = g_dialog.buttonBorder;
+            textColor = g_dialog.textColor;
+        }
+        int radius = DialogScale(4);
+        DrawRoundRect(dc, rect, radius, face, border, true);
+        if (focused && !disabled) {
+            RECT ring{rect.left + DialogScale(2),
+                      rect.top + DialogScale(2),
+                      rect.right - DialogScale(2),
+                      rect.bottom - DialogScale(2)};
+            HPEN pen = CreatePen(PS_SOLID, 1, textColor);
+            HGDIOBJ oldPen = SelectObject(dc, pen);
+            HGDIOBJ oldBrush =
+                SelectObject(dc, GetStockObject(NULL_BRUSH));
+            RoundRect(dc, ring.left, ring.top, ring.right, ring.bottom,
+                      radius * 2, radius * 2);
+            SelectObject(dc, oldPen);
+            SelectObject(dc, oldBrush);
+            DeleteObject(pen);
+        }
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, textColor);
+        HGDIOBJ oldFont = SelectObject(dc, g_dialog.font);
+        RECT textRect = rect;
+        DrawTextW(dc, text.c_str(), -1, &textRect,
+                  DT_CENTER | DT_VCENTER | DT_SINGLELINE |
+                      DT_END_ELLIPSIS);
+        SelectObject(dc, oldFont);
+    });
+}
+
+void DrawProgressItem(DRAWITEMSTRUCT* dis) {
+    DrawItemBuffered(dis, [&](HDC dc, const RECT& rect) {
+        FillDialogBackground(dc, rect);
+        int trackHeight = DialogScale(4);
+        if (trackHeight < 3) trackHeight = 3;
+        int trackTop = rect.top + ((rect.bottom - rect.top) -
+                                   trackHeight) / 2;
+        RECT track{rect.left, trackTop, rect.right,
+                   trackTop + trackHeight};
+        int radius = trackHeight / 2;
+        DrawRoundRect(dc, track, radius, g_dialog.trackColor,
+                      g_dialog.trackColor, false);
+
+        int trackWidth = track.right - track.left;
+        RECT fill{};
+        bool hasFill = false;
+        if (g_dialog.progressMarquee) {
+            int segment = trackWidth * 35 / 100;
+            int span = trackWidth + segment;
+            int phase = span > 0 ? g_dialog.marqueePhase % span : 0;
+            fill = RECT{track.left + phase - segment, track.top,
+                        track.left + phase, track.bottom};
+            hasFill = segment > 0;
+        } else {
+            int percent = g_dialog.progressPercent;
+            if (percent < 0) percent = 0;
+            if (percent > 100) percent = 100;
+            int fillWidth = trackWidth * percent / 100;
+            fill = RECT{track.left, track.top,
+                        track.left + fillWidth, track.bottom};
+            hasFill = fillWidth > 0;
+        }
+        if (hasFill) {
+            HRGN clip = CreateRoundRectRgn(track.left, track.top,
+                                           track.right + 1,
+                                           track.bottom + 1,
+                                           radius * 2, radius * 2);
+            int saved = SaveDC(dc);
+            SelectClipRgn(dc, clip);
+            HBRUSH brush = CreateSolidBrush(g_dialog.accent);
+            FillRect(dc, &fill, brush);
+            DeleteObject(brush);
+            RestoreDC(dc, saved);
+            DeleteObject(clip);
+        }
+    });
+}
+
+void DrawLabelItem(DRAWITEMSTRUCT* dis) {
+    std::wstring text = ControlText(dis->hwndItem);
+    DrawItemBuffered(dis, [&](HDC dc, const RECT& rect) {
+        FillDialogBackground(dc, rect);
+        SetBkMode(dc, TRANSPARENT);
+        size_t split = text.find(L'\n');
+        std::wstring title = split == std::wstring::npos
+                                 ? text
+                                 : text.substr(0, split);
+        std::wstring body = split == std::wstring::npos
+                                ? L""
+                                : text.substr(split + 1);
+        SetTextColor(dc, g_dialog.textColor);
+        HGDIOBJ oldFont = SelectObject(dc, g_dialog.titleFont);
+        RECT titleRect{rect.left, rect.top, rect.right,
+                       rect.top + DialogScale(24)};
+        DrawTextW(dc, title.c_str(), -1, &titleRect,
+                  DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS);
+        if (!body.empty()) {
+            SelectObject(dc, g_dialog.font);
+            SetTextColor(dc, g_dialog.subTextColor);
+            RECT bodyRect{rect.left, rect.top + DialogScale(28),
+                          rect.right, rect.bottom};
+            DrawTextW(dc, body.c_str(), -1, &bodyRect,
+                      DT_LEFT | DT_TOP | DT_WORDBREAK);
+        }
+        SelectObject(dc, oldFont);
+    });
+}
+
+void DrawStatusItem(DRAWITEMSTRUCT* dis) {
+    std::wstring text = ControlText(dis->hwndItem);
+    DrawItemBuffered(dis, [&](HDC dc, const RECT& rect) {
+        FillDialogBackground(dc, rect);
+        if (text.empty()) return;
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, g_dialog.subTextColor);
+        HGDIOBJ oldFont = SelectObject(dc, g_dialog.font);
+        RECT textRect = rect;
+        DrawTextW(dc, text.c_str(), -1, &textRect,
+                  DT_LEFT | DT_TOP | DT_WORDBREAK);
+        SelectObject(dc, oldFont);
+    });
+}
+
+LRESULT CALLBACK ButtonSubclassProc(HWND hwnd, UINT msg, WPARAM wParam,
+                                    LPARAM lParam, UINT_PTR, DWORD_PTR) {
+    switch (msg) {
+    case WM_MOUSEMOVE:
+        if (g_dialog.hoverButton != hwnd) {
+            g_dialog.hoverButton = hwnd;
+            TRACKMOUSEEVENT tme{};
+            tme.cbSize = sizeof(tme);
+            tme.dwFlags = TME_LEAVE;
+            tme.hwndTrack = hwnd;
+            TrackMouseEvent(&tme);
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+        break;
+    case WM_MOUSELEAVE:
+        if (g_dialog.hoverButton == hwnd) {
+            g_dialog.hoverButton = nullptr;
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+        break;
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(hwnd, ButtonSubclassProc, 1);
+        break;
+    }
+    return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+void StopMarqueeTimer() {
+    if (g_dialog.marqueeTimer && g_dialog.hwnd) {
+        KillTimer(g_dialog.hwnd, 1);
+        g_dialog.marqueeTimer = false;
+    }
+}
+
 void SetDialogBusy(bool busy) {
     EnableWindow(g_dialog.installButton, !busy);
+    InvalidateRect(g_dialog.installButton, nullptr, FALSE);
+    InvalidateRect(g_dialog.cancelButton, nullptr, FALSE);
     ShowWindow(g_dialog.progress, busy ? SW_SHOW : SW_HIDE);
     if (busy) {
-        SendMessageW(g_dialog.progress, PBM_SETPOS, 0, 0);
+        g_dialog.progressPercent = 0;
+        g_dialog.progressMarquee = false;
+        StopMarqueeTimer();
+        InvalidateRect(g_dialog.progress, nullptr, FALSE);
+    } else {
+        StopMarqueeTimer();
     }
 }
 
 LRESULT CALLBACK DialogProc(HWND hwnd, UINT msg, WPARAM wParam,
                             LPARAM lParam) {
     switch (msg) {
+    case WM_ERASEBKGND: {
+        RECT client{};
+        GetClientRect(hwnd, &client);
+        FillDialogBackground(reinterpret_cast<HDC>(wParam), client);
+        return 1;
+    }
+    case WM_DRAWITEM: {
+        auto* dis = reinterpret_cast<DRAWITEMSTRUCT*>(lParam);
+        switch (dis->CtlID) {
+        case IDC_INSTALL:
+        case IDC_CANCEL:
+            DrawButtonItem(dis);
+            return TRUE;
+        case IDC_PROGRESS:
+            DrawProgressItem(dis);
+            return TRUE;
+        case IDC_LABEL:
+            DrawLabelItem(dis);
+            return TRUE;
+        case IDC_STATUS:
+            DrawStatusItem(dis);
+            return TRUE;
+        }
+        break;
+    }
+    case WM_CTLCOLORSTATIC:
+        SetBkMode(reinterpret_cast<HDC>(wParam), TRANSPARENT);
+        SetTextColor(reinterpret_cast<HDC>(wParam),
+                     g_dialog.textColor);
+        return reinterpret_cast<LRESULT>(
+            GetStockObject(HOLLOW_BRUSH));
+    case DM_GETDEFID:
+        // Owner-draw buttons lose BS_DEFPUSHBUTTON; keep Enter
+        // activating Install through the dialog manager.
+        return MAKELRESULT(IDC_INSTALL, DC_HASDEFID);
+    case DM_SETDEFID:
+        return TRUE;
+    case WM_TIMER:
+        if (wParam == 1) {
+            g_dialog.marqueePhase += DialogScale(6);
+            RECT client{};
+            GetClientRect(g_dialog.progress, &client);
+            int segment = client.right * 35 / 100;
+            if (g_dialog.marqueePhase > client.right + segment)
+                g_dialog.marqueePhase = 0;
+            InvalidateRect(g_dialog.progress, nullptr, FALSE);
+        }
+        return 0;
     case WM_COMMAND:
         if (LOWORD(wParam) == IDC_INSTALL &&
             !g_dialog.workerRunning) {
@@ -842,23 +1294,25 @@ LRESULT CALLBACK DialogProc(HWND hwnd, UINT msg, WPARAM wParam,
     case WM_APP_PROGRESS: {
         int percent = static_cast<int>(wParam);
         if (percent >= 0) {
-            LONG_PTR style = GetWindowLongPtrW(g_dialog.progress, GWL_STYLE);
-            SetWindowLongPtrW(g_dialog.progress, GWL_STYLE,
-                              style & ~PBS_MARQUEE);
-            SendMessageW(g_dialog.progress, PBM_SETMARQUEE, FALSE, 0);
-            SendMessageW(g_dialog.progress, PBM_SETPOS, percent, 0);
+            g_dialog.progressMarquee = false;
+            StopMarqueeTimer();
+            g_dialog.progressPercent = percent;
         } else {
-            LONG_PTR style = GetWindowLongPtrW(g_dialog.progress, GWL_STYLE);
-            SetWindowLongPtrW(g_dialog.progress, GWL_STYLE,
-                              style | PBS_MARQUEE);
-            SendMessageW(g_dialog.progress, PBM_SETMARQUEE, TRUE, 30);
+            g_dialog.progressMarquee = true;
+            if (!g_dialog.marqueeTimer) {
+                g_dialog.marqueePhase = 0;
+                SetTimer(hwnd, 1, 30, nullptr);
+                g_dialog.marqueeTimer = true;
+            }
         }
+        InvalidateRect(g_dialog.progress, nullptr, FALSE);
         return 0;
     }
     case WM_APP_STATUS: {
         auto* text = reinterpret_cast<std::wstring*>(lParam);
         SetWindowTextW(g_dialog.status, text->c_str());
         delete text;
+        InvalidateRect(g_dialog.status, nullptr, FALSE);
         return 0;
     }
     case WM_APP_FINISHED:
@@ -868,9 +1322,11 @@ LRESULT CALLBACK DialogProc(HWND hwnd, UINT msg, WPARAM wParam,
         } else {
             SetDialogBusy(false);
             EnableWindow(g_dialog.cancelButton, TRUE);
-            if (g_dialog.cancelRequested)
+            if (g_dialog.cancelRequested) {
                 SetWindowTextW(g_dialog.status,
                                L"キャンセルしました。");
+                InvalidateRect(g_dialog.status, nullptr, FALSE);
+            }
         }
         return 0;
     case WM_CLOSE:
@@ -900,16 +1356,24 @@ bool ShowRuntimeDialog() {
     wc.lpfnWndProc = DialogProc;
     wc.hInstance = instance;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+    // No class brush: WM_ERASEBKGND paints the theme colour (or
+    // black to let Mica through), avoiding a white flash.
+    wc.hbrBackground = nullptr;
     wc.lpszClassName = L"TideRuntimeDialog";
     wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));
     RegisterClassW(&wc);
 
     UINT dpi = GetDpiForSystem();
-    auto scale = [dpi](int value) { return MulDiv(value, dpi, 96); };
+    g_dialog.dpi = static_cast<int>(dpi);
+    auto scale = [dpi](int value) {
+        return MulDiv(value, static_cast<int>(dpi), 96);
+    };
+    InitDialogTheme();
+    g_dialog.font = CreateFluentFont(scale(14), FW_NORMAL);
+    g_dialog.titleFont = CreateFluentFont(scale(17), 600);
 
-    const int width = scale(440);
-    const int height = scale(224);
+    const int width = scale(480);
+    const int height = scale(264);
     RECT work{};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
     int x = work.left + ((work.right - work.left) - width) / 2;
@@ -922,13 +1386,36 @@ bool ShowRuntimeDialog() {
     if (!hwnd) return false;
     g_dialog.hwnd = hwnd;
 
-    NONCLIENTMETRICSW ncm{};
-    ncm.cbSize = sizeof(ncm);
-    SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0);
-    g_dialog.font = CreateFontIndirectW(&ncm.lfMessageFont);
+    // Fluent chrome: rounded corners, dark title bar following
+    // the app theme, and a Mica backdrop extended into the
+    // client area. Every call is best-effort: on older Windows
+    // they fail and the dialog falls back to the painted theme
+    // background. Attribute ids are numeric because
+    // DWMWA_SYSTEMBACKDROP_TYPE is missing from older SDKs.
+    {
+        constexpr DWORD kDwmwaUseImmersiveDarkMode = 20;
+        constexpr DWORD kDwmwaWindowCornerPreference = 33;
+        constexpr DWORD kDwmwaSystemBackdropType = 38;
+        BOOL darkMode = g_dialog.darkTheme ? TRUE : FALSE;
+        DwmSetWindowAttribute(hwnd, kDwmwaUseImmersiveDarkMode,
+                              &darkMode, sizeof(darkMode));
+        int corner = 2;  // DWMWCP_ROUND
+        DwmSetWindowAttribute(hwnd, kDwmwaWindowCornerPreference,
+                              &corner, sizeof(corner));
+        int backdrop = 2;  // DWMSBT_MAINWINDOW (Mica)
+        if (SUCCEEDED(DwmSetWindowAttribute(
+                hwnd, kDwmwaSystemBackdropType, &backdrop,
+                sizeof(backdrop)))) {
+            MARGINS margins{-1, -1, -1, -1};
+            g_dialog.micaActive = SUCCEEDED(
+                DwmExtendFrameIntoClientArea(hwnd, &margins));
+        }
+    }
 
-    const int margin = scale(16);
-    const int clientWidth = width - margin * 2;
+    RECT client{};
+    GetClientRect(hwnd, &client);
+    const int margin = scale(24);
+    const int clientWidth = client.right - margin * 2;
     auto makeControl = [&](const wchar_t* cls, const wchar_t* text,
                            DWORD style, int cx, int cy, int cw, int ch,
                            int id) {
@@ -941,32 +1428,36 @@ bool ShowRuntimeDialog() {
         return control;
     };
 
+    // All four controls are owner-drawn (Fluent look); ids,
+    // texts and the messages driving them are unchanged.
     g_dialog.label = makeControl(
         L"STATIC",
         L".NET 11 Desktop Runtimeを導入してください。\n"
         L"Tide の実行には .NET 11 Desktop Runtime が必要です。",
-        SS_LEFT, margin, margin, clientWidth, scale(44), IDC_LABEL);
+        SS_OWNERDRAW, margin, margin, clientWidth, scale(52),
+        IDC_LABEL);
     g_dialog.progress = makeControl(
-        PROGRESS_CLASSW, L"", PBS_SMOOTH, margin, margin + scale(52),
+        L"STATIC", L"", SS_OWNERDRAW, margin, margin + scale(64),
         clientWidth, scale(16), IDC_PROGRESS);
-    SendMessageW(g_dialog.progress, PBM_SETRANGE, 0,
-                 MAKELPARAM(0, 100));
     ShowWindow(g_dialog.progress, SW_HIDE);
-    g_dialog.status = makeControl(L"STATIC", L"", SS_LEFT, margin,
-                                  margin + scale(76), clientWidth,
-                                  scale(36), IDC_STATUS);
+    g_dialog.status = makeControl(L"STATIC", L"", SS_OWNERDRAW, margin,
+                                  margin + scale(88), clientWidth,
+                                  scale(40), IDC_STATUS);
 
-    const int buttonWidth = scale(104);
-    const int buttonHeight = scale(30);
-    const int buttonY = height - margin - buttonHeight - scale(28);
+    const int buttonWidth = scale(112);
+    const int buttonHeight = scale(32);
+    const int buttonY = client.bottom - margin - buttonHeight;
     g_dialog.cancelButton = makeControl(
-        L"BUTTON", L"キャンセル", BS_PUSHBUTTON,
-        width - margin - buttonWidth * 2 - scale(8), buttonY, buttonWidth,
-        buttonHeight, IDC_CANCEL);
+        L"BUTTON", L"キャンセル", BS_OWNERDRAW | WS_TABSTOP,
+        client.right - margin - buttonWidth * 2 - scale(8), buttonY,
+        buttonWidth, buttonHeight, IDC_CANCEL);
     g_dialog.installButton = makeControl(
-        L"BUTTON", L"インストール", BS_DEFPUSHBUTTON,
-        width - margin - buttonWidth, buttonY, buttonWidth, buttonHeight,
-        IDC_INSTALL);
+        L"BUTTON", L"インストール", BS_OWNERDRAW | WS_TABSTOP,
+        client.right - margin - buttonWidth, buttonY, buttonWidth,
+        buttonHeight, IDC_INSTALL);
+    SetWindowSubclass(g_dialog.cancelButton, ButtonSubclassProc, 1, 0);
+    SetWindowSubclass(g_dialog.installButton, ButtonSubclassProc, 1, 0);
+    SendMessageW(hwnd, DM_SETDEFID, IDC_INSTALL, 0);
     SetFocus(g_dialog.installButton);
 
     ShowWindow(hwnd, SW_SHOW);
@@ -979,7 +1470,10 @@ bool ShowRuntimeDialog() {
             DispatchMessageW(&msg);
         }
     }
+    StopMarqueeTimer();
     if (g_dialog.font) DeleteObject(g_dialog.font);
+    if (g_dialog.titleFont) DeleteObject(g_dialog.titleFont);
+    if (g_dialog.bgBrush) DeleteObject(g_dialog.bgBrush);
     return g_dialog.success;
 }
 
