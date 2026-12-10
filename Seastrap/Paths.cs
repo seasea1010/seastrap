@@ -13,6 +13,35 @@
 
         public static string Process => Environment.ProcessPath!;
 
+        /// <summary>
+        /// The native launcher executable that extracted and started
+        /// this managed copy, when Tide was launched through it
+        /// (the shipped Tide.exe is the launcher; the managed
+        /// executable inside it is unsigned on its own and runs
+        /// from a hash-named cache folder under %TEMP%). Null when
+        /// the managed executable was run directly (development
+        /// builds, older installs).
+        /// </summary>
+        public static string? LauncherPath
+        {
+            get
+            {
+                string? path = Environment.GetEnvironmentVariable("TIDE_LAUNCHER_PATH");
+                return String.IsNullOrWhiteSpace(path) ? null : path;
+            }
+        }
+
+        /// <summary>
+        /// The file that represents Tide as a distributable: the
+        /// signed launcher when launched through it, otherwise this
+        /// process itself. Install/update/signer/shortcut logic
+        /// must use this, never <see cref="Process"/>, because the
+        /// extracted managed copy is unsigned and lives in a cache
+        /// folder that must not be copied into the install
+        /// directory or pointed at by shortcuts.
+        /// </summary>
+        public static string DistributablePath => LauncherPath ?? Process;
+
         public static string TempUpdates => Path.Combine(Temp, "Updates");
         public static string TempLogs => Path.Combine(Temp, "Logs");
 

@@ -52,6 +52,7 @@ namespace Seastrap.Utility
                     $"OS: {Environment.OSVersion}",
                     $".NET: {Environment.Version}",
                     $"Process: {Paths.Process}",
+                    $"Launcher: {Paths.LauncherPath ?? "(none)"}",
                     $"Data folder: {Paths.Base}",
                     $"Portable mode: {PortableMode.IsActive}",
                     $"Locale: {App.Settings.Prop.Locale}",

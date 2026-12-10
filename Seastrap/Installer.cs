@@ -109,13 +109,13 @@ namespace Seastrap
 
             Paths.Initialize(InstallLocation);
 
-            if (!IsImplicitInstall && !String.Equals(Paths.Process, Paths.Application, StringComparison.OrdinalIgnoreCase))
+            if (!IsImplicitInstall && !String.Equals(Paths.DistributablePath, Paths.Application, StringComparison.OrdinalIgnoreCase))
             {
                 Filesystem.AssertReadOnly(Paths.Application);
 
                 try
                 {
-                    File.Copy(Paths.Process, Paths.Application, true);
+                    File.Copy(Paths.DistributablePath, Paths.Application, true);
                 }
                 catch (Exception ex)
                 {
@@ -697,7 +697,7 @@ namespace Seastrap
             const string LOG_IDENT = "Installer::HandleUpgrade";
 
             if (!File.Exists(Paths.Application)
-                || String.Equals(Paths.Process, Paths.Application, StringComparison.OrdinalIgnoreCase))
+                || String.Equals(Paths.DistributablePath, Paths.Application, StringComparison.OrdinalIgnoreCase))
                 return;
 
             // 2.0.0 downloads updates to <BaseFolder>/Updates so lol
@@ -711,14 +711,14 @@ namespace Seastrap
                     StringComparison.OrdinalIgnoreCase);
 
             bool isAutoUpgrade = App.LaunchSettings.UpgradeFlag.Active
-                || IsUnderDirectory(Paths.Process, Path.Combine(Paths.Base, "Updates"))
-                || IsUnderDirectory(Paths.Process, Path.Combine(Paths.LocalAppData, "Temp"))
-                || IsUnderDirectory(Paths.Process, Paths.TempUpdates);
+                || IsUnderDirectory(Paths.DistributablePath, Path.Combine(Paths.Base, "Updates"))
+                || IsUnderDirectory(Paths.DistributablePath, Path.Combine(Paths.LocalAppData, "Temp"))
+                || IsUnderDirectory(Paths.DistributablePath, Paths.TempUpdates);
 
             var existingVer = FileVersionInfo.GetVersionInfo(Paths.Application).ProductVersion;
-            var currentVer = FileVersionInfo.GetVersionInfo(Paths.Process).ProductVersion;
+            var currentVer = FileVersionInfo.GetVersionInfo(Paths.DistributablePath).ProductVersion;
 
-            bool md5Equal = MD5Hash.FromFile(Paths.Process) == MD5Hash.FromFile(Paths.Application);
+            bool md5Equal = MD5Hash.FromFile(Paths.DistributablePath) == MD5Hash.FromFile(Paths.Application);
 
             if (!isAutoUpgrade)
             {
@@ -838,7 +838,7 @@ namespace Seastrap
                 return AutoUpgradeOutcome.VersionFloor;
             }
 
-            if (!SignatureVerifier.IsSignedBySameSignerAs(Paths.Process, Paths.Application))
+            if (!SignatureVerifier.IsSignedBySameSignerAs(Paths.DistributablePath, Paths.Application))
             {
                 App.Logger.WriteLine(LOG_IDENT, "Auto-upgrade aborted: the running executable is not signed by the same signer as the installed executable");
                 progress.FailPhase(2);
@@ -849,7 +849,7 @@ namespace Seastrap
             // signature integrity, revocation, PE sanity, version
             // identity, Defender/ClamAV scans
             var securityCheck = Seastrap.Utility.UpdateSecurityChecker
-                .CheckAsync(Paths.Process, currentVer)
+                .CheckAsync(Paths.DistributablePath, currentVer)
                 .GetAwaiter().GetResult();
             if (!securityCheck.Passed)
             {
@@ -918,7 +918,7 @@ namespace Seastrap
                     try
                     {
                         copyVerified = CryptographicOperations.FixedTimeEquals(
-                            ComputeSha256(Paths.Process),
+                            ComputeSha256(Paths.DistributablePath),
                             ComputeSha256(Paths.Application));
                     }
                     catch (Exception ex)
@@ -1013,7 +1013,7 @@ namespace Seastrap
             {
                 try
                 {
-                    CopyFileWithProgress(Paths.Process, Paths.Application, FileMode.Create, (copied, total) =>
+                    CopyFileWithProgress(Paths.DistributablePath, Paths.Application, FileMode.Create, (copied, total) =>
                     {
                         progress.SetPhaseProgress(
                             3,
@@ -1106,13 +1106,13 @@ namespace Seastrap
             // compare the signers of both executables up front: the dialog
             // shows who signed the running copy and warns when that differs
             // from the installed copy's signer
-            using var runningCert = SignatureVerifier.GetSignerCertificate(Paths.Process);
+            using var runningCert = SignatureVerifier.GetSignerCertificate(Paths.DistributablePath);
             using var installedCert = SignatureVerifier.GetSignerCertificate(Paths.Application);
 
             // a certificate that is present but whose signature no longer
             // verifies means the file was changed after it was signed:
             // treat it exactly like a different signer
-            bool runningSignatureIntact = runningCert is null || SignatureVerifier.VerifySignatureIntegrity(Paths.Process);
+            bool runningSignatureIntact = runningCert is null || SignatureVerifier.VerifySignatureIntegrity(Paths.DistributablePath);
 
             // a running copy signed by anyone other than Tide's pinned
             // signer is a mismatch even when it agrees with the
@@ -1206,7 +1206,7 @@ namespace Seastrap
             // signature integrity, revocation, PE sanity, version
             // identity, Defender/ClamAV scans
             var manualSecurityCheck = Seastrap.Utility.UpdateSecurityChecker
-                .CheckAsync(Paths.Process, runningVersion)
+                .CheckAsync(Paths.DistributablePath, runningVersion)
                 .GetAwaiter().GetResult();
             if (!manualSecurityCheck.Passed)
             {
@@ -1222,7 +1222,7 @@ namespace Seastrap
             {
                 InstalledVersion = installedVersion,
                 NewVersion = runningVersion,
-                FileSizeText = FormatFileSize(new FileInfo(Paths.Process).Length),
+                FileSizeText = FormatFileSize(new FileInfo(Paths.DistributablePath).Length),
                 SignerName = signerName,
                 IsDowngrade = versionComparison == VersionComparison.GreaterThan,
                 SignerMismatch = signerMismatch,
@@ -1354,7 +1354,13 @@ namespace Seastrap
 
                     if (processPath is not null)
                     {
-                        if (String.Equals(processPath, Paths.Application, StringComparison.OrdinalIgnoreCase))
+                        // the installed copy is the launcher, but a
+                        // running instance's process path is the
+                        // extracted managed copy in the launcher
+                        // cache (or Paths.Application itself for
+                        // pre-launcher installs): match both
+                        if (String.Equals(processPath, Paths.Application, StringComparison.OrdinalIgnoreCase)
+                            || String.Equals(processPath, Paths.Process, StringComparison.OrdinalIgnoreCase))
                         {
                             instances.Add(process);
                             keep = true;
@@ -1735,7 +1741,7 @@ namespace Seastrap
                 {
                     progress.SetPhase(3, Strings.ManualUpdate_StageCopying);
 
-                    CopyFileWithProgress(Paths.Process, Paths.Application, FileMode.CreateNew, (copied, total) =>
+                    CopyFileWithProgress(Paths.DistributablePath, Paths.Application, FileMode.CreateNew, (copied, total) =>
                     {
                         progress.SetPhaseProgress(
                             3,
@@ -1743,7 +1749,7 @@ namespace Seastrap
                             FormatCopyDetail(copied, total));
                     });
 
-                    long fileSize = new FileInfo(Paths.Process).Length;
+                    long fileSize = new FileInfo(Paths.DistributablePath).Length;
                     progress.CompletePhase(3, FormatCopyDetail(fileSize, fileSize));
 
                     currentPhase = 4;
@@ -1751,7 +1757,7 @@ namespace Seastrap
 
                     // hashing both files: the source is the first half of
                     // the phase, the copy the second half
-                    byte[] sourceHash = ComputeSha256(Paths.Process, (hashed, total) =>
+                    byte[] sourceHash = ComputeSha256(Paths.DistributablePath, (hashed, total) =>
                     {
                         progress.SetPhaseProgress(
                             4,

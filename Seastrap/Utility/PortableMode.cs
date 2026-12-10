@@ -1,4 +1,4 @@
-namespace Seastrap.Utility
+﻿namespace Seastrap.Utility
 {
     /// <summary>
     /// Portable mode (item 93): keep all Tide data next to the executable
@@ -79,7 +79,7 @@ namespace Seastrap.Utility
                 // a -portable flag not yet parsed must not be lost
                 bool launchSettingsReady = App.LaunchSettings is not null;
                 bool requested = App.LaunchSettings?.PortableFlag.Active == true;
-                string? exeDir = Path.GetDirectoryName(Paths.Process);
+                string? exeDir = Path.GetDirectoryName(Paths.DistributablePath);
 
                 if (String.IsNullOrEmpty(exeDir))
                 {

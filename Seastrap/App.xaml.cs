@@ -390,7 +390,7 @@ namespace Seastrap
             }
 
             // silently change install location if we detect a portable run
-            if (installLocation is null && Directory.GetParent(Paths.Process)?.FullName is string processDir)
+            if (installLocation is null && Directory.GetParent(Paths.DistributablePath)?.FullName is string processDir)
             {
                 var files = Directory.GetFiles(processDir).Select(x => Path.GetFileName(x)).ToArray();
 
@@ -445,10 +445,10 @@ namespace Seastrap
                         File.Copy(Paths.ApplicationOld, Paths.Application);
 
                     // ensure executable is in the install directory
-                    if (Paths.Process != Paths.Application && !File.Exists(Paths.Application))
+                    if (Paths.DistributablePath != Paths.Application && !File.Exists(Paths.Application))
                     {
                         Logger.WriteLine(LOG_IDENT, "Copying to install directory");
-                        File.Copy(Paths.Process, Paths.Application);
+                        File.Copy(Paths.DistributablePath, Paths.Application);
                     }
                 }
                 catch (Exception ex)
@@ -467,7 +467,7 @@ namespace Seastrap
                     // a plain menu launch of the installed copy while Tide
                     // is already running should just bring the existing
                     // window forward instead of dying silently
-                    if (Paths.Process == Paths.Application && LaunchSettings.RobloxLaunchMode == LaunchMode.None && LaunchSettings.MenuFlag.Active)
+                    if (Paths.DistributablePath == Paths.Application && LaunchSettings.RobloxLaunchMode == LaunchMode.None && LaunchSettings.MenuFlag.Active)
                     {
                         try
                         {
@@ -492,7 +492,7 @@ namespace Seastrap
                                     {
                                     }
 
-                                    if (processPath is null || !String.Equals(processPath, Paths.Application, StringComparison.OrdinalIgnoreCase))
+                                    if (processPath is null || (!String.Equals(processPath, Paths.Application, StringComparison.OrdinalIgnoreCase) && !String.Equals(processPath, Paths.Process, StringComparison.OrdinalIgnoreCase)))
                                         continue;
 
                                     PInvoke.SetForegroundWindow((HWND)process.MainWindowHandle);
@@ -577,7 +577,7 @@ namespace Seastrap
             // a manual update leaves a .bak of the previous version next to
             // the installed executable; once the version it backed up has
             // been replaced and this copy is running fine, it is stale
-            if (Paths.Process == Paths.Application && State.Loaded && State.Prop.PendingBakCleanupVersion == Version && File.Exists(Paths.Application + ".bak"))
+            if (Paths.DistributablePath == Paths.Application && State.Loaded && State.Prop.PendingBakCleanupVersion == Version && File.Exists(Paths.Application + ".bak"))
             {
                 try
                 {

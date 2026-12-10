@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Seastrap.Utility
@@ -142,7 +142,12 @@ namespace Seastrap.Utility
                     null, null, false);
             }
 
-            string exePath = Paths.Process;
+            // verify the distributable (the signed native launcher
+            // when launched through it): the extracted managed copy
+            // is unsigned on its own, and its integrity is covered
+            // by the launcher signature plus the SHA-256 footer the
+            // launcher checks before extraction
+            string exePath = Paths.DistributablePath;
 
             if (String.IsNullOrEmpty(exePath) || !File.Exists(exePath))
             {

@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Seastrap.Utility
@@ -232,7 +232,7 @@ namespace Seastrap.Utility
             if (Paths.Initialized && !String.IsNullOrEmpty(Paths.Application) && File.Exists(Paths.Application))
                 return Paths.Application;
 
-            return Paths.Process;
+            return Paths.DistributablePath;
         }
 
         private static string BuildDescription(long placeId, string? gameName)

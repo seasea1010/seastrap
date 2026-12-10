@@ -580,7 +580,7 @@ namespace Seastrap
                     currentPhase = 2;
                     progress?.SetPhase(2);
 
-                    if (!SignatureVerifier.IsSignedBySameSignerAs(downloadLocation, Paths.Process))
+                    if (!SignatureVerifier.IsSignedBySameSignerAs(downloadLocation, Paths.DistributablePath))
                     {
                         App.Logger.WriteLine(LOG_IDENT, "Downloaded update failed signature verification, deleting it and aborting the update");
 
@@ -733,7 +733,7 @@ namespace Seastrap
                 if (expectedDeltaHash.Length != 32 || expectedBaseHash.Length != 32 || expectedTargetHash.Length != 32)
                     return false;
 
-                byte[] baseBytes = await File.ReadAllBytesAsync(Paths.Process);
+                byte[] baseBytes = await File.ReadAllBytesAsync(Paths.DistributablePath);
 
                 if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(baseBytes), expectedBaseHash))
                 {

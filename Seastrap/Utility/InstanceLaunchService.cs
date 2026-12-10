@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 
 namespace Seastrap.Utility
 {
@@ -1091,7 +1091,7 @@ namespace Seastrap.Utility
 
             string target = Paths.Initialized && !String.IsNullOrEmpty(Paths.Application) && File.Exists(Paths.Application)
                 ? Paths.Application
-                : Paths.Process;
+                : Paths.DistributablePath;
 
             // ShellLink writes a fresh file; remove an existing
             // shortcut of the same name first so re-creating one
