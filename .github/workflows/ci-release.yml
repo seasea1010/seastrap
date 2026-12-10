@@ -87,7 +87,7 @@ jobs:
     - name: Verify Japanese satellite is bundled
       shell: pwsh
       run: |
-        $publishDir = '.\Seastrap\bin\Release\net8.0-windows\win-x64\publish'
+        $publishDir = '.\Seastrap\bin\Release\net11.0-windows\win-x64\publish'
         Write-Host "Publish output:"
         Get-ChildItem $publishDir -Recurse | ForEach-Object { Write-Host "  $($_.FullName)" }
         $loose = Get-ChildItem $publishDir -Recurse -Filter 'Tide.resources.dll' -ErrorAction SilentlyContinue
@@ -105,7 +105,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: Tide (Release, unsigned) (${{ github.sha }})
-        path: .\Seastrap\bin\Release\net8.0-windows\win-x64\publish\*
+        path: .\Seastrap\bin\Release\net11.0-windows\win-x64\publish\*
         retention-days: 1
 
 
