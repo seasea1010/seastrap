@@ -556,17 +556,27 @@ bool VerifyMicrosoftSignature(const std::wstring& path) {
                 // read the Organization attribute (OID 2.5.4.10)
                 // explicitly instead.
                 wchar_t organization[512] = {};
-                DWORD len = CertGetNameStringW(
+                DWORD orgLen = CertGetNameStringW(
                     cert, CERT_NAME_ATTR_TYPE, 0,
                     const_cast<char*>(szOID_ORGANIZATION_NAME),
                     organization, ARRAYSIZE(organization));
-                wchar_t debug[640] = {};
+                // Also require CN to be exactly ".NET" so only
+                // Microsoft's .NET installer passes, not any other
+                // Microsoft-signed binary.
+                wchar_t commonName[512] = {};
+                DWORD cnLen = CertGetNameStringW(
+                    cert, CERT_NAME_ATTR_TYPE, 0,
+                    const_cast<char*>(szOID_COMMON_NAME),
+                    commonName, ARRAYSIZE(commonName));
+                wchar_t debug[1024] = {};
                 swprintf_s(debug,
-                           L"TideLauncher: signer organization \"%s\"\n",
-                           len > 1 ? organization : L"(none)");
+                           L"TideLauncher: signer CN \"%s\" O \"%s\"\n",
+                           cnLen > 1 ? commonName : L"(none)",
+                           orgLen > 1 ? organization : L"(none)");
                 OutputDebugStringW(debug);
-                if (len > 1 &&
-                    wcscmp(organization, L"Microsoft Corporation") == 0)
+                if (orgLen > 1 && cnLen > 1 &&
+                    wcscmp(organization, L"Microsoft Corporation") == 0 &&
+                    wcscmp(commonName, L".NET") == 0)
                     microsoft = true;
                 CertFreeCertificateContext(cert);
             }
