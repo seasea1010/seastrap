@@ -320,19 +320,25 @@ bool ReadPayloadInfo(HANDLE file, uint64_t fileSize, PayloadInfo& info) {
     }
     if (contentEnd < kFooterSize) return false;
 
-    uint8_t footer[kFooterSize] = {};
-    if (!readAt(contentEnd - kFooterSize, footer,
-                static_cast<DWORD>(kFooterSize)))
-        return false;
-    if (memcmp(footer, kFooterMagic, 8) != 0) return false;
-    memcpy(&info.offset, footer + 8, 8);
-    memcpy(&info.length, footer + 16, 8);
-    memcpy(info.sha256, footer + 24, 32);
-    if (info.length == 0 ||
-        info.offset > contentEnd - kFooterSize ||
-        info.length != contentEnd - kFooterSize - info.offset)
-        return false;
-    return true;
+    // signtool pads the signed content to an 8-byte boundary
+    // before the certificate table, so up to 7 padding bytes can
+    // sit between the footer and contentEnd. Scan that window.
+    for (uint64_t pad = 0; pad < 16 && contentEnd - pad >= kFooterSize;
+         ++pad) {
+        uint64_t footerPos = contentEnd - pad - kFooterSize;
+        uint8_t footer[kFooterSize] = {};
+        if (!readAt(footerPos, footer, static_cast<DWORD>(kFooterSize)))
+            return false;
+        if (memcmp(footer, kFooterMagic, 8) != 0) continue;
+        memcpy(&info.offset, footer + 8, 8);
+        memcpy(&info.length, footer + 16, 8);
+        memcpy(info.sha256, footer + 24, 32);
+        if (info.length == 0 || info.offset > footerPos ||
+            info.length != footerPos - info.offset)
+            return false;
+        return true;
+    }
+    return false;
 }
 
 bool ExtractPayload(std::wstring& innerPath, std::wstring& error) {
