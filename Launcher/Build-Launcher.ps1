@@ -74,7 +74,7 @@ $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
 if (-not (Test-Path $vcvars)) { throw "vcvarsall.bat not found at $vcvars" }
 
 $buildCmd = @"
-call "$vcvars" x64 >nul && rc /nologo /fo Launcher\version.res Launcher\version.rc && cl /nologo /O2 /MT /EHsc /DUNICODE /D_UNICODE /std:c++17 /Fo:Launcher\ Launcher\TideLauncher.cpp Launcher\version.res /Fe:Launcher\TideLauncher.exe /link /SUBSYSTEM:WINDOWS winhttp.lib wintrust.lib crypt32.lib bcrypt.lib comctl32.lib shell32.lib advapi32.lib
+call "$vcvars" x64 >nul && rc /nologo /fo Launcher\version.res Launcher\version.rc && cl /nologo /O2 /MT /EHsc /DUNICODE /D_UNICODE /std:c++17 /Fo:Launcher\ Launcher\TideLauncher.cpp Launcher\version.res /Fe:Launcher\TideLauncher.exe /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib winhttp.lib wintrust.lib crypt32.lib bcrypt.lib comctl32.lib shell32.lib advapi32.lib
 "@
 cmd /c $buildCmd
 if ($LASTEXITCODE -ne 0) { throw "Launcher compilation failed with exit code $LASTEXITCODE" }
