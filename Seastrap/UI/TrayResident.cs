@@ -1,5 +1,4 @@
 ﻿using System.Windows;
-using System.Windows.Threading;
 
 namespace Seastrap.UI
 {
@@ -16,9 +15,9 @@ namespace Seastrap.UI
     {
         private const string LOG_IDENT = "TrayResident";
         private static System.Windows.Forms.NotifyIcon? _icon;
-        private static DispatcherFrame? _frame;
+        private static System.Windows.Forms.ApplicationContext? _context;
+        private static System.Windows.Forms.Control? _marshal;
         private static InterProcessLock? _lock;
-        private static Dispatcher? _dispatcher;
         private static System.Drawing.Icon? _trayIcon;
 
         public static bool IsRunning => _icon is not null;
@@ -61,8 +60,16 @@ namespace Seastrap.UI
                 return;
             }
 
-            _dispatcher = Dispatcher.CurrentDispatcher;
             _trayIcon = BootstrapperIcon.IconBloxstrap.GetIcon();
+
+            // NotifyIcon/ContextMenuStrip are WinForms components:
+            // they only receive clicks under a WinForms message
+            // loop. The WPF Dispatcher.PushFrame loop used before
+            // showed the icon but never delivered left/right
+            // clicks, so the tray looked dead. Run a real WinForms
+            // loop for this process instead.
+            _marshal = new System.Windows.Forms.Control();
+            _marshal.CreateControl();
 
             try
             {
@@ -74,6 +81,11 @@ namespace Seastrap.UI
                 };
 
                 _icon.DoubleClick += (_, _) => SpawnSelf("-menu");
+                _icon.MouseClick += (_, e) =>
+                {
+                    if (e.Button == System.Windows.Forms.MouseButtons.Left)
+                        SpawnSelf("-menu");
+                };
                 _icon.ContextMenuStrip = BuildMenu();
                 _icon.MouseClick += (_, e) =>
                 {
@@ -91,8 +103,8 @@ namespace Seastrap.UI
 
                 App.Logger.WriteLine(LOG_IDENT, "Tray resident started");
 
-                _frame = new DispatcherFrame();
-                Dispatcher.PushFrame(_frame);
+                _context = new System.Windows.Forms.ApplicationContext();
+                System.Windows.Forms.Application.Run(_context);
             }
             finally
             {
@@ -109,8 +121,10 @@ namespace Seastrap.UI
 
                 _trayIcon?.Dispose();
                 _trayIcon = null;
-                _dispatcher = null;
-                _frame = null;
+                _context?.Dispose();
+                _context = null;
+                _marshal?.Dispose();
+                _marshal = null;
                 _lock.Dispose();
                 _lock = null;
             }
@@ -120,11 +134,12 @@ namespace Seastrap.UI
         {
             // NotificationCenter.Changed can be raised from a
             // background poller; the NotifyIcon is thread-affine.
-            var dispatcher = _dispatcher;
-            if (dispatcher is not null && !dispatcher.CheckAccess())
+            var marshal = _marshal;
+            if (marshal is not null && marshal.InvokeRequired)
             {
-                if (!dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
-                    dispatcher.BeginInvoke(new Action(UpdateTooltip));
+                try { marshal.BeginInvoke(new Action(UpdateTooltip)); }
+                catch (ObjectDisposedException) { }
+                catch (InvalidOperationException) { }
                 return;
             }
 
@@ -193,8 +208,7 @@ namespace Seastrap.UI
             menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
             menu.Items.Add(Strings.Tray_Exit, null, (_, _) =>
             {
-                if (_frame is not null)
-                    _frame.Continue = false;
+                _context?.ExitThread();
             });
 
             return menu;
