@@ -9,10 +9,10 @@ namespace Seastrap.Utility
     /// the existing gates (SHA-256 against the feed, same-signer
     /// Authenticode): signature integrity, certificate revocation,
     /// PE structure sanity, version-resource identity, sane size,
-    /// and Microsoft Defender / ClamAV scans when available.
+    /// and a Microsoft Defender scan.
     ///
     /// Hard failures reject the update. A scanner that cannot run
-    /// (Defender disabled, ClamAV absent) is logged as unavailable
+    /// (Defender disabled) is logged as unavailable
     /// and does not block the update, matching the build-integrity
     /// layers; a scanner that reports infection always blocks.
     /// The Roblox-build heuristics are deliberately not reused
@@ -82,18 +82,6 @@ namespace Seastrap.Utility
                     return Fail($"Microsoft Defender reported a threat: {defender.Detail}");
                 notes.Add($"Defender: {defender.Verdict}");
 
-                if (ClamAvScanner.IsAvailable)
-                {
-                    ClamAvScanResult clam = await ClamAvScanner.ScanAsync(exePath, cancellationToken)
-                        .ConfigureAwait(false);
-                    if (clam.Verdict == ClamAvVerdict.Infected)
-                        return Fail($"ClamAV reported a threat: {clam.Detail}");
-                    notes.Add($"ClamAV: {clam.Verdict}");
-                }
-                else
-                {
-                    notes.Add("ClamAV: unavailable");
-                }
 
                 string detail = String.Join(", ", notes);
                 App.Logger.WriteLine(LOG_IDENT, $"Update security check passed for {exePath}: {detail}");
