@@ -6,12 +6,12 @@
          net6.0-windows, global.json/workflow SDK pins back to 6.0.x,
          and ProtectedData/System.Drawing.Common back to 6.0.0.
          See NET8-MIGRATION.md. -->
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <ApplicationIcon>App.ico</ApplicationIcon>
-    <Version>1.6.5</Version>
+    <Version>1.7.0</Version>
     <FileVersion>$(Version).0</FileVersion>
     <SatelliteResourceLanguages>ja;en-US</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
