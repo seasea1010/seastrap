@@ -576,6 +576,9 @@
   <data name="Menu.About.Contributors.SpecialThanks" xml:space="preserve">
     <value>スペシャルサンクス</value>
   </data>
+  <data name="Menu.About.SecurityNote" xml:space="preserve">
+    <value>Tide はセキュリティを最優先に設計されています。アカウントの Cookie は TPM / DPAPI で暗号化して保存し、外部に送信することはありません。</value>
+  </data>
   <data name="Menu.About.Description" xml:space="preserve">
     <value>便利な機能をたくさん備えた Roblox 用カスタムランチャーです。</value>
   </data>

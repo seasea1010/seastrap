@@ -1547,6 +1547,12 @@ namespace Seastrap.Resources {
             }
         }
         
+        public static string Menu_About_SecurityNote {
+            get {
+                return ResourceManager.GetString("Menu.About.SecurityNote", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to An alternative bootstrapper for Roblox with a bunch of extra features..
         /// </summary>

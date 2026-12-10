@@ -577,6 +577,9 @@ Would you like to upgrade your currently installed version?</value>
   <data name="Menu.About.Contributors.SpecialThanks" xml:space="preserve">
     <value>Special Thanks</value>
   </data>
+  <data name="Menu.About.SecurityNote" xml:space="preserve">
+    <value>Tide is designed with security as the top priority. Account cookies are stored encrypted with TPM / DPAPI and are never sent anywhere else.</value>
+  </data>
   <data name="Menu.About.Description" xml:space="preserve">
     <value>An alternative bootstrapper for Roblox with a bunch of extra features.</value>
   </data>

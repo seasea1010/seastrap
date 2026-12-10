@@ -43,6 +43,7 @@
                     <TextBlock Grid.Column="1" Text="{Binding Version, Mode=OneTime}" Margin="4,0,0,2" VerticalAlignment="Bottom" FontSize="16" FontWeight="Medium" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 </Grid>
                 <TextBlock Text="{x:Static resources:Strings.Menu_About_Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                <TextBlock Text="{x:Static resources:Strings.Menu_About_SecurityNote}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="520" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <TextBlock Text="Simple is Bet!!" Margin="0,2,0,0" FontStyle="Italic" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             </StackPanel>
         </Grid>
