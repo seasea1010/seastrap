@@ -195,15 +195,18 @@ namespace Seastrap.Utility.Diagnostics
 
                 var manifest = new PackageManifest(manifestText);
                 Package? largest = manifest
-                    .Where(p => p.PackedSize > 0 && IsSafeSignature(p.Signature))
+                    .Where(p => p.PackedSize > 0 && IsSafePackageName(p.Name))
                     .OrderByDescending(p => p.PackedSize)
                     .FirstOrDefault();
 
                 if (largest is null)
                     return (null, 0, "The package manifest listed no downloadable package.");
 
+                // packages live at {prefix}/{versionGuid}-{name};
+                // the signature is only the MD5, not a URL (using it
+                // returned HTTP 403)
                 string packageUrl =
-                    $"https://setup.rbxcdn.com/channel/common/{largest.Signature}";
+                    $"https://setup.rbxcdn.com/channel/common/{guid}-{largest.Name}";
 
                 using var response = await App.HttpClient.GetAsync(
                     packageUrl, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
@@ -233,11 +236,12 @@ namespace Seastrap.Utility.Diagnostics
             }
         }
 
-        /// <summary>Package signatures are hex hashes; anything else must never shape a URL.</summary>
-        private static bool IsSafeSignature(string? signature) =>
-            !String.IsNullOrEmpty(signature)
-            && signature.Length <= 128
-            && signature.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F');
+        /// <summary>Package names shape a URL; only plain file names are allowed.</summary>
+        private static bool IsSafePackageName(string? name) =>
+            !String.IsNullOrEmpty(name)
+            && name.Length <= 128
+            && name.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'z'
+                or >= 'A' and <= 'Z' or '.' or '-' or '_');
 
         private static async Task<long> DrainCappedAsync(
             HttpResponseMessage response, long maxBytes, CancellationToken cancellationToken)
